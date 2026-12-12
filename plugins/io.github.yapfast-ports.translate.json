@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/translate",
   "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
   "sha256": "6cb306ed7779b0c5df8e7977b5fca85e81ee59cbe4717cb0e2df8e6cd54da5b5",
@@ -29,7 +29,7 @@
       "url": "https://betterdiscord.app/plugin/Translator"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/translate",
+  "source": "https://github.com/yapfast/plugins#path=packages/translate",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.translate.webp",
   "verified": true,

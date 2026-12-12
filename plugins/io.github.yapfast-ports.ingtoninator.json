@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ingtoninator",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "47d616046d90ecc89d75f39a9cb07e8e4ce2ee081e8e729850872b36af9a39e4",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/ingtoninator"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/ingtoninator",
+  "source": "https://github.com/yapfast/plugins#path=packages/ingtoninator",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.ingtoninator.webp",
   "verified": true,

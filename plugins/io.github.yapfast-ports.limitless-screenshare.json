@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/limitless-screenshare",
   "rev": "4a3c274b5ff6aca29dd8cc0caf21a103dc197e0e",
   "sha256": "d0db59ad79f8925cad4fa8256209fd6d80816acc546d61c37b348d3c255a0e2b",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/limitlessScreenshare"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/limitless-screenshare",
+  "source": "https://github.com/yapfast/plugins#path=packages/limitless-screenshare",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.limitless-screenshare.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ghosted",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "32f28e761ce5bdf85ac5d56b9261406294063b3e0d7c54057f5ff7c9cc4f7ac8",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/ghosted"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/ghosted",
+  "source": "https://github.com/yapfast/plugins#path=packages/ghosted",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.ghosted.webp",
   "verified": true,

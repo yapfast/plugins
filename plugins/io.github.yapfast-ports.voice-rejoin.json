@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-rejoin",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "6e7d6ab70c076a4c95b2f5759599490ff54503eedeaa2f5527ee46bfe0505fb6",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/voiceRejoin"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/voice-rejoin",
+  "source": "https://github.com/yapfast/plugins#path=packages/voice-rejoin",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
   "verified": true,

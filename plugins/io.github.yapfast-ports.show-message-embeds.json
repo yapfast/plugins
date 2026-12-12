@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-message-embeds",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "36bce8aa8367d0fa9a0d7c6d3f65fd481a6e235c195f4ddb8db4dba645153062",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/showMessageEmbeds"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/show-message-embeds",
+  "source": "https://github.com/yapfast/plugins#path=packages/show-message-embeds",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-message-embeds.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/strip-image-metadata",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "b8443a15005b7ae4fbc2fe96e96b2b36a5456a5b0bd686b9af018281c431b967",
@@ -20,7 +20,7 @@
     "metadata"
   ],
   "ported_from": [],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/strip-image-metadata",
+  "source": "https://github.com/yapfast/plugins#path=packages/strip-image-metadata",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.strip-image-metadata.webp",
   "verified": true,

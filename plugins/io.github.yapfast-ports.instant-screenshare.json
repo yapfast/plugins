@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/instant-screenshare",
   "rev": "ad3b924daea6d766ad58ba76fcaee9fce4865992",
   "sha256": "71b5537fb2fadf1789ded2aad95464449309270d665666ffa920b2a7b2a8a601",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/instantScreenshare"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/instant-screenshare",
+  "source": "https://github.com/yapfast/plugins#path=packages/instant-screenshare",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.instant-screenshare.webp",
   "verified": true,

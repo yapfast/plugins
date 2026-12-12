@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/random-voice",
   "rev": "ad3b924daea6d766ad58ba76fcaee9fce4865992",
   "sha256": "05fb313e864cef5ad04f2213c9af27fd260b87f6711c66d2c158f717aeb54937",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/randomVoice"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/random-voice",
+  "source": "https://github.com/yapfast/plugins#path=packages/random-voice",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.random-voice.webp",
   "verified": true,

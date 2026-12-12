@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-join-messages",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "0f9e0395138f388d0478707c33a05768257d9cc4d60cf0053df6bf89bd7a15f6",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/voiceJoinMessages"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/voice-join-messages",
+  "source": "https://github.com/yapfast/plugins#path=packages/voice-join-messages",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-join-messages.webp",
   "verified": true,

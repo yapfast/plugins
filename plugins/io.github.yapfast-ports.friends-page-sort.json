@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/friends-page-sort",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "72cf69fd99fdfe8dba2794d2e3318fedf4c5992ad1866e5fe3a7bb1b0c269257",
@@ -35,7 +35,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/plugins/sortFriendRequests"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/friends-page-sort",
+  "source": "https://github.com/yapfast/plugins#path=packages/friends-page-sort",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.friends-page-sort.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/split-view",
   "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
   "sha256": "47c18d5d6e6b86d768f9650c4780d9a22175a43d98b903bd3fdc2d8c3431b032",
@@ -30,7 +30,7 @@
       "url": "https://github.com/yapfast/yapfast/pull/348"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/split-view",
+  "source": "https://github.com/yapfast/plugins#path=packages/split-view",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.split-view.webp",
   "verified": true,

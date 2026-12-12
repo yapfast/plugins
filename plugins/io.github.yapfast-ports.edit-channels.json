@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/edit-channels",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "77f0d1b2661bc7225d3741cf15bfb8d737bd5faf832abe80e668b14fc04235b8",
@@ -25,7 +25,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/tree/a0bc89713a2a92af1a1f42311c3442d56269cc4d/Plugins/EditChannels"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/edit-channels",
+  "source": "https://github.com/yapfast/plugins#path=packages/edit-channels",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.edit-channels.webp",
   "verified": true,

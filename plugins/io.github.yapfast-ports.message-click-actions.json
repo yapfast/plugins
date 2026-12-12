@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-click-actions",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "e51ced789ec8458050c67311483d0a1278e7266be5147a760772da8b35e0fdc6",
@@ -35,7 +35,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/blob/3793cd86b60db12f4e2916f4f21dc7d9a88a1483/Plugins/MessageUtilities/MessageUtilities.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/message-click-actions",
+  "source": "https://github.com/yapfast/plugins#path=packages/message-click-actions",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-click-actions.webp",
   "verified": true,

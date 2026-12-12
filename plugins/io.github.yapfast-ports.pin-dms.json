@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/pin-dms",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "701a1f372e6fbffc7e564a6a6bfe76345cd645b166feab2b0f25d1eb7d9c3eae",
@@ -35,7 +35,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/tree/2c2b9cde5a745efcca3d40dae4a6dd644d8ef391/Plugins/PinDMs"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/pin-dms",
+  "source": "https://github.com/yapfast/plugins#path=packages/pin-dms",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.pin-dms.webp",
   "verified": true,

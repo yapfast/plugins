@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/spotify-controls",
   "rev": "26950789ea1028b3f1be056c7dfa6592e4bf0fea",
   "sha256": "44bf88ef818a7a58a300a20a330991bad0db255208f8da284928d1af0a6d4ad9",
@@ -30,7 +30,7 @@
       "url": "https://betterdiscord.app/plugin/SpotifyControls"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/spotify-controls",
+  "source": "https://github.com/yapfast/plugins#path=packages/spotify-controls",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.spotify-controls.webp",
   "verified": true,

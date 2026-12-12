@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/jump-to",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "2cf24095d0e32274115350dba368a3204c29084faa3dcca07e762a8011d7b8b8",
@@ -30,7 +30,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/jumpTo"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/jump-to",
+  "source": "https://github.com/yapfast/plugins#path=packages/jump-to",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.jump-to.webp",
   "verified": true,

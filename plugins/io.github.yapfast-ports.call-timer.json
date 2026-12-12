@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/call-timer",
   "rev": "d67764eea1fa5391f6042de7c8ec889b49956415",
   "sha256": "51f4ad8752c3a98c2a55db4fae6f33d508fa18e5d623b9beb2218f3fb8a2e650",
@@ -39,7 +39,7 @@
       "url": "https://github.com/Max-Herbold/AllCallTimersDiscordPlugin"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/call-timer",
+  "source": "https://github.com/yapfast/plugins#path=packages/call-timer",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.call-timer.webp",
   "verified": true,

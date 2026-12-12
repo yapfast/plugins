@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-connections",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "f6108a387859dd6c75a6f467bbe9e52e8114ddddde282ffe2365083af6185f78",
@@ -35,7 +35,7 @@
       "url": "https://betterdiscord.app/plugin/ShowConnections"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/show-connections",
+  "source": "https://github.com/yapfast/plugins#path=packages/show-connections",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-connections.webp",
   "verified": true,

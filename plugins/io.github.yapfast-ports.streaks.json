@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/streaks",
   "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
   "sha256": "0f0b0b40e27848dd0990ab803919e7261bff9155f83cc5dc5e60e57c7f8ebbd9",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/streaks"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/streaks",
+  "source": "https://github.com/yapfast/plugins#path=packages/streaks",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.streaks.webp",
   "verified": true,

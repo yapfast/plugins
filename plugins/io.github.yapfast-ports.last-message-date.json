@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/last-message-date",
   "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
   "sha256": "a22888f25566fd92b2328566bfc25fa209c542b6cb43e19ed87106af347bd450",
@@ -25,7 +25,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/tree/master/Plugins/LastMessageDate"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/last-message-date",
+  "source": "https://github.com/yapfast/plugins#path=packages/last-message-date",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.last-message-date.webp",
   "verified": true,

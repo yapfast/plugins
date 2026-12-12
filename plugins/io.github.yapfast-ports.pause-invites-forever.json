@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/pause-invites-forever",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "cb3ea79b57b505c7415387b8ba386c32d776147d662c41fb7da0aac5460701b8",
@@ -23,7 +23,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/ff5810de5ac334c912321d7528d6d923d28c2db5/src/plugins/pauseInvitesForever"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/pause-invites-forever",
+  "source": "https://github.com/yapfast/plugins#path=packages/pause-invites-forever",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.pause-invites-forever.webp",
   "verified": true,

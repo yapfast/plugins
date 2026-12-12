@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/text-replace",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "018d7165e59668e76b46c6563ce91b9ff0aebd760c8cde1f931d8dc90cd8e92f",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/textReplace"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/text-replace",
+  "source": "https://github.com/yapfast/plugins#path=packages/text-replace",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.text-replace.webp",
   "verified": true,

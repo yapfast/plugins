@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-timeout-duration",
   "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
   "sha256": "9f9ae94f3622ed282ee09f773fb77a292ef67881eee4e200e5a9d6eb9d998466",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/showTimeoutDuration"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/show-timeout-duration",
+  "source": "https://github.com/yapfast/plugins#path=packages/show-timeout-duration",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-timeout-duration.webp",
   "verified": true,

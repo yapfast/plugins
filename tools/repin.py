@@ -56,7 +56,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGES = ROOT / "packages"
-REPO = "https://github.com/6gah/yapfast-plugins-catalog"
+UPSTREAM = "https://github.com/6gah/yapfast-plugins-catalog"
+REPO = "https://github.com/yapfast/plugins"
 LICENCE_FILE = re.compile(r"^(licen[cs]e|notice|copying)", re.I)
 # What a package never carries: the plugin's source and build files stay in the
 # ports repo (see SOURCE-OFFER.md).
@@ -134,7 +135,7 @@ def sync(args):
                 shutil.copy2(folder / rel, dest)
             fix_links(target / "yapfast-plugin.json", slug, args.repo)
             (target / "LICENSE").write_text(licence)
-            (target / "SOURCE.txt").write_text(source_note(manifest, slug, args.repo))
+            (target / "SOURCE.txt").write_text(source_note(manifest))
             done += 1
     (ROOT / "PORTS-SHA").write_text(sha + "\n")
     print(f"{done} packages synced from the ports repo at {sha}")
@@ -150,12 +151,12 @@ def fix_links(path, slug, repo):
     path.write_text(text)
 
 
-def source_note(manifest, slug, repo):
+def source_note(manifest):
     return (
         f"{manifest['name']} is released under {manifest['license']} (see LICENSE).\n"
         f"plugin.wasm is built from Rust source that is not in this folder.\n"
         f"i will give the complete source of this exact version to anyone who asks, and it\n"
-        f"will be published with the ports repo. ask at {repo}/issues.\n"
+        f"will be published with the ports repo. ask at {UPSTREAM}/issues.\n"
         f"what it ports, and the original authors and licences, are in README.md and port.json.\n"
     )
 
@@ -280,17 +281,17 @@ def pin(args):
         if not text.strip() or not (PACKAGES / name).is_dir():
             sys.exit(f"--changes wants PACKAGE=TEXT with a package that exists, not {given!r}")
         by_hand[name] = " ".join(text.split())[:CHANGES_AT_MOST]
-    for stale in (ROOT / "plugins").glob("*.json"):
-        stale.unlink()
-    for stale in (ROOT / "icons").glob("*.webp"):
-        stale.unlink()
+    # Other maintainers also publish listings here. Only write the ports we manage.
+    skip = excluded()
     (ROOT / "plugins").mkdir(exist_ok=True)
     (ROOT / "icons").mkdir(exist_ok=True)
-    catalog, ids = [], []
+    catalog = []
     moved = 0
     holds = held()
     hold_dir = pathlib.Path(tempfile.mkdtemp())
     for folder in sorted(PACKAGES.iterdir()):
+        if folder.name in skip:
+            continue
         manifest_id = json.loads((folder / "yapfast-plugin.json").read_text())["id"]
         old = olds.get(manifest_id, "")
         at = rev if args.all else package_rev(folder.name, rev, old)
@@ -298,7 +299,6 @@ def pin(args):
             at = holds[manifest_id]
             moved += at != old
             listed, port = entry(package_at(folder.name, at, hold_dir), at, args.repo, folder.name in ok)
-            ids.append(listed["id"])
             (ROOT / "plugins" / f"{listed['id']}.json").write_text(json.dumps(listed, indent=2) + "\n")
             shutil.copy2(hold_dir / "packages" / folder.name / "icon.webp", ROOT / "icons" / f"{listed['id']}.webp")
             catalog.append({**listed, "port": port})
@@ -311,15 +311,10 @@ def pin(args):
         )
         if line:
             listed["changes"] = line
-        ids.append(listed["id"])
         (ROOT / "plugins" / f"{listed['id']}.json").write_text(json.dumps(listed, indent=2) + "\n")
         shutil.copy2(folder / "icon.webp", ROOT / "icons" / f"{listed['id']}.webp")
         catalog.append({**listed, "port": port})
-    delisted = []
-    index_path = ROOT / "index.json"
-    if index_path.exists():
-        delisted = [d for d in json.loads(index_path.read_text()).get("delisted", []) if d["id"] not in ids]
-    index_path.write_text(json.dumps({"api": 1, "plugins": ids, "delisted": delisted}, indent=2) + "\n")
+    subprocess.run([sys.executable, "scripts/index.py"], cwd=ROOT, check=True)
     sha = (ROOT / "PORTS-SHA").read_text().strip() if (ROOT / "PORTS-SHA").exists() else ""
     (ROOT / "catalog.json").write_text(
         json.dumps({"version": 1, "ports_sha": sha, "plugins": catalog}, indent=2) + "\n"

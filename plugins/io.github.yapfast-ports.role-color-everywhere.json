@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/role-color-everywhere",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "a7622873c1dc50e9ff0d5f58efa01bee550ecaccd068a0000acc05ae4e8cb3e5",
@@ -29,7 +29,7 @@
       "url": "https://betterdiscord.app/plugin/MoreRoleColors"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/role-color-everywhere",
+  "source": "https://github.com/yapfast/plugins#path=packages/role-color-everywhere",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.role-color-everywhere.webp",
   "verified": true,

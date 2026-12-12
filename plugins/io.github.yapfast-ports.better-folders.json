@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-folders",
   "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
   "sha256": "acf86282ee260fd453cfbe34915aecc6c8eb8dc107705b67f5c42d9ce97c8a58",
@@ -35,7 +35,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/blob/6ed9174ed6d6e8d4938f0c927663c2156c0d11c8/Plugins/ServerFolders/ServerFolders.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/better-folders",
+  "source": "https://github.com/yapfast/plugins#path=packages/better-folders",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.better-folders.webp",
   "verified": false,

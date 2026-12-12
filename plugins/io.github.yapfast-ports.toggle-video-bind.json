@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/toggle-video-bind",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "1463bbe7a8bc49fdfef0367ea41a98041ec2f3512c0c18ff04c592838c359824",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/toggleVideoBind"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/toggle-video-bind",
+  "source": "https://github.com/yapfast/plugins#path=packages/toggle-video-bind",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.toggle-video-bind.webp",
   "verified": true,

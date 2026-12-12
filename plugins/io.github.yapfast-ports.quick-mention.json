@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/quick-mention",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "143ed6f065fc7147f42dddcc023b2a7a5e46562ada85d7ac5377f7a43f12268b",
@@ -29,7 +29,7 @@
       "url": "https://betterdiscord.app/plugin/QuickMention"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/quick-mention",
+  "source": "https://github.com/yapfast/plugins#path=packages/quick-mention",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.quick-mention.webp",
   "verified": true,

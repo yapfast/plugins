@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/petpet",
   "rev": "15931619c7d3107539f3a41caaba48c540b55a33",
   "sha256": "590fb6c9a1e18578ce83e3b7d6e5899f47432ecdb9915ac30564521822c032c4",
@@ -40,7 +40,7 @@
       "url": "https://benisland.neocities.org/petpet/"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/petpet",
+  "source": "https://github.com/yapfast/plugins#path=packages/petpet",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.petpet.webp",
   "verified": true,

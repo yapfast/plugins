@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/auto-jump-to-message",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "e558ea447da35e865b185e99ee5922a7cafc05231c1b4fc499dd417ab0408d06",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/autoJumpToMessage"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/auto-jump-to-message",
+  "source": "https://github.com/yapfast/plugins#path=packages/auto-jump-to-message",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.auto-jump-to-message.webp",
   "verified": true,

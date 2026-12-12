@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/irc-colors",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "b4f51a2d06fde34cc399f530f0707f645f93f3b0959800931ce8070391f1c36d",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/ircColors"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/irc-colors",
+  "source": "https://github.com/yapfast/plugins#path=packages/irc-colors",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.irc-colors.webp",
   "verified": true,

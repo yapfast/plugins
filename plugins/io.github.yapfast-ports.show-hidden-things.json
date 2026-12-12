@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-hidden-things",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "9a9026220d04350bad4a896a6e5daba98f293a6c00dc313e1c69cf728cd77606",
@@ -30,7 +30,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/plugins/showHiddenThings"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/show-hidden-things",
+  "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-things",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-hidden-things.webp",
   "verified": true,

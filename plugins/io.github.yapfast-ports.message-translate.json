@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-translate",
   "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
   "sha256": "41880a1f62e65a0304e8dc54d7a69eb83c355722b992e77d8d8496d20710369f",
@@ -34,7 +34,7 @@
       "url": "https://betterdiscord.app/plugin/DeepTranslate"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/message-translate",
+  "source": "https://github.com/yapfast/plugins#path=packages/message-translate",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-translate.webp",
   "verified": true,

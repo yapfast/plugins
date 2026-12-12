@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/talk-in-reverse",
   "rev": "f18c3c51deca58789465c7a228155c8d37470694",
   "sha256": "f5f363d95dde28fc3d88d2eff6e73cf5b3e2251255ca6499600c67d04e78ff07",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/talkInReverse"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/talk-in-reverse",
+  "source": "https://github.com/yapfast/plugins#path=packages/talk-in-reverse",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.talk-in-reverse.webp",
   "verified": true,

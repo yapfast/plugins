@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/review-db",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "0bcbcf020c07319d0a92d8f8234f7979b59365214c74597fd35b9c91cb7baf72",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/reviewDB"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/review-db",
+  "source": "https://github.com/yapfast/plugins#path=packages/review-db",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.review-db.webp",
   "verified": true,

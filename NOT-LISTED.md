@@ -1,6 +1,10 @@
-# not listed
+# Unlisted ports
 
-what is in the ports repo or on the list and is not in this catalog, and why.
+[Spotify Crack](packages/spotify-crack/) requires `spotify.overrides`, which Yapfast does not support. The [exclusion list](tools/excluded.json) keeps it out of the index when refreshing the catalog.
+
+## Upstream notes
+
+These notes describe the [original ports catalog](https://github.com/6gah/yapfast-plugins-catalog/blob/7966d4b31b6381c329f791aa2f9a0aedf19528b4/NOT-LISTED.md) at the time of import.
 
 ## needs more than yapfast has
 

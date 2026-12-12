@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copy-status-urls",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "b4a6e57d99ed7f103dd9ba1e7d7441835bc81d1090a1a1528154d827bc3859ab",
@@ -26,7 +26,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/copyStatusUrls"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/copy-status-urls",
+  "source": "https://github.com/yapfast/plugins#path=packages/copy-status-urls",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.copy-status-urls.webp",
   "verified": true,

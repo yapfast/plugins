@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/usrbg",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "f8c3dcb7bf66dd108503400be211477183d5d281e51559deb2a6805ca2a2a770",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/usrbg"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/usrbg",
+  "source": "https://github.com/yapfast/plugins#path=packages/usrbg",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.usrbg.webp",
   "verified": true,

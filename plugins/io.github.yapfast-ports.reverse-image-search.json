@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/reverse-image-search",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "45923aaf1506cfc959f26aa1b14348a563f056cff5907153863d9510ee9ed6a2",
@@ -30,7 +30,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/tree/master/Plugins/ImageUtilities"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/reverse-image-search",
+  "source": "https://github.com/yapfast/plugins#path=packages/reverse-image-search",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.reverse-image-search.webp",
   "verified": true,

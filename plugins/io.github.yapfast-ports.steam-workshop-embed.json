@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/steam-workshop-embed",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "6909f5f7a485584378c4827978f6fbf6d831e466bd82c6c96bb2d25ac5f1885d",
@@ -25,7 +25,7 @@
       "url": "https://github.com/doggybootsy/BDPlugins/tree/71d18a13c4c99d32db754445f3a36ed68b52c39f/SteamWorkshopEmbedder"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/steam-workshop-embed",
+  "source": "https://github.com/yapfast/plugins#path=packages/steam-workshop-embed",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.steam-workshop-embed.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/sticker-blocker",
   "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
   "sha256": "61a6f0953ac18c134fe527351398855f61ee75b920eafb5a26a1a0d5c6fa88dc",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/stickerBlocker"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/sticker-blocker",
+  "source": "https://github.com/yapfast/plugins#path=packages/sticker-blocker",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.sticker-blocker.webp",
   "verified": true,

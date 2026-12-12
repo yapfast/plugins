@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-activities",
   "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
   "sha256": "a6c9a84cc8a74acef670ff008e0513b5baf2d387886563280d8df0035973be82",
@@ -30,7 +30,7 @@
       "url": "https://github.com/Neodymium7/BetterDiscordStuff/tree/main/ActivityIcons"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/better-activities",
+  "source": "https://github.com/yapfast/plugins#path=packages/better-activities",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.better-activities.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/image-utilities",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "ab28b426d332960e67e4739a28c3c1cab48e70a846bdb12c78a0adbdd057a7f9",
@@ -27,7 +27,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/tree/master/Plugins/ImageUtilities"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/image-utilities",
+  "source": "https://github.com/yapfast/plugins#path=packages/image-utilities",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.image-utilities.webp",
   "verified": true,

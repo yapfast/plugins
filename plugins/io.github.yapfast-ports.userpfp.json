@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/userpfp",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "7810a574c1a73ed0e909c53d6061bcf1d7b02c6c4e7f2e0825ea00e2b56b49c8",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/userpfp"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/userpfp",
+  "source": "https://github.com/yapfast/plugins#path=packages/userpfp",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.userpfp.webp",
   "verified": true,

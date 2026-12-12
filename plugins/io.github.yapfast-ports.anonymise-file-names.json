@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/anonymise-file-names",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "0ba7d0cd1f5d6c9f1a03fe2a36ea4c11b15accbfc443335d5fda41d97f37761a",
@@ -35,7 +35,7 @@
       "url": "https://github.com/zrodevkaan/BDPlugins/blob/586d86b9df7d56a7cb11a80490f8f8db7f39bafa/Plugins/FileNameRandomization/FileNameRandomization.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/anonymise-file-names",
+  "source": "https://github.com/yapfast/plugins#path=packages/anonymise-file-names",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.anonymise-file-names.webp",
   "verified": true,

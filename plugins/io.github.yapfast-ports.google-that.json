@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/google-that",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "8e74ec850df4dc546b6894b8c3d5c0c34d0d0a7e70e498f4df0be02c9f5b8136",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/googleThat"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/google-that",
+  "source": "https://github.com/yapfast/plugins#path=packages/google-that",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.google-that.webp",
   "verified": true,

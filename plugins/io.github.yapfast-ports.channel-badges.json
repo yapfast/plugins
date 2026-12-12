@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/channel-badges",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "11cc80e2b61ade677dc53b468f85d3d11a3582c1e55fd9ccf20a5c381902bceb",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/channelBadges"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/channel-badges",
+  "source": "https://github.com/yapfast/plugins#path=packages/channel-badges",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.channel-badges.webp",
   "verified": true,

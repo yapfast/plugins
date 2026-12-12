@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/timezones",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "8cf4b9215c74f49ea15a4964aa149015f0f1e7dbfd2100a4c7c110d65bee3928",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/timezones"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/timezones",
+  "source": "https://github.com/yapfast/plugins#path=packages/timezones",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.timezones.webp",
   "verified": true,

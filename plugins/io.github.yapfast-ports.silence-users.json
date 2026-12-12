@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/silence-users",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "2ac1289e6b48507056ff475c16e73213e29def2b34ed32ccf67d0ab771bb0a8e",
@@ -30,7 +30,7 @@
       "url": "https://github.com/deathbyprograms/BetterDiscordAddons/blob/41e0911b8c317c589abc702b34d9d5b4af8a0b22/dist/NotificationWhitelist/NotificationWhitelist.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/silence-users",
+  "source": "https://github.com/yapfast/plugins#path=packages/silence-users",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.silence-users.webp",
   "verified": true,

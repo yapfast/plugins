@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-burst",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "523b69f7891b2de1ec7bd589428c14de70a35d1aea840969b8cf5e4ea075a485",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/messageBurst"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/message-burst",
+  "source": "https://github.com/yapfast/plugins#path=packages/message-burst",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-burst.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/decor",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "34c32468bc827571a908cd81497fe56f8009ee0dd111391f86ef3818b03da899",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/decor"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/decor",
+  "source": "https://github.com/yapfast/plugins#path=packages/decor",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.decor.webp",
   "verified": true,

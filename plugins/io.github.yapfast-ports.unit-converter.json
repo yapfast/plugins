@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/unit-converter",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "045c5b369a7a9654df63c0c2d85882c04e3ecf6c94dd757e5642ba55e314732f",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/unitConverter"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/unit-converter",
+  "source": "https://github.com/yapfast/plugins#path=packages/unit-converter",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.unit-converter.webp",
   "verified": true,

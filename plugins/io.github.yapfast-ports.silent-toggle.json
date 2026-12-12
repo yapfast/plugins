@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/silent-toggle",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "28adcf691850aa519f42fa55c6353c8941b30ccba74b42c94b3773ff890c1514",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/silentMessageToggle"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/silent-toggle",
+  "source": "https://github.com/yapfast/plugins#path=packages/silent-toggle",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.silent-toggle.webp",
   "verified": true,

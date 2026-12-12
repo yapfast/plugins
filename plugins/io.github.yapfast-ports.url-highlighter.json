@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/url-highlighter",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "6a8c13008279a2b6f4910e87ddf5bb4f3e6135a5cb2517ba2ee8f6abede30c79",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/urlHighlighter"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/url-highlighter",
+  "source": "https://github.com/yapfast/plugins#path=packages/url-highlighter",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.url-highlighter.webp",
   "verified": true,

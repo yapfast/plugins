@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-sounds",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "363963bda4ca1387d3c3a031a72ca75b20de826c28511c06380ac677f34cf198",
@@ -28,7 +28,7 @@
       "url": "https://betterdiscord.app/plugin/NotificationSounds"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/custom-sounds",
+  "source": "https://github.com/yapfast/plugins#path=packages/custom-sounds",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.custom-sounds.webp",
   "verified": true,

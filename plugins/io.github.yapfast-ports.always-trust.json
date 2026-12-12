@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/always-trust",
   "rev": "c18e23c7ef724865dd496f62b885f3a87494dcc9",
   "sha256": "86216cb8b31918ee5222dbf19263ed9e8abf5ded4bc77b156bf936b318404a43",
@@ -30,7 +30,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/plugins/alwaysTrust"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/always-trust",
+  "source": "https://github.com/yapfast/plugins#path=packages/always-trust",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.always-trust.webp",
   "verified": true,

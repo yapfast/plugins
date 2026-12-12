@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/permissions-viewer",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "6a4b02babf2b5cb8b49386743b485bcba71e29ec817d50b70a1cf1c1688bc46a",
@@ -36,7 +36,7 @@
       "url": "https://github.com/zerebos/BetterDiscordAddons/blob/49cdbe56ffc5d9d815663d83454cbe361af2b2cf/Plugins/PermissionsViewer/PermissionsViewer.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/permissions-viewer",
+  "source": "https://github.com/yapfast/plugins#path=packages/permissions-viewer",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.permissions-viewer.webp",
   "verified": true,

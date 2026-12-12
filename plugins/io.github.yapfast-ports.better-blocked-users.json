@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-blocked-users",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "1e274ad8910b648df8649c1b2978bd1352870ee982fdc085d22750d8e3260fb4",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/betterBlockedUsers"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/better-blocked-users",
+  "source": "https://github.com/yapfast/plugins#path=packages/better-blocked-users",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.better-blocked-users.webp",
   "verified": true,

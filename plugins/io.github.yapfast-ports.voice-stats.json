@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-stats",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "90eaf3bf0c7000f478004d75ef5811558939255bc6c4af02448a948323b294e6",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/voiceStats"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/voice-stats",
+  "source": "https://github.com/yapfast/plugins#path=packages/voice-stats",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-stats.webp",
   "verified": true,

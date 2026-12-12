@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/auto-dnd-while-playing",
   "rev": "f18c3c51deca58789465c7a228155c8d37470694",
   "sha256": "a3c199967d85f2542b5c5bc18e9b941012632cc961efdc66fd2d8a52512292dc",
@@ -40,7 +40,7 @@
       "url": "https://github.com/TheoEwzZer/GameZen"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/auto-dnd-while-playing",
+  "source": "https://github.com/yapfast/plugins#path=packages/auto-dnd-while-playing",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.auto-dnd-while-playing.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hide-media",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "8109988992cd70254f7589690a61e951ed29b5e8d8b5e9c8387d85543f421622",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/hideAttachments"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/hide-media",
+  "source": "https://github.com/yapfast/plugins#path=packages/hide-media",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.hide-media.webp",
   "verified": true,

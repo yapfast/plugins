@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/home-typing",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "758838c76c2a45ad43e1cb4fe64921bf7c77ee444824829e9ee3dca62222a353",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/homeTyping"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/home-typing",
+  "source": "https://github.com/yapfast/plugins#path=packages/home-typing",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.home-typing.webp",
   "verified": true,

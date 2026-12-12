@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/expression-manager",
   "rev": "08ce17a32ac29e03fd0c59af3bf0773c795f8208",
   "sha256": "ceec32885dae9b6fd6b6ba766df13985b17cb15172fc29485ccceaa9dd9fe1bd",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/expressionManager"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/expression-manager",
+  "source": "https://github.com/yapfast/plugins#path=packages/expression-manager",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.expression-manager.webp",
   "verified": true,

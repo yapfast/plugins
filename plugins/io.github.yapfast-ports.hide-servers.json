@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hide-servers",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "b80523fc29a262e92a151bbbec0ea1893ceec8f49a2777228f3a9ab2714c0e09",
@@ -29,7 +29,7 @@
       "url": "https://github.com/mwittrien/BetterDiscordAddons/blob/c561c50fadf8ce7e7862e6a090e48196f6069b9b/Plugins/ServerHider/ServerHider.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/hide-servers",
+  "source": "https://github.com/yapfast/plugins#path=packages/hide-servers",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.hide-servers.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/rpc-editor",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "21d4856460b87906b897469529e6d9a7c648d2674684599505eee085c2321c99",
@@ -29,7 +29,7 @@
       "url": "https://raw.githubusercontent.com/zrodevkaan/BDPlugins/2212d26fbc1eb36ecb83f94d6da65b7d7d1232bc/Plugins/PresenceForge/PresenceForge.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/rpc-editor",
+  "source": "https://github.com/yapfast/plugins#path=packages/rpc-editor",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.rpc-editor.webp",
   "verified": true,

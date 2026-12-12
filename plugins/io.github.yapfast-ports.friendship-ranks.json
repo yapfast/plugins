@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/friendship-ranks",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "12af2160e4e4ce53f3907591dc382fe345a96485f28128f57f5dd1f686a88a4f",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/friendshipRanks"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/friendship-ranks",
+  "source": "https://github.com/yapfast/plugins#path=packages/friendship-ranks",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.friendship-ranks.webp",
   "verified": true,

@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/fake-nitro",
   "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
   "sha256": "a44c341c1fc830c558cb7974fee228b563d5fdefec293ae44e9bdbbac231b3c5",
@@ -30,7 +30,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/plugins/fakeNitro"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/fake-nitro",
+  "source": "https://github.com/yapfast/plugins#path=packages/fake-nitro",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.fake-nitro.webp",
   "verified": false,

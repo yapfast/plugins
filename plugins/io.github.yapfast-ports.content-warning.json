@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/content-warning",
   "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
   "sha256": "cecb475eca2bcdae74e6d2f971552d7cdfdbd71419900442fa7cdfb33211b1c2",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/contentWarning"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/content-warning",
+  "source": "https://github.com/yapfast/plugins#path=packages/content-warning",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.content-warning.webp",
   "verified": true,

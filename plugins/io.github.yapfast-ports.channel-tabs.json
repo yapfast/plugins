@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/channel-tabs",
   "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
   "sha256": "2d73b25803da75129062452761d93df3582cce4b30a430ad20290f8441cb9a48",
@@ -31,7 +31,7 @@
       "url": "https://github.com/samfundev/BetterDiscordStuff/blob/a38bba78ddb961e7f1a8d98a99350dd420175584/Plugins/ChannelTabs/ChannelTabs.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/channel-tabs",
+  "source": "https://github.com/yapfast/plugins#path=packages/channel-tabs",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.channel-tabs.webp",
   "verified": false,

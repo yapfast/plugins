@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-link-tooltip",
   "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
   "sha256": "2bbfc662c9e547ca3939592be67b3e51dcc055ff2e13530a0d17f4f55cfb9bb4",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/messageLinkTooltip"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/message-link-tooltip",
+  "source": "https://github.com/yapfast/plugins#path=packages/message-link-tooltip",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-link-tooltip.webp",
   "verified": true,

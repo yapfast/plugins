@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/music-rich-presence",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "19808865b8e734208f6d67fad3e1328af9031a34603013a8126669533f1a55ec",
@@ -37,7 +37,7 @@
       "url": "https://betterdiscord.app/plugin/LastFMRichPresence"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/music-rich-presence",
+  "source": "https://github.com/yapfast/plugins#path=packages/music-rich-presence",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.music-rich-presence.webp",
   "verified": true,

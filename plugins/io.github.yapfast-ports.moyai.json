@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/moyai",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "078bb255b7614e529429d2f675b18790ea2f4fdceff60f6d63d6f432253dcedb",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/moyai"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/moyai",
+  "source": "https://github.com/yapfast/plugins#path=packages/moyai",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.moyai.webp",
   "verified": true,

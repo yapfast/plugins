@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/image-filename",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "1ba9288a40a1c02fb2644a7c0feab9cf239d601cc8ec438f6fa21dac5d631992",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/imageFilename"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/image-filename",
+  "source": "https://github.com/yapfast/plugins#path=packages/image-filename",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.image-filename.webp",
   "verified": true,

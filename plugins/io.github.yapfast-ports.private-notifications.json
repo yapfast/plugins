@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/private-notifications",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "27a9268139c4cffc21012326e1e06da2271e958bea19b4d6b44e0d8ca8e1fcf1",
@@ -19,7 +19,7 @@
     "screen sharing"
   ],
   "ported_from": [],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/private-notifications",
+  "source": "https://github.com/yapfast/plugins#path=packages/private-notifications",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.private-notifications.webp",
   "verified": true,

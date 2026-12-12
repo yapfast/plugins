@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/clear-urls",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "03b1863e10e61e2d518e9b6134e2d4b18832fb4d1caaa9d2e84631cc5321857c",
@@ -40,7 +40,7 @@
       "url": "https://github.com/ClearURLs/Rules"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/clear-urls",
+  "source": "https://github.com/yapfast/plugins#path=packages/clear-urls",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.clear-urls.webp",
   "verified": true,

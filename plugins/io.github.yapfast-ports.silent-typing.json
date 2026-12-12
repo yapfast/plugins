@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/silent-typing",
   "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
   "sha256": "ccb149b8e035328f397bd69519ef109ddb92ef13815af040fff9d6d0f42aa8c1",
@@ -35,7 +35,7 @@
       "url": "https://github.com/Strencher/BetterDiscordStuff/blob/master/InvisibleTyping/InvisibleTyping.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/silent-typing",
+  "source": "https://github.com/yapfast/plugins#path=packages/silent-typing",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.silent-typing.webp",
   "verified": true,

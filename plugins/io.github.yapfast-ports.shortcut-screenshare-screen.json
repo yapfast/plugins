@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/shortcut-screenshare-screen",
   "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
   "sha256": "81089fa523811f25e624f5bc8ddf78821a92b9ef2138409b1a3739617df9dca6",
@@ -25,7 +25,7 @@
       "url": "https://github.com/nicola02nb/BetterDiscord-Stuff/blob/e1a7fe7fe99567b5b74e60d3decc8f31eb2a9704/Plugins/ShortcutScreenshareScreen/ShortcutScreenshareScreen.plugin.js"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/shortcut-screenshare-screen",
+  "source": "https://github.com/yapfast/plugins#path=packages/shortcut-screenshare-screen",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.shortcut-screenshare-screen.webp",
   "verified": false,

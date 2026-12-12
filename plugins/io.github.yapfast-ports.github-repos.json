@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/github-repos",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "9cbb20fe4890cc6ad255749f30bc8756923bd07d01172e4cefb1aafcc929efb3",
@@ -25,7 +25,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/githubRepos"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/github-repos",
+  "source": "https://github.com/yapfast/plugins#path=packages/github-repos",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.github-repos.webp",
   "verified": true,

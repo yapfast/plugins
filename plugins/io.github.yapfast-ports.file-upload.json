@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/file-upload",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "1b97d46dc33c67dbbadf1daf2582304a5403b59fc21196167a3c1fe30d3df474",
@@ -24,7 +24,7 @@
       "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/fileUpload"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/file-upload",
+  "source": "https://github.com/yapfast/plugins#path=packages/file-upload",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.file-upload.webp",
   "verified": true,

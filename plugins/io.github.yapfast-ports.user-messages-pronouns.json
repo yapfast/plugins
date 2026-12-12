@@ -8,7 +8,7 @@
   "authors": [
     "6gah"
   ],
-  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "repo": "https://github.com/yapfast/plugins",
   "path": "packages/user-messages-pronouns",
   "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
   "sha256": "9aafcf4386616d93c98249d3935724d97f42efcf18d31356b2953360d6c6626b",
@@ -29,7 +29,7 @@
       "url": "https://github.com/Vendicated/Vencord/tree/409f47bf2441b24ceac8fc0f2388490e1b10d69d/src/plugins/pronoundb"
     }
   ],
-  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/user-messages-pronouns",
+  "source": "https://github.com/yapfast/plugins#path=packages/user-messages-pronouns",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.user-messages-pronouns.webp",
   "verified": true,
