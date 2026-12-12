@@ -5,7 +5,6 @@ net:
   "https://translate.googleapis.com/": {status: 200, body: '{"sentences":[{"trans":"hello from the yplug stub","orig":"x"}],"src":"fr"}'}
 steps:
   - wait: 300
-  - setting: {key: auto_translate, value: false}
   - menu: {target: message, of: last-other, row: "Translate this message"}
   - wait: 800
   - assert: {net_contains: "translate.googleapis.com", decoration_contains: "hello from the yplug stub"}

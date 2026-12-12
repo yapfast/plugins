@@ -1,7 +1,7 @@
 [package]
 name = "message-translate"
-version = "1.0.1"
-description = "Translates the messages you read as they appear"
+version = "1.0.2"
+description = "Translates messages on request or automatically with your permission"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

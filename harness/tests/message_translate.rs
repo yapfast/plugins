@@ -7,7 +7,7 @@ const ROOM: &str = "discord:1:2";
 const FR: &str = r#"{"sentences":[{"trans":"hello the world"}],"src":"fr","confidence":0.95}"#;
 
 fn on() -> ports_harness::Builder {
-    Fake::new("message-translate").setting("auto_translate", json!(true))
+    Fake::new("message-translate").setting("automatic", json!(true))
 }
 
 /// The text a request carries as its body.
@@ -43,18 +43,76 @@ fn translate(fake: &mut Fake, message: &str, author: &str, body: &str, answer: &
 }
 
 #[test]
-fn automatic_translation_is_on_by_default_direct_messages_too() {
-    let mut fake = Fake::new("message-translate").start();
-    assert!(plain(&fake.decorate("discord:@me:9", "d:0", "5", "bonjour le monde", false)));
-    assert!(!fake.called_with("timers.after").is_empty() || !fake.called_with("http.fetch").is_empty(), "a DM is queued by default, as in Equicord");
-    assert!(plain(&fake.decorate(ROOM, "d:1", "5", "bonjour le monde", false)));
-    fake.change(json!({ "auto_translate": false }));
-    fake.clear();
-    assert!(plain(&fake.decorate(ROOM, "d:2", "5", "bonjour tout le monde", false)));
-    assert!(fake.called_with("http.fetch").is_empty() && fake.called_with("timers.after").is_empty(), "off asks for nothing");
-    // The page says what automatic translation costs.
-    let page = words(&fake.slots["settings.page"]);
-    assert!(page.contains("sent to the translation service"), "{page}");
+fn automatic_translation_needs_fresh_consent_even_after_an_upgrade() {
+    // Older versions saved both switches as true even when the user never chose them.
+    for builder in [
+        Fake::new("message-translate"),
+        Fake::new("message-translate").setting("auto_translate", json!(true)).setting("dms", json!(true)),
+    ] {
+        let mut fake = builder.start();
+        fake.decorate(ROOM, "d:1", "5", "bonjour le monde", false);
+        fake.decorate("discord:@me:9", "d:2", "5", "bonjour mes amis", false);
+        fake.tick("drain");
+        assert!(fake.called_with("http.fetch").is_empty() && fake.called_with("timers.after").is_empty());
+        let page = words(&fake.slots["settings.page"]);
+        assert!(page.contains("Google Translate") && page.contains("sent to"), "{page}");
+        fake.assert_clean();
+    }
+}
+
+#[test]
+fn private_chats_need_both_switches() {
+    let mut fake = Fake::new("message-translate").setting("include_private", json!(true)).start();
+    let dm = "discord:@me:9";
+    fake.decorate(dm, "d:1", "5", "bonjour mes amis", false);
+    fake.tick("drain");
+    assert!(fake.called_with("http.fetch").is_empty());
+    fake.change(json!({ "automatic": true }));
+    fake.decorate(dm, "d:1", "5", "bonjour mes amis", false);
+    fake.tick("drain");
+    assert!(body_of(&fake.last("http.fetch")).contains("bonjour%20mes%20amis"));
+    fake.finish("http.fetch", http_text(200, FR));
+    fake.assert_clean();
+}
+
+#[test]
+fn withdrawing_consent_drops_waiting_messages_and_late_retries() {
+    for (room, setting) in [(ROOM, "automatic"), ("discord:@me:9", "include_private")] {
+        let mut fake = on().setting("include_private", json!(true)).start();
+        fake.decorate(room, "d:1", "5", "bonjour le monde", false);
+        fake.decorate(room, "d:2", "5", "bonjour mes amis", false);
+        fake.tick("drain");
+        assert_eq!(fake.called_with("http.fetch").len(), 1);
+        fake.change(json!({ (setting): false }));
+        fake.finish("http.fetch", http_text(429, "slow"));
+        fake.tick("drain");
+        assert_eq!(fake.called_with("http.fetch").len(), 1);
+        assert!(words(&fake.slots["settings.page"]).contains("0 waiting"));
+        fake.change(json!({ (setting): true }));
+        fake.tick("drain");
+        assert_eq!(fake.called_with("http.fetch").len(), 1);
+        fake.decorate(room, "d:2", "5", "bonjour mes amis", false);
+        fake.tick("drain");
+        assert_eq!(fake.called_with("http.fetch").len(), 2);
+        fake.finish("http.fetch", http_text(200, FR));
+        fake.assert_clean();
+    }
+}
+
+#[test]
+fn turning_off_automatic_translation_keeps_only_the_requested_message() {
+    let mut fake = on()
+        .answer("messages.get", |_| ok(json!({ "body": "bonjour mes amis" })))
+        .start();
+    fake.decorate(ROOM, "d:1", "5", "bonjour le monde", false);
+    fake.event("room_selected", Some("discord:@me:9"), None, true, json!({}));
+    fake.menu("translate", "d:2");
+    fake.change(json!({ "automatic": false }));
+    fake.tick("drain");
+    let sent = fake.finish("http.fetch", http_text(200, FR));
+    assert!(body_of(&sent).contains("bonjour%20mes%20amis"));
+    fake.tick("drain");
+    assert_eq!(fake.called_with("http.fetch").len(), 1);
     fake.assert_clean();
 }
 
@@ -94,20 +152,21 @@ fn an_edited_message_is_translated_again() {
 
 #[test]
 fn what_is_not_worth_translating_is_left_alone() {
-    let mut fake = on().setting("dms", json!(false)).start();
+    let mut fake = on().start();
     for (id, author, body, own, room) in [
         ("d:1", "5", "lol", false, ROOM),
         ("d:2", "5", "https://example.com/a", false, ROOM),
         ("d:3", "5", "bonjour le monde", true, ROOM),
         ("d:4", "5", "bonjour le monde", false, "discord:@me:9"),
         ("d:5", "5", "   ", false, ROOM),
+        ("d:6", "5", "bonjour mes amis", false, "discord:@me:"),
     ] {
         assert!(plain(&fake.decorate(room, id, author, body, own)), "{id}");
     }
     fake.tick("drain");
     assert!(fake.called_with("http.fetch").is_empty(), "{:?}", fake.methods());
     // Your own and DMs are settings.
-    fake.change(json!({ "skip_own": false, "dms": true }));
+    fake.change(json!({ "skip_own": false, "include_private": true }));
     fake.decorate(ROOM, "d:3", "5", "bonjour le monde", true);
     fake.decorate("discord:@me:9", "d:4", "5", "bonjour le monde", false);
     fake.tick("drain");
@@ -228,6 +287,7 @@ fn a_slow_down_pauses_and_a_failure_is_quiet() {
 #[test]
 fn the_services() {
     let mut fake = on().setting("engine", json!("deepl_web")).start();
+    assert!(words(&fake.slots["settings.page"]).contains("sent to DeepL"));
     let drawn = translate(&mut fake, "d:1", "5", "bonjour le monde", r#"{"translations":[{"detected_source_language":"FR","text":"hello the world"}]}"#);
     assert_eq!(fake.last("http.fetch")["url"], "https://oneshot-free.www.deepl.com/v1/translate");
     assert!(words(&drawn["tree"]).contains("hello the world"));

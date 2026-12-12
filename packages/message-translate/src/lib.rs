@@ -1,5 +1,4 @@
-//! Message Translate: the messages you read, translated under each message as
-//! they appear.
+//! Translate one message from its menu, or opt in to translation as messages appear.
 //!
 //! Re-implemented from the behaviour of Equicord's MessageTranslate (GPL-3.0),
 //! with BetterDiscord's AutoTranslate (which words are worth translating, what
@@ -34,8 +33,9 @@ const DEEPL_WEB_GAP_MS: u64 = 1500;
 const SHOWN: usize = 64;
 const ADD_LANGUAGE: &str = "Add a language";
 
-/// The settings page's captions over the manifest's keys.
-const AUTO: &[(&str, &[&str])] = &[("Automatic translation", &["auto_translate", "skip_own", "skip_bots", "dms", "skip_junk"])];
+// Fresh keys require a choice on upgrade. The old auto_translate and dms
+// values could both be true just from saving the previous defaults.
+const AUTO: &[(&str, &[&str])] = &[("Automatic translation", &["automatic", "include_private", "skip_own", "skip_bots", "skip_junk"])];
 const LIMITS: &[(&str, &[&str])] = &[("Limits", &["longest", "per_minute"]), ("Service", &["engine", "deepl_key", "confidence"])];
 const SHOW: &[(&str, &[&str])] = &[("Under the message", &["show_indicator", "show_original"])];
 /// Keys the page draws itself.
@@ -359,6 +359,8 @@ struct MessageTranslate {
     /// Queued or out, by message.
     pending: HashSet<String>,
     out: Option<(Job, Vec<String>)>,
+    /// An already sent request must finish before the next one can start.
+    discard_reply: bool,
     /// When the requests of the last minute went out.
     sent: VecDeque<u64>,
     last_sent: u64,
@@ -409,6 +411,23 @@ impl MessageTranslate {
         self.left_order.clear();
     }
 
+    /// Re-evaluate visible messages under the new filters. Menu requests
+    /// are independent of automatic translation, even in a private chat.
+    fn reset_automatic(&mut self) {
+        self.queue.retain(|job| {
+            if !job.forced {
+                self.pending.remove(&job.id);
+            }
+            job.forced
+        });
+        if self.out.as_ref().is_some_and(|(job, _)| !job.forced) {
+            self.discard_reply = true;
+        }
+        self.left.clear();
+        self.left_order.clear();
+        kit::redecorate();
+    }
+
     /// Remembers whether a message's author is a bot, by their id.
     fn note_bot(&mut self, message: &yapfast_pdk::event::MessageView) {
         let bot = message.author.bot || message.webhook;
@@ -421,7 +440,7 @@ impl MessageTranslate {
 
     fn eligible(&mut self, request: &DecorateRequest) -> bool {
         let text = request.body.trim();
-        if !self.host.boolean("auto_translate") || text.is_empty() {
+        if !self.host.boolean("automatic") || text.is_empty() {
             return false;
         }
         if self.left.get(&request.message).is_some_and(|words| *words == request.body) || self.pending.contains(&request.message) {
@@ -434,7 +453,8 @@ impl MessageTranslate {
         if !self.people.covers(author) || !self.places.scope.covers(&request.room) {
             return false;
         }
-        if kit::text::is_dm(&request.room) && !self.host.boolean("dms") {
+        let Some((server, _)) = kit::text::room_parts(&request.room) else { return false };
+        if server == "@me" && !self.host.boolean("include_private") {
             return false;
         }
         if text.chars().count() > self.host.integer("longest").clamp(20, 4000) as usize {
@@ -538,6 +558,11 @@ impl MessageTranslate {
     fn finished(&mut self, tag: &str, answer: HostReturn) {
         let id = tag.strip_prefix("t:").unwrap_or(tag);
         let Some((job, tokens)) = self.out.take().filter(|(job, _)| job.id == id) else { return };
+        // A late 429 or 503 must not put a withdrawn request back in the queue.
+        if std::mem::take(&mut self.discard_reply) {
+            self.pending.remove(&job.id);
+            return self.pump();
+        }
         let confidence = f64::from(self.host.number("confidence").clamp(0.0, 100.0) as f32) / 100.0;
         match kit::body_text(answer) {
             Ok((200, body)) => match read_answer(&body) {
@@ -615,7 +640,14 @@ impl MessageTranslate {
     // -- the page ---------------------------------------------------------
 
     fn page(&mut self) {
-        let mut rows = vec![ui::row([ui::toned(ui::icon_text("lock", "Every message you read is sent to the translation service you pick. Turn Automatic translation off to translate only from a message's menu."), "warning")])];
+        let service = match self.host.string("engine").as_str() {
+            "deepl_web" | "deepl_api" => "DeepL",
+            _ => "Google Translate",
+        };
+        let notice = format!(
+            "Message text is sent to {service}. Choose “Translate this message” for one message. To translate as you read, turn on automatic translation. Private chats have a separate switch."
+        );
+        let mut rows = vec![ui::row([ui::toned(ui::icon_text("lock", &notice), "warning")])];
         rows.extend(kit::form::sections(AUTO));
         rows.extend(kit::form::sections(LIMITS));
         rows.extend(self.language_rows());
@@ -695,12 +727,13 @@ impl MessageTranslate {
             self.forget_all();
             self.queue.clear();
             self.pending.clear();
+            self.discard_reply = self.out.is_some();
             kit::redecorate();
             ui::toast("Forgot the translations");
         } else {
             let changed = self.places.input(&mut self.host, id, value) || self.people.input(&mut self.host, id, value);
             if changed {
-                kit::redecorate();
+                self.reset_automatic();
             }
             if !(changed | self.places.take_redraw() | self.people.take_redraw()) {
                 return;
@@ -774,10 +807,15 @@ impl Plugin for MessageTranslate {
             redraw |= self.places.answered(tag, answer) | self.people.answered(tag, answer);
         }
         if answers.touched() {
-            // A changed setting changes what is worth translating.
-            self.left.clear();
-            self.left_order.clear();
-            kit::redecorate();
+            if answers.settings.iter().any(|key| matches!(key.as_str(),
+                "automatic" | "include_private" | "skip_own" | "skip_bots" | "skip_junk" | "longest" | "engine"
+            )) {
+                self.reset_automatic();
+            } else {
+                self.left.clear();
+                self.left_order.clear();
+                kit::redecorate();
+            }
         }
         for (tag, answer) in answers.replies {
             self.reply(tag, answer);
@@ -832,17 +870,14 @@ impl Plugin for MessageTranslate {
                     if !added {
                         self.people.remove(&mut self.host, &id);
                     }
-                    let name = name.or_else(|| self.people.people.people.iter().find(|person| person.id == id).map(|person| person.name.clone()).filter(|name| !name.is_empty())).unwrap_or_else(|| "They are".to_owned());
+                    let name = name.or_else(|| self.people.people.people.iter().find(|person| person.id == id).map(|person| person.name.clone()).filter(|name| !name.is_empty())).unwrap_or_else(|| "this person".to_owned());
                     let only = self.people.people.allow;
-                    ui::toast(&match (added, only) {
-                        (true, true) => format!("{name}: messages are translated now"),
-                        (true, false) => format!("{name}: messages are left as written now"),
-                        (false, true) => format!("{name}: messages are left as written now"),
-                        (false, false) => format!("{name}: messages are translated now"),
-                    });
-                    self.left.clear();
-                    self.left_order.clear();
-                    kit::redecorate();
+                    if added == only {
+                        ui::toast(&format!("Included {name} in the automatic translation filter"));
+                    } else {
+                        ui::toast(&format!("Messages from {name} are left as written"));
+                    }
+                    self.reset_automatic();
                     self.page();
                 }
                 "place" => {
@@ -861,11 +896,9 @@ impl Plugin for MessageTranslate {
                     } else if before {
                         ui::toast("Messages here are left as written now");
                     } else {
-                        ui::toast("Messages here are translated now");
+                        ui::toast("Included this conversation in the automatic translation filter");
                     }
-                    self.left.clear();
-                    self.left_order.clear();
-                    kit::redecorate();
+                    self.reset_automatic();
                     self.page();
                 }
                 _ => {}

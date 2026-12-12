@@ -2,8 +2,8 @@
   "api": 1,
   "id": "io.github.yapfast-ports.message-translate",
   "name": "Message Translate",
-  "version": "1.0.1",
-  "description": "Translates the messages you read into your language, under each message, as they appear. Off until you turn it on: every message it translates is sent to the translation service. Pick the service, the language, who and where. A port of Equicord's MessageTranslate, with BetterDiscord's AutoTranslate and DeepTranslate. Similar: Translate (translates one message or your draft, on request).",
+  "version": "1.0.2",
+  "description": "Choose Translate this message from a message’s menu to see the translation below it. The selected service (Google Translate or DeepL) receives the message text. Automatic translation is off by default. Direct messages and group chats require a separate opt-in for automatic translation.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/message-translate",
@@ -21,10 +21,10 @@
     { "target": "group_dm", "label": "Turn translating here on or off", "icon": "translate", "action": "place" }
   ],
   "settings": [
-    { "key": "auto_translate", "type": "bool", "label": "Automatically translate messages as they appear", "description": "Every message you read is sent to the translation service you pick below, and each costs a request. Turn it off to translate only from a message's menu.", "default": true },
+    { "key": "automatic", "type": "bool", "label": "Automatically translate messages as they appear", "description": "Send eligible messages to the selected service as they appear, including earlier messages you scroll back to.", "default": false },
     { "key": "skip_own", "type": "bool", "label": "Do not translate your own messages", "default": true },
     { "key": "skip_bots", "type": "bool", "label": "Do not translate bot messages", "default": false },
-    { "key": "dms", "type": "bool", "label": "Translate direct messages and group chats", "description": "On to start with, as in Equicord, which translates every message. It sends private messages to the service too: turn it off to keep them out.", "default": true },
+    { "key": "include_private", "type": "bool", "label": "Include direct messages and group chats", "description": "Allow automatic translation to send private messages to the selected service. This requires automatic translation to be on.", "default": false, "when": { "enable": { "setting": "automatic", "is": true } } },
     { "key": "skip_junk", "type": "bool", "label": "Skip messages that are not worth translating", "description": "Links alone, emoji, single letters, slang like lol and tbh, repeated letters and the like.", "default": true },
     { "key": "longest", "type": "integer", "label": "Longest message translated", "description": "Characters. Longer messages are left as they are. DeepL's keyless service takes 1500.", "default": 1500, "min": 20, "max": 4000, "step": 1 },
     { "key": "per_minute", "type": "integer", "label": "Most requests a minute", "description": "Messages wait their turn once this many were sent in the last minute.", "default": 20, "min": 1, "max": 120, "step": 1 },
