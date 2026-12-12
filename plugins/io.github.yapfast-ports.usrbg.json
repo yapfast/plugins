@@ -1,0 +1,53 @@
+{
+  "kind": "plugin",
+  "api": 1,
+  "id": "io.github.yapfast-ports.usrbg",
+  "name": "USRBG",
+  "version": "1.0.0",
+  "description": "Shows the free custom profile banners people set through USRBG. Each person is looked up once and remembered for a day. A port of Vencord's USRBG.",
+  "authors": [
+    "6gah"
+  ],
+  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "path": "packages/usrbg",
+  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
+  "sha256": "f8c3dcb7bf66dd108503400be211477183d5d281e51559deb2a6805ca2a2a770",
+  "category": "Appearance",
+  "tags": [
+    "profiles",
+    "banners"
+  ],
+  "ported_from": [
+    {
+      "mod": "Vencord",
+      "name": "USRBG",
+      "url": "https://github.com/Vendicated/Vencord/tree/main/src/plugins/usrbg"
+    }
+  ],
+  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/usrbg",
+  "license": "GPL-3.0-or-later",
+  "icon": "icons/io.github.yapfast-ports.usrbg.webp",
+  "verified": true,
+  "permissions": {
+    "capabilities": [
+      "people.read",
+      "network",
+      "storage"
+    ],
+    "network": [
+      "usrbg.is-hardly.online"
+    ]
+  },
+  "import": {
+    "settings": {
+      "Vencord": {
+        "nitroFirst": {
+          "note": "dropped: a person's own Nitro banner isn't told apart from none; leftover (people.profile banner)"
+        },
+        "voiceBackground": {
+          "note": "impossible: the call tiles are Yapfast's. needs-host-API: voice tile background"
+        }
+      }
+    }
+  }
+}

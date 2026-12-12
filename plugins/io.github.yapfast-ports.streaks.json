@@ -1,0 +1,67 @@
+{
+  "kind": "plugin",
+  "api": 1,
+  "id": "io.github.yapfast-ports.streaks",
+  "name": "Streaks",
+  "version": "1.0.1",
+  "description": "Counts how many days in a row you and someone in a DM have both written, and shows it after their name in chat. A port of Equicord's Streaks, kept on this computer.",
+  "authors": [
+    "6gah"
+  ],
+  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "path": "packages/streaks",
+  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
+  "sha256": "0f0b0b40e27848dd0990ab803919e7261bff9155f83cc5dc5e60e57c7f8ebbd9",
+  "category": "Social",
+  "tags": [
+    "dms",
+    "friends"
+  ],
+  "ported_from": [
+    {
+      "mod": "Equicord",
+      "name": "Streaks",
+      "url": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/streaks"
+    }
+  ],
+  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/streaks",
+  "license": "GPL-3.0-or-later",
+  "icon": "icons/io.github.yapfast-ports.streaks.webp",
+  "verified": true,
+  "permissions": {
+    "capabilities": [
+      "messages.read",
+      "servers.read",
+      "storage"
+    ],
+    "network": []
+  },
+  "import": {
+    "settings": {
+      "Equicord": {
+        "eliteColor": {
+          "note": "impossible: an author badge takes a tone, not a colour. needs-host-API: author badge colour"
+        },
+        "diamondColor": {
+          "note": "impossible: see eliteColor"
+        },
+        "platinumColor": {
+          "note": "impossible: see eliteColor"
+        },
+        "goldColor": {
+          "note": "impossible: see eliteColor"
+        },
+        "silverColor": {
+          "note": "impossible: see eliteColor"
+        },
+        "bronzeColor": {
+          "note": "impossible: see eliteColor"
+        },
+        "defaultColor": {
+          "note": "impossible: see eliteColor"
+        }
+      }
+    }
+  },
+  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+}

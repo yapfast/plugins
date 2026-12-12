@@ -1,0 +1,57 @@
+{
+  "kind": "plugin",
+  "api": 1,
+  "id": "io.github.yapfast-ports.voice-rejoin",
+  "name": "Voice Rejoin",
+  "version": "1.0.0",
+  "description": "After Yapfast starts again, offers to rejoin the call you were in when it closed. A port of Equicord's VoiceRejoin.",
+  "authors": [
+    "6gah"
+  ],
+  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "path": "packages/voice-rejoin",
+  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
+  "sha256": "6e7d6ab70c076a4c95b2f5759599490ff54503eedeaa2f5527ee46bfe0505fb6",
+  "category": "Voice",
+  "tags": [
+    "voice",
+    "startup",
+    "calls"
+  ],
+  "ported_from": [
+    {
+      "mod": "Equicord",
+      "name": "VoiceRejoin",
+      "url": "https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/voiceRejoin"
+    }
+  ],
+  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/voice-rejoin",
+  "license": "GPL-3.0-or-later",
+  "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
+  "verified": true,
+  "permissions": {
+    "capabilities": [
+      "people.read",
+      "servers.read",
+      "storage",
+      "voice.read",
+      "voice.control"
+    ],
+    "network": []
+  },
+  "import": {
+    "names": {
+      "Equicord": [
+        "VoiceRejoin"
+      ]
+    },
+    "settings": {
+      "Equicord": {
+        "rejoinDelay": "rejoin_delay",
+        "rejoinTimeout": "rejoin_timeout",
+        "preventReconnectIfCallEnded": "prevent_reconnect_if_call_ended",
+        "applyOnlyToDms": "apply_only_to_dms"
+      }
+    }
+  }
+}

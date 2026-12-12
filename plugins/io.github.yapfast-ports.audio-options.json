@@ -1,0 +1,50 @@
+{
+  "kind": "plugin",
+  "api": 1,
+  "id": "io.github.yapfast-ports.audio-options",
+  "name": "Audio Options",
+  "version": "1.0.0",
+  "description": "Download a voice message or copy its address from its menu, play voice messages at a speed you choose (0.5 to 2 times, pitch kept) and start them, sounds and videos in the timeline again when they end. A port of BetterDiscord's AudioOptions, which adds an options button to voice messages.",
+  "authors": [
+    "6gah"
+  ],
+  "repo": "https://github.com/6gah/yapfast-plugins-catalog",
+  "path": "packages/audio-options",
+  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
+  "sha256": "d9b3daeca85e86375c3eb12fa5d32e591ca0019f5209d128aaf29c676d7660c4",
+  "category": "Media",
+  "tags": [
+    "media",
+    "voice messages",
+    "audio"
+  ],
+  "ported_from": [
+    {
+      "mod": "BetterDiscord",
+      "name": "AudioOptions",
+      "url": "https://github.com/zrodevkaan/BDPlugins/tree/586d86b9df7d56a7cb11a80490f8f8db7f39bafa/Plugins/AudioOptions"
+    }
+  ],
+  "source": "https://github.com/6gah/yapfast-plugins-catalog#path=packages/audio-options",
+  "license": "GPL-3.0-or-later",
+  "icon": "icons/io.github.yapfast-ports.audio-options.webp",
+  "verified": true,
+  "permissions": {
+    "capabilities": [
+      "clipboard.write",
+      "files.save",
+      "media.read",
+      "messages.read",
+      "servers.read",
+      "ui.modify"
+    ],
+    "network": []
+  },
+  "import": {
+    "names": {
+      "BetterDiscord": [
+        "AudioOptions"
+      ]
+    }
+  }
+}
