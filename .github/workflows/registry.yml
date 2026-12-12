@@ -8,6 +8,18 @@ permissions:
   contents: read
 
 jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Rebuild all modules with the pinned Rust toolchain
+        run: |
+          rustup show active-toolchain
+          python3 scripts/wasm.py
+          git diff --exit-code HEAD
+
   registry:
     runs-on: ubuntu-latest
     defaults:
@@ -17,12 +29,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Check the published index
-        run: |
-          git ls-files --error-unmatch index.json
-          python3 scripts/index.py
-          git diff --exit-code -- index.json
+          fetch-depth: 0 # Package pins may refer to earlier commits.
+      - name: Check package pins, hashes, icons and index
+        run: python3 scripts/index.py --check
       - name: Find changed listings and icons
         id: changes
         if: github.event_name == 'pull_request'
@@ -46,6 +55,4 @@ jobs:
         if: steps.changes.outputs.verify == 'true'
         run: |
           (cd yapfast && nix develop path:./nix --command cargo build --locked --profile fast -p yapfast-plugin-host)
-          while IFS= read -r entry; do
-            yapfast/target/fast/yapfast-plugins verify-entry "$entry"
-          done < "$RUNNER_TEMP/entries"
+          python3 scripts/verify.py yapfast/target/fast/yapfast-plugins < "$RUNNER_TEMP/entries"
