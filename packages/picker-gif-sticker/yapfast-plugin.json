@@ -8,8 +8,8 @@
     "6gah"
   ],
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/picker-gif-sticker",
-  "source": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/picker-gif-sticker",
+  "homepage": "https://github.com/yapfast/plugins/tree/main/packages/picker-gif-sticker",
+  "source": "https://github.com/yapfast/plugins/tree/main/packages/picker-gif-sticker",
   "wasm": "plugin.wasm",
   "activation": {
     "on": [

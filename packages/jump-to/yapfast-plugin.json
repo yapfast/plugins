@@ -8,8 +8,8 @@
     "6gah"
   ],
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/jump-to",
-  "source": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/jump-to",
+  "homepage": "https://github.com/yapfast/plugins/tree/main/packages/jump-to",
+  "source": "https://github.com/yapfast/plugins/tree/main/packages/jump-to",
   "wasm": "plugin.wasm",
   "activation": {
     "on": [

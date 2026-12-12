@@ -8,8 +8,8 @@
     "6gah"
   ],
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/better-activities",
-  "source": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/better-activities",
+  "homepage": "https://github.com/yapfast/plugins/tree/main/packages/better-activities",
+  "source": "https://github.com/yapfast/plugins/tree/main/packages/better-activities",
   "wasm": "plugin.wasm",
   "limits": {
     "memory_pages": 96

@@ -6,8 +6,8 @@
   "description": "Says out loud, in your system's voice, who joins and leaves your voice call and who mutes, deafens, starts streaming or turns their camera on, with every line's words yours to change. A port of Vencord's VcNarrator.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/vc-narrator",
-  "source": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/vc-narrator",
+  "homepage": "https://github.com/yapfast/plugins/tree/main/packages/vc-narrator",
+  "source": "https://github.com/yapfast/plugins/tree/main/packages/vc-narrator",
   "wasm": "plugin.wasm",
   "limits": {
     "memory_pages": 64

@@ -8,8 +8,8 @@
     "6gah"
   ],
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/notification-volume",
-  "source": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/notification-volume",
+  "homepage": "https://github.com/yapfast/plugins/tree/main/packages/notification-volume",
+  "source": "https://github.com/yapfast/plugins/tree/main/packages/notification-volume",
   "wasm": "plugin.wasm",
   "activation": {
     "on": [

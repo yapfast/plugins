@@ -8,8 +8,8 @@
     "6gah"
   ],
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/more-user-tags",
-  "source": "https://github.com/6gah/yapfast-plugins-catalog/tree/main/packages/more-user-tags",
+  "homepage": "https://github.com/yapfast/plugins/tree/main/packages/more-user-tags",
+  "source": "https://github.com/yapfast/plugins/tree/main/packages/more-user-tags",
   "wasm": "plugin.wasm",
   "limits": {
     "memory_pages": 48

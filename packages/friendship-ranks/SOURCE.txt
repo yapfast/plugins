@@ -1,5 +1,3 @@
-Friendship Ranks is released under GPL-3.0-or-later (see LICENSE).
-plugin.wasm is built from Rust source that is not in this folder.
-i will give the complete source of this exact version to anyone who asks, and it
-will be published with the ports repo. ask at https://github.com/6gah/yapfast-plugins-catalog/issues.
-what it ports, and the original authors and licences, are in README.md and port.json.
+Rust source is in src/ beside this module. The workspace root contains
+the shared kit, PDK, Cargo.lock, toolchain and build instructions.
+See README.md and port.json for upstream credits and LICENSE for terms.
