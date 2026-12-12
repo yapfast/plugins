@@ -3,15 +3,15 @@
   "api": 1,
   "id": "io.github.yapfast-ports.message-translate",
   "name": "Message Translate",
-  "version": "1.0.1",
-  "description": "Translates the messages you read into your language, under each message, as they appear. Off until you turn it on: every message it translates is sent to the translation service. Pick the service, the language, who and where. A port of Equicord's MessageTranslate, with BetterDiscord's AutoTranslate and DeepTranslate. Similar: Translate (translates one message or your draft, on request).",
+  "version": "1.0.2",
+  "description": "Choose Translate this message from a message\u2019s menu to see the translation below it. The selected service (Google Translate or DeepL) receives the message text. Automatic translation is off by default. Direct messages and group chats require a separate opt-in for automatic translation.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-translate",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "26ebd1f19cb22e2262cfbed5d404b237dcb1c41761ba30339b3cde07f8f2d3b4",
+  "rev": "8a252daa904eb0118c030e7cf1ed094a0c4fb68e",
+  "sha256": "cc3c045d7ce6caa11fd5df6f316571f746093faf01cafe2093f09acc8ee7f008",
   "category": "Chat",
   "tags": [
     "language",
@@ -52,6 +52,7 @@
       "api.deepl.com"
     ]
   },
+  "changes": "Automatic translation is now off on install and upgrade. Turn it on in settings and choose separately whether to include direct messages and group chats. Manual translation still works.",
   "import": {
     "settings": {
       "Equicord": {
