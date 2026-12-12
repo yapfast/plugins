@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/client-side-block",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "b4bb1dfc28e82283ad8abf8021b0117732cf55359c42e859e92e89b5871d2cf0",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "a350f73b0f0a65a75045e6ceddb6fd8c75adc377b89fbadce588d7bbd7aecff4",
   "category": "Chat",
   "tags": [
     "blocking",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/client-side-block",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.client-side-block.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.filter",

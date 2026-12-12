@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-sessions",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "41a092a212e2ac5ba4be9b9052c28730b1ea3d8e31d65a313084360372297308",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "fb00bd0c5f1620670c637671f9b21b10f629f87568f4cbd4c40030d17c4241a6",
   "category": "Notifications",
   "tags": [
     "sessions",
@@ -34,7 +34,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/better-sessions",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.better-sessions.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "account.sessions",
@@ -42,6 +41,5 @@
       "notifications"
     ],
     "network": []
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

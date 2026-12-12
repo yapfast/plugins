@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/edit-channels",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "77f0d1b2661bc7225d3741cf15bfb8d737bd5faf832abe80e668b14fc04235b8",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "e56d7bc512453597889de340c999cbb44782fa04cfb545a702e96c8f4fb9662f",
   "category": "Servers",
   "tags": [
     "channels",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/edit-channels",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.edit-channels.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

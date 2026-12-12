@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/server-list-indicators",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "011a90e4e978730747510203c527d28af9b0ab890b0e8cc0edf46a09e7963e24",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "a5b9f9aea6a3599682b1a7a909062d38c14fb51d333c946af653ef4415679cf1",
   "category": "Servers",
   "tags": [
     "servers",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/server-list-indicators",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.server-list-indicators.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

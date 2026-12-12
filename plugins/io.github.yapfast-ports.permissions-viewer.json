@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/permissions-viewer",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "6a4b02babf2b5cb8b49386743b485bcba71e29ec817d50b70a1cf1c1688bc46a",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "eecc7308726306e2915dbc2edf8bcb80237f823b4db0c60b913ae7b92e9f2b6d",
   "category": "Servers",
   "tags": [
     "servers",
@@ -39,7 +39,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/permissions-viewer",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.permissions-viewer.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

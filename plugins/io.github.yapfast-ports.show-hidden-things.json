@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-hidden-things",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "9a9026220d04350bad4a896a6e5daba98f293a6c00dc313e1c69cf728cd77606",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "d525364bd87d4900d0fc99373e811b29c88e2f07781b7a9a5947ca52f5c1aece",
   "category": "Servers",
   "tags": [
     "moderation",
@@ -33,7 +33,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-things",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-hidden-things.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

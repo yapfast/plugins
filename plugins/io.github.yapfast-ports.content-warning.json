@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/content-warning",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "cecb475eca2bcdae74e6d2f971552d7cdfdbd71419900442fa7cdfb33211b1c2",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "e4d0a0870ddc5d4a8251a38c9ade7b1ab1321e85177c7688262b7ddbdf42da37",
   "category": "Safety",
   "tags": [
     "messages",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/content-warning",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.content-warning.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -46,6 +45,5 @@
         }
       }
     }
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

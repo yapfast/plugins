@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-badges-in-chat",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "4c7259286d90786e956a42bf68e6a163b26efeaaf35f75c0a8d6770f404ad5dc",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "c27304a9b92a397bef433e135bc2992247394e0b8a5d1e437d7b3aa4d6585b60",
   "category": "Appearance",
   "tags": [
     "badges",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/show-badges-in-chat",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-badges-in-chat.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",
@@ -47,6 +46,5 @@
       "badge.equicord.org",
       "equicord.org"
     ]
-  },
-  "changes": "a person's profile badges beside their name; the invented staff tags are gone; profiles asked as betterdiscord's queue asks, the people on screen first (held: the catalog still lists 1.0.0)"
+  }
 }

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/quick-reply",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "589f9bbc00b57601eba34d117f9cbd27c71e5c35301cf2090fc4fb7071df2dfb",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "e53ffa44024947fa24778c1284172b8eedbdbcc95fabadac036119e7fd3fcc3e",
   "category": "Chat",
   "tags": [
     "shortcuts",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/quick-reply",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.quick-reply.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "keybinds",
@@ -57,6 +56,5 @@
         "ignoreBlockedAndIgnored": "ignore_blocked"
       }
     }
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

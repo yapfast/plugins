@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-chat-utilities",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "ae4741f88a7293f271dc547bbf150532992f4c2f32a8231d8e5278d9626780d5",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "04e20007e150968f457174773e50b7e555812ba4e2a074486e5f2fc5ee36dc69",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/voice-chat-utilities",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-chat-utilities.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

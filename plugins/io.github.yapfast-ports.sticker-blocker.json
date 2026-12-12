@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/sticker-blocker",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "61a6f0953ac18c134fe527351398855f61ee75b920eafb5a26a1a0d5c6fa88dc",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "be163eb394ba85f22eff81b837b6ea7dc6b997fe0221bf7bd3177c476c4cb450",
   "category": "Chat",
   "tags": [
     "stickers",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/sticker-blocker",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.sticker-blocker.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.filter",
@@ -37,6 +36,5 @@
       "people.read"
     ],
     "network": []
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

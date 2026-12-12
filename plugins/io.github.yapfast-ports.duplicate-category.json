@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/duplicate-category",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "3a58a53b7ea727ff8bb91411ca810bef73695c9c1a7af073c94afeacd1631328",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "4a0bb015278cf772685dc3fb60d811362c4dc99bd76721ca5c0e64911a0d6a5f",
   "category": "Servers",
   "tags": [
     "server",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/duplicate-category",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.duplicate-category.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

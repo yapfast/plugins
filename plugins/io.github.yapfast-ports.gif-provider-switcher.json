@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/gif-provider-switcher",
-  "rev": "15931619c7d3107539f3a41caaba48c540b55a33",
-  "sha256": "20e6e1c4e9bcce811188660f4f040e1e86b2e5df27a62c68f711fe621ad8515e",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "133e943135245921617f9ed33093ddf1d00ad29f4a746cb9b9d4414c5d3629df",
   "category": "Chat",
   "tags": [
     "gifs",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/gif-provider-switcher",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.gif-provider-switcher.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "network",
@@ -57,6 +56,5 @@
         "provider": "provider"
       }
     }
-  },
-  "changes": "results show their pictures: the tab loads the small still previews the original uses"
+  }
 }

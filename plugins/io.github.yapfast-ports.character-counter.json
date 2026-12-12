@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/character-counter",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "4e0bee3ec392ec176482203837c15ca952ac1efb3964ee082fbed6be33edff8a",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "65ade6cd935b1ad0808b6f6561d2cc2e83028d39b9211210363f21a8a103a151",
   "category": "Chat",
   "tags": [
     "composer",
@@ -37,7 +37,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/character-counter",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.character-counter.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "drafts.read",

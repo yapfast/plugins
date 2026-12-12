@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-colors",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "5d567f4935e3eb0b0eec2f85614aa94ccb977d74e1a7124368fd0011176f7f9f",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "0ba16fedfac7a2309d7088114c74969dcf224a707722a1f04e9628dc27ce95fa",
   "category": "Chat",
   "tags": [
     "colours",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/message-colors",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-colors.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read"

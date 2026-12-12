@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/channel-tabs",
-  "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
-  "sha256": "2d73b25803da75129062452761d93df3582cce4b30a430ad20290f8441cb9a48",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "654e5475da2e67f1c979696d898cd5de85712676a894f5578cbb10da912b5f8e",
   "category": "Appearance",
   "tags": [
     "tabs",
@@ -34,7 +34,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/channel-tabs",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.channel-tabs.webp",
-  "verified": false,
   "permissions": {
     "capabilities": [
       "servers.read",

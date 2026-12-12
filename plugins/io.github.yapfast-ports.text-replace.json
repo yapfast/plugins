@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/text-replace",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "018d7165e59668e76b46c6563ce91b9ff0aebd760c8cde1f931d8dc90cd8e92f",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "1e6a023bbf9b0307f8f39ff6eae4e04c2745762722ad9de2abc6b7a7058c6326",
   "category": "Chat",
   "tags": [
     "composer",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/text-replace",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.text-replace.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/userpfp",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "7810a574c1a73ed0e909c53d6061bcf1d7b02c6c4e7f2e0825ea00e2b56b49c8",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "5de9613909a506f9fa1551d6823c8908c0762f12835958eb38e707c40eb941a8",
   "category": "Appearance",
   "tags": [
     "avatars",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/userpfp",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.userpfp.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

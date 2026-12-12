@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ghosted",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "32f28e761ce5bdf85ac5d56b9261406294063b3e0d7c54057f5ff7c9cc4f7ac8",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "ff3b5f477186b1cfa2cb9a7479a4ebc18bc1373431db511d61e3cdd10b666ad0",
   "category": "Utility",
   "tags": [
     "utility",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/ghosted",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.ghosted.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/user-voice-show",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "2d3b322b31fad145a9245617b722b7c6834842fbbfe492c09e2241e28517ccc9",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "946741fc71c05e62de3dc78ede83f335a9eb4cce489a6016ec9760a9be191757",
   "category": "Voice",
   "tags": [
     "voice",
@@ -44,7 +44,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/user-voice-show",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.user-voice-show.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

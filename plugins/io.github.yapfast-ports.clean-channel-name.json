@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/clean-channel-name",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "33df5d6b34e9ada3f1d279882729440cb7a2623665a8ae76b170d2033134e4ab",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "c12b16974c2938d1501c4863d416c3d31b506b664391ffff3744aac3a645f337",
   "category": "Appearance",
   "tags": [
     "appearance",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/clean-channel-name",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.clean-channel-name.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ignore-calls",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "c2dddc9e358470c4ec854de1b2a49d7aba323bfa0cca035e42c69411c4a86d37",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "8445b689bbd2dd34264c64f7b4f4fca8b2eaf65d40db6d624578606765fb2cdc",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/ignore-calls",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.ignore-calls.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",

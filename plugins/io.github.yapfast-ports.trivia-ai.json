@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/trivia-ai",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "da003bb36cabc07f94e65994aca308da37b138716da7d199e65fe66163bcf808",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "b92cb4e851490f08ce5a5816caca2cf1d57345f4da72714432b532aad9aa40e5",
   "category": "Utility",
   "tags": [
     "ai",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/trivia-ai",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.trivia-ai.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "network",

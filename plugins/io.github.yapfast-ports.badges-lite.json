@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/badges-lite",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "5ecac06d1dc692513aad51cf3c42d501c6b2087c36d7636c44ae352f64ca1f1b",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "74d8a144854194464605e4b747c014f2daf75c3cd666c1020429fc3cb545abcb",
   "category": "Profile",
   "tags": [
     "badges",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/badges-lite",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.badges-lite.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

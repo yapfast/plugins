@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/home-typing",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "758838c76c2a45ad43e1cb4fe64921bf7c77ee444824829e9ee3dca62222a353",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "29de0d828b42fbd81722790b3e0d8dd3f99bde0686cb3122f02a02ec89d87b9e",
   "category": "Notifications",
   "tags": [
     "notifications",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/home-typing",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.home-typing.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

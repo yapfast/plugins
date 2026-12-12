@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/sed-enhanced",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "864f28dc60e3797b48092bf69f5dbb9871be0227d2b40a89a3a8a285e19ed64c",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "c1d56c8840e8f81eb61fe94b5ded9087fcb4b1e37c5fd10e9e1451326a28cedd",
   "category": "Chat",
   "tags": [
     "messages",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/sed-enhanced",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.sed-enhanced.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

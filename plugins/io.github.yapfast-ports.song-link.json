@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/song-link",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "3b274f44e5eb9e2c508e4318a6c1430659592281e66cba9fcb8a4f2ecafd7d9c",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "36b6bc8c70401d1eca388d5d39171bb0844a74a8f28c949da4ad591f859fdd07",
   "category": "Music",
   "tags": [
     "music",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/song-link",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.song-link.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

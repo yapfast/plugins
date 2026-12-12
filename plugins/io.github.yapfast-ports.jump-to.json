@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/jump-to",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "2cf24095d0e32274115350dba368a3204c29084faa3dcca07e762a8011d7b8b8",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "fa1a63ea553388f8125ab27f883c0e7e21f7300d8c2a09d2b37b82aa639acf3a",
   "category": "Utility",
   "tags": [
     "utility",
@@ -33,7 +33,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/jump-to",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.jump-to.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-buttons",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "68f8672b8b015bed3a00ade0413cf6aa1d69aef2bd0bd3a4e359ef2f3b20acd7",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "5e8f3f34a895665e0a7c4faa7f518109da672cfe3fb15e4f81f450e40f6cfd5b",
   "category": "Voice",
   "tags": [
     "voice",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/voice-buttons",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-buttons.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",
@@ -62,6 +61,5 @@
         }
       }
     }
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

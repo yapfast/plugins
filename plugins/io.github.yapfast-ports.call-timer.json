@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/call-timer",
-  "rev": "d67764eea1fa5391f6042de7c8ec889b49956415",
-  "sha256": "51f4ad8752c3a98c2a55db4fae6f33d508fa18e5d623b9beb2218f3fb8a2e650",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "c09ec116d475fc6e5bc3c299f4a578f21c148da36ccd34bc5fde0e88013e981d",
   "category": "Voice",
   "tags": [
     "calls",
@@ -42,7 +42,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/call-timer",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.call-timer.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",
@@ -106,6 +105,5 @@
         }
       }
     }
-  },
-  "changes": "each person's time is a badge beside their name in the voice channel, as AllCallTimeCounter shows it, instead of a second list over the account panel"
+  }
 }

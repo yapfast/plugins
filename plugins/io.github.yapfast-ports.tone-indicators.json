@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/tone-indicators",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "a030703caf52aa74b4b088e6860cfecf19c94c675eb9375781274a87f6ba9ad9",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "5adf6eaacb372565f416293075ea9b9a6a5727d6ce84e9b2a4464f8e19f6fd16",
   "category": "Chat",
   "tags": [
     "messages",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/tone-indicators",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.tone-indicators.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read"

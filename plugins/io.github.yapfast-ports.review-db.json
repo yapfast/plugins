@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/review-db",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "0bcbcf020c07319d0a92d8f8234f7979b59365214c74597fd35b9c91cb7baf72",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "67c303d345227aa18216f8557adb2b3ae6f75e177771b6e0493657ae1fa86a3e",
   "category": "Social",
   "tags": [
     "profiles",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/review-db",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.review-db.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "network",

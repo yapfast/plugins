@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-peek",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "2f79ccbd23c6e913683b3217ca41bea6f4448c3070725d471dc01ac6de194260",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "9e55afcb6245696dbb891ec55ab2a39df3f02d2161b3694ea5b350b36db40b1e",
   "category": "Appearance",
   "tags": [
     "appearance",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/message-peek",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-peek.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

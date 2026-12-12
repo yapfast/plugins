@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-rejoin",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "6e7d6ab70c076a4c95b2f5759599490ff54503eedeaa2f5527ee46bfe0505fb6",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "c75c8ef50a3a268913fb4628fb82cb140b700648acd184224657d51f357c8d69",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/voice-rejoin",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

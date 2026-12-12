@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/save-favorite-gifs",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "5ab57789d25de7f77daabfe83b646852c701ff9859299a27afbabe5bafb6e6da",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "addda804203ec1141e662c899c4fbe7748929804385aab8f89071d2128c58850",
   "category": "Utility",
   "tags": [
     "gifs",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/save-favorite-gifs",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.save-favorite-gifs.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "media.read",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "ports_sha": "eb6f5a2fc6bf95b4282fb3f85936c366d09f01c5",
+  "ports_sha": "0d2af6fa533e8210231b73d718b09799e2943dc6",
   "plugins": [
     {
       "kind": "plugin",
@@ -14,8 +14,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/always-trust",
-      "rev": "c18e23c7ef724865dd496f62b885f3a87494dcc9",
-      "sha256": "86216cb8b31918ee5222dbf19263ed9e8abf5ded4bc77b156bf936b318404a43",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fbb9de2b5aebe259b2a26428e030715e1dcfa3f1b57cc79ae9061124d4c3517e",
       "category": "Utility",
       "tags": [
         "utility",
@@ -37,7 +37,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/always-trust",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.always-trust.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "ui.modify"
@@ -62,7 +61,6 @@
           ]
         }
       },
-      "changes": "the settings page loads again: its description was over Yapfast's 256 characters",
       "port": {
         "original": [
           {
@@ -137,8 +135,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/animalese",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "6b447ac9bf576599a1333c098ebeaa59ce2c5a84552721a3095a6e3c6623eff0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f68c959f4441fbb91e1bf25f92d132f39e5a9798e41fc112b30922a408ae185f",
       "category": "Sounds",
       "tags": [
         "sounds",
@@ -154,7 +152,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/animalese",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.animalese.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -232,8 +229,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/anonymise-file-names",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "0ba7d0cd1f5d6c9f1a03fe2a36ea4c11b15accbfc443335d5fda41d97f37761a",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9842659881050eb0772cf2cdfa733f9c8218ac6724ca942ad1042efa16163f28",
       "category": "Privacy",
       "tags": [
         "privacy",
@@ -260,7 +257,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/anonymise-file-names",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.anonymise-file-names.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "uploads.intercept",
@@ -444,8 +440,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/at-someone",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "55d55244169b42a065f1442dec591d64d478bfd1d9464666b13008bbfcf8d05e",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "41ce50896ce7b6467bd525b3ef3441c3cfcc61f431458ddc295794d554b3e247",
       "category": "Fun",
       "tags": [
         "composer",
@@ -462,7 +458,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/at-someone",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.at-someone.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -515,8 +510,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/audio-options",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "d9b3daeca85e86375c3eb12fa5d32e591ca0019f5209d128aaf29c676d7660c4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "681db0d4def463f788903496e25c270c253ff0b23c41e25d1e9568251407e4f0",
       "category": "Media",
       "tags": [
         "media",
@@ -533,7 +528,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/audio-options",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.audio-options.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -606,8 +600,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/auto-dnd-while-playing",
-      "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-      "sha256": "a3c199967d85f2542b5c5bc18e9b941012632cc961efdc66fd2d8a52512292dc",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "51ceb61bc3e70b7597c596963444deca61cd72addeee2d0ce18b7793e9298709",
       "category": "Activity",
       "tags": [
         "status",
@@ -639,7 +633,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/auto-dnd-while-playing",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.auto-dnd-while-playing.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "activity.read",
@@ -663,7 +656,6 @@
           }
         }
       },
-      "changes": "set online on startup and the limit of changes in ten minutes, as betterdiscord",
       "port": {
         "original": [
           {
@@ -753,8 +745,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/auto-jump-to-message",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "e558ea447da35e865b185e99ee5922a7cafc05231c1b4fc499dd417ab0408d06",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "23169976d76b4e4bd59dc1be155fb871ee6975a1cd0bc5a8d8f55f683185bddd",
       "category": "Notifications",
       "tags": [
         "messages",
@@ -771,7 +763,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/auto-jump-to-message",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.auto-jump-to-message.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -843,8 +834,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/badges-lite",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "5ecac06d1dc692513aad51cf3c42d501c6b2087c36d7636c44ae352f64ca1f1b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "74d8a144854194464605e4b747c014f2daf75c3cd666c1020429fc3cb545abcb",
       "category": "Profile",
       "tags": [
         "badges",
@@ -861,7 +852,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/badges-lite",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.badges-lite.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -914,8 +904,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-activities",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "a6c9a84cc8a74acef670ff008e0513b5baf2d387886563280d8df0035973be82",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a40a169247a4f2185584e9197e634aec47553234a595f3d3c1aa8fa026d73366",
       "category": "Social",
       "tags": [
         "activity",
@@ -937,7 +927,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-activities",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-activities.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -990,7 +979,6 @@
           }
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -1094,8 +1082,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-blocked-users",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "1e274ad8910b648df8649c1b2978bd1352870ee982fdc085d22750d8e3260fb4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "15c935aec7b0ef5fc58a2f5837c72fadab26ea2ba50dceef207f9cddba975b75",
       "category": "Utility",
       "tags": [
         "blocked",
@@ -1112,7 +1100,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-blocked-users",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-blocked-users.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -1187,8 +1174,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-folders",
-      "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
-      "sha256": "acf86282ee260fd453cfbe34915aecc6c8eb8dc107705b67f5c42d9ce97c8a58",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a24d52a67bd0efddea27c69443e30ff32ddd7095448b63f605f69283b9c253c6",
       "category": "Appearance",
       "tags": [
         "servers",
@@ -1215,7 +1202,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-folders",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-folders.webp",
-      "verified": false,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -1382,8 +1368,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-formatting-redux",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "2c2de49527cc6a22c95a6f92a3cbdc67a2cd7174adc4fb2f4baf9bc8a3c16567",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "40584e90fdc90d61f8f0628293bd8d8f97cd8da2d78ee2f59b34b35343e9202f",
       "category": "Chat",
       "tags": [
         "formatting",
@@ -1399,7 +1385,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-formatting-redux",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-formatting-redux.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -1598,8 +1583,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-mutual-servers",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "2414fccecde13910ceb25a456c54af6cb9c9f145ee7a3aa815cac3609d5b60ab",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a769348779a783f593c6535ffaecee82dc1b05580f2794499f6ab8593fc91cea",
       "category": "Servers",
       "tags": [
         "servers",
@@ -1616,7 +1601,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-mutual-servers",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-mutual-servers.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -1669,8 +1653,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-plus-reacts",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "cb2f37f0621f7edbedb24ca9268ebad412786dd64d321b7377104a24f6e814ce",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "905fae6a4737cc101264f2aca690dffcda888332fc869c1f4894ffdba779a734",
       "category": "Chat",
       "tags": [
         "reactions",
@@ -1686,7 +1670,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-plus-reacts",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-plus-reacts.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -1742,8 +1725,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-role-context",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "0fad6bfdafe83908c15f1cefc9e94d4d523fa79a13841f5fa383ccf2eab90681",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "2635cf3631da8f5d22572010ca95ef95bd6d66dc28b24e7e0758a1f0e816f242",
       "category": "Servers",
       "tags": [
         "roles",
@@ -1759,7 +1742,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-role-context",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-role-context.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -1814,8 +1796,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-sessions",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "41a092a212e2ac5ba4be9b9052c28730b1ea3d8e31d65a313084360372297308",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fb00bd0c5f1620670c637671f9b21b10f629f87568f4cbd4c40030d17c4241a6",
       "category": "Notifications",
       "tags": [
         "sessions",
@@ -1838,7 +1820,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-sessions",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-sessions.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "account.sessions",
@@ -1847,7 +1828,6 @@
         ],
         "network": []
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -1905,8 +1885,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-volume",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "512d527389011137f408703fc87291287b0656701d4444dfe0795f8955f2d603",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "7f268fe634ab012f31955ae6788130e40a550355af19f2cb3fdb2697337645e8",
       "category": "Voice",
       "tags": [
         "calls",
@@ -1922,7 +1902,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/better-volume",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.better-volume.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "storage",
@@ -1993,8 +1972,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/block-keywords",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "0566f96a767d4955a0210ce47255726519e6c00af1876b51e0b48fb8674602ae",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d081a798cfb1f78b72665c5c6904ac7f6891dba33d96c7f88947950331fa5e9c",
       "category": "Chat",
       "tags": [
         "messages",
@@ -2015,7 +1994,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/block-keywords",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.block-keywords.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -2050,7 +2028,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -2134,8 +2111,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/blur-nsfw",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "49ddea56e4c3ed63b30dbbd3e956d34c9882b26c3e9c95ee48c09fcd9dec97e6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ef6ef61dbdfda330fcf74e6ba56d8e0cb64c20a3a5e7c6abe227630e1e4e905e",
       "category": "Safety",
       "tags": [
         "nsfw",
@@ -2156,7 +2133,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/blur-nsfw",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.blur-nsfw.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.filter",
@@ -2279,8 +2255,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/bypass-status",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "18bfc3f45ac1f51d0b3a79d295621a603885d8cdaadf52c8b1c05af047dc1553",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e69a1b85b33cb5fef1a6c1046c5f25d842aa0bcaf669beb8e311ec22a3e5b399",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -2302,7 +2278,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/bypass-status",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.bypass-status.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.intercept",
@@ -2435,8 +2410,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/call-timer",
-      "rev": "d67764eea1fa5391f6042de7c8ec889b49956415",
-      "sha256": "51f4ad8752c3a98c2a55db4fae6f33d508fa18e5d623b9beb2218f3fb8a2e650",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c09ec116d475fc6e5bc3c299f4a578f21c148da36ccd34bc5fde0e88013e981d",
       "category": "Voice",
       "tags": [
         "calls",
@@ -2467,7 +2442,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/call-timer",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.call-timer.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -2532,7 +2506,6 @@
           }
         }
       },
-      "changes": "each person's time is a badge beside their name in the voice channel, as AllCallTimeCounter shows it, instead of a second list over the account panel",
       "port": {
         "original": [
           {
@@ -2669,8 +2642,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/channel-badges",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "11cc80e2b61ade677dc53b468f85d3d11a3582c1e55fd9ccf20a5c381902bceb",
+      "rev": "cc95e75faddf4bec3e4a59057d1eae2037f7afbf",
+      "sha256": "83fa418bbeac65166313abb5536c1ad8233a2faf79fa60148c9d1fbe058fbe78",
       "category": "Servers",
       "tags": [
         "channels",
@@ -2687,7 +2660,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/channel-badges",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.channel-badges.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -2860,8 +2832,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/channel-tabs",
-      "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
-      "sha256": "2d73b25803da75129062452761d93df3582cce4b30a430ad20290f8441cb9a48",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "654e5475da2e67f1c979696d898cd5de85712676a894f5578cbb10da912b5f8e",
       "category": "Appearance",
       "tags": [
         "tabs",
@@ -2884,7 +2856,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/channel-tabs",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.channel-tabs.webp",
-      "verified": false,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -3402,8 +3373,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/character-counter",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "4e0bee3ec392ec176482203837c15ca952ac1efb3964ee082fbed6be33edff8a",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "65ade6cd935b1ad0808b6f6561d2cc2e83028d39b9211210363f21a8a103a151",
       "category": "Chat",
       "tags": [
         "composer",
@@ -3429,7 +3400,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/character-counter",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.character-counter.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "drafts.read",
@@ -3524,8 +3494,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/clean-channel-name",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "33df5d6b34e9ada3f1d279882729440cb7a2623665a8ae76b170d2033134e4ab",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c12b16974c2938d1501c4863d416c3d31b506b664391ffff3744aac3a645f337",
       "category": "Appearance",
       "tags": [
         "appearance",
@@ -3542,7 +3512,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/clean-channel-name",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.clean-channel-name.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -3611,8 +3580,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/clear-urls",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "03b1863e10e61e2d518e9b6134e2d4b18832fb4d1caaa9d2e84631cc5321857c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b635aed49e7a56fc62a94fa2dc1826f008f4b6d25eeaaac081c172911c049b15",
       "category": "Chat",
       "tags": [
         "privacy",
@@ -3644,7 +3613,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/clear-urls",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.clear-urls.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -3740,8 +3708,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/client-side-block",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b4bb1dfc28e82283ad8abf8021b0117732cf55359c42e859e92e89b5871d2cf0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a350f73b0f0a65a75045e6ceddb6fd8c75adc377b89fbadce588d7bbd7aecff4",
       "category": "Chat",
       "tags": [
         "blocking",
@@ -3757,7 +3725,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/client-side-block",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.client-side-block.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.filter",
@@ -3851,8 +3818,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/collapse-embeds",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b46959886d19ecc08966557833b86933ffdf430c6507b313f0e512406358b752",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "6929d863ff212093a445db001d22fd1e1f2467984ab444c2f59ad13be2ce5f93",
       "category": "Chat",
       "tags": [
         "embeds",
@@ -3869,7 +3836,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/collapse-embeds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.collapse-embeds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.filter",
@@ -3925,8 +3891,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/content-warning",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "cecb475eca2bcdae74e6d2f971552d7cdfdbd71419900442fa7cdfb33211b1c2",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e4d0a0870ddc5d4a8251a38c9ade7b1ab1321e85177c7688262b7ddbdf42da37",
       "category": "Safety",
       "tags": [
         "messages",
@@ -3943,7 +3909,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/content-warning",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.content-warning.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -3962,7 +3927,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -4017,8 +3981,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/copier",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "08f9e155b7742ef71c7488d37590a1ae2bea61a68fd2bd51ce1caba9055fc697",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "08703f8ed1b3ed0cf8e64743747c4cbdb33660fc179022b256c65ab1c81485f4",
       "category": "Utility",
       "tags": [
         "clipboard",
@@ -4034,7 +3998,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/copier",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.copier.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -4088,7 +4051,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -4180,8 +4142,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/copy-emoji-markdown",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b6d25c71b43305a4792318a9a18ac7b44e8d67a039bacac29cd10cae5a9570f5",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d7f5cf2d339660c8b7d24c870de90a2ebd2e997931865b6d44e560936372e7ce",
       "category": "Utility",
       "tags": [
         "emoji",
@@ -4198,7 +4160,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/copy-emoji-markdown",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.copy-emoji-markdown.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -4252,8 +4213,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/copy-file-contents",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "749fbfa4297f5d667ea7b8389269a852d31619e3cd6637a8c3f08afdf488b798",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "5806512c5816cac99ad8612ce654e0a62d3299a5512cbc675c215310ae7c587e",
       "category": "Utility",
       "tags": [
         "files",
@@ -4270,7 +4231,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/copy-file-contents",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.copy-file-contents.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -4325,8 +4285,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/copy-profile-colors",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "5f5cc4ae349d8dd70c4bfa217c41e6d5c30bc6db717a3cae0ae9a3c52a0487c8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "57feea22b9a96ecdf1b9f57806b25529fa43cf547c7821ad5cd96a4f21cccc91",
       "category": "Profile",
       "tags": [
         "profiles",
@@ -4344,7 +4304,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/copy-profile-colors",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.copy-profile-colors.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -4399,8 +4358,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/copy-status-urls",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b4a6e57d99ed7f103dd9ba1e7d7441835bc81d1090a1a1528154d827bc3859ab",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fb20ab1b5b4620129e561bf24514a78699e897388d7d3b57591f3d02b65db3db",
       "category": "Profile",
       "tags": [
         "activity",
@@ -4418,7 +4377,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/copy-status-urls",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.copy-status-urls.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -4471,8 +4429,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/copy-user-mention",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "16e835afcc267876543bb9faa2cdbb3138c3ad32f6799897e890de599f20ab73",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c397c26fd495f8b18ef08bf8f0059bff0dfe31a65c2e7e70abcc517f38397592",
       "category": "Utility",
       "tags": [
         "menu",
@@ -4488,14 +4446,12 @@
       "source": "https://github.com/yapfast/plugins#path=packages/copy-user-mention",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.copy-user-mention.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write"
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -4538,8 +4494,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/custom-commands",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "ad02850edbe69b4a0baeebfce92f4e52798739e7098d1cfcae2569e2648a7df8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "3b4b4f2052d9b140cb4dc8bf64513521ab34ff359dab13330457c734cd49cd74",
       "category": "Chat",
       "tags": [
         "commands",
@@ -4555,7 +4511,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/custom-commands",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.custom-commands.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send",
@@ -4610,8 +4565,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/custom-folder-icons",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "ef719c56e337a912d8790797e69e439369d136191316007439bbefe0e5de197e",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "78bd2467b04782be24543add262b368d23567067aecf2ee736ca1361cfefdd6c",
       "category": "Servers",
       "tags": [
         "servers",
@@ -4629,7 +4584,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/custom-folder-icons",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.custom-folder-icons.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -4717,8 +4671,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/custom-rpc",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "9730e665f77d36f343849e614f4cfde71d0029172abe8dffa8b8381d1ecc777c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "3562e9ec9877be8f38a2381362c945eb7cd07ef2a21501b288fc837244229952",
       "category": "Profile",
       "tags": [
         "activity",
@@ -4734,7 +4688,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/custom-rpc",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.custom-rpc.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "activity.set",
@@ -4874,8 +4827,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/custom-sounds",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "363963bda4ca1387d3c3a031a72ca75b20de826c28511c06380ac677f34cf198",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "867c598df7e94f0d152328bffcb20a7db480b51c72fde6e4041729d366ba9ae0",
       "category": "Sounds",
       "tags": [
         "sounds"
@@ -4895,7 +4848,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/custom-sounds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.custom-sounds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "sounds.replace",
@@ -4923,7 +4875,6 @@
           }
         }
       },
-      "changes": "applies the original's overrides while it runs, through the host's sound replacing",
       "port": {
         "original": [
           {
@@ -4995,8 +4946,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/custom-timestamps",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "3c40aeb675f8ac3f3d97476770f15151efca628ad5bd05601eb78374d94c3252",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ed082300cc57ce9cd3924a4549b12eb26be85338701bc36e39d10ef8b4eb901d",
       "category": "Chat",
       "tags": [
         "messages",
@@ -5028,7 +4979,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/custom-timestamps",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.custom-timestamps.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "ui.modify"
@@ -5214,8 +5164,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/dearrow",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "a7bf43f55da07cc3d583dcdf9f5d86fb06c62c2cbd83f4dc6752c3c060c83e81",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "bc885c0b3cad1dfc037b6f5d9821cb510262bd33e892e060a9bd49ff80b9e666",
       "category": "Media",
       "tags": [
         "youtube",
@@ -5231,7 +5181,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/dearrow",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.dearrow.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -5330,8 +5279,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/decode-base64",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "34ac291122d5e5903f41abda79019c4fbc3ef5ee2adf9ae1b7229f9b7a5433cd",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "dbd757be191d22d5482ccf1a597af7fc96d589f6fd23e748043e8e5eb7664bf0",
       "category": "Chat",
       "tags": [
         "messages",
@@ -5347,7 +5296,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/decode-base64",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.decode-base64.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -5418,8 +5366,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/decor",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "34c32468bc827571a908cd81497fe56f8009ee0dd111391f86ef3818b03da899",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "447478c660a71b7c31351e68b856b6f573f9db7c4793fbf617036d520f70f14c",
       "category": "Appearance",
       "tags": [
         "profiles",
@@ -5435,7 +5383,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/decor",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.decor.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -5489,8 +5436,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/disable-cameras",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "d1a78f858b83ddb37ba7da19e5b5524fb8206efc861cdad2fbda84b7b3e174be",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "65954a834cb6691da4acbc07ed87e46279a9d2749346a2ac51739ef4dc775075",
       "category": "Voice",
       "tags": [
         "voice",
@@ -5507,7 +5454,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/disable-cameras",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.disable-cameras.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -5523,7 +5469,6 @@
         },
         "settings": {}
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -5576,8 +5521,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/duplicate-category",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "3a58a53b7ea727ff8bb91411ca810bef73695c9c1a7af073c94afeacd1631328",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "4a0bb015278cf772685dc3fb60d811362c4dc99bd76721ca5c0e64911a0d6a5f",
       "category": "Servers",
       "tags": [
         "server",
@@ -5594,7 +5539,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/duplicate-category",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.duplicate-category.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -5664,8 +5608,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/edit-channels",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "77f0d1b2661bc7225d3741cf15bfb8d737bd5faf832abe80e668b14fc04235b8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e56d7bc512453597889de340c999cbb44782fa04cfb545a702e96c8f4fb9662f",
       "category": "Servers",
       "tags": [
         "channels",
@@ -5682,7 +5626,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/edit-channels",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.edit-channels.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -5772,8 +5715,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/edit-servers",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "a518e0bd079728fddcdded6fa28cc134e06fb8bc400387ec227d7113afc5d0e1",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d33c43f246f9783b9d16a5fe92c88a1ef97ca78bf58e84a5078cd5aeeed510a5",
       "category": "Servers",
       "tags": [
         "servers",
@@ -5790,7 +5733,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/edit-servers",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.edit-servers.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -5912,8 +5854,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/edit-users",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "257a366c9443a042e35b1691185cd8df051aa671b2ea2e3243b2b786a9132df0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "91fa28819ac3fa8dc8d5d43664cdad117493235d507a80fef58847d570396747",
       "category": "Appearance",
       "tags": [
         "people",
@@ -5934,7 +5876,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/edit-users",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.edit-users.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -6129,8 +6070,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/exit-sounds",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "7b6ed78f11f3e8ad11eb6a5bed638fa6cdb67587ed752153e25b05b6353fd34b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0ae0b7e5ce9d74a47f7134718b0e55f63d8b65b14a2c0f4d9171e0941d9aef8c",
       "category": "Sounds",
       "tags": [
         "voice",
@@ -6146,7 +6087,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/exit-sounds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.exit-sounds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -6167,7 +6107,6 @@
           }
         }
       },
-      "changes": "the soundboard sound goes into the call as you leave, as the original does",
       "port": {
         "original": [
           {
@@ -6220,8 +6159,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/export-messages",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "25599722008a8350b0ec9c8049edc3e165ef93dad700ad8c528e8c97d16c3059",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f2c415b6107dce8c2d03cbd52b860d5d3ec877bec12e6b4f2949fdde97663801",
       "category": "Utility",
       "tags": [
         "export",
@@ -6237,7 +6176,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/export-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.export-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -6256,7 +6194,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -6310,8 +6247,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/expression-manager",
-      "rev": "08ce17a32ac29e03fd0c59af3bf0773c795f8208",
-      "sha256": "ceec32885dae9b6fd6b6ba766df13985b17cb15172fc29485ccceaa9dd9fe1bd",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e0bf584ead37f6b09f907bdc687a5d4403b6ce4a26d9a272684d447640dd632f",
       "category": "Servers",
       "tags": [
         "emoji",
@@ -6328,7 +6265,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/expression-manager",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.expression-manager.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.manage",
@@ -6355,7 +6291,6 @@
           }
         }
       },
-      "changes": "expression manager 1.0.1 synced from the ports repo at b616b5f3",
       "port": {
         "original": [
           {
@@ -6417,8 +6352,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/fake-nitro",
-      "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
-      "sha256": "a44c341c1fc830c558cb7974fee228b563d5fdefec293ae44e9bdbbac231b3c5",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9bfaaae7c2266975311f473941f798fde06703d4e81de68da888ca2d0d2cca0f",
       "category": "Chat",
       "tags": [
         "emotes",
@@ -6440,7 +6375,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/fake-nitro",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.fake-nitro.webp",
-      "verified": false,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -6623,8 +6557,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/fast-delete-channels",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "781da75e6a109b29a8575d89265095266579fb1a9e5f659e478ce596a5331544",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f27ba3fda019c7dcfcb4a3e9b85e69e5d8daf32bca14431c854c61b416e550b9",
       "category": "Servers",
       "tags": [
         "channels",
@@ -6641,7 +6575,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/fast-delete-channels",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.fast-delete-channels.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -6728,8 +6661,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/favorite-anything",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "eaa56499b2f5ba360eeb0419fd750d0bf528c9b47f553110857be1f61836ad1f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f201327e3cf48d5de7f42c9626453e54c97eb5cfddccc67739b7a36a8f042eaf",
       "category": "Chat",
       "tags": [
         "picker",
@@ -6755,7 +6688,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/favorite-anything",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.favorite-anything.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -7025,8 +6957,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/file-pills",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "c9cf855d0f33d6464997ef41150e1b9cda6088f1b11fd56a41521f864d983de6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "8a5bed8ff58259c360c57f885b8c36b86bb9bf3269d44fc0342faa8d46d6885a",
       "category": "Chat",
       "tags": [
         "links",
@@ -7043,7 +6975,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/file-pills",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.file-pills.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -7096,8 +7027,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/file-upload",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "1b97d46dc33c67dbbadf1daf2582304a5403b59fc21196167a3c1fe30d3df474",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "91b5975e746d153e307727ea3f92b3ca420a79e3e52224a1520a85a837709a6f",
       "category": "Utility",
       "tags": [
         "uploads",
@@ -7113,7 +7044,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/file-upload",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.file-upload.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "uploads.intercept",
@@ -7310,8 +7240,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/fix-file-extensions",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "34dc8afe77e7ae00032b1b8422bb2e4a585f33dab740b54a70e8639091ff3777",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c9dfbdc81b9f01136a3526eef693595523510f73bed3322a1aef0b1daad7f6c7",
       "category": "Media",
       "tags": [
         "files",
@@ -7327,7 +7257,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/fix-file-extensions",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.fix-file-extensions.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "uploads.intercept"
@@ -7374,8 +7303,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/folding-lists",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "ea769fad7848f71cc0235749f196baf362dc9095d1440b0ae0d6bdf1ceb0ccf4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fcac220f63a8b2b93b404490c95ceadd837355985cdcd1a86d8c43681b1ae08b",
       "category": "Appearance",
       "tags": [
         "layout",
@@ -7392,7 +7321,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/folding-lists",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.folding-lists.webp",
-      "verified": false,
       "permissions": {
         "capabilities": [
           "storage",
@@ -7453,8 +7381,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/follow-voice-user",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "0d280f657aab85b6d8071351abc20d9c2966b629c36bcd64d384e21427b86a2f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "1f6968f50b576862f20ab1f5564040fbebf6845bfed5e8739b0126104e2ea434",
       "category": "Voice",
       "tags": [
         "voice",
@@ -7471,7 +7399,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/follow-voice-user",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.follow-voice-user.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -7554,8 +7481,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/friend-invites",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "c3860d9e1c29d11f80942bcc00cc2974db3ec1bdbf5da8e77359437910d494ab",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "6cbb84c6eb52ce7a8699309f26483a7715909ace2098212f4feb0c3d52656d27",
       "category": "Social",
       "tags": [
         "friends",
@@ -7577,7 +7504,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/friend-invites",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.friend-invites.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "relationships.write",
@@ -7666,8 +7592,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/friend-notifications",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "835455f0257080e5a7e86312e0f64a292ab286695fa3a66a25b2d1db95af8a56",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "16f97749b4b50183230373859db4358a09224e1018dda0ead6a986db2aaad061",
       "category": "Notifications",
       "tags": [
         "presence",
@@ -7683,7 +7609,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/friend-notifications",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.friend-notifications.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -7857,8 +7782,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/friends-page-sort",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "72cf69fd99fdfe8dba2794d2e3318fedf4c5992ad1866e5fe3a7bb1b0c269257",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0a97d91ce01fd26e9280d3fa832e776a911a8a705f6f68786a0fe2d5c11266a7",
       "category": "Social",
       "tags": [
         "friends",
@@ -7885,7 +7810,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/friends-page-sort",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.friends-page-sort.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -8062,8 +7986,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/friendship-ranks",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "12af2160e4e4ce53f3907591dc382fe345a96485f28128f57f5dd1f686a88a4f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "275505c796fdd395fb7f1cca70889f91d9a8d8d8224f7fca98123001aa6aede9",
       "category": "Social",
       "tags": [
         "friends",
@@ -8080,7 +8004,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/friendship-ranks",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.friendship-ranks.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -8134,8 +8057,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/game-activity-toggle",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "6c3df12288ec2b9519a19217fff1cd48a798b3acbc0d985f3683f2bef5b9fa3b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "4eea9fb8f3882825ca0092279b0425a565231c9421c8096b3cca767b3be9b030",
       "category": "Voice",
       "tags": [
         "activity",
@@ -8162,7 +8085,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/game-activity-toggle",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.game-activity-toggle.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "presence.write",
@@ -8216,7 +8138,6 @@
           }
         }
       },
-      "changes": "discord's enable and disable sounds play by their names",
       "port": {
         "original": [
           {
@@ -8330,8 +8251,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/ghosted",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "32f28e761ce5bdf85ac5d56b9261406294063b3e0d7c54057f5ff7c9cc4f7ac8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ff3b5f477186b1cfa2cb9a7479a4ebc18bc1373431db511d61e3cdd10b666ad0",
       "category": "Utility",
       "tags": [
         "utility",
@@ -8348,7 +8269,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/ghosted",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.ghosted.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -8449,8 +8369,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/gif-provider-switcher",
-      "rev": "15931619c7d3107539f3a41caaba48c540b55a33",
-      "sha256": "20e6e1c4e9bcce811188660f4f040e1e86b2e5df27a62c68f711fe621ad8515e",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "133e943135245921617f9ed33093ddf1d00ad29f4a746cb9b9d4414c5d3629df",
       "category": "Chat",
       "tags": [
         "gifs",
@@ -8466,7 +8386,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/gif-provider-switcher",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.gif-provider-switcher.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "network",
@@ -8497,7 +8416,6 @@
           }
         }
       },
-      "changes": "results show their pictures: the tab loads the small still previews the original uses",
       "port": {
         "original": [
           {
@@ -8551,8 +8469,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/github-repos",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "9cbb20fe4890cc6ad255749f30bc8756923bd07d01172e4cefb1aafcc929efb3",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "4cc54d2f11298846faed44218e04ece7649d3fd8327ad64182586969064f81c4",
       "category": "Social",
       "tags": [
         "github",
@@ -8569,7 +8487,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/github-repos",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.github-repos.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -8628,8 +8545,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/google-that",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "8e74ec850df4dc546b6894b8c3d5c0c34d0d0a7e70e498f4df0be02c9f5b8136",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "2247b3273fe893a93e6b88ec635da3e8345316f5a216dfff3233d86b05f9e4ab",
       "category": "Utility",
       "tags": [
         "command",
@@ -8645,7 +8562,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/google-that",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.google-that.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send"
@@ -8692,8 +8608,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/guild-picker-dumper",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "386e7ca4bbee6bab9a536cd0c75d91168d820a0fbdb806de2cd9586af639dfe0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "1dff7d8db91ece82d2eca1c65ce22289c33d044607ad2cacf4f2e4b9b1e7be61",
       "category": "Servers",
       "tags": [
         "emoji",
@@ -8710,7 +8626,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/guild-picker-dumper",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.guild-picker-dumper.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -8765,8 +8680,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/hide-media",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "8109988992cd70254f7589690a61e951ed29b5e8d8b5e9c8387d85543f421622",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "12a25e9f76bd28963d6287774a490f23a453e4532bece0305ba285fae400b2e0",
       "category": "Chat",
       "tags": [
         "media",
@@ -8782,7 +8697,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/hide-media",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.hide-media.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.filter",
@@ -8832,8 +8746,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/hide-messages",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "388305f4a58d074956a64cc0678faeb7a76fc5284f07718185d0d8a97dfe96b8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d4f3a7ac407a4328badc5add841ddd86a2e6c08498aeefba3657df9dfdfd9e66",
       "category": "Chat",
       "tags": [
         "messages",
@@ -8849,7 +8763,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/hide-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.hide-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.filter",
@@ -8899,8 +8812,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/hide-servers",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b80523fc29a262e92a151bbbec0ea1893ceec8f49a2777228f3a9ab2714c0e09",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f6d889053675a589b5d9a528b7df7bda37e03f661b5949cc3ce7906c85e287c7",
       "category": "Servers",
       "tags": [
         "servers",
@@ -8921,7 +8834,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/hide-servers",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.hide-servers.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -9024,8 +8936,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/home-typing",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "758838c76c2a45ad43e1cb4fe64921bf7c77ee444824829e9ee3dca62222a353",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "29de0d828b42fbd81722790b3e0d8dd3f99bde0686cb3122f02a02ec89d87b9e",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -9041,7 +8953,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/home-typing",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.home-typing.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -9111,8 +9022,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/hop-on",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "b7b06e86ccb0db3b9096c8c8818f53d02158b80568f6073f4808f44def4007ff",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b393027d1cc34430385877d2a97d02329a8a7406205553a704b36fc157918d84",
       "category": "Utility",
       "tags": [
         "notifications",
@@ -9128,7 +9039,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/hop-on",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.hop-on.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -9138,7 +9048,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -9184,8 +9093,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/husk",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "9fcf3a602138e29ce848fe44b401787d7fb0582bbbe7030b483aad24e1daaf6c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "40527051ed0d2211814007caa8f70c77e15ab32bd0b9e377ef47f24ee06495f1",
       "category": "Chat",
       "tags": [
         "reactions",
@@ -9201,7 +9110,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/husk",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.husk.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send",
@@ -9252,8 +9160,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/i-remember-you",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "21d3dd622b4a7c9bab321fb399f431d04469421a6ef4ef8838d8024fe907b1cf",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "bf0f1f1a769077ca6ba04efd5d723f5b8f9bde5db721710eff13e4f947ac4767",
       "category": "Social",
       "tags": [
         "people",
@@ -9269,7 +9177,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/i-remember-you",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.i-remember-you.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -9280,7 +9187,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -9328,8 +9234,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/ignore-activities",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "213aaa1b397678d18a91f6358a9591652f8981cda255f63b0f8cecb16adb8084",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "dee29a176bf19a932e5fb97bb3439d418c64e03d2f031d897d1316263e63c13c",
       "category": "Privacy",
       "tags": [
         "activity",
@@ -9346,7 +9252,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/ignore-activities",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.ignore-activities.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "presence.write",
@@ -9438,8 +9343,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/ignore-calls",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "c2dddc9e358470c4ec854de1b2a49d7aba323bfa0cca035e42c69411c4a86d37",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "8445b689bbd2dd34264c64f7b4f4fca8b2eaf65d40db6d624578606765fb2cdc",
       "category": "Voice",
       "tags": [
         "voice",
@@ -9456,7 +9361,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/ignore-calls",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.ignore-calls.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -9533,8 +9437,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/image-filename",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "1ba9288a40a1c02fb2644a7c0feab9cf239d601cc8ec438f6fa21dac5d631992",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "389e11232a7c87552aea2477ef3a83d8a2bd59a9b3e729adf7ac17872aa1fe73",
       "category": "Chat",
       "tags": [
         "media",
@@ -9550,7 +9454,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/image-filename",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.image-filename.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -9613,8 +9516,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/image-utilities",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "ab28b426d332960e67e4739a28c3c1cab48e70a846bdb12c78a0adbdd057a7f9",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f19f14ce129407bccaaae0aa51bdc2e42843742dbb5a51a694de77e96e9a435b",
       "category": "Media",
       "tags": [
         "images",
@@ -9633,7 +9536,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/image-utilities",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.image-utilities.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -9865,8 +9767,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/image-zoom",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "e53cd2e489a6a617c20c448fc4e185efa6136d63d95ab8ee2c68653f1b7c6971",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "dd450bbdc3ce11c96aff781cc7c9954db3dc937700e2bf0495745f9fcb1f6b51",
       "category": "Media",
       "tags": [
         "media",
@@ -9888,7 +9790,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/image-zoom",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.image-zoom.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "ui.modify"
@@ -10046,8 +9947,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/implicit-relationships",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "d0034b5313bf951215177d8536c9527eefd103c2cd772963cde23b4dd518e356",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0d5a3668c2ec5038a8070b18624c409ff1304e107723dab776d04e09f50bdad9",
       "category": "Social",
       "tags": [
         "friends"
@@ -10062,7 +9963,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/implicit-relationships",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.implicit-relationships.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "relationships.read",
@@ -10071,7 +9971,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -10113,8 +10012,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/in-role",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "40e4b5ad94a99647e93e84b23fd520e5dee06dd614596bc356f83cd666f06bf0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b3e0cbe5959b584539d1c1f3f9b7286ae8eb96bda165a89d2ce533819853605e",
       "category": "Servers",
       "tags": [
         "roles",
@@ -10141,7 +10040,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/in-role",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.in-role.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -10214,8 +10112,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/ingtoninator",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "47d616046d90ecc89d75f39a9cb07e8e4ce2ee081e8e729850872b36af9a39e4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "19aa19a240e2810ccb8df757fc4174de3de4b234e864e1d14790b1fce3f8bdd4",
       "category": "Fun",
       "tags": [
         "fun",
@@ -10231,7 +10129,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/ingtoninator",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.ingtoninator.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -10281,8 +10178,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/instant-screenshare",
-      "rev": "ad3b924daea6d766ad58ba76fcaee9fce4865992",
-      "sha256": "71b5537fb2fadf1789ded2aad95464449309270d665666ffa920b2a7b2a8a601",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c8d15897b804e2795c835f0ddff98fdc0a887b6ed385629556a7dd9c589cbfef",
       "category": "Voice",
       "tags": [
         "voice",
@@ -10299,7 +10196,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/instant-screenshare",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.instant-screenshare.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -10337,7 +10233,6 @@
           }
         }
       },
-      "changes": "instant screenshare 1.0.3 and random voice 1.1.3 synced from the ports repo at eb6f5a2f",
       "port": {
         "original": [
           {
@@ -10415,8 +10310,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/invite-cards",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "7ba99505f71350c78c8d6f3348a23a11dc86067d587b00241988999643f78832",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "59bb4019235f1a53d5f25ae60bff1dbec9b3a947b1b4edcdd414f9125768a963",
       "category": "Chat",
       "tags": [
         "invites",
@@ -10433,7 +10328,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/invite-cards",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.invite-cards.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -10489,8 +10383,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/invite-defaults",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "79d83333bc5ef2fcd23daaea65706c9269063a8f0a90cf8cbe41aaf92e9c1a81",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "6c559bb5c230ffa31b9ee8deba780d811be898a3dbc57eb8f80b22964e60e46f",
       "category": "Servers",
       "tags": [
         "servers"
@@ -10505,7 +10399,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/invite-defaults",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.invite-defaults.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.manage",
@@ -10586,8 +10479,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/irc-colors",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b4f51a2d06fde34cc399f530f0707f645f93f3b0959800931ce8070391f1c36d",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d417a1252d4eeaf8cb1e2ac2e18e443e0f4db973364687de35b78614c686dc59",
       "category": "Appearance",
       "tags": [
         "colours",
@@ -10603,7 +10496,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/irc-colors",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.irc-colors.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read"
@@ -10683,8 +10575,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/jump-to",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "2cf24095d0e32274115350dba368a3204c29084faa3dcca07e762a8011d7b8b8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fa1a63ea553388f8125ab27f883c0e7e21f7300d8c2a09d2b37b82aa639acf3a",
       "category": "Utility",
       "tags": [
         "utility",
@@ -10706,7 +10598,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/jump-to",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.jump-to.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -10794,8 +10685,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/keep-current-channel",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "181a714124846bcc2baf8990f9b2f5885c9531379c1c3bac804d3b298c9098b7",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a5405cfcd85251c953d0671947df4c0ed25623a3723f0dff015bb219cd929778",
       "category": "Utility",
       "tags": [
         "startup",
@@ -10812,7 +10703,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/keep-current-channel",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.keep-current-channel.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -10882,8 +10772,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/keyboard-sounds",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "b013f5bf1a4e2c02b6b46332d0bb9bb38f408974ada959518c065c4fd6b93abd",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "832edbf5656e17f51f9a0a14ae1eaa752e067af5088bc5a0bf7ad014028d5885",
       "category": "Fun",
       "tags": [
         "sound",
@@ -10899,7 +10789,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/keyboard-sounds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.keyboard-sounds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keys.read",
@@ -10919,7 +10808,6 @@
           }
         }
       },
-      "changes": "keys are heard like the original's document listener, and each sound is loaded once",
       "port": {
         "original": [
           {
@@ -10973,8 +10861,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/keyword-notify",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "2940e949e936851710ae4380b034269326c964d3c1afcd0b8398a014f8ae9e4d",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b59a1adc8f440cc33847d7a97b7b749a7503fcf9465d09158ac0fd5da61cb66f",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -10990,7 +10878,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/keyword-notify",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.keyword-notify.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -11008,7 +10895,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -11060,8 +10946,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/last-message-date",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "a22888f25566fd92b2328566bfc25fa209c542b6cb43e19ed87106af347bd450",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f3964f0a37ed599af2db627b4f7aeb7ba969cf3dd21e48ca78a41cbda623cbe7",
       "category": "Profiles",
       "tags": [
         "profiles",
@@ -11078,7 +10964,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/last-message-date",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.last-message-date.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -11089,7 +10974,6 @@
         ],
         "network": []
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -11137,8 +11021,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/limitless-screenshare",
-      "rev": "4a3c274b5ff6aca29dd8cc0caf21a103dc197e0e",
-      "sha256": "d0db59ad79f8925cad4fa8256209fd6d80816acc546d61c37b348d3c255a0e2b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "3841998cfeea596732d327844605419cdc2b73c0032402d0afed8e84fe0e61c4",
       "category": "Voice",
       "tags": [
         "voice",
@@ -11154,7 +11038,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/limitless-screenshare",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.limitless-screenshare.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -11182,7 +11065,6 @@
           }
         }
       },
-      "changes": "limitless screenshare 1.0.3 synced from the ports repo at 3ff8a766",
       "port": {
         "original": [
           {
@@ -11249,8 +11131,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/markdown-tables",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "7f86dac6ee47b23b9cfce323584decbbf7868e20611e031b5496d32f64e5b3f4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "acae27b9b4a9bd425786c40cd5e78a1ac98231e819139d6e67d2e07574a00861",
       "category": "Chat",
       "tags": [
         "markdown",
@@ -11266,7 +11148,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/markdown-tables",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.markdown-tables.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -11319,8 +11200,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/member-count",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "63178c24a59cc9f90493744d2bdd0f2fce8732c8f2a3fe265579f8b5df657e8a",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a8ae8264cdfc6e80c4705d3ad92472f7538b659a07640cd6527d49b1cf4b49ca",
       "category": "Servers",
       "tags": [
         "servers",
@@ -11342,7 +11223,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/member-count",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.member-count.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -11450,8 +11330,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/mention-avatars",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "502a2afe0da0a9d3c65e4e8b1433d2b4ede64507c1dd20538f6507a383dbe8d0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "183664597b1fc3a11f7eb0c49b547edbac33b0ce05b74ac44d3e2b76cb80c14a",
       "category": "Appearance",
       "tags": [
         "mentions",
@@ -11468,7 +11348,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/mention-avatars",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.mention-avatars.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -11540,8 +11419,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-burst",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "523b69f7891b2de1ec7bd589428c14de70a35d1aea840969b8cf5e4ea075a485",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f58fda7066eceb6278e5178d0afb87ebecafcc6ed483caa328d872fde7c5581c",
       "category": "Chat",
       "tags": [
         "composer",
@@ -11557,7 +11436,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-burst",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-burst.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -11643,8 +11521,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-click-actions",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "e51ced789ec8458050c67311483d0a1278e7266be5147a760772da8b35e0fdc6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fb08840e1d4db6f33bf834922c8e1fcec6d1a93212f7bf769caf2a898f56872d",
       "category": "Chat",
       "tags": [
         "messages",
@@ -11671,7 +11549,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-click-actions",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-click-actions.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -11792,7 +11669,6 @@
           }
         }
       },
-      "changes": "double-click reply fix",
       "port": {
         "original": [
           {
@@ -11981,8 +11857,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-colors",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "5d567f4935e3eb0b0eec2f85614aa94ccb977d74e1a7124368fd0011176f7f9f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0ba16fedfac7a2309d7088114c74969dcf224a707722a1f04e9628dc27ce95fa",
       "category": "Chat",
       "tags": [
         "colours",
@@ -11998,7 +11874,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-colors",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-colors.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read"
@@ -12088,8 +11963,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-latency",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "a4a1d5df840c4bbac32c044aba8ad554641709a80437ff4631eb2bd0333cdaf7",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "262e30861cafe5062c7f0cbe6022b458f9c3b8c325b73f241ef5fefa23fed561",
       "category": "Chat",
       "tags": [
         "messages",
@@ -12105,7 +11980,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-latency",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-latency.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read"
@@ -12191,8 +12065,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-link-embeds",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "53a59107a590c66d55c4c1a3592da4b0e1be89393bfb2ffdfcb8eb5c010a2e4f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c6f89ad151558c412f955715301f26f4f91061512a044e7e658bc5ac0fb44a8a",
       "category": "Chat",
       "tags": [
         "messages",
@@ -12208,7 +12082,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-link-embeds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-link-embeds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -12233,7 +12106,6 @@
           "Equicord": "Vencord"
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -12295,8 +12167,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-link-tooltip",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "2bbfc662c9e547ca3939592be67b3e51dcc055ff2e13530a0d17f4f55cfb9bb4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a443003bbe6651bc2f5eb1ec2a8dea8903ff8177c8527ab79b43129f5ce8ef96",
       "category": "Chat",
       "tags": [
         "links",
@@ -12313,7 +12185,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-link-tooltip",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-link-tooltip.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -12336,7 +12207,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -12395,8 +12265,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-logger",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "a00554f9e2a5ce0fb2394ef2eb2069da2d209f5d06c96a8838ad531270880aa6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "278b085b89cdc36943fcb486bea5622a432743cdab2b7c9f5f35f5cb07ecc5f6",
       "category": "Chat",
       "tags": [
         "messages",
@@ -12422,7 +12292,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-logger",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-logger.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -12601,7 +12470,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -12845,8 +12713,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-logger-enhanced",
-      "rev": "ceda75a83048620f2082fcf1c3633e22a4452c09",
-      "sha256": "45d55225e2d317ef0cf5f7627fb34b590aa540f23fea03c9ff1bafd683844737",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "8f631eac9fe16bfaee1649d74349897ad4f4f88efb83921a049f5ccbae8a2ea3",
       "category": "Chat",
       "tags": [
         "messages",
@@ -12868,7 +12736,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-logger-enhanced",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-logger-enhanced.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -12929,7 +12796,6 @@
           }
         }
       },
-      "changes": "a link's preview arriving is no longer logged or marked as an edit",
       "port": {
         "original": [
           {
@@ -13052,8 +12918,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-notifier",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "2ccb6be16e65b83c386c21bb6637c1c6a323a1881b357af79392b45df25e2d42",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ba85ab7a3059ba1f590d587dddbcb65e22e0c1ddf63b33ceda0b7452ea95ca61",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -13069,7 +12935,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-notifier",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-notifier.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -13080,7 +12945,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -13122,8 +12986,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-peek",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "2f79ccbd23c6e913683b3217ca41bea6f4448c3070725d471dc01ac6de194260",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9e55afcb6245696dbb891ec55ab2a39df3f02d2161b3694ea5b350b36db40b1e",
       "category": "Appearance",
       "tags": [
         "appearance",
@@ -13140,7 +13004,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-peek",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-peek.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -13219,8 +13082,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-translate",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "41880a1f62e65a0304e8dc54d7a69eb83c355722b992e77d8d8496d20710369f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "26ebd1f19cb22e2262cfbed5d404b237dcb1c41761ba30339b3cde07f8f2d3b4",
       "category": "Chat",
       "tags": [
         "language",
@@ -13246,7 +13109,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/message-translate",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.message-translate.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "network",
@@ -13284,7 +13146,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -13380,8 +13241,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/mod-view-lite",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "406fa9e847dd9a3bab2a4563aef58bc6e199b4268773fc75031151810301c04f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "2098aacf0f30f00097c934f43e655102c909193123781a976556d867feaf37ae",
       "category": "Servers",
       "tags": [
         "moderation",
@@ -13398,7 +13259,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/mod-view-lite",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.mod-view-lite.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -13466,8 +13326,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/more-commands",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "df80afb2dc60850c9f9280b1a49a4d2ba94b7ee9a890567b2bbf2a7b3c27e396",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0b2334760433fa5fabc7ab013c28a5fb1ec9d1f66882944791620b445b791a40",
       "category": "Fun",
       "tags": [
         "commands",
@@ -13483,7 +13343,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/more-commands",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.more-commands.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -13566,8 +13425,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/more-quick-reactions",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "0bf05c2e7c42b065ba594113728cf9de97b0bb49d1f2ec1f8c3338b2efa789d3",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "6b42da8e244d5bec5f204b9d045e4c04474d7985fb3f2212b884a624f28c6187",
       "category": "Chat",
       "tags": [
         "reactions",
@@ -13583,7 +13442,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/more-quick-reactions",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.more-quick-reactions.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send",
@@ -13646,8 +13504,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/more-stickers",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "ee752ae3bbe710ab333aa98d7fd07742288500befbd0758227cd4faf6b27038b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fe98daee08f6d9ef07ae95d2bf7ce2173f9d27aa6058fdd7b734da954d4f80ea",
       "category": "Chat",
       "tags": [
         "stickers",
@@ -13664,7 +13522,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/more-stickers",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.more-stickers.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "network",
@@ -13749,8 +13606,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/more-user-tags",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "3c42280f26b6f9c0fdfd0ea63f8a6e20951268ca6bea5d78e4e5fe2554d43c24",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0b72a61a71896e469b5d56be406810910e6d97d07625ae19b99dc159ef35bff6",
       "category": "Appearance",
       "tags": [
         "member list",
@@ -13771,7 +13628,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/more-user-tags",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.more-user-tags.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "storage",
@@ -13872,7 +13728,6 @@
           }
         }
       },
-      "changes": "menu-tagged people get their own key, picked is now tagged",
       "port": {
         "original": [
           {
@@ -14025,8 +13880,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/moyai",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "078bb255b7614e529429d2f675b18790ea2f4fdceff60f6d63d6f432253dcedb",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c0ef7ec2e8ccca7950fbbfdcdc5603787cb0ff7643e4b0a97250e0b88c56414b",
       "category": "Fun",
       "tags": [
         "sounds",
@@ -14042,7 +13897,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/moyai",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.moyai.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -14068,7 +13922,6 @@
           }
         }
       },
-      "changes": "hd plays the original's moyai.wav from the body yapfast kept",
       "port": {
         "original": [
           {
@@ -14131,8 +13984,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/music-rich-presence",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "19808865b8e734208f6d67fad3e1328af9031a34603013a8126669533f1a55ec",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ed4ed66b4fd21cf0b7453ccea04886ad48b1b33a0ae3fa01173a711f48ab2ea2",
       "category": "Music",
       "tags": [
         "activity",
@@ -14161,7 +14014,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/music-rich-presence",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.music-rich-presence.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "activity.set",
@@ -14356,8 +14208,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/new-guild-settings",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "10ee1ba39a2557a9325533a19cd2cfc78a016e879722486c52ee4f6d54f1c326",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "5d40a662ed1281f2f8e9816ecc0098ee430ad1e92e2c9f47d6e582d6b8748a41",
       "category": "Servers",
       "tags": [
         "servers",
@@ -14373,7 +14225,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/new-guild-settings",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.new-guild-settings.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -14473,8 +14324,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/normalize-message-links",
-      "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-      "sha256": "525178497c0b9bcc4c46b8a1b5d3155fa4504666a862f9f8cc6dd34b166ba038",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "352c1893a5e9f533bcb27cd85cc7ce214cd33a7042d2879488756425fe0e51f2",
       "category": "Chat",
       "tags": [
         "links",
@@ -14490,12 +14341,10 @@
       "source": "https://github.com/yapfast/plugins#path=packages/normalize-message-links",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.normalize-message-links.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [],
         "network": []
       },
-      "changes": "the send-side rewrite is removed; copy message link is already discord.com",
       "port": {
         "original": [
           {
@@ -14535,8 +14384,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/notification-title",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "b42c7dc03391c753b5de6bc1d8243109fefb7e92bbc343436b3afc56f714984c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a3c3f50af798fc43e475b1859c6d89efbe896ba89923b15c163008d157f18fa4",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -14552,7 +14401,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/notification-title",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.notification-title.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.intercept",
@@ -14623,8 +14471,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/notification-volume",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "1dab762b9e913c1625ecf749c7d0122bbf4b509db43e488d2d547ce29396a9c1",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "86fd542b1c7cc775a5306db3899ce19aeee3c911395cf96d23fc37f7fcb25c86",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -14645,7 +14493,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/notification-volume",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.notification-volume.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.intercept",
@@ -14672,7 +14519,6 @@
           ]
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -14744,8 +14590,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/one-ping-per-dm",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "e3a6e26663f513ffbc96f2bca6a68b5156126b932b3a15e60ff3b1445f0e9897",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "3f824bb29e3c563de543d4603e32ccafa0f864fb68908336447c67f46c531fee",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -14767,7 +14613,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/one-ping-per-dm",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.one-ping-per-dm.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.intercept",
@@ -14890,8 +14735,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/oneko",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "66ac20a7e7e23f8912f6d319554fbad5e6bf01c7d1fcb651f119624eaea692b7",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "956824b5b9338a6a204a31c43ebce3a55ec402e7aa55f9e44ea6bb23cb029b63",
       "category": "Fun",
       "tags": [
         "overlay",
@@ -14937,7 +14782,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/oneko",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.oneko.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "overlay",
@@ -14945,7 +14789,6 @@
         ],
         "network": []
       },
-      "changes": "credits the sprites' artists in the description and readme",
       "port": {
         "original": [
           {
@@ -15066,8 +14909,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/open-in-app",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "14543d52896f72979e9d7c042b2b1a54a1c811a41e245e4933c935eb3715e3e6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0ca9d5d961fb1f60890cfbcc91c47394c39f5413596743daab846c64b92dc970",
       "category": "Utility",
       "tags": [
         "links"
@@ -15087,7 +14930,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/open-in-app",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.open-in-app.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "links.offer"
@@ -15173,8 +15015,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/pause-invites-forever",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "cb3ea79b57b505c7415387b8ba386c32d776147d662c41fb7da0aac5460701b8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "489adf0079e36ba56decb86e18f8fbc0f5d4751bc5acd4b81dcd4fa12624e61d",
       "category": "Servers",
       "tags": [
         "servers"
@@ -15189,7 +15031,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/pause-invites-forever",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.pause-invites-forever.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.manage",
@@ -15259,8 +15100,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/permissions-viewer",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "6a4b02babf2b5cb8b49386743b485bcba71e29ec817d50b70a1cf1c1688bc46a",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "eecc7308726306e2915dbc2edf8bcb80237f823b4db0c60b913ae7b92e9f2b6d",
       "category": "Servers",
       "tags": [
         "servers",
@@ -15288,7 +15129,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/permissions-viewer",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.permissions-viewer.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -15435,8 +15275,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/petpet",
-      "rev": "15931619c7d3107539f3a41caaba48c540b55a33",
-      "sha256": "590fb6c9a1e18578ce83e3b7d6e5899f47432ecdb9915ac30564521822c032c4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a7485dc0e3288d2964a6223b6c19cfdcaba725e55523492b79ac9ad0d5ffad46",
       "category": "Fun",
       "tags": [
         "gif",
@@ -15468,7 +15308,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/petpet",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.petpet.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send",
@@ -15483,7 +15322,6 @@
         ],
         "network": []
       },
-      "changes": "a slow GIF still sends (asks to send in the background); the click-to-send fallback stays until used",
       "port": {
         "original": [
           {
@@ -15576,8 +15414,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/picker-emoji",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "3ad158713f945e37a358faf31054c47b801a514e285de1a51733d475c3addb49",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "74fe90b0a6c9df478dbecf63e70769ed44091e50901383c72c39412ed7a02a5d",
       "category": "Media",
       "tags": [
         "emoji",
@@ -15610,7 +15448,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/picker-emoji",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.picker-emoji.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "ui.modify"
@@ -15634,7 +15471,6 @@
           "Equicord": "Vencord"
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -15731,8 +15567,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/picker-gif-sticker",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "9c32aa5ec60e773a1b5eef057dd4e454681afde1239680413913e5cb1279b264",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "4f1b1cbc59faf2f930a7fe967e6ad1651a221b329efb723627a792dced8ef6c3",
       "category": "Media",
       "tags": [
         "gif",
@@ -15775,7 +15611,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/picker-gif-sticker",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.picker-gif-sticker.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "ui.modify"
@@ -15908,8 +15743,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/pin-dms",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "701a1f372e6fbffc7e564a6a6bfe76345cd645b166feab2b0f25d1eb7d9c3eae",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "236da0f95f7b47d80e6850161fee28a677b30f9d0079d38e393e4b775cbb620f",
       "category": "Appearance",
       "tags": [
         "dms",
@@ -15936,7 +15771,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/pin-dms",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.pin-dms.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -16084,8 +15918,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/pin-icon",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "cc39bfaf7c95652a39874200e6281ef5baa6c000c4c5a9edf9bbf59d7a4191b0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0d7bc9f39cfb9dae12040b9b0bd454c161e4b95cc6108bd238f2ae2790d45b47",
       "category": "Chat",
       "tags": [
         "messages",
@@ -16101,7 +15935,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/pin-icon",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.pin-icon.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "storage",
@@ -16151,8 +15984,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/ping-notifications",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "3b5a350183e05ac15f9051fc2d837a697c355a4ce8f974f8516331c4c0f6784e",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e92483fa887b8dc0268c1567cf5dbe21bbc07f1a6e38f4404c2d2e221d86d8bd",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -16168,7 +16001,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/ping-notifications",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.ping-notifications.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -16177,7 +16009,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -16224,8 +16055,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/platform-indicators",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "c52fc2dae6545b63c16bd02d6e367b92783766c744b8653f6fcbbdf823ab24aa",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0168abad93f0f966e95daa39bff6f397f17761b909ab1ec3c90dcac6723a0e18",
       "category": "Appearance",
       "tags": [
         "appearance",
@@ -16252,7 +16083,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/platform-indicators",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.platform-indicators.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -16291,7 +16121,6 @@
           ]
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -16396,8 +16225,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/polish-wording",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "d29ea96d75cfc271f026a1b1d20e074f8b26e169dafee1b30d8582036d7f8026",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "99278afa01899142eb580607c2aeb8e59466590a1694162766d0d57447ba7da0",
       "category": "Chat",
       "tags": [
         "messages",
@@ -16413,7 +16242,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/polish-wording",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.polish-wording.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept"
@@ -16480,8 +16308,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/preview-message",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "7687099418ff91167a4e0748fc37c05ff812eda5b3cc3fa28cba0383aded3a9f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "4e13f80a150bb8a9a6b437a6aba6ede028ead4a2d1cc8d69c2da75ed57034840",
       "category": "Chat",
       "tags": [
         "composer"
@@ -16496,7 +16324,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/preview-message",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.preview-message.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -16544,8 +16371,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/private-notifications",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "27a9268139c4cffc21012326e1e06da2271e958bea19b4d6b44e0d8ca8e1fcf1",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e60e7d5104f867d2aa00dc7cd3f034f871fe8555423734d83f9e3fa7554fdf39",
       "category": "Privacy",
       "tags": [
         "privacy",
@@ -16556,7 +16383,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/private-notifications",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.private-notifications.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.intercept",
@@ -16609,8 +16435,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/quick-mention",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "143ed6f065fc7147f42dddcc023b2a7a5e46562ada85d7ac5377f7a43f12268b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "377a7e496750d10ead6862b0842553610622de8870be2395490efdd0da216eb9",
       "category": "Chat",
       "tags": [
         "hover bar",
@@ -16631,7 +16457,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/quick-mention",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.quick-mention.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -16685,8 +16510,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/quick-reply",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "589f9bbc00b57601eba34d117f9cbd27c71e5c35301cf2090fc4fb7071df2dfb",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e53ffa44024947fa24778c1284172b8eedbdbcc95fabadac036119e7fd3fcc3e",
       "category": "Chat",
       "tags": [
         "shortcuts",
@@ -16707,7 +16532,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/quick-reply",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.quick-reply.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -16733,7 +16557,6 @@
           }
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -16810,8 +16633,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/random-voice",
-      "rev": "ad3b924daea6d766ad58ba76fcaee9fce4865992",
-      "sha256": "05fb313e864cef5ad04f2213c9af27fd260b87f6711c66d2c158f717aeb54937",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "17346191178f07303ac11b7b5e739393c76ee77de024ba07873fd401bbb5b759",
       "category": "Voice",
       "tags": [
         "voice",
@@ -16828,7 +16651,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/random-voice",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.random-voice.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -16875,7 +16697,6 @@
           }
         }
       },
-      "changes": "instant screenshare 1.0.3 and random voice 1.1.3 synced from the ports repo at eb6f5a2f",
       "port": {
         "original": [
           {
@@ -16964,8 +16785,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/reaction-timestamps",
-      "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-      "sha256": "d6b74c036dd8fcc24e0e37abefc466fb158200eb77d0e6f95bd92c942015cc50",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "8fdb95ade4fea7f7158b9a46b4e7fca5753ed5b4fc7657d9eadb4e4daa7c0fc0",
       "category": "Chat",
       "tags": [
         "reactions",
@@ -16982,7 +16803,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/reaction-timestamps",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.reaction-timestamps.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -16999,7 +16819,6 @@
         },
         "settings": {}
       },
-      "changes": "writes the date and time as the original's medium format, by language",
       "port": {
         "original": [
           {
@@ -17055,8 +16874,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/read-all-notifications-button",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "7332c3bdb67e5c06a3e714c659d512ef6e87b46dfbb1dbb5baa2b84d4f11ad64",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "41451928f28e893ad8406da6a4cacf18a26cb873fafabfee135020f18205dbce",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -17082,7 +16901,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/read-all-notifications-button",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.read-all-notifications-button.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.manage",
@@ -17196,8 +17014,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/relationship-notifier",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "2679e16b88b7decbaa008888783d283baab92d022fa616e7ba1f8029df5b898a",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "77eb06ceec4ed73e5096d28112ba273e8d844a34093647692fe5e52c6ff145b0",
       "category": "Notifications",
       "tags": [
         "friends"
@@ -17212,7 +17030,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/relationship-notifier",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.relationship-notifier.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "relationships.read",
@@ -17287,8 +17104,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/repeat-messages",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "20495620cc7f4693fa5edc9251275b4d80cfb6406b4e7644bc090d42804ef343",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9b014ac80b4350396bb17d132de4688ccf8dc810075af139d1f913a24a6b1a08",
       "category": "Chat",
       "tags": [
         "messages",
@@ -17304,7 +17121,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/repeat-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.repeat-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -17358,8 +17174,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/reply-ping-control",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "16c288872b8530ba14ed07292403acfd8f3097376f4d96a9f335773b4a7a86c2",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b17a2c4372d1d48eb79c0b7269f2957fd1c1145fce5d5cfb3609e83a3f70d8f3",
       "category": "Chat",
       "tags": [
         "notifications",
@@ -17381,7 +17197,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/reply-ping-control",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.reply-ping-control.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -17532,8 +17347,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/reveal-all-spoilers",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "f92b370caace745f2b2aee335618d96cffe4bc3e31a2bb84584c5a74a730b0cf",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "7b10c504b9ac6427635dda463958372ce1bee549567a5110ffb5b817f7bfa213",
       "category": "Chat",
       "tags": [
         "messages",
@@ -17560,7 +17375,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/reveal-all-spoilers",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.reveal-all-spoilers.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read"
@@ -17656,8 +17470,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/reverse-image-search",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "45923aaf1506cfc959f26aa1b14348a563f056cff5907153863d9510ee9ed6a2",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "3b3872db6b869f14e1a8a64d0e5d9872ab13ef558e8b617b9992ebb2f8d9ea77",
       "category": "Media",
       "tags": [
         "images",
@@ -17679,7 +17493,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/reverse-image-search",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.reverse-image-search.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "open.app",
@@ -17912,8 +17725,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/review-db",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "0bcbcf020c07319d0a92d8f8234f7979b59365214c74597fd35b9c91cb7baf72",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "67c303d345227aa18216f8557adb2b3ae6f75e177771b6e0493657ae1fa86a3e",
       "category": "Social",
       "tags": [
         "profiles",
@@ -17929,7 +17742,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/review-db",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.review-db.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "network",
@@ -18013,8 +17825,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/rich-magnet-links",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "d5d74efbe3e647d332a56bedcd813abc1f72a549b473e81217eed88eef2cedfd",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "7f5389ccc914b7ddefc8f5fa61eb5e0ff3c12c4bad06070adcb4950a1dc452a2",
       "category": "Chat",
       "tags": [
         "links",
@@ -18031,7 +17843,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/rich-magnet-links",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.rich-magnet-links.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -18088,8 +17899,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/role-color-everywhere",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "a7622873c1dc50e9ff0d5f58efa01bee550ecaccd068a0000acc05ae4e8cb3e5",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "234b78c6292c415c2c004686669aa93c3ed1f69a26b134c53e4febb1e1897749",
       "category": "Appearance",
       "tags": [
         "roles",
@@ -18110,7 +17921,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/role-color-everywhere",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.role-color-everywhere.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read"
@@ -18372,8 +18182,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/rpc-editor",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "21d4856460b87906b897469529e6d9a7c648d2674684599505eee085c2321c99",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f457a8f2788b1e0bc3bc0d898177537c383ad233bd87799a68296db216346d0d",
       "category": "Profile",
       "tags": [
         "activity",
@@ -18394,7 +18204,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/rpc-editor",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.rpc-editor.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "presence.write",
@@ -18476,8 +18285,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/save-favorite-gifs",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "5ab57789d25de7f77daabfe83b646852c701ff9859299a27afbabe5bafb6e6da",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "addda804203ec1141e662c899c4fbe7748929804385aab8f89071d2128c58850",
       "category": "Utility",
       "tags": [
         "gifs",
@@ -18493,7 +18302,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/save-favorite-gifs",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.save-favorite-gifs.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "media.read",
@@ -18567,8 +18375,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/scheduled-messages",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "7a7691352d9e69a11fd0a1eb6e445421d782fc09787ba39b41249b2a7181a25f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "811e9345754122d6dd4ddc3e333d85e7b596e35a191115ed79bed0e384088c02",
       "category": "Chat",
       "tags": [
         "composer",
@@ -18585,7 +18393,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/scheduled-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.scheduled-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send",
@@ -18606,7 +18413,6 @@
           }
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -18667,8 +18473,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/sed-enhanced",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "864f28dc60e3797b48092bf69f5dbb9871be0227d2b40a89a3a8a285e19ed64c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c1d56c8840e8f81eb61fe94b5ded9087fcb4b1e37c5fd10e9e1451326a28cedd",
       "category": "Chat",
       "tags": [
         "messages",
@@ -18684,7 +18490,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/sed-enhanced",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.sed-enhanced.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -18741,8 +18546,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/send-timestamps",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "c14c7e8e185a8f8997df4dc9e462ee62ca9bd796c13adc91ab840dd2d4a8bc47",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e62ab2c987fa8c867d63a62ab5016175a7b82bc1aec0d29a68940505a6124797",
       "category": "Chat",
       "tags": [
         "composer",
@@ -18774,7 +18579,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/send-timestamps",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.send-timestamps.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -18862,8 +18666,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/server-info",
-      "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-      "sha256": "90705037048e6fca44a81b87bfa84625b8f5690bca6f2d52fcdfa2380912e6fc",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "8313dc8bad206376e0d7d9b04c79d5ca5e8b3345144fdde85cd3bc8cb09aa008",
       "category": "Servers",
       "tags": [
         "servers",
@@ -18890,7 +18694,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/server-info",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.server-info.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -18946,7 +18749,6 @@
           }
         }
       },
-      "changes": "dates as discord shows them by default",
       "port": {
         "original": [
           {
@@ -19069,8 +18871,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/server-list-indicators",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "011a90e4e978730747510203c527d28af9b0ab890b0e8cc0edf46a09e7963e24",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "a5b9f9aea6a3599682b1a7a909062d38c14fb51d333c946af653ef4415679cf1",
       "category": "Servers",
       "tags": [
         "servers",
@@ -19087,7 +18889,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/server-list-indicators",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.server-list-indicators.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -19169,8 +18970,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/server-list-undo",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "bf8a06ccaea78b12bf901bf7ee8a2894601c85d4664f862536379e4700d6b553",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "3e1e8231084590a3f8f59cc446eaef624fe04dfa2c50bc8c763a4fbfd39cec85",
       "category": "Servers",
       "tags": [
         "servers",
@@ -19187,7 +18988,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/server-list-undo",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.server-list-undo.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -19240,8 +19040,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/shiki-codeblocks",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "17ee902af3868abb67367033812a8f3ef3416dc3ba418e37eefe414f21d56d01",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "da750d24603c1da8c5df62a539f6aecd08be8cf8b04eba0768ed8c50fc20a28f",
       "category": "Chat",
       "tags": [
         "code",
@@ -19262,7 +19062,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/shiki-codeblocks",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.shiki-codeblocks.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read"
@@ -19411,8 +19210,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/shortcut-screenshare-screen",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "81089fa523811f25e624f5bc8ddf78821a92b9ef2138409b1a3739617df9dca6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "1809eedb89fb2c44dea48aeb271548913a516664ac4d181571fc94bec9fd3025",
       "category": "Voice",
       "tags": [
         "voice",
@@ -19429,7 +19228,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/shortcut-screenshare-screen",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.shortcut-screenshare-screen.webp",
-      "verified": false,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -19481,7 +19279,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -19572,8 +19369,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-badges-in-chat",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "4c7259286d90786e956a42bf68e6a163b26efeaaf35f75c0a8d6770f404ad5dc",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c27304a9b92a397bef433e135bc2992247394e0b8a5d1e437d7b3aa4d6585b60",
       "category": "Appearance",
       "tags": [
         "badges",
@@ -19594,7 +19391,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-badges-in-chat",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-badges-in-chat.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -19610,7 +19406,6 @@
           "equicord.org"
         ]
       },
-      "changes": "a person's profile badges beside their name; the invented staff tags are gone; profiles asked as betterdiscord's queue asks, the people on screen first (held: the catalog still lists 1.0.0)",
       "port": {
         "original": [
           {
@@ -19666,8 +19461,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-connections",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "f6108a387859dd6c75a6f467bbe9e52e8114ddddde282ffe2365083af6185f78",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "6bed453fcfd9f97885801d76bf6caf000e365e15f64059068b151a487d8d3a94",
       "category": "Social",
       "tags": [
         "profiles",
@@ -19694,7 +19489,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-connections",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-connections.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -19870,8 +19664,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-hidden-channels",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "816fbb716f5cb2ef0fea5271f8d681dfe1ec87f2090d3df04b5e8292e279fe00",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f8bdac84001696ba5fb2be523bc20ef2948a7fb4892dffe0117635ae7c8f0d82",
       "category": "Servers",
       "tags": [
         "channels",
@@ -19893,7 +19687,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-channels",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-hidden-channels.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -20037,8 +19830,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-hidden-things",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "9a9026220d04350bad4a896a6e5daba98f293a6c00dc313e1c69cf728cd77606",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d525364bd87d4900d0fc99373e811b29c88e2f07781b7a9a5947ca52f5c1aece",
       "category": "Servers",
       "tags": [
         "moderation",
@@ -20060,7 +19853,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-things",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-hidden-things.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -20146,8 +19938,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-me-your-name",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "506d83442680ed7cafdb0ef176b8a5f1804097ddd184639325e489100339aac7",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "cee729c89912cc30ad4083e7f90436db0db98e9ef0bcea1a7dbbebb3f8b1b019",
       "category": "Appearance",
       "tags": [
         "names",
@@ -20174,7 +19966,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-me-your-name",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-me-your-name.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -20467,8 +20258,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-message-embeds",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "36bce8aa8367d0fa9a0d7c6d3f65fd481a6e235c195f4ddb8db4dba645153062",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "dffc3ca79f2241f08a21a4a95f63de92b224d2505f552abfa147daa507bb97b8",
       "category": "Chat",
       "tags": [
         "messages",
@@ -20485,7 +20276,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-message-embeds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-message-embeds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -20506,7 +20296,6 @@
         },
         "settings": {}
       },
-      "changes": "link previews ask for the network permission and list their hosts",
       "port": {
         "original": [
           {
@@ -20563,8 +20352,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-roles-in-chat",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "5569a98ddb2c7da5483985fcb30d9f259a93f35ae26bdcefd1c2176960fcdb66",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "50118e8618d6beb677d6235d2e6ccd76fa6a6eba3c9bc1bbf3ece7f34b8c0cc2",
       "category": "Appearance",
       "tags": [
         "roles",
@@ -20585,7 +20374,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-roles-in-chat",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-roles-in-chat.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -20727,8 +20515,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-timeout-duration",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "9f9ae94f3622ed282ee09f773fb77a292ef67881eee4e200e5a9d6eb9d998466",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9ff524c3ca7176d652748e583e1db4639a1997b14504d3858d1ee0ab880609d9",
       "category": "Servers",
       "tags": [
         "moderation",
@@ -20745,7 +20533,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/show-timeout-duration",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.show-timeout-duration.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -20769,7 +20556,6 @@
           "Equicord": "Vencord"
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -20833,8 +20619,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/sidebar-chat",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "914ee52cabbd5326121086af7eeaeabf99d43ee0774963afea8256048334c545",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c8b23ebb94b1e585c8970ae30eb831337c9b571bb920ca5ddfaf6dff9167c31f",
       "category": "Chat",
       "tags": [
         "sidebar",
@@ -20851,7 +20637,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/sidebar-chat",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.sidebar-chat.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "storage",
@@ -20937,8 +20722,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/signature",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "e97da40fe2b9a24f46f34cec4210d31858cb02839abb5bc9ee8d5eb7bfdf2bf4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "2073891ebe669e40e2c6267be4a6f4930302fc468f1c42031a143cd07b5077cf",
       "category": "Chat",
       "tags": [
         "composer",
@@ -20954,7 +20739,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/signature",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.signature.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -21033,8 +20817,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/silence-users",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "2ac1289e6b48507056ff475c16e73213e29def2b34ed32ccf67d0ab771bb0a8e",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "162c394b6282a2ed2b9e08eb878e37692d120769c453ef37f7b019cb7ae78d4e",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -21056,7 +20840,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/silence-users",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.silence-users.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "notifications.intercept",
@@ -21180,8 +20963,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/silent-toggle",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "28adcf691850aa519f42fa55c6353c8941b30ccba74b42c94b3773ff890c1514",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b6a1378de29d2a10708416d07c103e6dea15533b9e681e8d76f9815698cc6083",
       "category": "Chat",
       "tags": [
         "composer",
@@ -21197,7 +20980,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/silent-toggle",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.silent-toggle.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -21282,8 +21064,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/silent-typing",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "ccb149b8e035328f397bd69519ef109ddb92ef13815af040fff9d6d0f42aa8c1",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "00719b4bc92bfb9425da1ca05999e81c2004bd223963fd4c1dbec82233a4caa5",
       "category": "Privacy",
       "tags": [
         "privacy",
@@ -21310,7 +21092,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/silent-typing",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.silent-typing.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "typing.intercept",
@@ -21395,8 +21176,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/song-link",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "3b274f44e5eb9e2c508e4318a6c1430659592281e66cba9fcb8a4f2ecafd7d9c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "36b6bc8c70401d1eca388d5d39171bb0844a74a8f28c949da4ad591f859fdd07",
       "category": "Music",
       "tags": [
         "music",
@@ -21412,7 +21193,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/song-link",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.song-link.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -21488,8 +21268,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/split-messages",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "1a996d87aca5fbbe90c4a7ad6adeceb6f9bbc9a906680fa3d602aae9a0c95b38",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "cb564161660f87ed4cd95e47d83397b5b36d418a7db74f4a349ddba144a2d987",
       "category": "Chat",
       "tags": [
         "composer",
@@ -21510,7 +21290,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/split-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.split-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -21661,8 +21440,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/split-view",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "47c18d5d6e6b86d768f9650c4780d9a22175a43d98b903bd3fdc2d8c3431b032",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "bda98b6a83f64d1f8207b1f6e22ce6de16b582db384c8c1d91a642df60484574",
       "category": "Chat",
       "tags": [
         "layout",
@@ -21684,7 +21463,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/split-view",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.split-view.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "storage",
@@ -21697,7 +21475,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -21757,8 +21534,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/spotify-controls",
-      "rev": "26950789ea1028b3f1be056c7dfa6592e4bf0fea",
-      "sha256": "44bf88ef818a7a58a300a20a330991bad0db255208f8da284928d1af0a6d4ad9",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fa5d4d510bff5be8224457d841374dbb878e61bdf2be91a485a3a5bf9a560651",
       "category": "Music",
       "tags": [
         "spotify",
@@ -21780,7 +21557,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/spotify-controls",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.spotify-controls.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "spotify.control",
@@ -21837,7 +21613,6 @@
           }
         }
       },
-      "changes": "The player stays while a song is paused (Play, the time frozen) and goes after five minutes, as Vencord's does.",
       "port": {
         "original": [
           {
@@ -21945,8 +21720,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/spotify-share-commands",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "2f32b8d70b6010a0cf2a0d640c5e6157e398fd381a597457474eeeaa6c3ec0f4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e72246822555076567eab53ce5edd92178bd0b3d2d8b2e34cfd242b1f3518769",
       "category": "Music",
       "tags": [
         "spotify",
@@ -21962,7 +21737,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/spotify-share-commands",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.spotify-share-commands.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "spotify.control",
@@ -21970,7 +21744,6 @@
         ],
         "network": []
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -22013,8 +21786,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/start-up-page",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "c671be4a106311d600e7dcce47b37699658ef3c4a5db83fa7eb6e532781d9a6b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e9963b0538ff478ca6d70464a301987884d5cf52c0e7bf2baefaea39b861cea6",
       "category": "Utility",
       "tags": [
         "startup",
@@ -22031,7 +21804,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/start-up-page",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.start-up-page.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -22111,8 +21883,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/status-presets",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "7755ed512daa7c137dd1db100f6f281ae4b2adb6d446efaa6bf14019b05eed88",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "05906a3df7adc1f75ad177ea826e246101d85b4934b831068575df4724f56545",
       "category": "Social",
       "tags": [
         "status",
@@ -22133,7 +21905,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/status-presets",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.status-presets.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "presence.write",
@@ -22193,8 +21964,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/status-while-active",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "af0be0b2707e207cb96733a6b502b81373d155b2854f69199d3ec015ed5707b3",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b623f2d53f4c4cfc726bce4a4d145f8b90d3f20f77c291711ac241f897c778ac",
       "category": "Voice",
       "tags": [
         "status",
@@ -22210,7 +21981,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/status-while-active",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.status-while-active.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -22259,8 +22029,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/steam-workshop-embed",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "6909f5f7a485584378c4827978f6fbf6d831e466bd82c6c96bb2d25ac5f1885d",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "935f65d630ce8572d95a7fe23331b6591bc42322e7e65e9b44f9cffed1d53add",
       "category": "Chat",
       "tags": [
         "steam",
@@ -22277,7 +22047,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/steam-workshop-embed",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.steam-workshop-embed.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -22340,8 +22109,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/sticker-blocker",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "61a6f0953ac18c134fe527351398855f61ee75b920eafb5a26a1a0d5c6fa88dc",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "be163eb394ba85f22eff81b837b6ea7dc6b997fe0221bf7bd3177c476c4cb450",
       "category": "Chat",
       "tags": [
         "stickers",
@@ -22357,7 +22126,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/sticker-blocker",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.sticker-blocker.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.filter",
@@ -22368,7 +22136,6 @@
         ],
         "network": []
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -22415,8 +22182,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/streaks",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "0f0b0b40e27848dd0990ab803919e7261bff9155f83cc5dc5e60e57c7f8ebbd9",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "621a80526355fdaa58a837141d49bd4143ede1b503775efee80773474dffa6f9",
       "category": "Social",
       "tags": [
         "dms",
@@ -22432,7 +22199,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/streaks",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.streaks.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -22468,7 +22234,6 @@
           }
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -22540,8 +22305,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/streaming-channels",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "eafcb95be88d0c78d8eb6287c133386e3704088b18c7aafa4bdf0a6da8dba2b0",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "0b742effc971779461d06bb23eb56ffae4e2a480783116cf7883dc4402db1c3b",
       "category": "Voice",
       "tags": [
         "streaming",
@@ -22558,7 +22323,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/streaming-channels",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.streaming-channels.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -22640,8 +22404,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/strip-image-metadata",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "b8443a15005b7ae4fbc2fe96e96b2b36a5456a5b0bd686b9af018281c431b967",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f0328c3e16fa9e05200759d0807254cdb28ecd78d4311e89689d40a0e705aed1",
       "category": "Privacy",
       "tags": [
         "privacy",
@@ -22653,7 +22417,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/strip-image-metadata",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.strip-image-metadata.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "uploads.intercept",
@@ -22709,8 +22472,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/talk-in-reverse",
-      "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-      "sha256": "f5f363d95dde28fc3d88d2eff6e73cf5b3e2251255ca6499600c67d04e78ff07",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f6288bf9b8de2aa3fc4700cbbea05813d4a7f201173e8ec6e7b5ea1c24a67962",
       "category": "Fun",
       "tags": [
         "composer",
@@ -22726,7 +22489,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/talk-in-reverse",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.talk-in-reverse.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -22734,7 +22496,6 @@
         ],
         "network": []
       },
-      "changes": "the switch is no longer kept across restarts, as the original",
       "port": {
         "original": [
           {
@@ -22775,8 +22536,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/text-replace",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "018d7165e59668e76b46c6563ce91b9ff0aebd760c8cde1f931d8dc90cd8e92f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "1e6a023bbf9b0307f8f39ff6eae4e04c2745762722ad9de2abc6b7a7058c6326",
       "category": "Chat",
       "tags": [
         "composer",
@@ -22792,7 +22553,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/text-replace",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.text-replace.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -22843,8 +22603,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/timezones",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "8cf4b9215c74f49ea15a4964aa149015f0f1e7dbfd2100a4c7c110d65bee3928",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "78a64e63965b43a3e545d0243290dd520b65226884c4ad13f1ee319f4b90d558",
       "category": "Utility",
       "tags": [
         "time",
@@ -22861,7 +22621,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/timezones",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.timezones.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "storage",
@@ -22935,8 +22694,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/toast-notifications",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "c42941011a7e2ca71753e2d5a425576752653d81ed7cd595ac70d2e690ea6a5b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9a7a9d91178c39290d76fcd42ce85c957a2a59c48e1763428e03beee74575eba",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -22952,7 +22711,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/toast-notifications",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.toast-notifications.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -22983,7 +22741,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -23053,8 +22810,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/toggle-video-bind",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "1463bbe7a8bc49fdfef0367ea41a98041ec2f3512c0c18ff04c592838c359824",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "96af84e0cf50dce047e5d3e80fb6b8761abbc5abb689fb810e3a968848c3e3b3",
       "category": "Voice",
       "tags": [
         "voice",
@@ -23071,7 +22828,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/toggle-video-bind",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.toggle-video-bind.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "keybinds",
@@ -23104,7 +22860,6 @@
           }
         }
       },
-      "changes": "asks for the camera permission, shown at install",
       "port": {
         "original": [
           {
@@ -23175,8 +22930,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/tone-indicators",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "a030703caf52aa74b4b088e6860cfecf19c94c675eb9375781274a87f6ba9ad9",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "5adf6eaacb372565f416293075ea9b9a6a5727d6ce84e9b2a4464f8e19f6fd16",
       "category": "Chat",
       "tags": [
         "messages",
@@ -23192,7 +22947,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/tone-indicators",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.tone-indicators.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read"
@@ -23257,8 +23011,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/translate",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "6cb306ed7779b0c5df8e7977b5fca85e81ee59cbe4717cb0e2df8e6cd54da5b5",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "588b490c130a051f84d9ee44396717119f6357b52b179477038c1ead182c3eb2",
       "category": "Chat",
       "tags": [
         "language",
@@ -23279,7 +23033,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/translate",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.translate.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "network",
@@ -23358,7 +23111,6 @@
           }
         }
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -23481,8 +23233,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/trivia-ai",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "da003bb36cabc07f94e65994aca308da37b138716da7d199e65fe66163bcf808",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b92cb4e851490f08ce5a5816caca2cf1d57345f4da72714432b532aad9aa40e5",
       "category": "Utility",
       "tags": [
         "ai",
@@ -23499,7 +23251,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/trivia-ai",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.trivia-ai.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "network",
@@ -23599,8 +23350,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/typing-indicator",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "94b8fe09e1a26078513d80a370e4a11d64595cfdbfc4f0fcd113c1a577e9364c",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "297f1bb35cebd4a40306dd193b5e694b2bcf0fc33d2f29f5e291f9221621f039",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -23617,7 +23368,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/typing-indicator",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.typing-indicator.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -23712,8 +23462,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/unindent",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "6a86133f10f03b1edea48031319f22916cdf7cb685391ffce401d3515f713274",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "e06945f12115461a893afe79fa82ac89aedc6f0526ec96d5be6fb0e409622723",
       "category": "Chat",
       "tags": [
         "code",
@@ -23729,7 +23479,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/unindent",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.unindent.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept"
@@ -23776,8 +23525,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/unit-converter",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "045c5b369a7a9654df63c0c2d85882c04e3ecf6c94dd757e5642ba55e314732f",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "d604ba4ece80605f3b0e91eede152daf25b74393b04f34f8e475720cf6c2a962",
       "category": "Utility",
       "tags": [
         "menu",
@@ -23793,7 +23542,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/unit-converter",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.unit-converter.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -23844,8 +23592,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/universal-mention",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "5ad5c7571979759d46a8e7392315a83d75ddfbee08d2383f914b3aba098b4862",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "fc41a04e846aaf3ae94a7e9eb0be7b8076e42d0fc9efdf6b9794f5412ba7b04f",
       "category": "Chat",
       "tags": [
         "mentions",
@@ -23861,7 +23609,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/universal-mention",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.universal-mention.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -23920,8 +23667,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/unread-count-badge",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "61b2dd87a54d6b28299c99c3bd0e5dbac12e404fa213ea301daeb0d9fb7a0c22",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9ff8f43a63b5613778976ae02406c5849c7e897ce3bf38c525558d8979de1240",
       "category": "Appearance",
       "tags": [
         "appearance",
@@ -23938,7 +23685,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/unread-count-badge",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.unread-count-badge.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -24017,8 +23763,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/unsuppress-embeds",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "548a534f9166fb7f21e3262abc2a40ac6e71e58c104be5ec2684153e030dbbb2",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "2276c881bc181b64072a0128a2072eaf879f4f25c01d371dd19a28dbab6a6f07",
       "category": "Chat",
       "tags": [
         "messages",
@@ -24045,7 +23791,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/unsuppress-embeds",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.unsuppress-embeds.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.send"
@@ -24135,8 +23880,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/url-highlighter",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "6a8c13008279a2b6f4910e87ddf5bb4f3e6135a5cb2517ba2ee8f6abede30c79",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "81e897123a9413fbd1b1e27b50d12ccfe78866e04d55b8d0af0be34f4e29373a",
       "category": "Chat",
       "tags": [
         "links",
@@ -24153,7 +23898,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/url-highlighter",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.url-highlighter.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -24205,8 +23949,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/user-messages-pronouns",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "9aafcf4386616d93c98249d3935724d97f42efcf18d31356b2953360d6c6626b",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "7bca94b2727df24f7c74b94a20e1cda158eddf723dccd2d8a605c31ba65dc096",
       "category": "Chat",
       "tags": [
         "pronouns",
@@ -24227,7 +23971,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/user-messages-pronouns",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.user-messages-pronouns.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -24347,8 +24090,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/user-voice-show",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "2d3b322b31fad145a9245617b722b7c6834842fbbfe492c09e2241e28517ccc9",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "946741fc71c05e62de3dc78ede83f335a9eb4cce489a6016ec9760a9be191757",
       "category": "Voice",
       "tags": [
         "voice",
@@ -24381,7 +24124,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/user-voice-show",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.user-voice-show.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -24564,8 +24306,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/userpfp",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "7810a574c1a73ed0e909c53d6061bcf1d7b02c6c4e7f2e0825ea00e2b56b49c8",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "5de9613909a506f9fa1551d6823c8908c0762f12835958eb38e707c40eb941a8",
       "category": "Appearance",
       "tags": [
         "avatars",
@@ -24581,7 +24323,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/userpfp",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.userpfp.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -24669,8 +24410,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/usrbg",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "f8c3dcb7bf66dd108503400be211477183d5d281e51559deb2a6805ca2a2a770",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "db7538d37ee58876deb253cbf8909b4594e3b157b5961a47c36ea972dfe30aee",
       "category": "Appearance",
       "tags": [
         "profiles",
@@ -24686,7 +24427,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/usrbg",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.usrbg.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -24769,8 +24509,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/vc-narrator",
-      "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-      "sha256": "2e69d318f0e2af00cf6a3418d1810a4658cf70a30693727313ae8bbaa96d9787",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "47b88f8371a7ca4c14af77f0eae27f54a03125adcaa315a14206408c92374025",
       "category": "Voice",
       "tags": [
         "voice",
@@ -24786,7 +24526,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/vc-narrator",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.vc-narrator.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -24840,7 +24579,6 @@
           }
         }
       },
-      "changes": "says only your own mutes and deafens, takes the original's {{USER}} and {{CHANNEL}} placeholders",
       "port": {
         "original": [
           {
@@ -24931,8 +24669,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/view-icons",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "c5d234ce1651ad37b48c51f9ad020f675904ffc0a355ddeaff8376e1b89d0c64",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "2e484655e5a0d1309374d69215527523c04e35eb32b4d31494d913d058df083d",
       "category": "Profile",
       "tags": [
         "avatars",
@@ -24960,7 +24698,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/view-icons",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.view-icons.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -25099,8 +24836,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/view-raw",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "2d864a2cb92dfcc71da0b733e5e6e9452681d61612cff9a80bbd154e75b53f48",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "f9bbca62272922697f5744bdf7197df9f307d0319db2587c60d9359e8ada0305",
       "category": "Utility",
       "tags": [
         "menu",
@@ -25122,7 +24859,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/view-raw",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.view-raw.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "clipboard.write",
@@ -25256,8 +24992,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-buttons",
-      "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-      "sha256": "68f8672b8b015bed3a00ade0413cf6aa1d69aef2bd0bd3a4e359ef2f3b20acd7",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "5e8f3f34a895665e0a7c4faa7f518109da672cfe3fb15e4f81f450e40f6cfd5b",
       "category": "Voice",
       "tags": [
         "voice",
@@ -25273,7 +25009,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-buttons",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-buttons.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -25309,7 +25044,6 @@
           }
         }
       },
-      "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459",
       "port": {
         "original": [
           {
@@ -25386,8 +25120,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-channel-log",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "eb1190f45748e45ebf5b4a5d45fccf69b36fc3a51b097b3eb8ed8ae64306f56d",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "9be40100fdae55b0ee7f037809294f4c9b1eb4cf912a26646800535ef46ca97e",
       "category": "Voice",
       "tags": [
         "voice",
@@ -25403,7 +25137,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-channel-log",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-channel-log.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -25498,8 +25231,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-chat-utilities",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "ae4741f88a7293f271dc547bbf150532992f4c2f32a8231d8e5278d9626780d5",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "04e20007e150968f457174773e50b7e555812ba4e2a074486e5f2fc5ee36dc69",
       "category": "Voice",
       "tags": [
         "voice",
@@ -25516,7 +25249,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-chat-utilities",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-chat-utilities.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -25601,8 +25333,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-join-messages",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "0f9e0395138f388d0478707c33a05768257d9cc4d60cf0053df6bf89bd7a15f6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ade80ec478ea6bf170c554854a8430a508c0cab4bb5a3a12a812d2f213a7a423",
       "category": "Voice",
       "tags": [
         "voice",
@@ -25619,7 +25351,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-join-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-join-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -25708,8 +25439,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-messages",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "16ee1f8e30b07aec64aa6a8414e4775eac41d1a3bfd41d3296bdbc357e8c3dd4",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "88eaf8d7f9b02f6bd511804921f2488987d46e4d6244672e2902287f9798b3e7",
       "category": "Chat",
       "tags": [
         "voice",
@@ -25730,7 +25461,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-messages",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-messages.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "microphone",
@@ -25829,8 +25559,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-rejoin",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "6e7d6ab70c076a4c95b2f5759599490ff54503eedeaa2f5527ee46bfe0505fb6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "c75c8ef50a3a268913fb4628fb82cb140b700648acd184224657d51f357c8d69",
       "category": "Voice",
       "tags": [
         "voice",
@@ -25847,7 +25577,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-rejoin",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "people.read",
@@ -25934,8 +25663,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/voice-stats",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "90eaf3bf0c7000f478004d75ef5811558939255bc6c4af02448a948323b294e6",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "8ce114f77f25a021cac299f3db383f771cf7f5798b54282f2c654035945fef64",
       "category": "Voice",
       "tags": [
         "calls",
@@ -25951,7 +25680,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/voice-stats",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.voice-stats.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "voice.read",
@@ -26002,8 +25730,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/wait-for-slot",
-      "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-      "sha256": "d8e971e6def449fcd48920d11856d0f424d750f4cb2a01673e3c8f56d28928e2",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "b58f6b8aed81181de9f9f7ff6c7c387c24fc29f2bd823345388797a5e8b43c60",
       "category": "Voice",
       "tags": [
         "voice",
@@ -26020,7 +25748,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/wait-for-slot",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.wait-for-slot.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "servers.read",
@@ -26112,8 +25839,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/whitelisted-emojis",
-      "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-      "sha256": "22ebb99a296da9e469f89009f394cd35d9bb13428fa009b30f4e5b39b610af73",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "7a394924f24faa5d9c0f8b64b7bd9ef78bf52d8f01879a29c298ba565518d85d",
       "category": "Chat",
       "tags": [
         "emoji",
@@ -26129,7 +25856,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/whitelisted-emojis",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.whitelisted-emojis.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -26141,7 +25867,6 @@
         ],
         "network": []
       },
-      "changes": "similar plugins notes synced from the ports repo at ffe5ef0a",
       "port": {
         "original": [
           {
@@ -26187,8 +25912,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/who-reacted",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "e92d8c306a6429056aac6b4ec3082743c879a9dd571baa6deda0ed4cf77815de",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "95fb68fee0d9a775bf16ce39be76fb0be236e50dadea8ac2f451747d9e56ba90",
       "category": "Chat",
       "tags": [
         "reactions",
@@ -26205,7 +25930,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/who-reacted",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.who-reacted.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -26289,8 +26013,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/wiggly-text",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "c1dd48d74fe6ceae3f8c47a8802aeea6b22dfc6e10941fbe15152ecf5e4574cb",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "ebe32481948dba36b5cdfb926eb276f057418b2b0d4877720408f4e045afdc32",
       "category": "Fun",
       "tags": [
         "messages",
@@ -26307,7 +26031,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/wiggly-text",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.wiggly-text.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",
@@ -26379,8 +26102,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/write-uppercase",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "04a142dac5e792ec47bc4525d4310e3b02b32b1a5788bb46ad5a2e202a119d87",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "5e23f6f0ef3921fe3cb2b65de0a7c6a5d2f52511f5327b19386c8a39a3807cbf",
       "category": "Chat",
       "tags": [
         "composer",
@@ -26401,7 +26124,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/write-uppercase",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.write-uppercase.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.intercept",
@@ -26493,8 +26215,8 @@
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/zip-preview",
-      "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-      "sha256": "e95f716ebc42f4a770075327c9c2d01c4938fdb3c84ea52274ae7dd2f76f41f9",
+      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+      "sha256": "427eee93c415588adc4a7eab8e6e9d13de0abc866be2e52a72a39dc0177d40e3",
       "category": "Utility",
       "tags": [
         "files",
@@ -26510,7 +26232,6 @@
       "source": "https://github.com/yapfast/plugins#path=packages/zip-preview",
       "license": "GPL-3.0-or-later",
       "icon": "icons/io.github.yapfast-ports.zip-preview.webp",
-      "verified": true,
       "permissions": {
         "capabilities": [
           "messages.read",

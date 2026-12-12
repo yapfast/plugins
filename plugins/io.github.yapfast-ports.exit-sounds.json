@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/exit-sounds",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "7b6ed78f11f3e8ad11eb6a5bed638fa6cdb67587ed752153e25b05b6353fd34b",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "0ae0b7e5ce9d74a47f7134718b0e55f63d8b65b14a2c0f4d9171e0941d9aef8c",
   "category": "Sounds",
   "tags": [
     "voice",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/exit-sounds",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.exit-sounds.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",
@@ -47,6 +46,5 @@
         "soundId": "sound_id"
       }
     }
-  },
-  "changes": "the soundboard sound goes into the call as you leave, as the original does"
+  }
 }

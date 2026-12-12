@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/reaction-timestamps",
-  "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-  "sha256": "d6b74c036dd8fcc24e0e37abefc466fb158200eb77d0e6f95bd92c942015cc50",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "8fdb95ade4fea7f7158b9a46b4e7fca5753ed5b4fc7657d9eadb4e4daa7c0fc0",
   "category": "Chat",
   "tags": [
     "reactions",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/reaction-timestamps",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.reaction-timestamps.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -44,6 +43,5 @@
       ]
     },
     "settings": {}
-  },
-  "changes": "writes the date and time as the original's medium format, by language"
+  }
 }

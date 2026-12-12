@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/view-raw",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "2d864a2cb92dfcc71da0b733e5e6e9452681d61612cff9a80bbd154e75b53f48",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "f9bbca62272922697f5744bdf7197df9f307d0319db2587c60d9359e8ada0305",
   "category": "Utility",
   "tags": [
     "menu",
@@ -33,7 +33,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/view-raw",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.view-raw.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "clipboard.write",

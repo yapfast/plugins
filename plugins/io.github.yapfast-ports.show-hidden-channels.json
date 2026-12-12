@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-hidden-channels",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "816fbb716f5cb2ef0fea5271f8d681dfe1ec87f2090d3df04b5e8292e279fe00",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "f8bdac84001696ba5fb2be523bc20ef2948a7fb4892dffe0117635ae7c8f0d82",
   "category": "Servers",
   "tags": [
     "channels",
@@ -33,7 +33,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-channels",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-hidden-channels.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

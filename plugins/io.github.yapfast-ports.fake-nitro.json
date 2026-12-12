@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/fake-nitro",
-  "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
-  "sha256": "a44c341c1fc830c558cb7974fee228b563d5fdefec293ae44e9bdbbac231b3c5",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "9bfaaae7c2266975311f473941f798fde06703d4e81de68da888ca2d0d2cca0f",
   "category": "Chat",
   "tags": [
     "emotes",
@@ -33,7 +33,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/fake-nitro",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.fake-nitro.webp",
-  "verified": false,
   "permissions": {
     "capabilities": [
       "messages.read",

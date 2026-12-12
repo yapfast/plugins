@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/last-message-date",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "a22888f25566fd92b2328566bfc25fa209c542b6cb43e19ed87106af347bd450",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "f3964f0a37ed599af2db627b4f7aeb7ba969cf3dd21e48ca78a41cbda623cbe7",
   "category": "Profiles",
   "tags": [
     "profiles",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/last-message-date",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.last-message-date.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",
@@ -38,6 +37,5 @@
       "storage"
     ],
     "network": []
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

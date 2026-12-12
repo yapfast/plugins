@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/game-activity-toggle",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "6c3df12288ec2b9519a19217fff1cd48a798b3acbc0d985f3683f2bef5b9fa3b",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "4eea9fb8f3882825ca0092279b0425a565231c9421c8096b3cca767b3be9b030",
   "category": "Voice",
   "tags": [
     "activity",
@@ -38,7 +38,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/game-activity-toggle",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.game-activity-toggle.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "presence.write",
@@ -91,6 +90,5 @@
         }
       }
     }
-  },
-  "changes": "discord's enable and disable sounds play by their names"
+  }
 }

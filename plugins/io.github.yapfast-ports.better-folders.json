@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-folders",
-  "rev": "4f6e41dad43045f574238bf5434256c7a251d578",
-  "sha256": "acf86282ee260fd453cfbe34915aecc6c8eb8dc107705b67f5c42d9ce97c8a58",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "a24d52a67bd0efddea27c69443e30ff32ddd7095448b63f605f69283b9c253c6",
   "category": "Appearance",
   "tags": [
     "servers",
@@ -38,7 +38,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/better-folders",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.better-folders.webp",
-  "verified": false,
   "permissions": {
     "capabilities": [
       "servers.read",

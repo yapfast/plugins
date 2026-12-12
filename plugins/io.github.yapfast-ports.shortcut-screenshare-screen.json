@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/shortcut-screenshare-screen",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "81089fa523811f25e624f5bc8ddf78821a92b9ef2138409b1a3739617df9dca6",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "1809eedb89fb2c44dea48aeb271548913a516664ac4d181571fc94bec9fd3025",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/shortcut-screenshare-screen",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.shortcut-screenshare-screen.webp",
-  "verified": false,
   "permissions": {
     "capabilities": [
       "keybinds",
@@ -79,6 +78,5 @@
         "showToast": "show_toast"
       }
     }
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

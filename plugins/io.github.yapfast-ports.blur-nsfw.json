@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/blur-nsfw",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "49ddea56e4c3ed63b30dbbd3e956d34c9882b26c3e9c95ee48c09fcd9dec97e6",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "ef6ef61dbdfda330fcf74e6ba56d8e0cb64c20a3a5e7c6abe227630e1e4e905e",
   "category": "Safety",
   "tags": [
     "nsfw",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/blur-nsfw",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.blur-nsfw.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.filter",

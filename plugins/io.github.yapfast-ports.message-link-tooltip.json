@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-link-tooltip",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "2bbfc662c9e547ca3939592be67b3e51dcc055ff2e13530a0d17f4f55cfb9bb4",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "a443003bbe6651bc2f5eb1ec2a8dea8903ff8177c8527ab79b43129f5ce8ef96",
   "category": "Chat",
   "tags": [
     "links",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/message-link-tooltip",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-link-tooltip.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -50,6 +49,5 @@
         }
       }
     }
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

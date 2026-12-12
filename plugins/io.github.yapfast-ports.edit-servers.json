@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/edit-servers",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "a518e0bd079728fddcdded6fa28cc134e06fb8bc400387ec227d7113afc5d0e1",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "d33c43f246f9783b9d16a5fe92c88a1ef97ca78bf58e84a5078cd5aeeed510a5",
   "category": "Servers",
   "tags": [
     "servers",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/edit-servers",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.edit-servers.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

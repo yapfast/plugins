@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/toggle-video-bind",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "1463bbe7a8bc49fdfef0367ea41a98041ec2f3512c0c18ff04c592838c359824",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "96af84e0cf50dce047e5d3e80fb6b8761abbc5abb689fb810e3a968848c3e3b3",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/toggle-video-bind",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.toggle-video-bind.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "keybinds",
@@ -60,6 +59,5 @@
         }
       }
     }
-  },
-  "changes": "asks for the camera permission, shown at install"
+  }
 }

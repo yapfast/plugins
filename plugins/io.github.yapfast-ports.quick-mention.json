@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/quick-mention",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "143ed6f065fc7147f42dddcc023b2a7a5e46562ada85d7ac5377f7a43f12268b",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "377a7e496750d10ead6862b0842553610622de8870be2395490efdd0da216eb9",
   "category": "Chat",
   "tags": [
     "hover bar",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/quick-mention",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.quick-mention.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

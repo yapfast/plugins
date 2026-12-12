@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/scheduled-messages",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "7a7691352d9e69a11fd0a1eb6e445421d782fc09787ba39b41249b2a7181a25f",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "811e9345754122d6dd4ddc3e333d85e7b596e35a191115ed79bed0e384088c02",
   "category": "Chat",
   "tags": [
     "composer",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/scheduled-messages",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.scheduled-messages.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.send",
@@ -48,6 +47,5 @@
         }
       }
     }
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

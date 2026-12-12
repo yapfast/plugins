@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/timezones",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "8cf4b9215c74f49ea15a4964aa149015f0f1e7dbfd2100a4c7c110d65bee3928",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "78a64e63965b43a3e545d0243290dd520b65226884c4ad13f1ee319f4b90d558",
   "category": "Utility",
   "tags": [
     "time",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/timezones",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.timezones.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "storage",

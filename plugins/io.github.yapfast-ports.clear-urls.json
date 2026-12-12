@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/clear-urls",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "03b1863e10e61e2d518e9b6134e2d4b18832fb4d1caaa9d2e84631cc5321857c",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "b635aed49e7a56fc62a94fa2dc1826f008f4b6d25eeaaac081c172911c049b15",
   "category": "Chat",
   "tags": [
     "privacy",
@@ -43,7 +43,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/clear-urls",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.clear-urls.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

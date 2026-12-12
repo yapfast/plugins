@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/streaks",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "0f0b0b40e27848dd0990ab803919e7261bff9155f83cc5dc5e60e57c7f8ebbd9",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "621a80526355fdaa58a837141d49bd4143ede1b503775efee80773474dffa6f9",
   "category": "Social",
   "tags": [
     "dms",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/streaks",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.streaks.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -62,6 +61,5 @@
         }
       }
     }
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

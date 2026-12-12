@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/normalize-message-links",
-  "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-  "sha256": "525178497c0b9bcc4c46b8a1b5d3155fa4504666a862f9f8cc6dd34b166ba038",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "352c1893a5e9f533bcb27cd85cc7ce214cd33a7042d2879488756425fe0e51f2",
   "category": "Chat",
   "tags": [
     "links",
@@ -27,10 +27,8 @@
   "source": "https://github.com/yapfast/plugins#path=packages/normalize-message-links",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.normalize-message-links.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [],
     "network": []
-  },
-  "changes": "the send-side rewrite is removed; copy message link is already discord.com"
+  }
 }

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/wiggly-text",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "c1dd48d74fe6ceae3f8c47a8802aeea6b22dfc6e10941fbe15152ecf5e4574cb",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "ebe32481948dba36b5cdfb926eb276f057418b2b0d4877720408f4e045afdc32",
   "category": "Fun",
   "tags": [
     "messages",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/wiggly-text",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.wiggly-text.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

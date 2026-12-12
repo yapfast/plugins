@@ -6,8 +6,7 @@
 //! parent does — storage and settings in memory, slots recorded, everything
 //! else `true` unless a test says otherwise.
 //!
-//! The helper binary is `$YAPFAST_PLUGINS`; `scripts/test.sh` builds it from a
-//! Yapfast checkout and points this at it.
+//! Set `YAPFAST_PLUGINS` to the path of Yapfast’s `yapfast-plugins` helper.
 //!
 //! It speaks the frames itself, with JSON only, so it builds without Yapfast's
 //! crates: a 13-byte header (u32 length, u8 kind, u64 id, little-endian) and a
@@ -363,7 +362,7 @@ impl Fake {
 
         let helper = std::env::var_os("YAPFAST_PLUGINS")
             .map(PathBuf::from)
-            .expect("YAPFAST_PLUGINS names the `yapfast-plugins` helper; scripts/test.sh sets it");
+            .expect("YAPFAST_PLUGINS names the `yapfast-plugins` helper");
         let cache = tempfile::tempdir().expect("a cache folder");
         let mut child = Command::new(&helper)
             .arg("run")
@@ -439,7 +438,7 @@ impl Fake {
             .dir
             .join(fake.manifest["wasm"].as_str().unwrap_or("plugin.wasm"))
             .canonicalize()
-            .expect("the plugin's module is built: run scripts/build.sh");
+            .expect("the plugin's module is built: run python3 scripts/wasm.py --write");
         fake.send_kept();
         let pages = fake.manifest["limits"]["memory_pages"].as_u64().unwrap_or(256);
         let wasi = fake.manifest["wasi"].as_bool().unwrap_or(false);

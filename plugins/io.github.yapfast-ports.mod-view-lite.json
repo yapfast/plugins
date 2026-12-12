@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/mod-view-lite",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "406fa9e847dd9a3bab2a4563aef58bc6e199b4268773fc75031151810301c04f",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "2098aacf0f30f00097c934f43e655102c909193123781a976556d867feaf37ae",
   "category": "Servers",
   "tags": [
     "moderation",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/mod-view-lite",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.mod-view-lite.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-timeout-duration",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "9f9ae94f3622ed282ee09f773fb77a292ef67881eee4e200e5a9d6eb9d998466",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "9ff524c3ca7176d652748e583e1db4639a1997b14504d3858d1ee0ab880609d9",
   "category": "Servers",
   "tags": [
     "moderation",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/show-timeout-duration",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-timeout-duration.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",
@@ -51,6 +50,5 @@
       },
       "Equicord": "Vencord"
     }
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

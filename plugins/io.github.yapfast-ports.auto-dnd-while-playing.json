@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/auto-dnd-while-playing",
-  "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-  "sha256": "a3c199967d85f2542b5c5bc18e9b941012632cc961efdc66fd2d8a52512292dc",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "51ceb61bc3e70b7597c596963444deca61cd72addeee2d0ce18b7793e9298709",
   "category": "Activity",
   "tags": [
     "status",
@@ -43,7 +43,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/auto-dnd-while-playing",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.auto-dnd-while-playing.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "activity.read",
@@ -66,6 +65,5 @@
         }
       }
     }
-  },
-  "changes": "set online on startup and the limit of changes in ten minutes, as betterdiscord"
+  }
 }

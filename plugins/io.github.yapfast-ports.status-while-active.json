@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/status-while-active",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "af0be0b2707e207cb96733a6b502b81373d155b2854f69199d3ec015ed5707b3",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "b623f2d53f4c4cfc726bce4a4d145f8b90d3f20f77c291711ac241f897c778ac",
   "category": "Voice",
   "tags": [
     "status",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/status-while-active",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.status-while-active.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",

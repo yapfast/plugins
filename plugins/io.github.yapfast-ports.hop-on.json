@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hop-on",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "b7b06e86ccb0db3b9096c8c8818f53d02158b80568f6073f4808f44def4007ff",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "b393027d1cc34430385877d2a97d02329a8a7406205553a704b36fc157918d84",
   "category": "Utility",
   "tags": [
     "notifications",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/hop-on",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.hop-on.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -36,6 +35,5 @@
       "servers.read"
     ],
     "network": []
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

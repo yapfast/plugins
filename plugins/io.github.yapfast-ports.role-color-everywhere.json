@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/role-color-everywhere",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "a7622873c1dc50e9ff0d5f58efa01bee550ecaccd068a0000acc05ae4e8cb3e5",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "234b78c6292c415c2c004686669aa93c3ed1f69a26b134c53e4febb1e1897749",
   "category": "Appearance",
   "tags": [
     "roles",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/role-color-everywhere",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.role-color-everywhere.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read"

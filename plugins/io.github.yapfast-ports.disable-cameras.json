@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/disable-cameras",
-  "rev": "d2a4361c12c4c7516ebc9754ce466730396aa1c6",
-  "sha256": "d1a78f858b83ddb37ba7da19e5b5524fb8206efc861cdad2fbda84b7b3e174be",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "65954a834cb6691da4acbc07ed87e46279a9d2749346a2ac51739ef4dc775075",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/disable-cameras",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.disable-cameras.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",
@@ -43,6 +42,5 @@
       ]
     },
     "settings": {}
-  },
-  "changes": "fidelity batch: 19 ports synced from the ports repo at 76bc3459"
+  }
 }

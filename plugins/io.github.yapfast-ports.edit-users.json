@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/edit-users",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "257a366c9443a042e35b1691185cd8df051aa671b2ea2e3243b2b786a9132df0",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "91fa28819ac3fa8dc8d5d43664cdad117493235d507a80fef58847d570396747",
   "category": "Appearance",
   "tags": [
     "people",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/edit-users",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.edit-users.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

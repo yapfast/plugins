@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/bypass-status",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "18bfc3f45ac1f51d0b3a79d295621a603885d8cdaadf52c8b1c05af047dc1553",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "e69a1b85b33cb5fef1a6c1046c5f25d842aa0bcaf669beb8e311ec22a3e5b399",
   "category": "Notifications",
   "tags": [
     "notifications",
@@ -33,7 +33,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/bypass-status",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.bypass-status.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "notifications.intercept",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ingtoninator",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "47d616046d90ecc89d75f39a9cb07e8e4ce2ee081e8e729850872b36af9a39e4",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "19aa19a240e2810ccb8df757fc4174de3de4b234e864e1d14790b1fce3f8bdd4",
   "category": "Fun",
   "tags": [
     "fun",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/ingtoninator",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.ingtoninator.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

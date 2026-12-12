@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/universal-mention",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "5ad5c7571979759d46a8e7392315a83d75ddfbee08d2383f914b3aba098b4862",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "fc41a04e846aaf3ae94a7e9eb0be7b8076e42d0fc9efdf6b9794f5412ba7b04f",
   "category": "Chat",
   "tags": [
     "mentions",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/universal-mention",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.universal-mention.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

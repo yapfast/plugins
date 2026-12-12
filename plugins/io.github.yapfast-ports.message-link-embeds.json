@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-link-embeds",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "53a59107a590c66d55c4c1a3592da4b0e1be89393bfb2ffdfcb8eb5c010a2e4f",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "c6f89ad151558c412f955715301f26f4f91061512a044e7e658bc5ac0fb44a8a",
   "category": "Chat",
   "tags": [
     "messages",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/message-link-embeds",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.message-link-embeds.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -51,6 +50,5 @@
       },
       "Equicord": "Vencord"
     }
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/whitelisted-emojis",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "22ebb99a296da9e469f89009f394cd35d9bb13428fa009b30f4e5b39b610af73",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "7a394924f24faa5d9c0f8b64b7bd9ef78bf52d8f01879a29c298ba565518d85d",
   "category": "Chat",
   "tags": [
     "emoji",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/whitelisted-emojis",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.whitelisted-emojis.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -38,6 +37,5 @@
       "ui.modify"
     ],
     "network": []
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

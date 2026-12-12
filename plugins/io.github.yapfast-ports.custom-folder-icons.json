@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-folder-icons",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "ef719c56e337a912d8790797e69e439369d136191316007439bbefe0e5de197e",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "78bd2467b04782be24543add262b368d23567067aecf2ee736ca1361cfefdd6c",
   "category": "Servers",
   "tags": [
     "servers",
@@ -29,7 +29,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/custom-folder-icons",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.custom-folder-icons.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

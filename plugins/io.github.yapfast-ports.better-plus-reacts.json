@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-plus-reacts",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "cb2f37f0621f7edbedb24ca9268ebad412786dd64d321b7377104a24f6e814ce",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "905fae6a4737cc101264f2aca690dffcda888332fc869c1f4894ffdba779a734",
   "category": "Chat",
   "tags": [
     "reactions",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/better-plus-reacts",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.better-plus-reacts.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/server-info",
-  "rev": "f18c3c51deca58789465c7a228155c8d37470694",
-  "sha256": "90705037048e6fca44a81b87bfa84625b8f5690bca6f2d52fcdfa2380912e6fc",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "8313dc8bad206376e0d7d9b04c79d5ca5e8b3345144fdde85cd3bc8cb09aa008",
   "category": "Servers",
   "tags": [
     "servers",
@@ -38,7 +38,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/server-info",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.server-info.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",
@@ -93,6 +92,5 @@
         }
       }
     }
-  },
-  "changes": "dates as discord shows them by default"
+  }
 }

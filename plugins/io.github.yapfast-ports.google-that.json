@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/google-that",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "8e74ec850df4dc546b6894b8c3d5c0c34d0d0a7e70e498f4df0be02c9f5b8136",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "2247b3273fe893a93e6b88ec635da3e8345316f5a216dfff3233d86b05f9e4ab",
   "category": "Utility",
   "tags": [
     "command",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/google-that",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.google-that.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.send"

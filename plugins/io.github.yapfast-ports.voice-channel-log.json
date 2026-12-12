@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-channel-log",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "eb1190f45748e45ebf5b4a5d45fccf69b36fc3a51b097b3eb8ed8ae64306f56d",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "9be40100fdae55b0ee7f037809294f4c9b1eb4cf912a26646800535ef46ca97e",
   "category": "Voice",
   "tags": [
     "voice",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/voice-channel-log",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-channel-log.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",

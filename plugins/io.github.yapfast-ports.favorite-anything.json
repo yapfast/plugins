@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/favorite-anything",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "eaa56499b2f5ba360eeb0419fd750d0bf528c9b47f553110857be1f61836ad1f",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "f201327e3cf48d5de7f42c9626453e54c97eb5cfddccc67739b7a36a8f042eaf",
   "category": "Chat",
   "tags": [
     "picker",
@@ -37,7 +37,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/favorite-anything",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.favorite-anything.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

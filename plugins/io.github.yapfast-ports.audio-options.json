@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/audio-options",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "d9b3daeca85e86375c3eb12fa5d32e591ca0019f5209d128aaf29c676d7660c4",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "681db0d4def463f788903496e25c270c253ff0b23c41e25d1e9568251407e4f0",
   "category": "Media",
   "tags": [
     "media",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/audio-options",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.audio-options.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "clipboard.write",

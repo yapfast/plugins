@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/read-all-notifications-button",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "7332c3bdb67e5c06a3e714c659d512ef6e87b46dfbb1dbb5baa2b84d4f11ad64",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "41451928f28e893ad8406da6a4cacf18a26cb873fafabfee135020f18205dbce",
   "category": "Notifications",
   "tags": [
     "notifications",
@@ -37,7 +37,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/read-all-notifications-button",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.read-all-notifications-button.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "notifications.manage",

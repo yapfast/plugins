@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copy-file-contents",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "749fbfa4297f5d667ea7b8389269a852d31619e3cd6637a8c3f08afdf488b798",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "5806512c5816cac99ad8612ce654e0a62d3299a5512cbc675c215310ae7c587e",
   "category": "Utility",
   "tags": [
     "files",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/copy-file-contents",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.copy-file-contents.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "clipboard.write",

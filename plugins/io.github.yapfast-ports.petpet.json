@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/petpet",
-  "rev": "15931619c7d3107539f3a41caaba48c540b55a33",
-  "sha256": "590fb6c9a1e18578ce83e3b7d6e5899f47432ecdb9915ac30564521822c032c4",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "a7485dc0e3288d2964a6223b6c19cfdcaba725e55523492b79ac9ad0d5ffad46",
   "category": "Fun",
   "tags": [
     "gif",
@@ -43,7 +43,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/petpet",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.petpet.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.send",
@@ -57,6 +56,5 @@
       "net.any"
     ],
     "network": []
-  },
-  "changes": "a slow GIF still sends (asks to send in the background); the click-to-send fallback stays until used"
+  }
 }

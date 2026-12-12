@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/markdown-tables",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "7f86dac6ee47b23b9cfce323584decbbf7868e20611e031b5496d32f64e5b3f4",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "acae27b9b4a9bd425786c40cd5e78a1ac98231e819139d6e67d2e07574a00861",
   "category": "Chat",
   "tags": [
     "markdown",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/markdown-tables",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.markdown-tables.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

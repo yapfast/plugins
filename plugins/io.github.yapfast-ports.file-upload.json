@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/file-upload",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "1b97d46dc33c67dbbadf1daf2582304a5403b59fc21196167a3c1fe30d3df474",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "91b5975e746d153e307727ea3f92b3ca420a79e3e52224a1520a85a837709a6f",
   "category": "Utility",
   "tags": [
     "uploads",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/file-upload",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.file-upload.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "uploads.intercept",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/steam-workshop-embed",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "6909f5f7a485584378c4827978f6fbf6d831e466bd82c6c96bb2d25ac5f1885d",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "935f65d630ce8572d95a7fe23331b6591bc42322e7e65e9b44f9cffed1d53add",
   "category": "Chat",
   "tags": [
     "steam",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/steam-workshop-embed",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.steam-workshop-embed.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

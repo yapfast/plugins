@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/write-uppercase",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "04a142dac5e792ec47bc4525d4310e3b02b32b1a5788bb46ad5a2e202a119d87",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "5e23f6f0ef3921fe3cb2b65de0a7c6a5d2f52511f5327b19386c8a39a3807cbf",
   "category": "Chat",
   "tags": [
     "composer",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/write-uppercase",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.write-uppercase.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.intercept",

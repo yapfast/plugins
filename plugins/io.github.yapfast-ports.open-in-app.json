@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/open-in-app",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "14543d52896f72979e9d7c042b2b1a54a1c811a41e245e4933c935eb3715e3e6",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "0ca9d5d961fb1f60890cfbcc91c47394c39f5413596743daab846c64b92dc970",
   "category": "Utility",
   "tags": [
     "links"
@@ -31,7 +31,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/open-in-app",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.open-in-app.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "links.offer"

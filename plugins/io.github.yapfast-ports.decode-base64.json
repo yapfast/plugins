@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/decode-base64",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "34ac291122d5e5903f41abda79019c4fbc3ef5ee2adf9ae1b7229f9b7a5433cd",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "dbd757be191d22d5482ccf1a597af7fc96d589f6fd23e748043e8e5eb7664bf0",
   "category": "Chat",
   "tags": [
     "messages",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/decode-base64",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.decode-base64.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/status-presets",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "7755ed512daa7c137dd1db100f6f281ae4b2adb6d446efaa6bf14019b05eed88",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "05906a3df7adc1f75ad177ea826e246101d85b4934b831068575df4724f56545",
   "category": "Social",
   "tags": [
     "status",
@@ -32,7 +32,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/status-presets",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.status-presets.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "presence.write",

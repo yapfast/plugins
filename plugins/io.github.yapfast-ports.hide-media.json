@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hide-media",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "8109988992cd70254f7589690a61e951ed29b5e8d8b5e9c8387d85543f421622",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "12a25e9f76bd28963d6287774a490f23a453e4532bece0305ba285fae400b2e0",
   "category": "Chat",
   "tags": [
     "media",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/hide-media",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.hide-media.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.filter",

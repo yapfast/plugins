@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/streaming-channels",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "eafcb95be88d0c78d8eb6287c133386e3704088b18c7aafa4bdf0a6da8dba2b0",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "0b742effc971779461d06bb23eb56ffae4e2a480783116cf7883dc4402db1c3b",
   "category": "Voice",
   "tags": [
     "streaming",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/streaming-channels",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.streaming-channels.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "voice.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/keyboard-sounds",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "b013f5bf1a4e2c02b6b46332d0bb9bb38f408974ada959518c065c4fd6b93abd",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "832edbf5656e17f51f9a0a14ae1eaa752e067af5088bc5a0bf7ad014028d5885",
   "category": "Fun",
   "tags": [
     "sound",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/keyboard-sounds",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.keyboard-sounds.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "keys.read",
@@ -46,6 +45,5 @@
         }
       }
     }
-  },
-  "changes": "keys are heard like the original's document listener, and each sound is loaded once"
+  }
 }

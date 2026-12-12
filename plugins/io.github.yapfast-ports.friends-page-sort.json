@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/friends-page-sort",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "72cf69fd99fdfe8dba2794d2e3318fedf4c5992ad1866e5fe3a7bb1b0c269257",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "0a97d91ce01fd26e9280d3fa832e776a911a8a705f6f68786a0fe2d5c11266a7",
   "category": "Social",
   "tags": [
     "friends",
@@ -38,7 +38,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/friends-page-sort",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.friends-page-sort.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "people.read",

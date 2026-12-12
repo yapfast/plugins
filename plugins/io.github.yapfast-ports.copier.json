@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copier",
-  "rev": "3cb25a6817700b0f281135097349bbdb0960fa2b",
-  "sha256": "08f9e155b7742ef71c7488d37590a1ae2bea61a68fd2bd51ce1caba9055fc697",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "08703f8ed1b3ed0cf8e64743747c4cbdb33660fc179022b256c65ab1c81485f4",
   "category": "Utility",
   "tags": [
     "clipboard",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/copier",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.copier.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "clipboard.write",
@@ -80,6 +79,5 @@
         }
       }
     }
-  },
-  "changes": "similar plugins notes synced from the ports repo at ffe5ef0a"
+  }
 }

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-join-messages",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "0f9e0395138f388d0478707c33a05768257d9cc4d60cf0053df6bf89bd7a15f6",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "ade80ec478ea6bf170c554854a8430a508c0cab4bb5a3a12a812d2f213a7a423",
   "category": "Voice",
   "tags": [
     "voice",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/voice-join-messages",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.voice-join-messages.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "servers.read",

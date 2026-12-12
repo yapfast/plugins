@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/rich-magnet-links",
-  "rev": "864b5dd067a3e2169c6a1472962a87baa54531c5",
-  "sha256": "d5d74efbe3e647d332a56bedcd813abc1f72a549b473e81217eed88eef2cedfd",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "7f5389ccc914b7ddefc8f5fa61eb5e0ff3c12c4bad06070adcb4950a1dc452a2",
   "category": "Chat",
   "tags": [
     "links",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/rich-magnet-links",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.rich-magnet-links.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/dearrow",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "a7bf43f55da07cc3d583dcdf9f5d86fb06c62c2cbd83f4dc6752c3c060c83e81",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "bc885c0b3cad1dfc037b6f5d9821cb510262bd33e892e060a9bd49ff80b9e666",
   "category": "Media",
   "tags": [
     "youtube",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/dearrow",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.dearrow.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

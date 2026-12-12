@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/animalese",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "6b447ac9bf576599a1333c098ebeaa59ce2c5a84552721a3095a6e3c6623eff0",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "f68c959f4441fbb91e1bf25f92d132f39e5a9798e41fc112b30922a408ae185f",
   "category": "Sounds",
   "tags": [
     "sounds",
@@ -27,7 +27,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/animalese",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.animalese.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",

@@ -10,8 +10,8 @@
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-message-embeds",
-  "rev": "23d030ebdecf0d6e290f316fcd5e804df38832a0",
-  "sha256": "36bce8aa8367d0fa9a0d7c6d3f65fd481a6e235c195f4ddb8db4dba645153062",
+  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
+  "sha256": "dffc3ca79f2241f08a21a4a95f63de92b224d2505f552abfa147daa507bb97b8",
   "category": "Chat",
   "tags": [
     "messages",
@@ -28,7 +28,6 @@
   "source": "https://github.com/yapfast/plugins#path=packages/show-message-embeds",
   "license": "GPL-3.0-or-later",
   "icon": "icons/io.github.yapfast-ports.show-message-embeds.webp",
-  "verified": true,
   "permissions": {
     "capabilities": [
       "messages.read",
@@ -48,6 +47,5 @@
       ]
     },
     "settings": {}
-  },
-  "changes": "link previews ask for the network permission and list their hosts"
+  }
 }
