@@ -1,0 +1,51 @@
+name: Check registry
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check the published index
+        run: |
+          git ls-files --error-unmatch index.json
+          python3 scripts/index.py
+          git diff --exit-code -- index.json
+      - name: Find changed listings and icons
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --name-only --no-renames --diff-filter=AMT HEAD^ HEAD -- 'plugins/*.json' 'icons/*.webp' |
+            sed -E 's|^icons/(.*)\.webp$|plugins/\1.json|' | sort -u > "$RUNNER_TEMP/entries"
+          if test -s "$RUNNER_TEMP/entries"; then
+            echo "verify=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Get the Yapfast verifier
+        if: steps.changes.outputs.verify == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: yapfast/yapfast
+          ref: 0fc4bb9b820b8535209b5080f188b742ea46e2e4
+          path: yapfast
+          persist-credentials: false
+      - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399 # v31
+        if: steps.changes.outputs.verify == 'true'
+      - name: Verify the pinned files and permissions
+        if: steps.changes.outputs.verify == 'true'
+        run: |
+          (cd yapfast && nix develop path:./nix --command cargo build --locked --profile fast -p yapfast-plugin-host)
+          while IFS= read -r entry; do
+            yapfast/target/fast/yapfast-plugins verify-entry "$entry"
+          done < "$RUNNER_TEMP/entries"
