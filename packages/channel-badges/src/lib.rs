@@ -284,12 +284,16 @@ mod tests {
     #[test]
     fn manifest_parses_and_every_setting_has_a_place() {
         let manifest: Value = yapfast_pdk::json::from_str(MANIFEST).expect("the manifest is JSON");
-        let keys: Vec<String> = manifest["settings"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap().to_owned()).collect();
-        assert_eq!(keys.len(), 3 + 3 * TYPES.len());
-        let placed: Vec<String> = sections().into_iter().flat_map(|(_, keys)| keys).collect();
-        for key in &keys {
-            assert!(placed.contains(key), "{key} has no section");
-        }
+        let mut keys: Vec<_> = manifest["settings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|setting| setting["key"].as_str().unwrap())
+            .collect();
+        let mut placed: Vec<_> = sections().into_iter().flat_map(|(_, keys)| keys).collect();
+        keys.sort_unstable();
+        placed.sort_unstable();
+        assert_eq!(keys, placed);
     }
 
     #[test]
