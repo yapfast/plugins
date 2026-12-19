@@ -31,6 +31,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/edit-users",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Color in servers",
+    "Color in direct messages",
+    "Messages",
+    "Mentions",
+    "Member list",
+    "Voice list",
+    "Typing strip",
+    "Profile",
+    "People (old)"
+  ],
   "icon": "icons/io.github.yapfast-ports.edit-users.webp",
   "permissions": {
     "capabilities": [

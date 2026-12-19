@@ -27,6 +27,10 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/follow-voice-user",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Only follow the user when you are in a voice channel",
+    "Leave when user leaves"
+  ],
   "icon": "icons/io.github.yapfast-ports.follow-voice-user.webp",
   "permissions": {
     "capabilities": [

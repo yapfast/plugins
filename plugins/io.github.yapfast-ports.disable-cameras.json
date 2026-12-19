@@ -27,6 +27,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/disable-cameras",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Keep my own camera off",
+    "Seconds after joining",
+    "Hide other people's cameras too"
+  ],
   "icon": "icons/io.github.yapfast-ports.disable-cameras.webp",
   "permissions": {
     "capabilities": [

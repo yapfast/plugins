@@ -27,6 +27,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/content-warning",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Flagged words",
+    "Treat each as a regular expression",
+    "Whole words only",
+    "Match case",
+    "What is covered",
+    "Line under the message",
+    "Cover its pictures too",
+    "Cover your own messages too"
+  ],
   "icon": "icons/io.github.yapfast-ports.content-warning.webp",
   "permissions": {
     "capabilities": [

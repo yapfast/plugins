@@ -37,6 +37,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/game-activity-toggle",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Quick Toggle Button",
+    "Where the button goes",
+    "Icon",
+    "Red glow while hidden",
+    "Show Quick Toggle Item",
+    "Say it in a notice",
+    "Play Enable Sound",
+    "Enable Sound",
+    "Play Disable Sound",
+    "Disable Sound",
+    "Sound volume",
+    "Put it back as I left it"
+  ],
   "icon": "icons/io.github.yapfast-ports.game-activity-toggle.webp",
   "permissions": {
     "capabilities": [

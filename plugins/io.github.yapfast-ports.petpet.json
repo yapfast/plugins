@@ -42,6 +42,25 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/petpet",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Resolution",
+    "Delay between frames (ms)",
+    "Times it plays",
+    "Size at rest (%)",
+    "Squish (%)",
+    "Shape",
+    "Hand on the other side",
+    "Background",
+    "Background colour",
+    "With no user or link",
+    "Menu row on pictures",
+    "Menu row on people",
+    "What to do with it",
+    "Words sent with it",
+    "Send it as a spoiler",
+    "File name",
+    "Say when it starts"
+  ],
   "icon": "icons/io.github.yapfast-ports.petpet.webp",
   "permissions": {
     "capabilities": [

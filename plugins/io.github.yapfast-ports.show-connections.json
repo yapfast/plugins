@@ -37,6 +37,24 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/show-connections",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Connections on profiles",
+    "On profile cards",
+    "Beside a DM",
+    "Read their accounts",
+    "Keep a profile's accounts for (minutes)",
+    "Layout",
+    "Logo size (pixels)",
+    "Space between logos",
+    "Most accounts shown",
+    "Order",
+    "Name the service on hover",
+    "Mark verified accounts",
+    "Pressing a logo",
+    "A GitHub account's organisations",
+    "Services",
+    "Listed services"
+  ],
   "icon": "icons/io.github.yapfast-ports.show-connections.webp",
   "permissions": {
     "capabilities": [

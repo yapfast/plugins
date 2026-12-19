@@ -37,6 +37,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/unsuppress-embeds",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Unsuppress Embeds row",
+    "Suppress Embeds row",
+    "Say when it is done"
+  ],
   "icon": "icons/io.github.yapfast-ports.unsuppress-embeds.webp",
   "permissions": {
     "capabilities": [

@@ -36,6 +36,22 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-translate",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Automatically translate messages as they appear",
+    "Do not translate your own messages",
+    "Do not translate bot messages",
+    "Include direct messages and group chats",
+    "Skip messages that are not worth translating",
+    "Longest message translated",
+    "Most requests a minute",
+    "Service",
+    "DeepL API key",
+    "Minimum confidence to show a translation (percent)",
+    "Language to translate into",
+    "Languages listed below",
+    "Say which language it was translated from",
+    "Under the message"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-translate.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,18 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/moyai",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Volume",
+    "Quality",
+    "Trigger when unfocused",
+    "Ignore bots",
+    "Ignore blocked",
+    "Messages",
+    "Reactions",
+    "Own messages",
+    "Current channel only",
+    "Cooldown"
+  ],
   "icon": "icons/io.github.yapfast-ports.moyai.webp",
   "permissions": {
     "capabilities": [

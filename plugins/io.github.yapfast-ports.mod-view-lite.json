@@ -27,6 +27,24 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/mod-view-lite",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Open in Mod View on a member's menu",
+    "Only where you can moderate",
+    "Moderation buttons",
+    "One-click timeouts",
+    "Add and remove roles",
+    "Signals",
+    "Flag an account made less than this many days ago",
+    "Timeout",
+    "Count the timeout down each second",
+    "Server activity",
+    "Mod permissions",
+    "All granted permissions",
+    "This channel's overwrites",
+    "Roles",
+    "Account",
+    "Dates written as"
+  ],
   "icon": "icons/io.github.yapfast-ports.mod-view-lite.webp",
   "permissions": {
     "capabilities": [

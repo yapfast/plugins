@@ -28,6 +28,9 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/custom-folder-icons",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show custom folder icons"
+  ],
   "icon": "icons/io.github.yapfast-ports.custom-folder-icons.webp",
   "permissions": {
     "capabilities": [

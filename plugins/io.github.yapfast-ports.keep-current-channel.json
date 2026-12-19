@@ -27,6 +27,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/keep-current-channel",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Open the last channel on start",
+    "Remember direct messages",
+    "Remember threads"
+  ],
   "icon": "icons/io.github.yapfast-ports.keep-current-channel.webp",
   "permissions": {
     "capabilities": [

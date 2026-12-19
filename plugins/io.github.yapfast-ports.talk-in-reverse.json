@@ -26,6 +26,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/talk-in-reverse",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Mode",
+    "Keep Code And Links",
+    "Show Icon"
+  ],
   "icon": "icons/io.github.yapfast-ports.talk-in-reverse.webp",
   "permissions": {
     "capabilities": [

@@ -31,6 +31,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/blur-nsfw",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Ignored Channels",
+    "Cover pictures in",
+    "Also these channels",
+    "In DMs too",
+    "Your own pictures too"
+  ],
   "icon": "icons/io.github.yapfast-ports.blur-nsfw.webp",
   "permissions": {
     "capabilities": [

@@ -27,6 +27,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/streaming-channels",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Hide while",
+    "Hide the channels in the list",
+    "Hide their messages",
+    "Leave a Show Message line",
+    "Say when a mark changes"
+  ],
   "icon": "icons/io.github.yapfast-ports.streaming-channels.webp",
   "permissions": {
     "capabilities": [

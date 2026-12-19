@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/scheduled-messages",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the calendar button beside the message box",
+    "Most per conversation in the same minute",
+    "Show toast notifications when messages are sent",
+    "Send late messages up to, in minutes"
+  ],
   "icon": "icons/io.github.yapfast-ports.scheduled-messages.webp",
   "permissions": {
     "capabilities": [

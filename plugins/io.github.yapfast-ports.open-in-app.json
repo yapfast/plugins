@@ -30,6 +30,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/open-in-app",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Spotify",
+    "Steam",
+    "Epic",
+    "Tidal",
+    "iTunes",
+    "VRCX",
+    "Telegram",
+    "Roblox"
+  ],
   "icon": "icons/io.github.yapfast-ports.open-in-app.webp",
   "permissions": {
     "capabilities": [

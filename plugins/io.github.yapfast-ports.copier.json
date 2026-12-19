@@ -26,6 +26,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/copier",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Toolbar button",
+    "User format",
+    "Message format",
+    "Server format",
+    "Channel format",
+    "Voice channel format",
+    "Role format",
+    "Links use"
+  ],
   "icon": "icons/io.github.yapfast-ports.copier.webp",
   "permissions": {
     "capabilities": [

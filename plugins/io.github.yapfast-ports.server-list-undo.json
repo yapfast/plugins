@@ -27,6 +27,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/server-list-undo",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Offer Undo after the server list changes",
+    "Give a new folder a colour",
+    "Colour of a new folder"
+  ],
   "icon": "icons/io.github.yapfast-ports.server-list-undo.webp",
   "permissions": {
     "capabilities": [

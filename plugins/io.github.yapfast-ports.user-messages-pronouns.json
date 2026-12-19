@@ -31,6 +31,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/user-messages-pronouns",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Pronouns format",
+    "Pronoun source",
+    "Badge style",
+    "Show self",
+    "Show in messages",
+    "PronounDB on profile cards"
+  ],
   "icon": "icons/io.github.yapfast-ports.user-messages-pronouns.webp",
   "permissions": {
     "capabilities": [

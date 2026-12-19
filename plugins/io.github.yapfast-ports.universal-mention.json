@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/universal-mention",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Turn @123456789012345678 into a mention when you send",
+    "Remember people from messages you see",
+    "Only remember people who wrote to you in DMs",
+    "People remembered"
+  ],
   "icon": "icons/io.github.yapfast-ports.universal-mention.webp",
   "permissions": {
     "capabilities": [

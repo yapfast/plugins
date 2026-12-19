@@ -27,6 +27,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/better-blocked-users",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Group blocked messages",
+    "Search display names",
+    "Search usernames",
+    "Search user IDs",
+    "Remember the last search",
+    "Order",
+    "People shown at once",
+    "Show profile button",
+    "Show copy button",
+    "Copy button copies",
+    "Show unblock button",
+    "Show user IDs"
+  ],
   "icon": "icons/io.github.yapfast-ports.better-blocked-users.webp",
   "permissions": {
     "capabilities": [

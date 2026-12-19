@@ -27,6 +27,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/friendship-ranks",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Friends In Chat",
+    "Their rank in the member list",
+    "In the member list, a rank shows as",
+    "Their rank on their profile",
+    "A rank shows as",
+    "Ranks",
+    "Look up every friend with no date at start"
+  ],
   "icon": "icons/io.github.yapfast-ports.friendship-ranks.webp",
   "permissions": {
     "capabilities": [

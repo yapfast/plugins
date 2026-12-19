@@ -31,6 +31,10 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/hide-servers",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show how many are hidden on the button",
+    "Say so when you hide something"
+  ],
   "icon": "icons/io.github.yapfast-ports.hide-servers.webp",
   "permissions": {
     "capabilities": [

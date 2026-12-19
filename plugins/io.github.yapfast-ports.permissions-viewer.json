@@ -38,6 +38,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/permissions-viewer",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Menu rows",
+    "Permissions on profiles",
+    "Which profiles",
+    "Which permissions on a profile",
+    "Which role gets the credit",
+    "Show neutral permissions",
+    "A member's permissions in the open channel"
+  ],
   "icon": "icons/io.github.yapfast-ports.permissions-viewer.webp",
   "permissions": {
     "capabilities": [

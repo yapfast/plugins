@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/whitelisted-emojis",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Default Emojis",
+    "Server Emojis",
+    "Disable Toasts",
+    "Show Toasts"
+  ],
   "icon": "icons/io.github.yapfast-ports.whitelisted-emojis.webp",
   "permissions": {
     "capabilities": [

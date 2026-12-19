@@ -26,6 +26,9 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/hide-messages",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Hide Popover Button"
+  ],
   "icon": "icons/io.github.yapfast-ports.hide-messages.webp",
   "permissions": {
     "capabilities": [

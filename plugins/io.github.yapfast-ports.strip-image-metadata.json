@@ -22,6 +22,23 @@
   "ported_from": [],
   "source": "https://github.com/yapfast/plugins#path=packages/strip-image-metadata",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Remove hidden data from pictures",
+    "What to do",
+    "If I close the question without answering",
+    "Keep which way up a photo is",
+    "Keep the colour profile",
+    "Remove what hides after the picture",
+    "JPEG",
+    "PNG",
+    "WebP",
+    "GIF",
+    "A picture it can't clean",
+    "Show the button beside the composer",
+    "Rows in the composer's menu",
+    "Say what was removed",
+    "Also say when there was nothing to remove"
+  ],
   "icon": "icons/io.github.yapfast-ports.strip-image-metadata.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/userpfp",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Use the shared UserPFP database",
+    "Database address",
+    "Hours before the database is fetched again",
+    "Show your own database avatar too",
+    "Avatars of your own (old)"
+  ],
   "icon": "icons/io.github.yapfast-ports.userpfp.webp",
   "permissions": {
     "capabilities": [

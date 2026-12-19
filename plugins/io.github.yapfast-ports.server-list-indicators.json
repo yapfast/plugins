@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/server-list-indicators",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Mode",
+    "Count idle friends as online",
+    "Count Do Not Disturb friends as online",
+    "Read the count every (seconds)"
+  ],
   "icon": "icons/io.github.yapfast-ports.server-list-indicators.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,10 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/repeat-messages",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the Repeat button on the message hover bar",
+    "List attachment names under the text"
+  ],
   "icon": "icons/io.github.yapfast-ports.repeat-messages.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/notification-title",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Title layout",
+    "Say where it was sent",
+    "Include the server's name",
+    "Say who a reply answers"
+  ],
   "icon": "icons/io.github.yapfast-ports.notification-title.webp",
   "permissions": {
     "capabilities": [

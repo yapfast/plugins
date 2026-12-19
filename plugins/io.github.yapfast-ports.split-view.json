@@ -32,6 +32,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/split-view",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Split view",
+    "Ctrl+click and middle click to open",
+    "Drag rows to open",
+    "Notification button",
+    "Unread dot",
+    "Reopen the split on start"
+  ],
   "icon": "icons/io.github.yapfast-ports.split-view.webp",
   "permissions": {
     "capabilities": [

@@ -27,6 +27,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/edit-channels",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Colour the name",
+    "Colour the channel icon",
+    "Add original tooltip",
+    "Channel and DM list",
+    "Mentions"
+  ],
   "icon": "icons/io.github.yapfast-ports.edit-channels.webp",
   "permissions": {
     "capabilities": [

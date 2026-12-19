@@ -37,6 +37,27 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/anonymise-file-names",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Anonymise file names",
+    "How a name is made",
+    "Random characters length",
+    "Random characters from",
+    "Consistent file name",
+    "Date format",
+    "Pattern",
+    "Date format for {date}",
+    "Prefix",
+    "Suffix",
+    "Letter case",
+    "Keep the original name in it",
+    "File extension",
+    "Which kinds of files",
+    "Extensions",
+    "Send files as spoilers",
+    "Show the button beside the composer",
+    "Rows in the composer's menu",
+    "Say what changed"
+  ],
   "icon": "icons/io.github.yapfast-ports.anonymise-file-names.webp",
   "permissions": {
     "capabilities": [

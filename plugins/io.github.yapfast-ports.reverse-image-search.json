@@ -32,6 +32,27 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/reverse-image-search",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "What the Search row does",
+    "Offer All in the list",
+    "User Avatars",
+    "Server Icons",
+    "Custom Emojis",
+    "Google",
+    "Yandex",
+    "SauceNAO",
+    "IQDB",
+    "Bing",
+    "TinEye",
+    "ImgOps",
+    "Google Images",
+    "Baidu",
+    "Sogou",
+    "KarmaDecay (Reddit)",
+    "trace.moe (anime scenes)",
+    "ascii2d",
+    "Engines"
+  ],
   "icon": "icons/io.github.yapfast-ports.reverse-image-search.webp",
   "permissions": {
     "capabilities": [

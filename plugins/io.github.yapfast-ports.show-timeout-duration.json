@@ -27,6 +27,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/show-timeout-duration",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "On their messages",
+    "Display Style",
+    "Time written as",
+    "In the member list",
+    "On profiles",
+    "Badge colour",
+    "Red badge colour",
+    "Red badge words",
+    "Count down every"
+  ],
   "icon": "icons/io.github.yapfast-ports.show-timeout-duration.webp",
   "permissions": {
     "capabilities": [

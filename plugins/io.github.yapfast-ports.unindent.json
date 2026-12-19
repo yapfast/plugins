@@ -26,6 +26,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/unindent",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Fix edits too",
+    "Turn tabs into four spaces first",
+    "Drop blank lines at the start and end of the block"
+  ],
   "icon": "icons/io.github.yapfast-ports.unindent.webp",
   "permissions": {
     "capabilities": [

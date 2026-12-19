@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/export-messages",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "File format",
+    "Include message and author IDs",
+    "List attachments",
+    "Export Contacts"
+  ],
   "icon": "icons/io.github.yapfast-ports.export-messages.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/unit-converter",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "My units",
+    "Convert every message that has units",
+    "Show the hover bar button",
+    "Decimal places",
+    "Lengths",
+    "Weights",
+    "Temperatures",
+    "Speeds",
+    "Kinds to convert (old)"
+  ],
   "icon": "icons/io.github.yapfast-ports.unit-converter.webp",
   "permissions": {
     "capabilities": [

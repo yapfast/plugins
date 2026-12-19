@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-buttons",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Chat Button",
+    "Show Buttons Self",
+    "Which Name To Show",
+    "Show the call's people over your account",
+    "Most people shown there",
+    "People button",
+    "Close the dialog once a DM opens"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-buttons.webp",
   "permissions": {
     "capabilities": [

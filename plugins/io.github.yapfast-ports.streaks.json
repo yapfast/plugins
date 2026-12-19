@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/streaks",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show On Self",
+    "Show Outside DMs",
+    "Streak Colors",
+    "On Every Message",
+    "Smallest Streak Shown"
+  ],
   "icon": "icons/io.github.yapfast-ports.streaks.webp",
   "permissions": {
     "capabilities": [

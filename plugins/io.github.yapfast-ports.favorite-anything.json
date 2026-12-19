@@ -36,6 +36,19 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/favorite-anything",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Choosing a favourite",
+    "From a message, keep",
+    "Favourite a message's files too",
+    "Folder for new favourites",
+    "Most favourites kept",
+    "Newest first",
+    "Prevent adding the same favourite twice",
+    "Skip deletion confirmation dialogs",
+    "Show a Copy link button on each favourite",
+    "Sort folders by",
+    "Folder order"
+  ],
   "icon": "icons/io.github.yapfast-ports.favorite-anything.webp",
   "permissions": {
     "capabilities": [

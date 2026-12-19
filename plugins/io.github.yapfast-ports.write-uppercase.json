@@ -31,6 +31,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/write-uppercase",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Words to leave alone",
+    "Add a quick toggle to the message input",
+    "Normal messages",
+    "Edited messages",
+    "Also capitalise after a line break",
+    "Leave code alone"
+  ],
   "icon": "icons/io.github.yapfast-ports.write-uppercase.webp",
   "permissions": {
     "capabilities": [

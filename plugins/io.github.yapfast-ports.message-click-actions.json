@@ -37,6 +37,23 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-click-actions",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "On double-click (your messages)",
+    "On double-click (others' messages)",
+    "Keys held for a double-click",
+    "On a click with keys held (your messages)",
+    "Keys held for that click (your messages)",
+    "On a click with keys held (others' messages)",
+    "Keys held for that click (others' messages)",
+    "Wait to tell a click from a double-click (ms)",
+    "More click actions",
+    "Emoji for React",
+    "Also add more emoji",
+    "More emoji",
+    "Quote also replies",
+    "Not in direct messages",
+    "Say what was done"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-click-actions.webp",
   "permissions": {
     "capabilities": [

@@ -37,6 +37,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/reveal-all-spoilers",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Key to hold",
+    "Key + Shift uncovers the whole conversation",
+    "A double-click uncovers a message's spoilers too"
+  ],
   "icon": "icons/io.github.yapfast-ports.reveal-all-spoilers.webp",
   "permissions": {
     "capabilities": [

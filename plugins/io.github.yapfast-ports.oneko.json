@@ -56,6 +56,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/oneko",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Size",
+    "Speed",
+    "Fps",
+    "Fur Color",
+    "Outline Color",
+    "Petting"
+  ],
   "icon": "icons/io.github.yapfast-ports.oneko.webp",
   "permissions": {
     "capabilities": [

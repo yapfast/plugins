@@ -27,6 +27,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/shortcut-screenshare-screen",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Default display",
+    "Default device",
+    "Share audio",
+    "Keybind behavior if already streaming",
+    "Show toasts"
+  ],
   "icon": "icons/io.github.yapfast-ports.shortcut-screenshare-screen.webp",
   "permissions": {
     "capabilities": [

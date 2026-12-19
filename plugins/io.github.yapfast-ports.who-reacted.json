@@ -27,6 +27,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/who-reacted",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Draw the avatars",
+    "Avatars per reaction",
+    "Skip messages with more reactions than",
+    "Leave out blocked people",
+    "Show my own avatar",
+    "Count the rest (+3)"
+  ],
   "icon": "icons/io.github.yapfast-ports.who-reacted.webp",
   "permissions": {
     "capabilities": [

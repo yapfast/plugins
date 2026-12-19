@@ -31,6 +31,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/quick-mention",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the hover bar button",
+    "Insert",
+    "Also start a reply to the message",
+    "Add a space after it",
+    "Do nothing on your own messages"
+  ],
   "icon": "icons/io.github.yapfast-ports.quick-mention.webp",
   "permissions": {
     "capabilities": [

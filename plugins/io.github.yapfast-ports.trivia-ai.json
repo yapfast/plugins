@@ -27,6 +27,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/trivia-ai",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "API key",
+    "Model",
+    "Max Tokens",
+    "Endpoint",
+    "Context",
+    "Pass Message Author Name",
+    "Treat Self As Assistant",
+    "Mode"
+  ],
   "icon": "icons/io.github.yapfast-ports.trivia-ai.webp",
   "permissions": {
     "capabilities": [

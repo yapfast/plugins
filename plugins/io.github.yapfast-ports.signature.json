@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/signature",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Signature",
+    "Header",
+    "Signing is on",
+    "Show the composer switch",
+    "Leave one-word messages alone"
+  ],
   "icon": "icons/io.github.yapfast-ports.signature.webp",
   "permissions": {
     "capabilities": [

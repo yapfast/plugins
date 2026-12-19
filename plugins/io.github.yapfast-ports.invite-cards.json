@@ -27,6 +27,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/invite-cards",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Cards per message",
+    "Card for an invalid invite",
+    "Cards on your own messages",
+    "Line over the card",
+    "Show how many are online",
+    "Show how many members",
+    "Copy link button"
+  ],
   "icon": "icons/io.github.yapfast-ports.invite-cards.webp",
   "permissions": {
     "capabilities": [

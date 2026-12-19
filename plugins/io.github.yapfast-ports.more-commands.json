@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/more-commands",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Add Freaky Ending",
+    "Uwu Every Message",
+    "Send Answers",
+    "Ask answers"
+  ],
   "icon": "icons/io.github.yapfast-ports.more-commands.webp",
   "permissions": {
     "capabilities": [

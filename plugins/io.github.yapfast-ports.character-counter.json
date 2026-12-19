@@ -36,6 +36,19 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/character-counter",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Message limit",
+    "Own limit",
+    "Count spaces and line breaks",
+    "Show the counter",
+    "What it says",
+    "Only show after this much of the limit",
+    "Show it with an empty box",
+    "Count the selected text too",
+    "Colour it as you near the limit",
+    "Turns yellow at (% of the limit)",
+    "Turns red at (% of the limit)"
+  ],
   "icon": "icons/io.github.yapfast-ports.character-counter.webp",
   "permissions": {
     "capabilities": [

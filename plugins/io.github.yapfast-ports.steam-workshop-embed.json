@@ -27,6 +27,21 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/steam-workshop-embed",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Most items under one message",
+    "Under your own messages too",
+    "Also steam:// links",
+    "Hide Discord's own preview of the link",
+    "URL",
+    "Show the author",
+    "Show its counts and tags",
+    "Show when it was last updated",
+    "Show the item's picture",
+    "Show its description",
+    "Characters of the description",
+    "An Open in Steam button",
+    "Keep an item for (minutes)"
+  ],
   "icon": "icons/io.github.yapfast-ports.steam-workshop-embed.webp",
   "permissions": {
     "capabilities": [

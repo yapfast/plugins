@@ -27,6 +27,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/rich-magnet-links",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show each magnet link",
+    "Show the file's name in place of the link",
+    "Highlight a link's text, with the file's name on hover",
+    "Show the info hash",
+    "List the trackers",
+    "An Open button",
+    "A Copy button",
+    "Most magnet links shown under one message",
+    "In your own messages too"
+  ],
   "icon": "icons/io.github.yapfast-ports.rich-magnet-links.webp",
   "permissions": {
     "capabilities": [

@@ -33,6 +33,24 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/better-sessions",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Check when Yapfast starts",
+    "Check in the background",
+    "Check every (minutes)",
+    "Tell me about new devices",
+    "Tell me with",
+    "Notification words",
+    "Tell me about every device the first time",
+    "NEW mark",
+    "Last used",
+    "Clock",
+    "Location",
+    "Icons",
+    "Name of an unnamed device",
+    "Mark after a name you gave",
+    "Forget devices that signed out",
+    "Least seconds between looks"
+  ],
   "icon": "icons/io.github.yapfast-ports.better-sessions.webp",
   "permissions": {
     "capabilities": [

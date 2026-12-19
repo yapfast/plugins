@@ -26,6 +26,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/save-favorite-gifs",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "File format",
+    "Which address",
+    "Put the date in the file name",
+    "Check GIFs kept on Discord too",
+    "Keep GIFs that can't be checked",
+    "Show progress toasts"
+  ],
   "icon": "icons/io.github.yapfast-ports.save-favorite-gifs.webp",
   "permissions": {
     "capabilities": [

@@ -32,6 +32,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/view-raw",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the button",
+    "What the button does",
+    "Messages",
+    "People",
+    "Profiles",
+    "Conversations",
+    "Servers",
+    "Roles",
+    "Remove sensitive data"
+  ],
   "icon": "icons/io.github.yapfast-ports.view-raw.webp",
   "permissions": {
     "capabilities": [

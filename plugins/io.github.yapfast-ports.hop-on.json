@@ -26,6 +26,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/hop-on",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Regular expression",
+    "URL",
+    "Also trigger on your own messages"
+  ],
   "icon": "icons/io.github.yapfast-ports.hop-on.webp",
   "permissions": {
     "capabilities": [

@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/at-someone",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Trigger",
+    "Include bots",
+    "Include yourself",
+    "Pick each time"
+  ],
   "icon": "icons/io.github.yapfast-ports.at-someone.webp",
   "permissions": {
     "capabilities": [

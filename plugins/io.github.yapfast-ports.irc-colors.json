@@ -26,6 +26,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/irc-colors",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Lightness",
+    "Saturation",
+    "Seed",
+    "Apply color only to users without color",
+    "Apply color only in DMs",
+    "Color yourself too"
+  ],
   "icon": "icons/io.github.yapfast-ports.irc-colors.webp",
   "permissions": {
     "capabilities": [

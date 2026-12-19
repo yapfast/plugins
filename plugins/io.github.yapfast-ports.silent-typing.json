@@ -37,6 +37,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/silent-typing",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Hide that I'm typing",
+    "Show it after I send in a server, for (seconds)",
+    "Show it after I send in a DM, for (seconds)",
+    "Always show it in the chat of the call I'm in",
+    "Show the button beside the composer",
+    "Clicking the button hides or shows it in",
+    "Rows in the composer's menu",
+    "Say what changed"
+  ],
   "icon": "icons/io.github.yapfast-ports.silent-typing.webp",
   "permissions": {
     "capabilities": [

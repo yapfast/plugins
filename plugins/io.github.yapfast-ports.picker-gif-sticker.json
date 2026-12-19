@@ -53,6 +53,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/picker-gif-sticker",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "When you pick a GIF",
+    "When you pick a sticker",
+    "The GIF tab opens on"
+  ],
   "icon": "icons/io.github.yapfast-ports.picker-gif-sticker.webp",
   "permissions": {
     "capabilities": [

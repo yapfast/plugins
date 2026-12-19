@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/polish-wording",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Quick disable",
+    "Words that will not be capitalised",
+    "Ensure contractions contain apostrophes",
+    "Expand contractions",
+    "Capitalise sentences",
+    "Punctuate sentences",
+    "How often a full stop is added (%)"
+  ],
   "icon": "icons/io.github.yapfast-ports.polish-wording.webp",
   "permissions": {
     "capabilities": [

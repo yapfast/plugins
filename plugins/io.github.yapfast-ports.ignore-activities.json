@@ -27,6 +27,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/ignore-activities",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Filter list mode",
+    "Ignore all playing activities",
+    "Ignore all streaming activities",
+    "Ignore all listening activities",
+    "Ignore all watching activities",
+    "Ignore all competing activities"
+  ],
   "icon": "icons/io.github.yapfast-ports.ignore-activities.webp",
   "permissions": {
     "capabilities": [

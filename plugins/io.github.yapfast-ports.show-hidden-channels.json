@@ -32,6 +32,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-channels",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Channel style",
+    "How hidden channels are marked",
+    "Info button on the row",
+    "Group the list by category",
+    "Show who can see a channel",
+    "Show who is connected"
+  ],
   "icon": "icons/io.github.yapfast-ports.show-hidden-channels.webp",
   "permissions": {
     "capabilities": [

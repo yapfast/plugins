@@ -27,6 +27,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/unread-count-badge",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show on muted channels",
+    "Direct messages too",
+    "Show 99+ instead of the real amount",
+    "Colour",
+    "Face"
+  ],
   "icon": "icons/io.github.yapfast-ports.unread-count-badge.webp",
   "permissions": {
     "capabilities": [

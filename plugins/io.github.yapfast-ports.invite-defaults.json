@@ -25,6 +25,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/invite-defaults",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Invite expires after",
+    "Invite can be used",
+    "Temporary membership",
+    "Copy the link",
+    "Say what was made"
+  ],
   "icon": "icons/io.github.yapfast-ports.invite-defaults.webp",
   "permissions": {
     "capabilities": [

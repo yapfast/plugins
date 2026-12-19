@@ -32,6 +32,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/image-zoom",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Zoom with the wheel",
+    "Invert scroll",
+    "How fast the zoom changes",
+    "Most the picture zooms in"
+  ],
   "icon": "icons/io.github.yapfast-ports.image-zoom.webp",
   "permissions": {
     "capabilities": [

@@ -27,6 +27,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/reaction-timestamps",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the date",
+    "Show seconds",
+    "Clock",
+    "Date order",
+    "Reactions remembered",
+    "Keep times after Yapfast closes"
+  ],
   "icon": "icons/io.github.yapfast-ports.reaction-timestamps.webp",
   "permissions": {
     "capabilities": [

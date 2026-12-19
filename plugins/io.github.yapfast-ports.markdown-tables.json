@@ -26,6 +26,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/markdown-tables",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Draw tables as",
+    "Hide toggle",
+    "Take the table's own text away",
+    "Draw tables in your own messages too",
+    "Most tables in one message",
+    "Most rows drawn in a table",
+    "Show bold, italic and code in cells",
+    "Longest cell in aligned text"
+  ],
   "icon": "icons/io.github.yapfast-ports.markdown-tables.webp",
   "permissions": {
     "capabilities": [

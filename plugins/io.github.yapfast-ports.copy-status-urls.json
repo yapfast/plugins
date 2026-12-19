@@ -28,6 +28,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/copy-status-urls",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "A stream's address",
+    "Links in their custom status and activity",
+    "Their connected accounts' pages",
+    "Links in their bio",
+    "Copy a single link at once",
+    "Say what was copied"
+  ],
   "icon": "icons/io.github.yapfast-ports.copy-status-urls.webp",
   "permissions": {
     "capabilities": [

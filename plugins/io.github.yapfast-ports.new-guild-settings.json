@@ -26,6 +26,10 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/new-guild-settings",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Guild",
+    "Say when a server was muted"
+  ],
   "icon": "icons/io.github.yapfast-ports.new-guild-settings.webp",
   "permissions": {
     "capabilities": [

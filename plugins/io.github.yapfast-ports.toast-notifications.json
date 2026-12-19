@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/toast-notifications",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Max Notifications",
+    "Direct Messages",
+    "Mentions",
+    "Friend Server Notifications",
+    "Ignore Users",
+    "Notify For",
+    "Also while Yapfast isn't in front"
+  ],
   "icon": "icons/io.github.yapfast-ports.toast-notifications.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/better-role-context",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Role Icon File Format",
+    "Copy a colour as",
+    "Size of a role icon opened in the browser",
+    "Say when something is copied"
+  ],
   "icon": "icons/io.github.yapfast-ports.better-role-context.webp",
   "permissions": {
     "capabilities": [

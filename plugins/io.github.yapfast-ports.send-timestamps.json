@@ -42,6 +42,26 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/send-timestamps",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Replace times in backticks (`18:30`)",
+    "A time that has passed means tomorrow",
+    "Replace times and dates written without backticks",
+    "Times (5pm, 5:30 pm, 17:30)",
+    "Dates (2003-11-17, 17.11.2003, 17.11.03)",
+    "Relative times (in 5 min, 2 days ago)",
+    "A plain time that has passed means tomorrow",
+    "Apply to message edits",
+    "Date order",
+    "Dates without a year (17.11.)",
+    "How converted times show",
+    "Show the Insert timestamp button beside the composer",
+    "Add Insert timestamp to the composer's menu",
+    "The picker starts at",
+    "Offer the short date and time formats (s and S)",
+    "The format the picker starts with",
+    "Show the raw Markdown in the picker",
+    "Put a space after an inserted timestamp"
+  ],
   "icon": "icons/io.github.yapfast-ports.send-timestamps.webp",
   "permissions": {
     "capabilities": [

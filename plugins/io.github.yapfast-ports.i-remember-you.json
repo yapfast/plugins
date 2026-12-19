@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/i-remember-you",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Only remember people in direct messages",
+    "Remember conversations and servers too",
+    "Remember bots",
+    "Most people kept"
+  ],
   "icon": "icons/io.github.yapfast-ports.i-remember-you.webp",
   "permissions": {
     "capabilities": [

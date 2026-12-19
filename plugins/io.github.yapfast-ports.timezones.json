@@ -27,6 +27,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/timezones",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Own Timezone",
+    "24h Time",
+    "Show Timezone Info",
+    "Show Message Header Time",
+    "Recipient Timezone In Dms",
+    "Show Profile Time",
+    "Use Database",
+    "Database URL",
+    "Prefer Database Over Local",
+    "Show Local Timezone",
+    "Show seconds",
+    "Read the database again after this many hours"
+  ],
   "icon": "icons/io.github.yapfast-ports.timezones.webp",
   "permissions": {
     "capabilities": [

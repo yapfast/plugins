@@ -27,6 +27,10 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/edit-servers",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Server list",
+    "Add original tooltip"
+  ],
   "icon": "icons/io.github.yapfast-ports.edit-servers.webp",
   "permissions": {
     "capabilities": [

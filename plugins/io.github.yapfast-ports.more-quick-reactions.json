@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/more-quick-reactions",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Reactions",
+    "Number of reactions",
+    "Show them on the hover bar",
+    "Show the rest in the message menu"
+  ],
   "icon": "icons/io.github.yapfast-ports.more-quick-reactions.webp",
   "permissions": {
     "capabilities": [

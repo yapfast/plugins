@@ -60,6 +60,11 @@ def entry(folder, manifest, rev):
         ],
         "source": f"{REPO}#path=packages/{folder.name}",
         "license": manifest["license"],
+        # Show the form before downloading a package. Never publish defaults.
+        "setting_labels": [
+            setting["label"] for setting in manifest.get("settings", [])
+            if not setting.get("hidden") and setting["type"] not in ("heading", "widget")
+        ],
         "icon": f"icons/{manifest['id']}.webp",
         "permissions": {
             "capabilities": permissions.get("capabilities", []),

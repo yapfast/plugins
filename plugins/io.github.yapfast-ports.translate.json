@@ -31,6 +31,24 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/translate",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Service",
+    "DeepL API key",
+    "Kagi session token",
+    "Backup translator",
+    "Language incoming messages are translated from",
+    "Language incoming messages are translated to",
+    "Language your messages are translated from",
+    "Language your messages are translated to",
+    "Show a translation",
+    "Also show the original when translating a received message",
+    "Show the Translate button on the message hover bar",
+    "Show the Translate button beside the composer",
+    "Also send the original when translating your message",
+    "Use spoilers instead of quotes for the original",
+    "Prefixes that disable translation",
+    "Language prefixes"
+  ],
   "icon": "icons/io.github.yapfast-ports.translate.webp",
   "permissions": {
     "capabilities": [

@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-rejoin",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Delay before offering",
+    "Rejoin timeout",
+    "Prevent reconnect if call ended",
+    "Only apply to DMs"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
   "permissions": {
     "capabilities": [

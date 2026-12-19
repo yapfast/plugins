@@ -27,6 +27,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/start-up-page",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Startup page",
+    "Settings page",
+    "Server",
+    "Channel",
+    "Show a notice when the page opens"
+  ],
   "icon": "icons/io.github.yapfast-ports.start-up-page.webp",
   "permissions": {
     "capabilities": [

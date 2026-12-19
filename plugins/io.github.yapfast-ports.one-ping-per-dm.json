@@ -32,6 +32,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/one-ping-per-dm",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Which DMs get one ping",
+    "Still ping for @mentions",
+    "Still ping for @everyone and @here in group DMs",
+    "Ping again after (minutes)"
+  ],
   "icon": "icons/io.github.yapfast-ports.one-ping-per-dm.webp",
   "permissions": {
     "capabilities": [

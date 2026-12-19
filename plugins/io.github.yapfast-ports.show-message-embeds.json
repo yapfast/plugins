@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/show-message-embeds",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Most links per message",
+    "Show pictures",
+    "Remove embed row",
+    "Say when it fails"
+  ],
   "icon": "icons/io.github.yapfast-ports.show-message-embeds.webp",
   "permissions": {
     "capabilities": [

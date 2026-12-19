@@ -30,6 +30,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/animalese",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Volume",
+        "Speed",
+        "Pitch",
+        "Message Length Limit",
+        "Process Own Messages",
+        "Sound Quality"
+      ],
       "icon": "icons/io.github.yapfast-ports.animalese.webp",
       "permissions": {
         "capabilities": [
@@ -135,6 +143,27 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/anonymise-file-names",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Anonymise file names",
+        "How a name is made",
+        "Random characters length",
+        "Random characters from",
+        "Consistent file name",
+        "Date format",
+        "Pattern",
+        "Date format for {date}",
+        "Prefix",
+        "Suffix",
+        "Letter case",
+        "Keep the original name in it",
+        "File extension",
+        "Which kinds of files",
+        "Extensions",
+        "Send files as spoilers",
+        "Show the button beside the composer",
+        "Rows in the composer's menu",
+        "Say what changed"
+      ],
       "icon": "icons/io.github.yapfast-ports.anonymise-file-names.webp",
       "permissions": {
         "capabilities": [
@@ -336,6 +365,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/at-someone",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Trigger",
+        "Include bots",
+        "Include yourself",
+        "Pick each time"
+      ],
       "icon": "icons/io.github.yapfast-ports.at-someone.webp",
       "permissions": {
         "capabilities": [
@@ -406,6 +441,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/audio-options",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Choose the voice message speed",
+        "Voice message speed",
+        "Play again when it ends"
+      ],
       "icon": "icons/io.github.yapfast-ports.audio-options.webp",
       "permissions": {
         "capabilities": [
@@ -511,6 +551,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/auto-dnd-while-playing",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Status to set while playing",
+        "Wait before switching, in seconds",
+        "Leave Invisible alone",
+        "Status after the game",
+        "Wait before switching back, in seconds",
+        "Keep a status I changed myself",
+        "Set Online on Startup",
+        "Most automatic changes in ten minutes",
+        "Which games count",
+        "Say when it changes your status"
+      ],
       "icon": "icons/io.github.yapfast-ports.auto-dnd-while-playing.webp",
       "permissions": {
         "capabilities": [
@@ -641,6 +693,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/auto-jump-to-message",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Which messages",
+        "Leave out muted servers and channels",
+        "Leave out bots and webhooks",
+        "Also while Yapfast isn't in front",
+        "After an offer, that conversation waits",
+        "Say what the message says",
+        "Show the message itself"
+      ],
       "icon": "icons/io.github.yapfast-ports.auto-jump-to-message.webp",
       "permissions": {
         "capabilities": [
@@ -730,6 +791,7 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/badges-lite",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [],
       "icon": "icons/io.github.yapfast-ports.badges-lite.webp",
       "permissions": {
         "capabilities": [
@@ -805,6 +867,19 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-activities",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Member list",
+        "Names",
+        "Special first",
+        "Ignore bots",
+        "Normal activity icons",
+        "Listening icons",
+        "Other listening icons",
+        "Streaming icons",
+        "Watching icons",
+        "Competing icons",
+        "Hang out icons"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-activities.webp",
       "permissions": {
         "capabilities": [
@@ -978,6 +1053,20 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-blocked-users",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Group blocked messages",
+        "Search display names",
+        "Search usernames",
+        "Search user IDs",
+        "Remember the last search",
+        "Order",
+        "People shown at once",
+        "Show profile button",
+        "Show copy button",
+        "Copy button copies",
+        "Show unblock button",
+        "Show user IDs"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-blocked-users.webp",
       "permissions": {
         "capabilities": [
@@ -1080,6 +1169,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-folders",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show an open folder's servers in a column of their own",
+        "Show the folder's icon over its servers",
+        "A line between the servers of different folders",
+        "A badge with how many servers a folder holds",
+        "Close the other folders when a folder opens",
+        "Open a server's folder when you switch to the server",
+        "Close the folder when you pick a server in it",
+        "Close all folders when you pick a server outside any",
+        "Close all folders when you go home"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-folders.webp",
       "permissions": {
         "capabilities": [
@@ -1263,6 +1363,38 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-formatting-redux",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "First button",
+        "Second button",
+        "Third button",
+        "Toolbar style",
+        "Superscript",
+        "Smallcaps",
+        "Full width",
+        "Upsidedown",
+        "Varied caps",
+        "Leet (1337)",
+        "Extra thicc",
+        "First caps",
+        "Uppercase",
+        "Lowercase",
+        "Superscript wrapper",
+        "Smallcaps wrapper",
+        "Full width wrapper",
+        "Upsidedown wrapper",
+        "Varied caps wrapper",
+        "Leet (1337) wrapper",
+        "Extra thicc wrapper",
+        "First caps wrapper",
+        "Uppercase wrapper",
+        "Lowercase wrapper",
+        "Fullwidth style",
+        "Reorder upsidedown text",
+        "Start VaRiEd caps with capital",
+        "Format chaining",
+        "What gets formatted",
+        "Take a format off again when it's already there"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-formatting-redux.webp",
       "permissions": {
         "capabilities": [
@@ -1479,6 +1611,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-mutual-servers",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Each server's icon",
+        "When they joined each server",
+        "Roles shown before +N",
+        "A coloured dot for each role",
+        "Order"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-mutual-servers.webp",
       "permissions": {
         "capabilities": [
@@ -1548,6 +1687,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-plus-reacts",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Most pluses counted",
+        "Count your own messages too",
+        "Say what was reacted to"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-plus-reacts.webp",
       "permissions": {
         "capabilities": [
@@ -1620,6 +1764,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-role-context",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Role Icon File Format",
+        "Copy a colour as",
+        "Size of a role icon opened in the browser",
+        "Say when something is copied"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-role-context.webp",
       "permissions": {
         "capabilities": [
@@ -1698,6 +1848,24 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-sessions",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Check when Yapfast starts",
+        "Check in the background",
+        "Check every (minutes)",
+        "Tell me about new devices",
+        "Tell me with",
+        "Notification words",
+        "Tell me about every device the first time",
+        "NEW mark",
+        "Last used",
+        "Clock",
+        "Location",
+        "Icons",
+        "Name of an unnamed device",
+        "Mark after a name you gave",
+        "Forget devices that signed out",
+        "Least seconds between looks"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-sessions.webp",
       "permissions": {
         "capabilities": [
@@ -1780,6 +1948,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/better-volume",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Set saved volumes again"
+      ],
       "icon": "icons/io.github.yapfast-ports.better-volume.webp",
       "permissions": {
         "capabilities": [
@@ -1872,6 +2043,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/block-keywords",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Blocked Words",
+        "Use Regex",
+        "Case Sensitive",
+        "Exact",
+        "Block Own Messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.block-keywords.webp",
       "permissions": {
         "capabilities": [
@@ -2011,6 +2189,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/blur-nsfw",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Ignored Channels",
+        "Cover pictures in",
+        "Also these channels",
+        "In DMs too",
+        "Your own pictures too"
+      ],
       "icon": "icons/io.github.yapfast-ports.blur-nsfw.webp",
       "permissions": {
         "capabilities": [
@@ -2156,6 +2341,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/bypass-status",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Status to use",
+        "What gets through from servers and channels",
+        "People break through in servers too",
+        "Respect silent pings",
+        "Play the notification sound"
+      ],
       "icon": "icons/io.github.yapfast-ports.bypass-status.webp",
       "permissions": {
         "capabilities": [
@@ -2320,6 +2512,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/call-timer",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Format",
+        "Show seconds",
+        "Always show the time"
+      ],
       "icon": "icons/io.github.yapfast-ports.call-timer.webp",
       "permissions": {
         "capabilities": [
@@ -2538,6 +2735,57 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/channel-badges",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show only one badge per channel",
+        "Follow the theme's colours",
+        "Badges look like",
+        "Name each badge in the row's tooltip",
+        "Show Text badge",
+        "Show Voice badge",
+        "Show Category badge",
+        "Show Announcement badge",
+        "Show Announcement Thread badge",
+        "Show Public Thread badge",
+        "Show Private Thread badge",
+        "Show Stage badge",
+        "Show Directory badge",
+        "Show Forum badge",
+        "Show Media badge",
+        "Show NSFW badge",
+        "Show Locked badge",
+        "Show Rules badge",
+        "Show Unknown badge",
+        "Text badge label",
+        "Voice badge label",
+        "Category badge label",
+        "Announcement badge label",
+        "Announcement Thread badge label",
+        "Public Thread badge label",
+        "Private Thread badge label",
+        "Stage badge label",
+        "Directory badge label",
+        "Forum badge label",
+        "Media badge label",
+        "NSFW badge label",
+        "Locked badge label",
+        "Rules badge label",
+        "Unknown badge label",
+        "Text badge colour",
+        "Voice badge colour",
+        "Category badge colour",
+        "Announcement badge colour",
+        "Announcement Thread badge colour",
+        "Public Thread badge colour",
+        "Private Thread badge colour",
+        "Stage badge colour",
+        "Directory badge colour",
+        "Forum badge colour",
+        "Media badge colour",
+        "NSFW badge colour",
+        "Locked badge colour",
+        "Rules badge colour",
+        "Unknown badge colour"
+      ],
       "icon": "icons/io.github.yapfast-ports.channel-badges.webp",
       "permissions": {
         "capabilities": [
@@ -2734,6 +2982,38 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/channel-tabs",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "On startup",
+        "Where to show the tab bar",
+        "Show the tab bar",
+        "Show the bookmark bar",
+        "Wider tabs and bookmarks",
+        "Tab width",
+        "Open new tabs in compact mode",
+        "Expand a compact tab while it is selected",
+        "Show tab numbers",
+        "Where the number goes",
+        "Unread dot on tabs",
+        "Mention count on tabs",
+        "Unread dot on the selected tab",
+        "Mention count on the selected tab",
+        "Unread dot on bookmarks",
+        "Mention count on bookmarks",
+        "Switch to an existing tab",
+        "Open a new tab for each channel",
+        "Rapid navigation",
+        "Rapid navigation window",
+        "One tab per server",
+        "Most open tabs",
+        "Switch to a tab opened from a menu",
+        "Switch to a tab opened with the plus button or the new tab key",
+        "Bookmarks open apart from the tabs",
+        "Ctrl+1 to 9 switch tabs",
+        "How many tabs the number keys reach",
+        "Ctrl+W closes the tab",
+        "Ctrl+T opens a tab",
+        "Ctrl+Tab cycles tabs"
+      ],
       "icon": "icons/io.github.yapfast-ports.channel-tabs.webp",
       "permissions": {
         "capabilities": [
@@ -3278,6 +3558,19 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/character-counter",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Message limit",
+        "Own limit",
+        "Count spaces and line breaks",
+        "Show the counter",
+        "What it says",
+        "Only show after this much of the limit",
+        "Show it with an empty box",
+        "Count the selected text too",
+        "Colour it as you near the limit",
+        "Turns yellow at (% of the limit)",
+        "Turns red at (% of the limit)"
+      ],
       "icon": "icons/io.github.yapfast-ports.character-counter.webp",
       "permissions": {
         "capabilities": [
@@ -3390,6 +3683,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/clean-channel-name",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Emoji and symbols",
+        "Separator marks",
+        "Small capitals and fancy letters",
+        "Category names too",
+        "Group chat names"
+      ],
       "icon": "icons/io.github.yapfast-ports.clean-channel-name.webp",
       "permissions": {
         "capabilities": [
@@ -3491,6 +3791,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/clear-urls",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Clean links in edits too",
+        "Leave code alone",
+        "Say when a link was cleaned",
+        "Match whole parameter names",
+        "Mend broken queries",
+        "Remove referral and affiliate tags",
+        "Open redirect links",
+        "Sites to leave alone",
+        "Parameters to always keep",
+        "Parameters to always remove"
+      ],
       "icon": "icons/io.github.yapfast-ports.clear-urls.webp",
       "permissions": {
         "capabilities": [
@@ -3603,6 +3915,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/client-side-block",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Guild Black List",
+        "Guild White List",
+        "Hide In DMs",
+        "Users To Block"
+      ],
       "icon": "icons/io.github.yapfast-ports.client-side-block.webp",
       "permissions": {
         "capabilities": [
@@ -3714,6 +4032,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/collapse-embeds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Collapse by default",
+        "Embeds",
+        "Attachments",
+        "Name what is folded",
+        "Save collapsed states",
+        "Save duration in days"
+      ],
       "icon": "icons/io.github.yapfast-ports.collapse-embeds.webp",
       "permissions": {
         "capabilities": [
@@ -3787,6 +4113,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/content-warning",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Flagged words",
+        "Treat each as a regular expression",
+        "Whole words only",
+        "Match case",
+        "What is covered",
+        "Line under the message",
+        "Cover its pictures too",
+        "Cover your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.content-warning.webp",
       "permissions": {
         "capabilities": [
@@ -3876,6 +4212,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/copier",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Toolbar button",
+        "User format",
+        "Message format",
+        "Server format",
+        "Channel format",
+        "Voice channel format",
+        "Role format",
+        "Links use"
+      ],
       "icon": "icons/io.github.yapfast-ports.copier.webp",
       "permissions": {
         "capabilities": [
@@ -4038,6 +4384,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/copy-emoji-markdown",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Copy Unicode",
+        "What to copy for a custom emoji",
+        "Picture size in the link",
+        "List standard emoji from a message too",
+        "When a message has several emoji",
+        "Say what was copied"
+      ],
       "icon": "icons/io.github.yapfast-ports.copy-emoji-markdown.webp",
       "permissions": {
         "capabilities": [
@@ -4109,6 +4463,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/copy-file-contents",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the file before copying",
+        "Turn Windows line endings into plain ones",
+        "More extensions that are text",
+        "Offer every file, not only text ones",
+        "A file that isn't text",
+        "Say when it is copied"
+      ],
       "icon": "icons/io.github.yapfast-ports.copy-file-contents.webp",
       "permissions": {
         "capabilities": [
@@ -4182,6 +4544,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/copy-profile-colors",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Copy them as",
+        "Write hex in capitals",
+        "Copy the banner colour when there's no theme",
+        "Say what was copied"
+      ],
       "icon": "icons/io.github.yapfast-ports.copy-profile-colors.webp",
       "permissions": {
         "capabilities": [
@@ -4255,6 +4623,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/copy-status-urls",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "A stream's address",
+        "Links in their custom status and activity",
+        "Their connected accounts' pages",
+        "Links in their bio",
+        "Copy a single link at once",
+        "Say what was copied"
+      ],
       "icon": "icons/io.github.yapfast-ports.copy-status-urls.webp",
       "permissions": {
         "capabilities": [
@@ -4324,6 +4700,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/copy-user-mention",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Say when it is copied"
+      ],
       "icon": "icons/io.github.yapfast-ports.copy-user-mention.webp",
       "permissions": {
         "capabilities": [
@@ -4389,6 +4768,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/custom-commands",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Tags",
+        "Inline prefix"
+      ],
       "icon": "icons/io.github.yapfast-ports.custom-commands.webp",
       "permissions": {
         "capabilities": [
@@ -4462,6 +4845,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/custom-folder-icons",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show custom folder icons"
+      ],
       "icon": "icons/io.github.yapfast-ports.custom-folder-icons.webp",
       "permissions": {
         "capabilities": [
@@ -4566,6 +4952,29 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/custom-rpc",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Enable Presence",
+        "Activity Type",
+        "Application ID",
+        "Application Name",
+        "Detail (line 1)",
+        "State (line 2)",
+        "Stream link",
+        "Party Size",
+        "Maximum Party Size",
+        "Party ID",
+        "Large Image URL/Key",
+        "Large Image Text",
+        "Small Image URL/Key",
+        "Small Image Text",
+        "Button1 Text",
+        "Button1 URL",
+        "Button2 Text",
+        "Button2 URL",
+        "Timestamp Mode",
+        "Start Timestamp (in seconds)",
+        "End Timestamp (in seconds)"
+      ],
       "icon": "icons/io.github.yapfast-ports.custom-rpc.webp",
       "permissions": {
         "capabilities": [
@@ -4726,6 +5135,7 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/custom-sounds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [],
       "icon": "icons/io.github.yapfast-ports.custom-sounds.webp",
       "permissions": {
         "capabilities": [
@@ -4857,6 +5267,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/custom-timestamps",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Start from",
+        "One pattern for every day",
+        "Today",
+        "Yesterday",
+        "The six days before",
+        "Older days"
+      ],
       "icon": "icons/io.github.yapfast-ports.custom-timestamps.webp",
       "permissions": {
         "capabilities": [
@@ -5059,6 +5477,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/dearrow",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Hide button",
+        "Replace elements",
+        "Dearrow by default",
+        "Most videos under one message",
+        "Also under my own messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.dearrow.webp",
       "permissions": {
         "capabilities": [
@@ -5174,6 +5599,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/decode-base64",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Click method",
+        "Shortest piece of Base64 to try",
+        "Show the hover bar button"
+      ],
       "icon": "icons/io.github.yapfast-ports.decode-base64.webp",
       "permissions": {
         "capabilities": [
@@ -5261,6 +5691,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/decor",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Animated decorations",
+        "Show yours too",
+        "Hours before a person is looked up again"
+      ],
       "icon": "icons/io.github.yapfast-ports.decor.webp",
       "permissions": {
         "capabilities": [
@@ -5332,6 +5767,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/disable-cameras",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Keep my own camera off",
+        "Seconds after joining",
+        "Hide other people's cameras too"
+      ],
       "icon": "icons/io.github.yapfast-ports.disable-cameras.webp",
       "permissions": {
         "capabilities": [
@@ -5417,6 +5857,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/duplicate-category",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Copy permissions to start with",
+        "Fallback name"
+      ],
       "icon": "icons/io.github.yapfast-ports.duplicate-category.webp",
       "permissions": {
         "capabilities": [
@@ -5504,6 +5948,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/edit-channels",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Colour the name",
+        "Colour the channel icon",
+        "Add original tooltip",
+        "Channel and DM list",
+        "Mentions"
+      ],
       "icon": "icons/io.github.yapfast-ports.edit-channels.webp",
       "permissions": {
         "capabilities": [
@@ -5611,6 +6062,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/edit-servers",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Server list",
+        "Add original tooltip"
+      ],
       "icon": "icons/io.github.yapfast-ports.edit-servers.webp",
       "permissions": {
         "capabilities": [
@@ -5754,6 +6209,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/edit-users",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Color in servers",
+        "Color in direct messages",
+        "Messages",
+        "Mentions",
+        "Member list",
+        "Voice list",
+        "Typing strip",
+        "Profile",
+        "People (old)"
+      ],
       "icon": "icons/io.github.yapfast-ports.edit-users.webp",
       "permissions": {
         "capabilities": [
@@ -5965,6 +6431,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/exit-sounds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Server",
+        "Sound ID",
+        "Volume",
+        "When several sounds are on",
+        "Play it even when you leave deafened",
+        "Also when you switch to another channel",
+        "Also when you leave a DM or group call"
+      ],
       "icon": "icons/io.github.yapfast-ports.exit-sounds.webp",
       "permissions": {
         "capabilities": [
@@ -6054,6 +6529,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/export-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "File format",
+        "Include message and author IDs",
+        "List attachments",
+        "Export Contacts"
+      ],
       "icon": "icons/io.github.yapfast-ports.export-messages.webp",
       "permissions": {
         "capabilities": [
@@ -6143,6 +6624,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/expression-manager",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Copy and open buttons in the clone dialog",
+        "Put the server you cloned to last first",
+        "A cloned sticker's related emoji",
+        "A toast when a clone is done or fails"
+      ],
       "icon": "icons/io.github.yapfast-ports.expression-manager.webp",
       "permissions": {
         "capabilities": [
@@ -6253,6 +6740,19 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/fake-nitro",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Transform fake emojis",
+        "Transform fake stickers",
+        "Transform compound sentences",
+        "Enable emoji bypass",
+        "Emoji size",
+        "Enable sticker bypass",
+        "Sticker size",
+        "Use hyperlinks for emojis",
+        "Use hyperlinks for stickers",
+        "Hyperlink text",
+        "Disable embed permission check"
+      ],
       "icon": "icons/io.github.yapfast-ports.fake-nitro.webp",
       "permissions": {
         "capabilities": [
@@ -6453,6 +6953,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/fast-delete-channels",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the trash buttons",
+        "Ask before deleting",
+        "Mark every server's channels",
+        "Say what happened"
+      ],
       "icon": "icons/io.github.yapfast-ports.fast-delete-channels.webp",
       "permissions": {
         "capabilities": [
@@ -6566,6 +7072,19 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/favorite-anything",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Choosing a favourite",
+        "From a message, keep",
+        "Favourite a message's files too",
+        "Folder for new favourites",
+        "Most favourites kept",
+        "Newest first",
+        "Prevent adding the same favourite twice",
+        "Skip deletion confirmation dialogs",
+        "Show a Copy link button on each favourite",
+        "Sort folders by",
+        "Folder order"
+      ],
       "icon": "icons/io.github.yapfast-ports.favorite-anything.webp",
       "permissions": {
         "capabilities": [
@@ -6853,6 +7372,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/file-pills",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show spaces and accents as typed"
+      ],
       "icon": "icons/io.github.yapfast-ports.file-pills.webp",
       "permissions": {
         "capabilities": [
@@ -6922,6 +7444,43 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/file-upload",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Upload service",
+        "Service URL",
+        "Zipline token",
+        "Folder ID",
+        "Strip file extension",
+        "Save original file name",
+        "E-Z Host API key",
+        "Nest token",
+        "Catbox userhash",
+        "Litterbox expiry",
+        "GoFile token",
+        "PixelVault upload key",
+        "PixelDrain API key",
+        "ShareX custom uploader config",
+        "Server URL",
+        "Username",
+        "Password or app token",
+        "Upload directory",
+        "Server type",
+        "Share link format",
+        "Server's upload address",
+        "The file's form field",
+        "Header name, for a token",
+        "Header value",
+        "Where the link is in the answer",
+        "Strip query parameters",
+        "Use embed proxy",
+        "Preserve original filename",
+        "Auto copy URL",
+        "Insert URL into chat input",
+        "Format inserted URL",
+        "Put the link in spoiler bars",
+        "Respect Discord file size limit",
+        "Discord limit override (MB)",
+        "Allowed file types"
+      ],
       "icon": "icons/io.github.yapfast-ports.file-upload.webp",
       "permissions": {
         "capabilities": [
@@ -7135,6 +7694,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/fix-file-extensions",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Use the built-in list",
+        "Your own extensions"
+      ],
       "icon": "icons/io.github.yapfast-ports.fix-file-extensions.webp",
       "permissions": {
         "capabilities": [
@@ -7199,6 +7762,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/folding-lists",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Fold the channel list",
+        "Fold the member list",
+        "Open delay",
+        "Close delay",
+        "Shadow while open",
+        "Show unread and mentions on folded icons",
+        "Show who's in voice channels when folded",
+        "Show the server's icon when folded",
+        "Keep-open pin",
+        "Extra animations"
+      ],
       "icon": "icons/io.github.yapfast-ports.folding-lists.webp",
       "permissions": {
         "capabilities": [
@@ -7277,6 +7852,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/follow-voice-user",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Only follow the user when you are in a voice channel",
+        "Leave when user leaves"
+      ],
       "icon": "icons/io.github.yapfast-ports.follow-voice-user.webp",
       "permissions": {
         "capabilities": [
@@ -7382,6 +7961,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/friend-invites",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Copy a new code",
+        "Link form",
+        "Show how often a code was used",
+        "Expires",
+        "Clock",
+        "Ask before revoking all"
+      ],
       "icon": "icons/io.github.yapfast-ports.friend-invites.webp",
       "permissions": {
         "capabilities": [
@@ -7487,6 +8074,24 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/friend-notifications",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Friends wherever they are",
+        "Everyone, not only the people listed",
+        "Online",
+        "Idle",
+        "Do Not Disturb",
+        "Offline",
+        "Tell me with",
+        "Message",
+        "Online message",
+        "Idle message",
+        "Do Not Disturb message",
+        "Offline message",
+        "Adds the Timestamp",
+        "Quiet time per person",
+        "Toast time",
+        "People"
+      ],
       "icon": "icons/io.github.yapfast-ports.friend-notifications.webp",
       "permissions": {
         "capabilities": [
@@ -7688,6 +8293,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/friends-page-sort",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Sort friends by",
+        "Reverse the order",
+        "Favorites first",
+        "A star after a favorite's name",
+        "Hiding friends",
+        "Since when you've been friends",
+        "The friend badge reads",
+        "Mutual servers",
+        "Seconds between two lookups"
+      ],
       "icon": "icons/io.github.yapfast-ports.friends-page-sort.webp",
       "permissions": {
         "capabilities": [
@@ -7882,6 +8498,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/friendship-ranks",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Friends In Chat",
+        "Their rank in the member list",
+        "In the member list, a rank shows as",
+        "Their rank on their profile",
+        "A rank shows as",
+        "Ranks",
+        "Look up every friend with no date at start"
+      ],
       "icon": "icons/io.github.yapfast-ports.friendship-ranks.webp",
       "permissions": {
         "capabilities": [
@@ -7963,6 +8588,20 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/game-activity-toggle",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Quick Toggle Button",
+        "Where the button goes",
+        "Icon",
+        "Red glow while hidden",
+        "Show Quick Toggle Item",
+        "Say it in a notice",
+        "Play Enable Sound",
+        "Enable Sound",
+        "Play Disable Sound",
+        "Disable Sound",
+        "Sound volume",
+        "Put it back as I left it"
+      ],
       "icon": "icons/io.github.yapfast-ports.game-activity-toggle.webp",
       "permissions": {
         "capabilities": [
@@ -8147,6 +8786,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/ghosted",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Ignore bots",
+        "Exclude group DMs",
+        "Never ghost these people",
+        "Only count recent messages",
+        "Show indicator",
+        "Button icon",
+        "Count on the button",
+        "Dot for questions",
+        "Name them in the tooltip",
+        "Ghost beside each waiting DM"
+      ],
       "icon": "icons/io.github.yapfast-ports.ghosted.webp",
       "permissions": {
         "capabilities": [
@@ -8264,6 +8915,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/gif-provider-switcher",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Provider",
+        "Several providers",
+        "When you pick a GIF",
+        "GIFs shown",
+        "Content rating"
+      ],
       "icon": "icons/io.github.yapfast-ports.gif-provider-switcher.webp",
       "permissions": {
         "capabilities": [
@@ -8365,6 +9023,21 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/github-repos",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show stars",
+        "Show language",
+        "GitHub Repositories on profiles",
+        "Load their repositories",
+        "Order",
+        "Repositories shown per account",
+        "Leave out forks",
+        "Their organisations' repositories as tabs",
+        "Organisations' order",
+        "Show forks",
+        "Show description",
+        "Show when it was last pushed",
+        "Keep each account's list for (minutes)"
+      ],
       "icon": "icons/io.github.yapfast-ports.github-repos.webp",
       "permissions": {
         "capabilities": [
@@ -8440,6 +9113,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/google-that",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Hyperlink",
+        "Embed",
+        "Default engine",
+        "Custom engine URL"
+      ],
       "icon": "icons/io.github.yapfast-ports.google-that.webp",
       "permissions": {
         "capabilities": [
@@ -8504,6 +9183,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/guild-picker-dumper",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Save them as",
+        "File names",
+        "Emoji and stickers in folders of their own in a zip",
+        "Emoji size",
+        "Animated PNG stickers end in",
+        "Include Lottie stickers (.json animations)",
+        "Include emoji the server can't use now",
+        "Add a list of names, IDs and links (JSON)",
+        "Largest zip part in KB"
+      ],
       "icon": "icons/io.github.yapfast-ports.guild-picker-dumper.webp",
       "permissions": {
         "capabilities": [
@@ -8575,6 +9265,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/hide-media",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the hover bar button",
+        "Leave a Media Hidden line where the media was, with Show Media",
+        "Messages remembered"
+      ],
       "icon": "icons/io.github.yapfast-ports.hide-media.webp",
       "permissions": {
         "capabilities": [
@@ -8641,6 +9336,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/hide-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Hide Popover Button"
+      ],
       "icon": "icons/io.github.yapfast-ports.hide-messages.webp",
       "permissions": {
         "capabilities": [
@@ -8712,6 +9410,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/hide-servers",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show how many are hidden on the button",
+        "Say so when you hide something"
+      ],
       "icon": "icons/io.github.yapfast-ports.hide-servers.webp",
       "permissions": {
         "capabilities": [
@@ -8831,6 +9533,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/home-typing",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Home button icon while typing",
+        "Count badge",
+        "Say who is typing",
+        "Keep a typist for (seconds)",
+        "Ignore these people"
+      ],
       "icon": "icons/io.github.yapfast-ports.home-typing.webp",
       "permissions": {
         "capabilities": [
@@ -8917,6 +9626,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/hop-on",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Regular expression",
+        "URL",
+        "Also trigger on your own messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.hop-on.webp",
       "permissions": {
         "capabilities": [
@@ -8988,6 +9702,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/husk",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Find In Server",
+        "Emoji Name",
+        "Emoji ID",
+        "Button Label",
+        "Show Husk Button"
+      ],
       "icon": "icons/io.github.yapfast-ports.husk.webp",
       "permissions": {
         "capabilities": [
@@ -9055,6 +9776,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/i-remember-you",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Only remember people in direct messages",
+        "Remember conversations and servers too",
+        "Remember bots",
+        "Most people kept"
+      ],
       "icon": "icons/io.github.yapfast-ports.i-remember-you.webp",
       "permissions": {
         "capabilities": [
@@ -9130,6 +9857,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/ignore-activities",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Filter list mode",
+        "Ignore all playing activities",
+        "Ignore all streaming activities",
+        "Ignore all listening activities",
+        "Ignore all watching activities",
+        "Ignore all competing activities"
+      ],
       "icon": "icons/io.github.yapfast-ports.ignore-activities.webp",
       "permissions": {
         "capabilities": [
@@ -9239,6 +9974,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/ignore-calls",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "An Ignore button on an incoming call",
+        "Ignore keeps the conversation quiet for (seconds)",
+        "Decline ignored calls",
+        "Say when a call was ignored"
+      ],
       "icon": "icons/io.github.yapfast-ports.ignore-calls.webp",
       "permissions": {
         "capabilities": [
@@ -9332,6 +10073,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/image-filename",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show full URL",
+        "Name other files too",
+        "Show sizes",
+        "Only when a message has at least this many"
+      ],
       "icon": "icons/io.github.yapfast-ports.image-filename.webp",
       "permissions": {
         "capabilities": [
@@ -9414,6 +10161,28 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/image-utilities",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Blur NSFW media",
+        "Say what happened",
+        "Image details and gallery",
+        "Stickers",
+        "Custom Emojis/Emotes",
+        "Image details",
+        "Gallery mode",
+        "Messages the gallery looks through",
+        "Zoom mode",
+        "Zoom level",
+        "Pixel zoom",
+        "Resize in the image window",
+        "JPEG",
+        "JPG",
+        "PNG",
+        "GIF",
+        "WebP",
+        "SVG",
+        "Longest saved name",
+        "Name the file by what it is"
+      ],
       "icon": "icons/io.github.yapfast-ports.image-utilities.webp",
       "permissions": {
         "capabilities": [
@@ -9668,6 +10437,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/image-zoom",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Zoom with the wheel",
+        "Invert scroll",
+        "How fast the zoom changes",
+        "Most the picture zooms in"
+      ],
       "icon": "icons/io.github.yapfast-ports.image-zoom.webp",
       "permissions": {
         "capabilities": [
@@ -9841,6 +10616,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/implicit-relationships",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Sort By Affinity",
+        "Affinity to sort by",
+        "Include friends",
+        "How many to show"
+      ],
       "icon": "icons/io.github.yapfast-ports.implicit-relationships.webp",
       "permissions": {
         "capabilities": [
@@ -9918,6 +10699,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/in-role",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Member Counts",
+        "List members",
+        "Include bots",
+        "Include people who are offline"
+      ],
       "icon": "icons/io.github.yapfast-ports.in-role.webp",
       "permissions": {
         "capabilities": [
@@ -10007,6 +10794,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/ingtoninator",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Icon",
+        "Is Enabled",
+        "Start Enabled",
+        "Suffix",
+        "Words",
+        "Skip Code"
+      ],
       "icon": "icons/io.github.yapfast-ports.ingtoninator.webp",
       "permissions": {
         "capabilities": [
@@ -10074,6 +10869,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/instant-screenshare",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Share my screen when I join a call",
+        "What to share",
+        "Name to look for",
+        "Include audio",
+        "Quality",
+        "Frames a second",
+        "Use a key to start and stop a share"
+      ],
       "icon": "icons/io.github.yapfast-ports.instant-screenshare.webp",
       "permissions": {
         "capabilities": [
@@ -10206,6 +11010,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/invite-cards",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Cards per message",
+        "Card for an invalid invite",
+        "Cards on your own messages",
+        "Line over the card",
+        "Show how many are online",
+        "Show how many members",
+        "Copy link button"
+      ],
       "icon": "icons/io.github.yapfast-ports.invite-cards.webp",
       "permissions": {
         "capabilities": [
@@ -10277,6 +11090,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/invite-defaults",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Invite expires after",
+        "Invite can be used",
+        "Temporary membership",
+        "Copy the link",
+        "Say what was made"
+      ],
       "icon": "icons/io.github.yapfast-ports.invite-defaults.webp",
       "permissions": {
         "capabilities": [
@@ -10374,6 +11194,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/irc-colors",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Lightness",
+        "Saturation",
+        "Seed",
+        "Apply color only to users without color",
+        "Apply color only in DMs",
+        "Color yourself too"
+      ],
       "icon": "icons/io.github.yapfast-ports.irc-colors.webp",
       "permissions": {
         "capabilities": [
@@ -10476,6 +11304,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/jump-to",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "In channel, thread and group chat menus",
+        "In a DM person's menu",
+        "In a message's menu"
+      ],
       "icon": "icons/io.github.yapfast-ports.jump-to.webp",
       "permissions": {
         "capabilities": [
@@ -10581,6 +11414,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/keep-current-channel",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Open the last channel on start",
+        "Remember direct messages",
+        "Remember threads"
+      ],
       "icon": "icons/io.github.yapfast-ports.keep-current-channel.webp",
       "permissions": {
         "capabilities": [
@@ -10667,6 +11505,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/keyboard-sounds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Volume",
+        "Sound Pack"
+      ],
       "icon": "icons/io.github.yapfast-ports.keyboard-sounds.webp",
       "permissions": {
         "capabilities": [
@@ -10756,6 +11598,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/keyword-notify",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Amount To Keep",
+        "Not for the conversation on screen",
+        "Also send a system notification",
+        "Keywords"
+      ],
       "icon": "icons/io.github.yapfast-ports.keyword-notify.webp",
       "permissions": {
         "capabilities": [
@@ -10842,6 +11690,20 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/last-message-date",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "On the full profile",
+        "On the small card",
+        "Section title",
+        "Date format",
+        "Weekday before the date",
+        "Time of day",
+        "How long ago",
+        "Name the channel under the date",
+        "Show the start of the message",
+        "Snippet length",
+        "Keep a lookup for",
+        "Keep kept dates current"
+      ],
       "icon": "icons/io.github.yapfast-ports.last-message-date.webp",
       "permissions": {
         "capabilities": [
@@ -10916,6 +11778,19 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/limitless-screenshare",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Max FPS for the range",
+        "Frame rate presets",
+        "Offer 480p",
+        "Offer 720p",
+        "Offer 1080p",
+        "Offer 1440p",
+        "Offer Source",
+        "Starting resolution",
+        "Starting frame rate",
+        "Remember my last pick",
+        "Stream quality button"
+      ],
       "icon": "icons/io.github.yapfast-ports.limitless-screenshare.webp",
       "permissions": {
         "capabilities": [
@@ -11026,6 +11901,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/markdown-tables",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Draw tables as",
+        "Hide toggle",
+        "Take the table's own text away",
+        "Draw tables in your own messages too",
+        "Most tables in one message",
+        "Most rows drawn in a table",
+        "Show bold, italic and code in cells",
+        "Longest cell in aligned text"
+      ],
       "icon": "icons/io.github.yapfast-ports.markdown-tables.webp",
       "permissions": {
         "capabilities": [
@@ -11101,6 +11986,19 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/member-count",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show member count on the server tooltip",
+        "Show Member count in the server menu",
+        "Count on the server tile",
+        "Show members online",
+        "Show total members",
+        "Show voice activity with member count",
+        "Also put voice activity on the tooltip",
+        "Count idle members as online",
+        "Count Do Not Disturb members as online",
+        "Numbers look like",
+        "Read the counts again every"
+      ],
       "icon": "icons/io.github.yapfast-ports.member-count.webp",
       "permissions": {
         "capabilities": [
@@ -11226,6 +12124,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/mention-avatars",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Where the avatar goes",
+        "People Yapfast has no picture of",
+        "Your avatar in mentions of you",
+        "Avatars of bots",
+        "Their name when the pointer is on an avatar",
+        "In your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.mention-avatars.webp",
       "permissions": {
         "capabilities": [
@@ -11314,6 +12220,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-burst",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "The duration of bursts, in seconds",
+        "Join with",
+        "Merge replies too",
+        "In DMs",
+        "In servers",
+        "Merge when the last message has an attachment",
+        "Say when a message was merged"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-burst.webp",
       "permissions": {
         "capabilities": [
@@ -11427,6 +12342,23 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-click-actions",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "On double-click (your messages)",
+        "On double-click (others' messages)",
+        "Keys held for a double-click",
+        "On a click with keys held (your messages)",
+        "Keys held for that click (your messages)",
+        "On a click with keys held (others' messages)",
+        "Keys held for that click (others' messages)",
+        "Wait to tell a click from a double-click (ms)",
+        "More click actions",
+        "Emoji for React",
+        "Also add more emoji",
+        "More emoji",
+        "Quote also replies",
+        "Not in direct messages",
+        "Say what was done"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-click-actions.webp",
       "permissions": {
         "capabilities": [
@@ -11752,6 +12684,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-colors",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Render type",
+        "Enable short hex codes",
+        "Which codes count",
+        "Most codes coloured in one message",
+        "Colour codes in your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-colors.webp",
       "permissions": {
         "capabilities": [
@@ -11858,6 +12797,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-latency",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Latency",
+        "Show the delay as",
+        "Show milliseconds",
+        "Mark your own messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-latency.webp",
       "permissions": {
         "capabilities": [
@@ -11960,6 +12905,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-link-embeds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Automod embeds",
+        "List mode",
+        "Most previews under one message",
+        "Characters of the linked message shown",
+        "Show who wrote it",
+        "Show a Jump to message button",
+        "Preview links in your own messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-link-embeds.webp",
       "permissions": {
         "capabilities": [
@@ -12063,6 +13017,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-link-tooltip",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "On link",
+        "Characters of the message shown",
+        "Who wrote it",
+        "The channel it's in",
+        "The server it's in, for a link to another server",
+        "When it was sent",
+        "Its files",
+        "Say Loading\u2026 until it arrives",
+        "On links in your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-link-tooltip.webp",
       "permissions": {
         "capabilities": [
@@ -12170,6 +13135,7 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-logger",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [],
       "icon": "icons/io.github.yapfast-ports.message-logger.webp",
       "permissions": {
         "capabilities": [
@@ -12614,6 +13580,45 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-logger-enhanced",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Delete Style",
+        "Strikethrough Deleted",
+        "Fade Deleted",
+        "Deleted Tag",
+        "Log Deletes",
+        "Collapse Deleted",
+        "Log Edits",
+        "Inline Edits",
+        "Edits Shown",
+        "Show Edit Diffs",
+        "Separated Diffs",
+        "Save Messages",
+        "Ignore Bots",
+        "Ignore Webhooks",
+        "Ignore Self",
+        "Ignore Self Edits",
+        "Ignore Muted Guilds",
+        "Ignore Muted Channels",
+        "Always Log Direct Messages",
+        "Always Log Current Channel",
+        "Cache Messages From Servers",
+        "Cache Limit",
+        "Message Limit",
+        "Time Based Cleanup Minutes",
+        "Preserve Current Channel",
+        "Clear Logs On Restart",
+        "Save Images",
+        "Attachment Size Limit In Kilobytes",
+        "Attachment File Extensions",
+        "Permanently Remove Log By Default",
+        "Hide Message From Message Loggers",
+        "Hidden Message Replacement",
+        "Sort Newest",
+        "Show Where Message Is From",
+        "Messages To Display At Once In Logs",
+        "Export Format",
+        "Notify On Ghost Pings"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-logger-enhanced.webp",
       "permissions": {
         "capabilities": [
@@ -12813,6 +13818,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-notifier",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Also send a system notification",
+        "Users"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-notifier.webp",
       "permissions": {
         "capabilities": [
@@ -12882,6 +13891,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-peek",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "The last message",
+        "How long ago",
+        "Say You for your own messages",
+        "Hide for muted DMs and group chats",
+        "Only for messages from the last",
+        "Look up the last message of the first 25 DMs at start"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-peek.webp",
       "permissions": {
         "capabilities": [
@@ -12987,6 +14004,22 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/message-translate",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Automatically translate messages as they appear",
+        "Do not translate your own messages",
+        "Do not translate bot messages",
+        "Include direct messages and group chats",
+        "Skip messages that are not worth translating",
+        "Longest message translated",
+        "Most requests a minute",
+        "Service",
+        "DeepL API key",
+        "Minimum confidence to show a translation (percent)",
+        "Language to translate into",
+        "Languages listed below",
+        "Say which language it was translated from",
+        "Under the message"
+      ],
       "icon": "icons/io.github.yapfast-ports.message-translate.webp",
       "permissions": {
         "capabilities": [
@@ -13139,6 +14172,24 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/mod-view-lite",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Open in Mod View on a member's menu",
+        "Only where you can moderate",
+        "Moderation buttons",
+        "One-click timeouts",
+        "Add and remove roles",
+        "Signals",
+        "Flag an account made less than this many days ago",
+        "Timeout",
+        "Count the timeout down each second",
+        "Server activity",
+        "Mod permissions",
+        "All granted permissions",
+        "This channel's overwrites",
+        "Roles",
+        "Account",
+        "Dates written as"
+      ],
       "icon": "icons/io.github.yapfast-ports.mod-view-lite.webp",
       "permissions": {
         "capabilities": [
@@ -13223,6 +14274,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/more-commands",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Add Freaky Ending",
+        "Uwu Every Message",
+        "Send Answers",
+        "Ask answers"
+      ],
       "icon": "icons/io.github.yapfast-ports.more-commands.webp",
       "permissions": {
         "capabilities": [
@@ -13322,6 +14379,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/more-quick-reactions",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Reactions",
+        "Number of reactions",
+        "Show them on the hover bar",
+        "Show the rest in the message menu"
+      ],
       "icon": "icons/io.github.yapfast-ports.more-quick-reactions.webp",
       "permissions": {
         "capabilities": [
@@ -13402,6 +14465,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/more-stickers",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "When you pick a sticker",
+        "Sticker size",
+        "Send animated stickers moving",
+        "Pack names in",
+        "Stickers in a row",
+        "Recent stickers kept"
+      ],
       "icon": "icons/io.github.yapfast-ports.more-stickers.webp",
       "permissions": {
         "capabilities": [
@@ -13508,6 +14579,32 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/more-user-tags",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Don't show for bots",
+        "Ignore Myself",
+        "Owner Tag",
+        "Show in messages",
+        "Admin Tag",
+        "Show in messages",
+        "Show in member list and profiles",
+        "Staff Tag",
+        "Show in messages",
+        "Show in member list and profiles",
+        "Mod Tag",
+        "Show in messages",
+        "Show in member list and profiles",
+        "VC Mod Tag",
+        "Show in messages",
+        "Show in member list and profiles",
+        "Chat Mod Tag",
+        "Show in messages",
+        "Show in member list and profiles",
+        "Your Tag",
+        "Tag for people you tagged from their menu",
+        "Role and people tags in messages too",
+        "Role Tags (old)",
+        "Tags for People (old)"
+      ],
       "icon": "icons/io.github.yapfast-ports.more-user-tags.webp",
       "permissions": {
         "capabilities": [
@@ -13777,6 +14874,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/moyai",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Volume",
+        "Quality",
+        "Trigger when unfocused",
+        "Ignore bots",
+        "Ignore blocked",
+        "Messages",
+        "Reactions",
+        "Own messages",
+        "Current channel only",
+        "Cooldown"
+      ],
       "icon": "icons/io.github.yapfast-ports.moyai.webp",
       "permissions": {
         "capabilities": [
@@ -13894,6 +15003,31 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/music-rich-presence",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Scrobbler Backend",
+        "Username",
+        "API Key",
+        "Instance Base URL",
+        "Instance API Base URL",
+        "SoundCloud Authorization Key",
+        "Check For A New Song Every (seconds)",
+        "Failed Checks Before The Presence Clears",
+        "Ask Less Often After A Failure",
+        "Count A Scrobble As Playing For (minutes)",
+        "Status Name",
+        "Custom Status Text",
+        "Use \"Listening To\"",
+        "Second Line",
+        "Show Time Played",
+        "Show Album Cover",
+        "When Album Or Album Art Is Missing",
+        "Show Scrobbler Logo",
+        "Show Profile Button",
+        "Show Song Button",
+        "Show YouTube Button",
+        "Hide With Spotify",
+        "Hide With Any Game"
+      ],
       "icon": "icons/io.github.yapfast-ports.music-rich-presence.webp",
       "permissions": {
         "capabilities": [
@@ -14105,6 +15239,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/new-guild-settings",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Guild",
+        "Say when a server was muted"
+      ],
       "icon": "icons/io.github.yapfast-ports.new-guild-settings.webp",
       "permissions": {
         "capabilities": [
@@ -14221,6 +15359,7 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/normalize-message-links",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [],
       "icon": "icons/io.github.yapfast-ports.normalize-message-links.webp",
       "permissions": {
         "capabilities": [],
@@ -14281,6 +15420,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/notification-title",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Title layout",
+        "Say where it was sent",
+        "Include the server's name",
+        "Say who a reply answers"
+      ],
       "icon": "icons/io.github.yapfast-ports.notification-title.webp",
       "permissions": {
         "capabilities": [
@@ -14373,6 +15518,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/notification-volume",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Notification volume",
+        "A volume for each kind of message",
+        "Direct messages",
+        "Mentions and replies",
+        "Server messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.notification-volume.webp",
       "permissions": {
         "capabilities": [
@@ -14493,6 +15645,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/one-ping-per-dm",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Which DMs get one ping",
+        "Still ping for @mentions",
+        "Still ping for @everyone and @here in group DMs",
+        "Ping again after (minutes)"
+      ],
       "icon": "icons/io.github.yapfast-ports.one-ping-per-dm.webp",
       "permissions": {
         "capabilities": [
@@ -14662,6 +15820,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/oneko",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Size",
+        "Speed",
+        "Fps",
+        "Fur Color",
+        "Outline Color",
+        "Petting"
+      ],
       "icon": "icons/io.github.yapfast-ports.oneko.webp",
       "permissions": {
         "capabilities": [
@@ -14810,6 +15976,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/open-in-app",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Spotify",
+        "Steam",
+        "Epic",
+        "Tidal",
+        "iTunes",
+        "VRCX",
+        "Telegram",
+        "Roblox"
+      ],
       "icon": "icons/io.github.yapfast-ports.open-in-app.webp",
       "permissions": {
         "capabilities": [
@@ -14911,6 +16087,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/pause-invites-forever",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Say so when invites are paused or resumed"
+      ],
       "icon": "icons/io.github.yapfast-ports.pause-invites-forever.webp",
       "permissions": {
         "capabilities": [
@@ -15009,6 +16188,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/permissions-viewer",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Menu rows",
+        "Permissions on profiles",
+        "Which profiles",
+        "Which permissions on a profile",
+        "Which role gets the credit",
+        "Show neutral permissions",
+        "A member's permissions in the open channel"
+      ],
       "icon": "icons/io.github.yapfast-ports.permissions-viewer.webp",
       "permissions": {
         "capabilities": [
@@ -15188,6 +16376,25 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/petpet",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Resolution",
+        "Delay between frames (ms)",
+        "Times it plays",
+        "Size at rest (%)",
+        "Squish (%)",
+        "Shape",
+        "Hand on the other side",
+        "Background",
+        "Background colour",
+        "With no user or link",
+        "Menu row on pictures",
+        "Menu row on people",
+        "What to do with it",
+        "Words sent with it",
+        "Send it as a spoiler",
+        "File name",
+        "Say when it starts"
+      ],
       "icon": "icons/io.github.yapfast-ports.petpet.webp",
       "permissions": {
         "capabilities": [
@@ -15328,6 +16535,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/picker-emoji",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Hide emoji you can't use",
+        "Emoji the : suggestions show",
+        "Favourite emoji first"
+      ],
       "icon": "icons/io.github.yapfast-ports.picker-emoji.webp",
       "permissions": {
         "capabilities": [
@@ -15491,6 +16703,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/picker-gif-sticker",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "When you pick a GIF",
+        "When you pick a sticker",
+        "The GIF tab opens on"
+      ],
       "icon": "icons/io.github.yapfast-ports.picker-gif-sticker.webp",
       "permissions": {
         "capabilities": [
@@ -15651,6 +16868,22 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/pin-dms",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Order pinned DMs by",
+        "A new pin goes",
+        "A heading for each category",
+        "Name the category on every pinned DM",
+        "The category's badge",
+        "Show how many DMs a category holds",
+        "Show the unread mentions of a category",
+        "An unpin button on pinned DMs",
+        "A fold button on a category's first DM",
+        "Let the other DMs be folded away",
+        "Fold the other DMs away",
+        "A category of group chats",
+        "Its name",
+        "Look up the last message of each pinned DM at start"
+      ],
       "icon": "icons/io.github.yapfast-ports.pin-dms.webp",
       "permissions": {
         "capabilities": [
@@ -15815,6 +17048,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/pin-icon",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "The pin",
+        "Your own",
+        "Where it goes",
+        "Its tone",
+        "Its tooltip",
+        "On your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.pin-icon.webp",
       "permissions": {
         "capabilities": [
@@ -15881,6 +17122,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/ping-notifications",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Friends",
+        "Mentions",
+        "Dms",
+        "Also while Yapfast isn't in front",
+        "Show In Active",
+        "Ignore Muted",
+        "Characters of the message shown"
+      ],
       "icon": "icons/io.github.yapfast-ports.ping-notifications.webp",
       "permissions": {
         "capabilities": [
@@ -15963,6 +17213,21 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/platform-indicators",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "In the member list",
+        "Beside the name in messages",
+        "On the friends page",
+        "Show on bots",
+        "Desktop",
+        "Mobile",
+        "Web",
+        "Console or game",
+        "Badge",
+        "Badge face",
+        "Colour by status",
+        "Do not disturb colour",
+        "Follow the theme for do not disturb"
+      ],
       "icon": "icons/io.github.yapfast-ports.platform-indicators.webp",
       "permissions": {
         "capabilities": [
@@ -16122,6 +17387,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/polish-wording",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Quick disable",
+        "Words that will not be capitalised",
+        "Ensure contractions contain apostrophes",
+        "Expand contractions",
+        "Capitalise sentences",
+        "Punctuate sentences",
+        "How often a full stop is added (%)"
+      ],
       "icon": "icons/io.github.yapfast-ports.polish-wording.webp",
       "permissions": {
         "capabilities": [
@@ -16204,6 +17478,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/preview-message",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the preview",
+        "Show the length and message count",
+        "Characters per message",
+        "Also show the text as typed",
+        "Open even when the draft is empty"
+      ],
       "icon": "icons/io.github.yapfast-ports.preview-message.webp",
       "permissions": {
         "capabilities": [
@@ -16263,6 +17544,24 @@
       "ported_from": [],
       "source": "https://github.com/yapfast/plugins#path=packages/private-notifications",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Private notifications",
+        "What a notification hides",
+        "When it hides",
+        "While I'm sharing my screen",
+        "Leave the sender's picture out",
+        "Other plugins' toasts and notifications too",
+        "Count my camera as sharing",
+        "Title when the text is hidden",
+        "Words instead of the message",
+        "Title when the sender is hidden too",
+        "Words instead of the message and sender",
+        "Title when everything is hidden",
+        "Words instead of everything",
+        "Show the button beside the composer",
+        "Rows in the menus",
+        "Say what was hidden"
+      ],
       "icon": "icons/io.github.yapfast-ports.private-notifications.webp",
       "permissions": {
         "capabilities": [
@@ -16337,6 +17636,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/quick-mention",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the hover bar button",
+        "Insert",
+        "Also start a reply to the message",
+        "Add a space after it",
+        "Do nothing on your own messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.quick-mention.webp",
       "permissions": {
         "capabilities": [
@@ -16412,6 +17718,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/quick-reply",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Skip messages from blocked people",
+        "Skip messages from bots",
+        "Reply to your own messages too",
+        "At the newest or oldest message",
+        "Scroll to the message"
+      ],
       "icon": "icons/io.github.yapfast-ports.quick-reply.webp",
       "permissions": {
         "capabilities": [
@@ -16531,6 +17844,32 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/random-voice",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Servers searched",
+        "Servers",
+        "People in the channel",
+        "Amount of users",
+        "Spaces left in the channel",
+        "Amount of spaces",
+        "The channel's user limit",
+        "Voice channel limit",
+        "Prioritize friends",
+        "Avoid stage channels",
+        "Avoid AFK channels",
+        "Camera on",
+        "Streaming",
+        "Muted",
+        "Deafened",
+        "Include channels with those users",
+        "Avoid channels with those users",
+        "Open the voice channel",
+        "Mute on join",
+        "Deafen on join",
+        "Turn on the camera",
+        "Start sharing the screen",
+        "Find another call when it empties",
+        "Say where it joined"
+      ],
       "icon": "icons/io.github.yapfast-ports.random-voice.webp",
       "permissions": {
         "capabilities": [
@@ -16683,6 +18022,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/reaction-timestamps",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the date",
+        "Show seconds",
+        "Clock",
+        "Date order",
+        "Reactions remembered",
+        "Keep times after Yapfast closes"
+      ],
       "icon": "icons/io.github.yapfast-ports.reaction-timestamps.webp",
       "permissions": {
         "capabilities": [
@@ -16781,6 +18128,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/read-all-notifications-button",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Servers",
+        "Muted servers",
+        "Direct messages",
+        "Servers it works on",
+        "Leave out these servers",
+        "Only these servers",
+        "Ask before marking",
+        "Say what was marked"
+      ],
       "icon": "icons/io.github.yapfast-ports.read-all-notifications-button.webp",
       "permissions": {
         "capabilities": [
@@ -16910,6 +18267,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/relationship-notifier",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Notices",
+        "Offline Removals",
+        "Friends",
+        "Friend Request Cancels",
+        "Servers",
+        "Groups",
+        "New Friends",
+        "Friend Requests",
+        "Tell me with",
+        "Log entries kept"
+      ],
       "icon": "icons/io.github.yapfast-ports.relationship-notifier.webp",
       "permissions": {
         "capabilities": [
@@ -17001,6 +18370,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/repeat-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the Repeat button on the message hover bar",
+        "List attachment names under the text"
+      ],
       "icon": "icons/io.github.yapfast-ports.repeat-messages.webp",
       "permissions": {
         "capabilities": [
@@ -17077,6 +18450,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/reply-ping-control",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Replies to everyone not listed",
+        "Replies to bots",
+        "Leave replies to my own messages alone",
+        "Say when a reply's ping was changed"
+      ],
       "icon": "icons/io.github.yapfast-ports.reply-ping-control.webp",
       "permissions": {
         "capabilities": [
@@ -17255,6 +18634,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/reveal-all-spoilers",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Key to hold",
+        "Key + Shift uncovers the whole conversation",
+        "A double-click uncovers a message's spoilers too"
+      ],
       "icon": "icons/io.github.yapfast-ports.reveal-all-spoilers.webp",
       "permissions": {
         "capabilities": [
@@ -17373,6 +18757,27 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/reverse-image-search",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "What the Search row does",
+        "Offer All in the list",
+        "User Avatars",
+        "Server Icons",
+        "Custom Emojis",
+        "Google",
+        "Yandex",
+        "SauceNAO",
+        "IQDB",
+        "Bing",
+        "TinEye",
+        "ImgOps",
+        "Google Images",
+        "Baidu",
+        "Sogou",
+        "KarmaDecay (Reddit)",
+        "trace.moe (anime scenes)",
+        "ascii2d",
+        "Engines"
+      ],
       "icon": "icons/io.github.yapfast-ports.reverse-image-search.webp",
       "permissions": {
         "capabilities": [
@@ -17622,6 +19027,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/review-db",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Warning",
+        "Hide Timestamps",
+        "Hide Blocked Users",
+        "User Reviews on profiles",
+        "Reviewers to hide (old)"
+      ],
       "icon": "icons/io.github.yapfast-ports.review-db.webp",
       "permissions": {
         "capabilities": [
@@ -17723,6 +19135,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/rich-magnet-links",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show each magnet link",
+        "Show the file's name in place of the link",
+        "Highlight a link's text, with the file's name on hover",
+        "Show the info hash",
+        "List the trackers",
+        "An Open button",
+        "A Copy button",
+        "Most magnet links shown under one message",
+        "In your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.rich-magnet-links.webp",
       "permissions": {
         "capabilities": [
@@ -17801,6 +19224,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/role-color-everywhere",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Your own name too",
+        "Mentions",
+        "Voice list",
+        "Typing strip",
+        "Profile",
+        "Lighten dark colours (%)"
+      ],
       "icon": "icons/io.github.yapfast-ports.role-color-everywhere.webp",
       "permissions": {
         "capabilities": [
@@ -18084,6 +19515,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/rpc-editor",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Edit my activities"
+      ],
       "icon": "icons/io.github.yapfast-ports.rpc-editor.webp",
       "permissions": {
         "capabilities": [
@@ -18182,6 +19616,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/save-favorite-gifs",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "File format",
+        "Which address",
+        "Put the date in the file name",
+        "Check GIFs kept on Discord too",
+        "Keep GIFs that can't be checked",
+        "Show progress toasts"
+      ],
       "icon": "icons/io.github.yapfast-ports.save-favorite-gifs.webp",
       "permissions": {
         "capabilities": [
@@ -18273,6 +19715,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/scheduled-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the calendar button beside the message box",
+        "Most per conversation in the same minute",
+        "Show toast notifications when messages are sent",
+        "Send late messages up to, in minutes"
+      ],
       "icon": "icons/io.github.yapfast-ports.scheduled-messages.webp",
       "permissions": {
         "capabilities": [
@@ -18370,6 +19818,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/sed-enhanced",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Regular expressions by default"
+      ],
       "icon": "icons/io.github.yapfast-ports.sed-enhanced.webp",
       "permissions": {
         "capabilities": [
@@ -18459,6 +19910,26 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/send-timestamps",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Replace times in backticks (`18:30`)",
+        "A time that has passed means tomorrow",
+        "Replace times and dates written without backticks",
+        "Times (5pm, 5:30 pm, 17:30)",
+        "Dates (2003-11-17, 17.11.2003, 17.11.03)",
+        "Relative times (in 5 min, 2 days ago)",
+        "A plain time that has passed means tomorrow",
+        "Apply to message edits",
+        "Date order",
+        "Dates without a year (17.11.)",
+        "How converted times show",
+        "Show the Insert timestamp button beside the composer",
+        "Add Insert timestamp to the composer's menu",
+        "The picker starts at",
+        "Offer the short date and time formats (s and S)",
+        "The format the picker starts with",
+        "Show the raw Markdown in the picker",
+        "Put a space after an inserted timestamp"
+      ],
       "icon": "icons/io.github.yapfast-ports.send-timestamps.webp",
       "permissions": {
         "capabilities": [
@@ -18574,6 +20045,29 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/server-info",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Server icon and name at the top",
+        "Server banner",
+        "Server owner",
+        "Created",
+        "Joined",
+        "Boosts and level",
+        "Members",
+        "Channels",
+        "Roles",
+        "Features",
+        "Dates look like",
+        "Time of day with each date",
+        "Facts in a server's tooltip on the rail",
+        "Owner",
+        "Created",
+        "Joined",
+        "Boosts and level",
+        "Members",
+        "Channels",
+        "Roles",
+        "Features"
+      ],
       "icon": "icons/io.github.yapfast-ports.server-info.webp",
       "permissions": {
         "capabilities": [
@@ -18769,6 +20263,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/server-list-indicators",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Mode",
+        "Count idle friends as online",
+        "Count Do Not Disturb friends as online",
+        "Read the count every (seconds)"
+      ],
       "icon": "icons/io.github.yapfast-ports.server-list-indicators.webp",
       "permissions": {
         "capabilities": [
@@ -18868,6 +20368,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/server-list-undo",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Offer Undo after the server list changes",
+        "Give a new folder a colour",
+        "Colour of a new folder"
+      ],
       "icon": "icons/io.github.yapfast-ports.server-list-undo.webp",
       "permissions": {
         "capabilities": [
@@ -18942,6 +20447,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/shiki-codeblocks",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Colour blocks that name no language",
+        "Colour function names",
+        "Colour capitalised names as types",
+        "Types look like",
+        "Colour operators and punctuation",
+        "Ignored languages"
+      ],
       "icon": "icons/io.github.yapfast-ports.shiki-codeblocks.webp",
       "permissions": {
         "capabilities": [
@@ -19108,6 +20621,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/shortcut-screenshare-screen",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Default display",
+        "Default device",
+        "Share audio",
+        "Keybind behavior if already streaming",
+        "Show toasts"
+      ],
       "icon": "icons/io.github.yapfast-ports.shortcut-screenshare-screen.webp",
       "permissions": {
         "capabilities": [
@@ -19271,6 +20791,40 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-badges-in-chat",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Chat",
+        "Member list",
+        "DM list",
+        "Show equicord donor badges",
+        "Equicord donor badges: position",
+        "Show equicord contributor badge",
+        "Equicord contributor badge: position",
+        "Show vencord donor badges",
+        "Vencord donor badges: position",
+        "Show vencord contributor badge",
+        "Vencord contributor badge: position",
+        "Show discord profile badges",
+        "Discord profile badges: position",
+        "Show nitro badge",
+        "Nitro badge: position",
+        "Discord staff",
+        "Partnered server owner",
+        "Moderator programs alumni",
+        "HypeSquad events",
+        "HypeSquad bravery",
+        "HypeSquad brilliance",
+        "HypeSquad balance",
+        "Discord bug hunter",
+        "Early verified bot developer",
+        "Early supporter",
+        "Active developer",
+        "Server booster",
+        "Quest badges",
+        "Originally known as",
+        "Supports commands",
+        "Other Discord badges",
+        "Reset the cached badge data"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-badges-in-chat.webp",
       "permissions": {
         "capabilities": [
@@ -19369,6 +20923,24 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-connections",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Connections on profiles",
+        "On profile cards",
+        "Beside a DM",
+        "Read their accounts",
+        "Keep a profile's accounts for (minutes)",
+        "Layout",
+        "Logo size (pixels)",
+        "Space between logos",
+        "Most accounts shown",
+        "Order",
+        "Name the service on hover",
+        "Mark verified accounts",
+        "Pressing a logo",
+        "A GitHub account's organisations",
+        "Services",
+        "Listed services"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-connections.webp",
       "permissions": {
         "capabilities": [
@@ -19567,6 +21139,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-channels",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Channel style",
+        "How hidden channels are marked",
+        "Info button on the row",
+        "Group the list by category",
+        "Show who can see a channel",
+        "Show who is connected"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-hidden-channels.webp",
       "permissions": {
         "capabilities": [
@@ -19733,6 +21313,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-hidden-things",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Timeouts",
+        "Clock written as",
+        "Also where Yapfast shows it",
+        "Show Invites Paused",
+        "Pause written as",
+        "Badge on the tile",
+        "Age-restricted servers",
+        "Servers that need 2FA",
+        "Read servers again"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-hidden-things.webp",
       "permissions": {
         "capabilities": [
@@ -19846,6 +21437,25 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-me-your-name",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Name format",
+        "Template",
+        "Between the names",
+        "My own separator",
+        "Leave out repeated names",
+        "Tell nicknames from display names",
+        "In messages",
+        "In mentions",
+        "In the member list",
+        "In the voice list",
+        "In who is typing",
+        "On profiles",
+        "My own name too",
+        "Friend nicknames only in DMs",
+        "Custom nicknames only in DMs",
+        "Leave these people as they are",
+        "Hide names"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-me-your-name.webp",
       "permissions": {
         "capabilities": [
@@ -20156,6 +21766,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-message-embeds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Most links per message",
+        "Show pictures",
+        "Remove embed row",
+        "Say when it fails"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-message-embeds.webp",
       "permissions": {
         "capabilities": [
@@ -20254,6 +21870,20 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-roles-in-chat",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Bots",
+        "Use Role Color",
+        "Beside names in chat",
+        "In the member list",
+        "Which roles",
+        "The role's name",
+        "Badge style",
+        "Show the server's owner as Owner",
+        "Show @everyone for people with no role",
+        "Their user ID as a badge",
+        "Look up people the member list hasn't sent",
+        "The roles listed on this page are"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-roles-in-chat.webp",
       "permissions": {
         "capabilities": [
@@ -20413,6 +22043,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/show-timeout-duration",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "On their messages",
+        "Display Style",
+        "Time written as",
+        "In the member list",
+        "On profiles",
+        "Badge colour",
+        "Red badge colour",
+        "Red badge words",
+        "Count down every"
+      ],
       "icon": "icons/io.github.yapfast-ports.show-timeout-duration.webp",
       "permissions": {
         "capabilities": [
@@ -20517,6 +22158,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/sidebar-chat",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Keep the sidebar chat open across restarts",
+        "Open Sidebar Chat in a person's menu",
+        "Say when a conversation can't open beside",
+        "Sidebar chats remembered"
+      ],
       "icon": "icons/io.github.yapfast-ports.sidebar-chat.webp",
       "permissions": {
         "capabilities": [
@@ -20619,6 +22266,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/signature",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Signature",
+        "Header",
+        "Signing is on",
+        "Show the composer switch",
+        "Leave one-word messages alone"
+      ],
       "icon": "icons/io.github.yapfast-ports.signature.webp",
       "permissions": {
         "capabilities": [
@@ -20720,6 +22374,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/silence-users",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "What to silence",
+        "Silence their DMs too"
+      ],
       "icon": "icons/io.github.yapfast-ports.silence-users.webp",
       "permissions": {
         "capabilities": [
@@ -20860,6 +22518,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/silent-toggle",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Remember the switch per conversation",
+        "Keep the switch",
+        "Automatically disable after sending",
+        "Start with the switch on",
+        "Show the composer switch",
+        "Say when it turns on or off",
+        "After a silent message"
+      ],
       "icon": "icons/io.github.yapfast-ports.silent-toggle.webp",
       "permissions": {
         "capabilities": [
@@ -20972,6 +22639,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/silent-typing",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Hide that I'm typing",
+        "Show it after I send in a server, for (seconds)",
+        "Show it after I send in a DM, for (seconds)",
+        "Always show it in the chat of the call I'm in",
+        "Show the button beside the composer",
+        "Clicking the button hides or shows it in",
+        "Rows in the composer's menu",
+        "Say what changed"
+      ],
       "icon": "icons/io.github.yapfast-ports.silent-typing.webp",
       "permissions": {
         "capabilities": [
@@ -21073,6 +22750,35 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/song-link",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "User country",
+        "Include metadata",
+        "Amazon Music",
+        "Spotify",
+        "Open Spotify in the desktop app",
+        "iTunes",
+        "Open iTunes in the desktop app",
+        "Apple Music",
+        "Open Apple Music in the desktop app",
+        "YouTube",
+        "YouTube Music",
+        "Google",
+        "Google Music",
+        "Pandora",
+        "Deezer",
+        "Tidal",
+        "Amazon Store",
+        "SoundCloud",
+        "Napster",
+        "Yandex",
+        "Spinrilla",
+        "Audius",
+        "Audiomack",
+        "Anghami",
+        "Boomplay",
+        "Bandcamp",
+        "Open every service in its desktop app"
+      ],
       "icon": "icons/io.github.yapfast-ports.song-link.webp",
       "permissions": {
         "capabilities": [
@@ -21170,6 +22876,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/split-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Characters per message",
+        "Split at",
+        "Leave gaps when splitting on an empty line",
+        "Close and reopen code blocks across parts",
+        "Number the parts (1/3)",
+        "Seconds between parts",
+        "Most parts",
+        "A message that needs more parts",
+        "Send as a .txt file after this many characters"
+      ],
       "icon": "icons/io.github.yapfast-ports.split-messages.webp",
       "permissions": {
         "capabilities": [
@@ -21343,6 +23060,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/split-view",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Split view",
+        "Ctrl+click and middle click to open",
+        "Drag rows to open",
+        "Notification button",
+        "Unread dot",
+        "Reopen the split on start"
+      ],
       "icon": "icons/io.github.yapfast-ports.split-view.webp",
       "permissions": {
         "capabilities": [
@@ -21437,6 +23162,26 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/spotify-controls",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Use Spotify URIs",
+        "Previous restarts track",
+        "Volume step",
+        "Show the album cover",
+        "Show the album name",
+        "Add \"by\" and \"on\"",
+        "Show the seek bar",
+        "Share button",
+        "Shuffle button",
+        "Previous button",
+        "Pause/Play button",
+        "Next button",
+        "Repeat button",
+        "Volume button",
+        "Hide disabled buttons",
+        "Controls in the voice panel",
+        "Play and next beside the message box",
+        "Show the song in the window title"
+      ],
       "icon": "icons/io.github.yapfast-ports.spotify-controls.webp",
       "permissions": {
         "capabilities": [
@@ -21617,6 +23362,7 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/spotify-share-commands",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [],
       "icon": "icons/io.github.yapfast-ports.spotify-share-commands.webp",
       "permissions": {
         "capabilities": [
@@ -21684,6 +23430,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/start-up-page",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Startup page",
+        "Settings page",
+        "Server",
+        "Channel",
+        "Show a notice when the page opens"
+      ],
       "icon": "icons/io.github.yapfast-ports.start-up-page.webp",
       "permissions": {
         "capabilities": [
@@ -21785,6 +23538,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/status-presets",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Presets",
+        "Show the presets on this page"
+      ],
       "icon": "icons/io.github.yapfast-ports.status-presets.webp",
       "permissions": {
         "capabilities": [
@@ -21861,6 +23618,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/status-while-active",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Status to set while in a voice channel"
+      ],
       "icon": "icons/io.github.yapfast-ports.status-while-active.webp",
       "permissions": {
         "capabilities": [
@@ -21927,6 +23687,21 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/steam-workshop-embed",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Most items under one message",
+        "Under your own messages too",
+        "Also steam:// links",
+        "Hide Discord's own preview of the link",
+        "URL",
+        "Show the author",
+        "Show its counts and tags",
+        "Show when it was last updated",
+        "Show the item's picture",
+        "Show its description",
+        "Characters of the description",
+        "An Open in Steam button",
+        "Keep an item for (minutes)"
+      ],
       "icon": "icons/io.github.yapfast-ports.steam-workshop-embed.webp",
       "permissions": {
         "capabilities": [
@@ -22006,6 +23781,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/sticker-blocker",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Gif",
+        "Show Message",
+        "Show Button",
+        "Hide every sticker",
+        "Never hide stickers you send"
+      ],
       "icon": "icons/io.github.yapfast-ports.sticker-blocker.webp",
       "permissions": {
         "capabilities": [
@@ -22079,6 +23861,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/streaks",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show On Self",
+        "Show Outside DMs",
+        "Streak Colors",
+        "On Every Message",
+        "Smallest Streak Shown"
+      ],
       "icon": "icons/io.github.yapfast-ports.streaks.webp",
       "permissions": {
         "capabilities": [
@@ -22203,6 +23992,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/streaming-channels",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Hide while",
+        "Hide the channels in the list",
+        "Hide their messages",
+        "Leave a Show Message line",
+        "Say when a mark changes"
+      ],
       "icon": "icons/io.github.yapfast-ports.streaming-channels.webp",
       "permissions": {
         "capabilities": [
@@ -22297,6 +24093,23 @@
       "ported_from": [],
       "source": "https://github.com/yapfast/plugins#path=packages/strip-image-metadata",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Remove hidden data from pictures",
+        "What to do",
+        "If I close the question without answering",
+        "Keep which way up a photo is",
+        "Keep the colour profile",
+        "Remove what hides after the picture",
+        "JPEG",
+        "PNG",
+        "WebP",
+        "GIF",
+        "A picture it can't clean",
+        "Show the button beside the composer",
+        "Rows in the composer's menu",
+        "Say what was removed",
+        "Also say when there was nothing to remove"
+      ],
       "icon": "icons/io.github.yapfast-ports.strip-image-metadata.webp",
       "permissions": {
         "capabilities": [
@@ -22369,6 +24182,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/talk-in-reverse",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Mode",
+        "Keep Code And Links",
+        "Show Icon"
+      ],
       "icon": "icons/io.github.yapfast-ports.talk-in-reverse.webp",
       "permissions": {
         "capabilities": [
@@ -22433,6 +24251,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/text-replace",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Rules",
+        "Apply to edits too",
+        "Leave code alone",
+        "Leave links alone",
+        "Don't replace in DMs"
+      ],
       "icon": "icons/io.github.yapfast-ports.text-replace.webp",
       "permissions": {
         "capabilities": [
@@ -22501,6 +24326,20 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/timezones",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Own Timezone",
+        "24h Time",
+        "Show Timezone Info",
+        "Show Message Header Time",
+        "Recipient Timezone In Dms",
+        "Show Profile Time",
+        "Use Database",
+        "Database URL",
+        "Prefer Database Over Local",
+        "Show Local Timezone",
+        "Show seconds",
+        "Read the database again after this many hours"
+      ],
       "icon": "icons/io.github.yapfast-ports.timezones.webp",
       "permissions": {
         "capabilities": [
@@ -22591,6 +24430,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/toast-notifications",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Max Notifications",
+        "Direct Messages",
+        "Mentions",
+        "Friend Server Notifications",
+        "Ignore Users",
+        "Notify For",
+        "Also while Yapfast isn't in front"
+      ],
       "icon": "icons/io.github.yapfast-ports.toast-notifications.webp",
       "permissions": {
         "capabilities": [
@@ -22708,6 +24556,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/toggle-video-bind",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Say when the camera changes",
+        "Say when you are not in a call"
+      ],
       "icon": "icons/io.github.yapfast-ports.toggle-video-bind.webp",
       "permissions": {
         "capabilities": [
@@ -22827,6 +24679,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/tone-indicators",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Prefix",
+        "Custom indicators",
+        "How indicators look",
+        "Also list the meanings under the message",
+        "Explain the ones in your own messages too"
+      ],
       "icon": "icons/io.github.yapfast-ports.tone-indicators.webp",
       "permissions": {
         "capabilities": [
@@ -22913,6 +24772,24 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/translate",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Service",
+        "DeepL API key",
+        "Kagi session token",
+        "Backup translator",
+        "Language incoming messages are translated from",
+        "Language incoming messages are translated to",
+        "Language your messages are translated from",
+        "Language your messages are translated to",
+        "Show a translation",
+        "Also show the original when translating a received message",
+        "Show the Translate button on the message hover bar",
+        "Show the Translate button beside the composer",
+        "Also send the original when translating your message",
+        "Use spoilers instead of quotes for the original",
+        "Prefixes that disable translation",
+        "Language prefixes"
+      ],
       "icon": "icons/io.github.yapfast-ports.translate.webp",
       "permissions": {
         "capabilities": [
@@ -23131,6 +25008,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/trivia-ai",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "API key",
+        "Model",
+        "Max Tokens",
+        "Endpoint",
+        "Context",
+        "Pass Message Author Name",
+        "Treat Self As Assistant",
+        "Mode"
+      ],
       "icon": "icons/io.github.yapfast-ports.trivia-ai.webp",
       "permissions": {
         "capabilities": [
@@ -23248,6 +25135,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/typing-indicator",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Include the open channel",
+        "Include muted channels",
+        "Include blocked people",
+        "What the indicator shows",
+        "Icon",
+        "Colour",
+        "Say who is typing",
+        "Mark the server's tile too",
+        "Keep a typist for (seconds)",
+        "Ignore these people"
+      ],
       "icon": "icons/io.github.yapfast-ports.typing-indicator.webp",
       "permissions": {
         "capabilities": [
@@ -23359,6 +25258,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/unindent",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Fix edits too",
+        "Turn tabs into four spaces first",
+        "Drop blank lines at the start and end of the block"
+      ],
       "icon": "icons/io.github.yapfast-ports.unindent.webp",
       "permissions": {
         "capabilities": [
@@ -23422,6 +25326,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/unit-converter",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "My units",
+        "Convert every message that has units",
+        "Show the hover bar button",
+        "Decimal places",
+        "Lengths",
+        "Weights",
+        "Temperatures",
+        "Speeds",
+        "Kinds to convert (old)"
+      ],
       "icon": "icons/io.github.yapfast-ports.unit-converter.webp",
       "permissions": {
         "capabilities": [
@@ -23489,6 +25404,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/universal-mention",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Turn @123456789012345678 into a mention when you send",
+        "Remember people from messages you see",
+        "Only remember people who wrote to you in DMs",
+        "People remembered"
+      ],
       "icon": "icons/io.github.yapfast-ports.universal-mention.webp",
       "permissions": {
         "capabilities": [
@@ -23565,6 +25486,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/unread-count-badge",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show on muted channels",
+        "Direct messages too",
+        "Show 99+ instead of the real amount",
+        "Colour",
+        "Face"
+      ],
       "icon": "icons/io.github.yapfast-ports.unread-count-badge.webp",
       "permissions": {
         "capabilities": [
@@ -23671,6 +25599,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/unsuppress-embeds",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Unsuppress Embeds row",
+        "Suppress Embeds row",
+        "Say when it is done"
+      ],
       "icon": "icons/io.github.yapfast-ports.unsuppress-embeds.webp",
       "permissions": {
         "capabilities": [
@@ -23778,6 +25711,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/url-highlighter",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Patterns",
+        "Patterns match case",
+        "A line over each matching link, on hover",
+        "Under a message with matching links",
+        "Highlight embeds",
+        "Highlight addresses written without http(s)://",
+        "Bold URLs",
+        "In your own messages too",
+        "Where",
+        "In DMs and group DMs"
+      ],
       "icon": "icons/io.github.yapfast-ports.url-highlighter.webp",
       "permissions": {
         "capabilities": [
@@ -23851,6 +25796,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/user-messages-pronouns",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Pronouns format",
+        "Pronoun source",
+        "Badge style",
+        "Show self",
+        "Show in messages",
+        "PronounDB on profile cards"
+      ],
       "icon": "icons/io.github.yapfast-ports.user-messages-pronouns.webp",
       "permissions": {
         "capabilities": [
@@ -24004,6 +25957,29 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/user-voice-show",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Profile section",
+        "Member list",
+        "Messages",
+        "DM and group calls",
+        "Your own icon",
+        "Words beside the icon",
+        "Show status icons",
+        "Show LIVE while streaming",
+        "Icon colour",
+        "Current channel colour",
+        "Colour in your channel",
+        "Icon style",
+        "Others named on the profile",
+        "Time in voice",
+        "Time on the profile",
+        "Time in the message tooltip",
+        "Time in the member list",
+        "Time format",
+        "Count people who were already there",
+        "Ignore options on menus",
+        "How often to look"
+      ],
       "icon": "icons/io.github.yapfast-ports.user-voice-show.webp",
       "permissions": {
         "capabilities": [
@@ -24203,6 +26179,13 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/userpfp",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Use the shared UserPFP database",
+        "Database address",
+        "Hours before the database is fetched again",
+        "Show your own database avatar too",
+        "Avatars of your own (old)"
+      ],
       "icon": "icons/io.github.yapfast-ports.userpfp.webp",
       "permissions": {
         "capabilities": [
@@ -24307,6 +26290,10 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/usrbg",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show yours too",
+        "Hours before a person is looked up again"
+      ],
       "icon": "icons/io.github.yapfast-ports.usrbg.webp",
       "permissions": {
         "capabilities": [
@@ -24406,6 +26393,26 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/vc-narrator",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Voice",
+        "Volume",
+        "Rate",
+        "Say Own Name",
+        "Latin Only",
+        "Join Message",
+        "Leave Message",
+        "Move Message",
+        "Mute Message",
+        "Unmute Message",
+        "Deafen Message",
+        "Undeafen Message",
+        "Your join message",
+        "Stream message",
+        "Camera message",
+        "Narrate what you do yourself",
+        "Name for someone Yapfast can't name",
+        "Most lines at once"
+      ],
       "icon": "icons/io.github.yapfast-ports.vc-narrator.webp",
       "permissions": {
         "capabilities": [
@@ -24578,6 +26585,20 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/view-icons",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Picture format",
+        "Animated picture format",
+        "Open at full size",
+        "Picture size",
+        "A row opens",
+        "Show the file's details",
+        "Say what happened",
+        "View avatar",
+        "View server avatar",
+        "View banner",
+        "View icon",
+        "Show the banner's colour"
+      ],
       "icon": "icons/io.github.yapfast-ports.view-icons.webp",
       "permissions": {
         "capabilities": [
@@ -24739,6 +26760,17 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/view-raw",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show the button",
+        "What the button does",
+        "Messages",
+        "People",
+        "Profiles",
+        "Conversations",
+        "Servers",
+        "Roles",
+        "Remove sensitive data"
+      ],
       "icon": "icons/io.github.yapfast-ports.view-raw.webp",
       "permissions": {
         "capabilities": [
@@ -24889,6 +26921,15 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-buttons",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show Chat Button",
+        "Show Buttons Self",
+        "Which Name To Show",
+        "Show the call's people over your account",
+        "Most people shown there",
+        "People button",
+        "Close the dialog once a DM opens"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-buttons.webp",
       "permissions": {
         "capabilities": [
@@ -25017,6 +27058,18 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-channel-log",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Log Join Leave",
+        "Log Mute Deafen",
+        "Log Video",
+        "Log Stream",
+        "Ignore Blocked Users",
+        "Log when users mute or deafen themselves",
+        "Log what you do yourself",
+        "Entries kept per channel",
+        "Times in this computer's time zone",
+        "Hours from UTC, when not the computer's"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-channel-log.webp",
       "permissions": {
         "capabilities": [
@@ -25129,6 +27182,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-chat-utilities",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Actions before waiting",
+        "Seconds to wait between batches",
+        "Include yourself",
+        "Say how it went"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-chat-utilities.webp",
       "permissions": {
         "capabilities": [
@@ -25231,6 +27290,29 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-join-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Friend Direct Messages",
+        "Friend Direct Messages Show Members",
+        "Friend Direct Messages Show Member Count",
+        "Friend Direct Messages Self",
+        "System notification",
+        "Ignore Blocked Users",
+        "Whose joins",
+        "Servers and channels",
+        "Calls in DMs and groups",
+        "Join message",
+        "When someone leaves",
+        "Leave message",
+        "When someone moves to another channel",
+        "Move message",
+        "Toast",
+        "Line in the chat's banner",
+        "Play a chime",
+        "Chime volume",
+        "Seconds between looks at the voice channels",
+        "Most messages at once",
+        "When Yapfast starts, tell who is already in voice"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-join-messages.webp",
       "permissions": {
         "capabilities": [
@@ -25341,6 +27423,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-messages",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Longest recording, in seconds",
+        "Ask before sending",
+        "Show the Record button beside the composer"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-messages.webp",
       "permissions": {
         "capabilities": [
@@ -25457,6 +27544,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-rejoin",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Delay before offering",
+        "Rejoin timeout",
+        "Prevent reconnect if call ended",
+        "Only apply to DMs"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
       "permissions": {
         "capabilities": [
@@ -25560,6 +27653,11 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/voice-stats",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Show it on profiles",
+        "People listed by /voicestats",
+        "Count time when it is only the two of you"
+      ],
       "icon": "icons/io.github.yapfast-ports.voice-stats.webp",
       "permissions": {
         "capabilities": [
@@ -25628,6 +27726,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/wait-for-slot",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Notification Sound",
+        "Queue for any channel",
+        "Show a notice when a slot opens",
+        "Keep waiting after a notice"
+      ],
       "icon": "icons/io.github.yapfast-ports.wait-for-slot.webp",
       "permissions": {
         "capabilities": [
@@ -25736,6 +27840,12 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/whitelisted-emojis",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Default Emojis",
+        "Server Emojis",
+        "Disable Toasts",
+        "Show Toasts"
+      ],
       "icon": "icons/io.github.yapfast-ports.whitelisted-emojis.webp",
       "permissions": {
         "capabilities": [
@@ -25810,6 +27920,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/who-reacted",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Draw the avatars",
+        "Avatars per reaction",
+        "Skip messages with more reactions than",
+        "Leave out blocked people",
+        "Show my own avatar",
+        "Count the rest (+3)"
+      ],
       "icon": "icons/io.github.yapfast-ports.who-reacted.webp",
       "permissions": {
         "capabilities": [
@@ -25911,6 +28029,16 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/wiggly-text",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Left And Right",
+        "Up And Down",
+        "In A Circle",
+        "Custom Open",
+        "Custom Close",
+        "Custom Style",
+        "Hide Delimiters",
+        "Own Messages"
+      ],
       "icon": "icons/io.github.yapfast-ports.wiggly-text.webp",
       "permissions": {
         "capabilities": [
@@ -26004,6 +28132,14 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/write-uppercase",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Words to leave alone",
+        "Add a quick toggle to the message input",
+        "Normal messages",
+        "Edited messages",
+        "Also capitalise after a line break",
+        "Leave code alone"
+      ],
       "icon": "icons/io.github.yapfast-ports.write-uppercase.webp",
       "permissions": {
         "capabilities": [
@@ -26112,6 +28248,9 @@
       ],
       "source": "https://github.com/yapfast/plugins#path=packages/zip-preview",
       "license": "GPL-3.0-or-later",
+      "setting_labels": [
+        "Most entries listed"
+      ],
       "icon": "icons/io.github.yapfast-ports.zip-preview.webp",
       "permissions": {
         "capabilities": [

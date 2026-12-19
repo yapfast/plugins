@@ -27,6 +27,21 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/github-repos",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show stars",
+    "Show language",
+    "GitHub Repositories on profiles",
+    "Load their repositories",
+    "Order",
+    "Repositories shown per account",
+    "Leave out forks",
+    "Their organisations' repositories as tabs",
+    "Organisations' order",
+    "Show forks",
+    "Show description",
+    "Show when it was last pushed",
+    "Keep each account's list for (minutes)"
+  ],
   "icon": "icons/io.github.yapfast-ports.github-repos.webp",
   "permissions": {
     "capabilities": [

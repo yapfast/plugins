@@ -31,6 +31,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/show-roles-in-chat",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Bots",
+    "Use Role Color",
+    "Beside names in chat",
+    "In the member list",
+    "Which roles",
+    "The role's name",
+    "Badge style",
+    "Show the server's owner as Owner",
+    "Show @everyone for people with no role",
+    "Their user ID as a badge",
+    "Look up people the member list hasn't sent",
+    "The roles listed on this page are"
+  ],
   "icon": "icons/io.github.yapfast-ports.show-roles-in-chat.webp",
   "permissions": {
     "capabilities": [

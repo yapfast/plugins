@@ -27,6 +27,18 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/url-highlighter",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Patterns",
+    "Patterns match case",
+    "A line over each matching link, on hover",
+    "Under a message with matching links",
+    "Highlight embeds",
+    "Highlight addresses written without http(s)://",
+    "Bold URLs",
+    "In your own messages too",
+    "Where",
+    "In DMs and group DMs"
+  ],
   "icon": "icons/io.github.yapfast-ports.url-highlighter.webp",
   "permissions": {
     "capabilities": [

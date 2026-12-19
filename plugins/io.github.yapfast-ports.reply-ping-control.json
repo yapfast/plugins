@@ -32,6 +32,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/reply-ping-control",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Replies to everyone not listed",
+    "Replies to bots",
+    "Leave replies to my own messages alone",
+    "Say when a reply's ping was changed"
+  ],
   "icon": "icons/io.github.yapfast-ports.reply-ping-control.webp",
   "permissions": {
     "capabilities": [

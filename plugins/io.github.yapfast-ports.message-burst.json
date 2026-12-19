@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-burst",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "The duration of bursts, in seconds",
+    "Join with",
+    "Merge replies too",
+    "In DMs",
+    "In servers",
+    "Merge when the last message has an attachment",
+    "Say when a message was merged"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-burst.webp",
   "permissions": {
     "capabilities": [

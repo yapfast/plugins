@@ -27,6 +27,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/last-message-date",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "On the full profile",
+    "On the small card",
+    "Section title",
+    "Date format",
+    "Weekday before the date",
+    "Time of day",
+    "How long ago",
+    "Name the channel under the date",
+    "Show the start of the message",
+    "Snippet length",
+    "Keep a lookup for",
+    "Keep kept dates current"
+  ],
   "icon": "icons/io.github.yapfast-ports.last-message-date.webp",
   "permissions": {
     "capabilities": [

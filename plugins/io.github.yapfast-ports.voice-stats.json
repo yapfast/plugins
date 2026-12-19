@@ -26,6 +26,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-stats",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show it on profiles",
+    "People listed by /voicestats",
+    "Count time when it is only the two of you"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-stats.webp",
   "permissions": {
     "capabilities": [

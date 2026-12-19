@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-colors",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Render type",
+    "Enable short hex codes",
+    "Which codes count",
+    "Most codes coloured in one message",
+    "Colour codes in your own messages too"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-colors.webp",
   "permissions": {
     "capabilities": [

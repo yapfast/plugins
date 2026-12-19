@@ -36,6 +36,7 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-logger",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [],
   "icon": "icons/io.github.yapfast-ports.message-logger.webp",
   "permissions": {
     "capabilities": [

@@ -26,6 +26,26 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/vc-narrator",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Voice",
+    "Volume",
+    "Rate",
+    "Say Own Name",
+    "Latin Only",
+    "Join Message",
+    "Leave Message",
+    "Move Message",
+    "Mute Message",
+    "Unmute Message",
+    "Deafen Message",
+    "Undeafen Message",
+    "Your join message",
+    "Stream message",
+    "Camera message",
+    "Narrate what you do yourself",
+    "Name for someone Yapfast can't name",
+    "Most lines at once"
+  ],
   "icon": "icons/io.github.yapfast-ports.vc-narrator.webp",
   "permissions": {
     "capabilities": [

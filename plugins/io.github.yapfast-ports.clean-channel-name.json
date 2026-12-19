@@ -27,6 +27,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/clean-channel-name",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Emoji and symbols",
+    "Separator marks",
+    "Small capitals and fancy letters",
+    "Category names too",
+    "Group chat names"
+  ],
   "icon": "icons/io.github.yapfast-ports.clean-channel-name.webp",
   "permissions": {
     "capabilities": [

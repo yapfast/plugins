@@ -27,6 +27,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/instant-screenshare",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Share my screen when I join a call",
+    "What to share",
+    "Name to look for",
+    "Include audio",
+    "Quality",
+    "Frames a second",
+    "Use a key to start and stop a share"
+  ],
   "icon": "icons/io.github.yapfast-ports.instant-screenshare.webp",
   "permissions": {
     "capabilities": [

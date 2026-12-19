@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/exit-sounds",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Server",
+    "Sound ID",
+    "Volume",
+    "When several sounds are on",
+    "Play it even when you leave deafened",
+    "Also when you switch to another channel",
+    "Also when you leave a DM or group call"
+  ],
   "icon": "icons/io.github.yapfast-ports.exit-sounds.webp",
   "permissions": {
     "capabilities": [

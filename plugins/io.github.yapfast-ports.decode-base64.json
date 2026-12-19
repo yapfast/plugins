@@ -26,6 +26,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/decode-base64",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Click method",
+    "Shortest piece of Base64 to try",
+    "Show the hover bar button"
+  ],
   "icon": "icons/io.github.yapfast-ports.decode-base64.webp",
   "permissions": {
     "capabilities": [

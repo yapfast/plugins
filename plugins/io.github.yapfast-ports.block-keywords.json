@@ -31,6 +31,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/block-keywords",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Blocked Words",
+    "Use Regex",
+    "Case Sensitive",
+    "Exact",
+    "Block Own Messages"
+  ],
   "icon": "icons/io.github.yapfast-ports.block-keywords.webp",
   "permissions": {
     "capabilities": [

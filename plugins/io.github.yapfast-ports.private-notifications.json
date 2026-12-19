@@ -21,6 +21,24 @@
   "ported_from": [],
   "source": "https://github.com/yapfast/plugins#path=packages/private-notifications",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Private notifications",
+    "What a notification hides",
+    "When it hides",
+    "While I'm sharing my screen",
+    "Leave the sender's picture out",
+    "Other plugins' toasts and notifications too",
+    "Count my camera as sharing",
+    "Title when the text is hidden",
+    "Words instead of the message",
+    "Title when the sender is hidden too",
+    "Words instead of the message and sender",
+    "Title when everything is hidden",
+    "Words instead of everything",
+    "Show the button beside the composer",
+    "Rows in the menus",
+    "Say what was hidden"
+  ],
   "icon": "icons/io.github.yapfast-ports.private-notifications.webp",
   "permissions": {
     "capabilities": [

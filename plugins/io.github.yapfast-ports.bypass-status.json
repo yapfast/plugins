@@ -32,6 +32,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/bypass-status",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Status to use",
+    "What gets through from servers and channels",
+    "People break through in servers too",
+    "Respect silent pings",
+    "Play the notification sound"
+  ],
   "icon": "icons/io.github.yapfast-ports.bypass-status.webp",
   "permissions": {
     "capabilities": [

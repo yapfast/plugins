@@ -32,6 +32,19 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/fake-nitro",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Transform fake emojis",
+    "Transform fake stickers",
+    "Transform compound sentences",
+    "Enable emoji bypass",
+    "Emoji size",
+    "Enable sticker bypass",
+    "Sticker size",
+    "Use hyperlinks for emojis",
+    "Use hyperlinks for stickers",
+    "Hyperlink text",
+    "Disable embed permission check"
+  ],
   "icon": "icons/io.github.yapfast-ports.fake-nitro.webp",
   "permissions": {
     "capabilities": [

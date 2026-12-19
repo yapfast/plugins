@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-chat-utilities",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Actions before waiting",
+    "Seconds to wait between batches",
+    "Include yourself",
+    "Say how it went"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-chat-utilities.webp",
   "permissions": {
     "capabilities": [

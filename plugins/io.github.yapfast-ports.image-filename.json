@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/image-filename",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show full URL",
+    "Name other files too",
+    "Show sizes",
+    "Only when a message has at least this many"
+  ],
   "icon": "icons/io.github.yapfast-ports.image-filename.webp",
   "permissions": {
     "capabilities": [

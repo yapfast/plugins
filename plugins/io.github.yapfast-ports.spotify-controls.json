@@ -32,6 +32,26 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/spotify-controls",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Use Spotify URIs",
+    "Previous restarts track",
+    "Volume step",
+    "Show the album cover",
+    "Show the album name",
+    "Add \"by\" and \"on\"",
+    "Show the seek bar",
+    "Share button",
+    "Shuffle button",
+    "Previous button",
+    "Pause/Play button",
+    "Next button",
+    "Repeat button",
+    "Volume button",
+    "Hide disabled buttons",
+    "Controls in the voice panel",
+    "Play and next beside the message box",
+    "Show the song in the window title"
+  ],
   "icon": "icons/io.github.yapfast-ports.spotify-controls.webp",
   "permissions": {
     "capabilities": [

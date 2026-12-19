@@ -38,6 +38,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/view-icons",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Picture format",
+    "Animated picture format",
+    "Open at full size",
+    "Picture size",
+    "A row opens",
+    "Show the file's details",
+    "Say what happened",
+    "View avatar",
+    "View server avatar",
+    "View banner",
+    "View icon",
+    "Show the banner's colour"
+  ],
   "icon": "icons/io.github.yapfast-ports.view-icons.webp",
   "permissions": {
     "capabilities": [

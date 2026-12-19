@@ -27,6 +27,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/copy-emoji-markdown",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Copy Unicode",
+    "What to copy for a custom emoji",
+    "Picture size in the link",
+    "List standard emoji from a message too",
+    "When a message has several emoji",
+    "Say what was copied"
+  ],
   "icon": "icons/io.github.yapfast-ports.copy-emoji-markdown.webp",
   "permissions": {
     "capabilities": [

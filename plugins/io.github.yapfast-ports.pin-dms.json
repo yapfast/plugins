@@ -37,6 +37,22 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/pin-dms",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Order pinned DMs by",
+    "A new pin goes",
+    "A heading for each category",
+    "Name the category on every pinned DM",
+    "The category's badge",
+    "Show how many DMs a category holds",
+    "Show the unread mentions of a category",
+    "An unpin button on pinned DMs",
+    "A fold button on a category's first DM",
+    "Let the other DMs be folded away",
+    "Fold the other DMs away",
+    "A category of group chats",
+    "Its name",
+    "Look up the last message of each pinned DM at start"
+  ],
   "icon": "icons/io.github.yapfast-ports.pin-dms.webp",
   "permissions": {
     "capabilities": [

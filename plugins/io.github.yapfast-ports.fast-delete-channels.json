@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/fast-delete-channels",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the trash buttons",
+    "Ask before deleting",
+    "Mark every server's channels",
+    "Say what happened"
+  ],
   "icon": "icons/io.github.yapfast-ports.fast-delete-channels.webp",
   "permissions": {
     "capabilities": [

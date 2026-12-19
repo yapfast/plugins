@@ -37,6 +37,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/better-folders",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show an open folder's servers in a column of their own",
+    "Show the folder's icon over its servers",
+    "A line between the servers of different folders",
+    "A badge with how many servers a folder holds",
+    "Close the other folders when a folder opens",
+    "Open a server's folder when you switch to the server",
+    "Close the folder when you pick a server in it",
+    "Close all folders when you pick a server outside any",
+    "Close all folders when you go home"
+  ],
   "icon": "icons/io.github.yapfast-ports.better-folders.webp",
   "permissions": {
     "capabilities": [

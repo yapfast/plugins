@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/keyword-notify",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Amount To Keep",
+    "Not for the conversation on screen",
+    "Also send a system notification",
+    "Keywords"
+  ],
   "icon": "icons/io.github.yapfast-ports.keyword-notify.webp",
   "permissions": {
     "capabilities": [

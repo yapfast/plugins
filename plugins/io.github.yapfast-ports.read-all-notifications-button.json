@@ -36,6 +36,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/read-all-notifications-button",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Servers",
+    "Muted servers",
+    "Direct messages",
+    "Servers it works on",
+    "Leave out these servers",
+    "Only these servers",
+    "Ask before marking",
+    "Say what was marked"
+  ],
   "icon": "icons/io.github.yapfast-ports.read-all-notifications-button.webp",
   "permissions": {
     "capabilities": [

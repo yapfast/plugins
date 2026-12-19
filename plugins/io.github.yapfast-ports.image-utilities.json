@@ -29,6 +29,28 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/image-utilities",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Blur NSFW media",
+    "Say what happened",
+    "Image details and gallery",
+    "Stickers",
+    "Custom Emojis/Emotes",
+    "Image details",
+    "Gallery mode",
+    "Messages the gallery looks through",
+    "Zoom mode",
+    "Zoom level",
+    "Pixel zoom",
+    "Resize in the image window",
+    "JPEG",
+    "JPG",
+    "PNG",
+    "GIF",
+    "WebP",
+    "SVG",
+    "Longest saved name",
+    "Name the file by what it is"
+  ],
   "icon": "icons/io.github.yapfast-ports.image-utilities.webp",
   "permissions": {
     "capabilities": [

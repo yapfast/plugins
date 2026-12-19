@@ -26,6 +26,9 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/sed-enhanced",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Regular expressions by default"
+  ],
   "icon": "icons/io.github.yapfast-ports.sed-enhanced.webp",
   "permissions": {
     "capabilities": [

@@ -27,6 +27,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-link-tooltip",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "On link",
+    "Characters of the message shown",
+    "Who wrote it",
+    "The channel it's in",
+    "The server it's in, for a link to another server",
+    "When it was sent",
+    "Its files",
+    "Say Loading\u2026 until it arrives",
+    "On links in your own messages too"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-link-tooltip.webp",
   "permissions": {
     "capabilities": [

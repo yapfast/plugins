@@ -26,6 +26,10 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/fix-file-extensions",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Use the built-in list",
+    "Your own extensions"
+  ],
   "icon": "icons/io.github.yapfast-ports.fix-file-extensions.webp",
   "permissions": {
     "capabilities": [
