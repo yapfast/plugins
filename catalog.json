@@ -6899,15 +6899,15 @@
       "api": 1,
       "id": "io.github.yapfast-ports.file-upload",
       "name": "File Upload",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Sends files you attach to a host of your choosing instead of Discord, and puts the link in your message: Zipline, E-Z Host, Nest, Catbox, Litterbox (files that expire), 0x0.st, GoFile, tmpfiles.org, buzzheavier, temp.sh, filebin, PixelVault, PixelDrain, a ShareX custom uploader, WebDAV (Nextcloud, ownCloud) or your own server. Only files over a size you set, or every file. A port of Equicord's FileUpload.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/file-upload",
-      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-      "sha256": "91b5975e746d153e307727ea3f92b3ca420a79e3e52224a1520a85a837709a6f",
+      "rev": "9312ff6a284847f8dbeba1e8c3bea97b6ef79a73",
+      "sha256": "bdcac9a07e42fc8d011ebb17303bf4f9d4fba7734eb30c6aed9f87110f98726e",
       "category": "Utility",
       "tags": [
         "uploads",
@@ -22885,15 +22885,15 @@
       "api": 1,
       "id": "io.github.yapfast-ports.translate",
       "name": "Translate",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Translate any message from its menu, and your own draft before you send it, with Google Translate or DeepL. The translation shows in a dialog and under the message. Pick the languages, the service and how it's shown. A port of Vencord's Translate and BetterDiscord's Translator. Similar: Message Translate (translates every message you read, without a click).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/translate",
-      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-      "sha256": "588b490c130a051f84d9ee44396717119f6357b52b179477038c1ead182c3eb2",
+      "rev": "9312ff6a284847f8dbeba1e8c3bea97b6ef79a73",
+      "sha256": "f7b217367be3d179619129546c2005ab7c80be6024829ded79bb5120917549be",
       "category": "Chat",
       "tags": [
         "language",
@@ -23107,15 +23107,15 @@
       "api": 1,
       "id": "io.github.yapfast-ports.trivia-ai",
       "name": "Trivia AI",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "A message's menu row, Answer with AI, that sends the message (and as many before it as you choose) to an AI service with your own API key, then puts the answer in your composer, shows it, or sends it. The message text leaves your computer for the service you pick. A port of Equicord's TriviaAI.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/trivia-ai",
-      "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-      "sha256": "b92cb4e851490f08ce5a5816caca2cf1d57345f4da72714432b532aad9aa40e5",
+      "rev": "9312ff6a284847f8dbeba1e8c3bea97b6ef79a73",
+      "sha256": "0766dcdfea4aa0fe9f1db7e1cb3c5fa519efc76d0a88a3519e2c665e71c10a8e",
       "category": "Utility",
       "tags": [
         "ai",
