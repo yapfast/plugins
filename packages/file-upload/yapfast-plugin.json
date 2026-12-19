@@ -2,7 +2,7 @@
   "api": 1,
   "id": "io.github.yapfast-ports.file-upload",
   "name": "File Upload",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Sends files you attach to a host of your choosing instead of Discord, and puts the link in your message: Zipline, E-Z Host, Nest, Catbox, Litterbox (files that expire), 0x0.st, GoFile, tmpfiles.org, buzzheavier, temp.sh, filebin, PixelVault, PixelDrain, a ShareX custom uploader, WebDAV (Nextcloud, ownCloud) or your own server. Only files over a size you set, or every file. A port of Equicord's FileUpload.",
   "authors": [
     "6gah"
@@ -134,6 +134,7 @@
     {
       "key": "zipline_token",
       "type": "string",
+      "secret": true,
       "label": "Zipline token",
       "description": "Your Zipline API authorization token",
       "default": "",
@@ -190,6 +191,7 @@
     {
       "key": "ezhost_key",
       "type": "string",
+      "secret": true,
       "label": "E-Z Host API key",
       "description": "Your E-Z Host API key",
       "default": "",
@@ -205,6 +207,7 @@
     {
       "key": "nest_token",
       "type": "string",
+      "secret": true,
       "label": "Nest token",
       "description": "Your Nest API authorization token",
       "default": "",
@@ -220,6 +223,7 @@
     {
       "key": "catbox_userhash",
       "type": "string",
+      "secret": true,
       "label": "Catbox userhash",
       "description": "Your Catbox userhash for account binding, leave empty for anonymous uploads.",
       "default": "",
@@ -266,6 +270,7 @@
     {
       "key": "gofile_token",
       "type": "string",
+      "secret": true,
       "label": "GoFile token",
       "description": "Optional GoFile token to upload into your account.",
       "default": "",
@@ -281,6 +286,7 @@
     {
       "key": "pixelvault_key",
       "type": "string",
+      "secret": true,
       "label": "PixelVault upload key",
       "description": "Your PixelVault authorization key.",
       "default": "",
@@ -296,6 +302,7 @@
     {
       "key": "pixeldrain_key",
       "type": "string",
+      "secret": true,
       "label": "PixelDrain API key",
       "description": "Optional PixelDrain API key for authenticated uploads. Leave empty for anonymous uploads.",
       "default": "",
@@ -311,6 +318,7 @@
     {
       "key": "sharex_config",
       "type": "string",
+      "secret": true,
       "label": "ShareX custom uploader config",
       "description": "Paste your ShareX custom uploader JSON (.sxcu/.json). DestinationType must include FileUploader or ImageUploader. The first time, Yapfast asks you to allow its host.",
       "default": "",
@@ -357,6 +365,7 @@
     {
       "key": "webdav_password",
       "type": "string",
+      "secret": true,
       "label": "Password or app token",
       "description": "WebDAV password or app token",
       "default": "",
@@ -490,6 +499,7 @@
     {
       "key": "token",
       "type": "string",
+      "secret": true,
       "label": "Header value",
       "default": "",
       "max_length": 512,

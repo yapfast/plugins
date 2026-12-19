@@ -1,6 +1,6 @@
 [package]
 name = "trivia-ai"
-version = "1.0.0"
+version = "1.0.1"
 description = "Answers a message with an AI model you bring a key for"
 edition.workspace = true
 rust-version.workspace = true

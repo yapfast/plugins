@@ -1,6 +1,6 @@
 [package]
 name = "translate"
-version = "1.0.0"
+version = "1.0.1"
 description = "Translates messages and your drafts"
 edition.workspace = true
 rust-version.workspace = true
