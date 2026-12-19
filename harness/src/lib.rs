@@ -1075,7 +1075,12 @@ impl Fake {
     /// One hook with this plugin as the chain; the outcome.
     pub fn hook(&mut self, hook: &str, subject: Value) -> Value {
         let id = self.id.clone();
-        self.request(json!({ "t": "hook", "chain": [id], "request": { "hook": hook, "subject": subject } }));
+        // Match the parent. Only plugins declaring this policy can hold a send.
+        let blockers = if self.manifest["on_failure"] == "block" { vec![&id] } else { Vec::new() };
+        self.request(json!({
+            "t": "hook", "chain": [id], "blockers": blockers,
+            "request": { "hook": hook, "subject": subject }
+        }));
         let done = self.until("hook_done", |message| message["t"] == "hook_done");
         // What the hook posted (an edit, a delete) comes on the helper's other
         // writer and may land after `hook_done`: read it before the test looks.

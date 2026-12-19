@@ -42,7 +42,6 @@ jobs:
             echo "verify=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Get the Yapfast verifier
-        if: steps.changes.outputs.verify == 'true'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: yapfast/yapfast
@@ -50,9 +49,12 @@ jobs:
           path: yapfast
           persist-credentials: false
       - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399 # v31
-        if: steps.changes.outputs.verify == 'true'
-      - name: Verify the pinned files and permissions
-        if: steps.changes.outputs.verify == 'true'
+      - name: Check send hooks and plugins that use credentials
         run: |
           (cd yapfast && nix develop path:./nix --command cargo build --locked --profile fast -p yapfast-plugin-host)
-          python3 scripts/verify.py yapfast/target/fast/yapfast-plugins < "$RUNNER_TEMP/entries"
+          YAPFAST_PLUGINS="$PWD/yapfast/target/fast/yapfast-plugins" cargo test --locked --profile fast -p ports-harness \
+            --test better_plus_reacts --test message_burst --test sed_enhanced --test split_messages \
+            --test message_translate --test translate --test trivia_ai --test file_upload --test music_rich_presence
+      - name: Verify the pinned files and permissions
+        if: steps.changes.outputs.verify == 'true'
+        run: python3 scripts/verify.py yapfast/target/fast/yapfast-plugins < "$RUNNER_TEMP/entries"
