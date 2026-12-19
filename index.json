@@ -1,7 +1,6 @@
 {
   "api": 1,
   "plugins": [
-    "io.github.yapfast-ports.always-trust",
     "io.github.yapfast-ports.animalese",
     "io.github.yapfast-ports.anonymise-file-names",
     "io.github.yapfast-ports.at-someone",
@@ -220,5 +219,11 @@
     "io.github.yapfast-ports.write-uppercase",
     "io.github.yapfast-ports.zip-preview"
   ],
-  "delisted": []
+  "delisted": [
+    {
+      "id": "io.github.yapfast-ports.always-trust",
+      "reason": "Yapfast now controls masked link warnings in Settings > Privacy & Safety > Links.",
+      "security": false
+    }
+  ]
 }

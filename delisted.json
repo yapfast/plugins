@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "id": "io.github.yapfast-ports.always-trust",
+    "reason": "Yapfast now controls masked link warnings in Settings > Privacy & Safety > Links.",
+    "security": false
+  }
+]
