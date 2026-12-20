@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.export-messages",
   "name": "Export Messages",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A message's menu row that saves the message to a file you choose, and /export-messages that saves the last messages of the conversation on screen, as plain text, Markdown or JSON. A port of Equicord's ExportMessages. Similar: Copier (copies message details to the clipboard).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/export-messages",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "f2c415b6107dce8c2d03cbd52b860d5d3ec877bec12e6b4f2949fdde97663801",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "8637c2f8d5af912af9c3366a27200cbb7b0b3cb9d641d131458bc711d5cf9b77",
   "category": "Utility",
   "tags": [
     "export",

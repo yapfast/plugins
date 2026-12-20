@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.voice-rejoin",
   "name": "Voice Rejoin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "After Yapfast starts again, offers to rejoin the call you were in when it closed. A port of Equicord's VoiceRejoin.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-rejoin",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "c75c8ef50a3a268913fb4628fb82cb140b700648acd184224657d51f357c8d69",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "4d3c55c0335f248c6522a5013eb893766e1daa16de70966df3e8dd81a29b1fdd",
   "category": "Voice",
   "tags": [
     "voice",

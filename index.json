@@ -1,5 +1,5 @@
 {
-  "api": 1,
+  "api": 2,
   "plugins": [
     "io.github.yapfast-ports.animalese",
     "io.github.yapfast-ports.anonymise-file-names",

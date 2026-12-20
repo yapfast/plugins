@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.message-click-actions",
   "name": "Message Click Actions",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Click and double-click a message, with the keys you choose held, to reply, edit, react, pin, delete, quote or copy its text, raw text, link or IDs. Double-click edits your message and replies to others' by default; every other click needs keys held. Yapfast's own message keys (R, E, Delete, C, F, P, Up to edit your last) already cover the keyboard half of MessageUtilities, so this adds only the clicks. A port of Vencord's and Equicord's MessageClickActions and BetterDiscord's MessageUtilities.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-click-actions",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "fb08840e1d4db6f33bf834922c8e1fcec6d1a93212f7bf769caf2a898f56872d",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "f84d0b5222d5eba89c19a79aa2213108207ce68d5bbb893bbc8df94dda75b712",
   "category": "Chat",
   "tags": [
     "messages",

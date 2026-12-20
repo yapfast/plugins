@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.petpet",
   "name": "PetPet",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Pet anyone: /petpet makes the head-pat GIF from a person's avatar, a picture link or the last picture in the chat, and sends it. Pick the size, speed, squish, shape and background, or right-click a picture or a person. Heads up: it fetches links you give it from any website, reads messages to find the picture, and sends the GIF itself when it is done, which can be more than five seconds after you ask. A port of Vencord's petpet and Equicord's PetPet.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/petpet",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "a7485dc0e3288d2964a6223b6c19cfdcaba725e55523492b79ac9ad0d5ffad46",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "36617e74f80770881b88927da69b4bbc581eed526951c88462fc5d3854ff34bd",
   "category": "Fun",
   "tags": [
     "gif",

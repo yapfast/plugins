@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.reply-ping-control",
   "name": "Reply Ping Control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Decide which replies ping their author, person by person and server by server. Yapfast's own Settings > Messages switch and the reply bar's @ already set one default; this adds lists on top: people, and roles, you never or always ping when you reply, replies to bots and to yourself, and people whose replies to you stay quiet (no pop-up, no sound), and where it works (servers, channels, DMs), with the lists picked by name. A port of Vencord's NoReplyMention and Equicord's ReplyPingControl, trimmed to what Yapfast doesn't do itself.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/reply-ping-control",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "b17a2c4372d1d48eb79c0b7269f2957fd1c1145fce5d5cfb3609e83a3f70d8f3",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "554a17da7d701954de030b748d033d171c4d0af2c4879e022b5ec17ba39d81e5",
   "category": "Chat",
   "tags": [
     "notifications",

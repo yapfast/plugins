@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.block-keywords",
   "name": "Block Keywords",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Blocks messages containing specific user-defined keywords, as if the user sending them was blocked. Words can be plain or regular expressions, and the Regex Helper on the plugin's page tests them against a sample. Heads up: a message that is hidden here can still be read by anyone in the conversation, and a pattern that matches too much hides too much. A port of Equicord's BlockKeywords and BetterDiscord's ChatFilter. Similar: Content Warning (covers the words instead of hiding the message).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/block-keywords",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "d081a798cfb1f78b72665c5c6904ac7f6891dba33d96c7f88947950331fa5e9c",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "4bb9dac1e3ed3f8828abce44e1fae2eaa0526fd82f37c85a9b9709725894bfed",
   "category": "Chat",
   "tags": [
     "messages",

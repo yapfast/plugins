@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.exit-sounds",
   "name": "Exit Sounds",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Plays a soundboard sound into the call as you disconnect from voice, so everyone there hears it, named by its server and sound ID as in the original, and stays quiet while you are deafened. Files of your own, several sounds, and per server and channel rules are added on top; those play on this computer. A port of Equicord's ExitSounds.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/exit-sounds",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "0ae0b7e5ce9d74a47f7134718b0e55f63d8b65b14a2c0f4d9171e0941d9aef8c",
+  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
+  "sha256": "49f40cdc3bcfb07d2eeb4c39be1719221a7cf5348f36e3c065a729013ba6e58b",
   "category": "Sounds",
   "tags": [
     "voice",
