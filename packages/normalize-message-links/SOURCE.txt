@@ -1,4 +1,0 @@
-The source starts in main.js beside the API 2 bundle, plugin.js.
-The repository root contains the shared kit, vendored SDK, bun.lock
-and reproducible build instructions for Bun 1.4.3.
-See README.md and port.json for upstream credits and LICENSE for terms.
