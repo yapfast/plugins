@@ -57,7 +57,7 @@
     api: 2,
     id: "io.github.yapfast-ports.character-counter",
     name: "Character Counter",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Counts the characters in the message box against Discord's limit, beside the composer's buttons or in a banner, and turns yellow and red as you near it. A port of Vencord's CharacterCounter and BetterDiscord's CharCounter.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -303,21 +303,6 @@
   }
   var collect = (x) => [...x];
   var joinText = (x) => [...x].join("");
-  function range(start, end) {
-    if (end === void 0 || end - start > 1e6)
-      return {
-        start,
-        end,
-        [Symbol.iterator]: function* () {
-          for (let i = start;i < (end ?? 1 / 0); i++)
-            yield i;
-        }
-      };
-    return Object.assign(iter(Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i)), {
-      start,
-      end
-    });
-  }
   function clone(x) {
     if (x instanceof RegExp)
       return new RegExp(x.source, x.flags);
@@ -338,8 +323,7 @@
     return copy;
   }
   var equal = (a, b) => a === b || (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) && a?.length === b?.length && a?.every((v, i) => v === b[i]) || a == null && b == null || a != null && b != null && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => has(b, k) && equal(a[k], b[k])), has = (x, key) => x != null && Object.hasOwn(x, key), object = (x) => x != null && typeof x === "object" && !Array.isArray(x) && !ArrayBuffer.isView(x), to_owned = (x) => x;
-  var len = (x) => x == null ? 0 : x instanceof Sequence ? x.count() : x.length ?? Object.keys(x).length, is_empty = (x) => x?.$is_empty ? x.$is_empty() : !len(x);
-  var failed = (x) => has(x, "failure");
+  var len = (x) => x == null ? 0 : x instanceof Sequence ? x.count() : x.length ?? Object.keys(x).length, is_empty = (x) => x?.$is_empty ? x.$is_empty() : !len(x), error = (failure) => ({ failure }), failed = (x) => has(x, "failure");
   class EarlyReturn {
     constructor(value) {
       this.value = value;
@@ -355,7 +339,7 @@
       return x.value;
     throw x;
   }
-  var map = (x, fn) => x instanceof Sequence ? iter([...x].map((v) => fn(v))) : x == null || failed(x) ? x : fn(x), and_then = map, filter = (x, fn) => x instanceof Sequence ? iter([...x].filter(fn)) : x != null && fn(x) ? x : void 0, map_or = (x, d, fn) => x == null || failed(x) ? d : fn(x);
+  var map = (x, fn) => x instanceof Sequence ? iter([...x].map((v) => fn(v))) : x == null || failed(x) ? x : fn(x), and_then = map, filter = (x, fn) => x instanceof Sequence ? iter([...x].filter(fn)) : x != null && fn(x) ? x : void 0;
   var is_some_and = (x, fn) => x != null && fn(x);
   function get(x, k) {
     if (x == null)
@@ -437,6 +421,52 @@
   }
   var starts_with = (x, p) => typeof x !== "string" && typeof p !== "function" ? p.every((v, i) => x[i] === v) : typeof p === "string" ? x.startsWith(p) : test(p, x[0]);
   var strip_prefix = (x, p) => starts_with(x, p) ? x.slice(typeof p === "string" ? p.length : 1) : void 0;
+  function bytesArray(text) {
+    if (typeof text !== "string")
+      return [...text];
+    let out = [];
+    for (let c of text) {
+      let n = c.codePointAt(0);
+      if (n <= 127)
+        out.push(n);
+      else if (n < 2048)
+        out.push(192 | n >> 6, 128 | n & 63);
+      else if (n < 65536)
+        out.push(224 | n >> 12, 128 | n >> 6 & 63, 128 | n & 63);
+      else
+        out.push(240 | n >> 18, 128 | n >> 12 & 63, 128 | n >> 6 & 63, 128 | n & 63);
+    }
+    return out;
+  }
+  function decodeUtf8(a, lossy) {
+    if (!a)
+      return;
+    let s = "";
+    for (let i = 0;i < a.length; ) {
+      let first = a[i++];
+      if (first <= 127) {
+        s += String.fromCharCode(first);
+        continue;
+      }
+      let count = first < 194 || first > 244 ? 0 : first < 224 ? 1 : first < 240 ? 2 : 3, code = first & 127 >> count + 1, j = 0;
+      while (j < count && i < a.length) {
+        let b = a[i];
+        if (b < 128 || b > 191)
+          break;
+        if (!j && (first === 224 && b < 160 || first === 237 && b > 159 || first === 240 && b < 144 || first === 244 && b > 143))
+          break;
+        i++, j++, code = code * 64 + (b & 63);
+      }
+      if (!count || j !== count) {
+        if (!lossy)
+          return error("invalid UTF-8");
+        code = 65533;
+      }
+      s += String.fromCodePoint(code);
+    }
+    return s;
+  }
+  var from_utf8 = (a) => decodeUtf8(a, !1);
   var encode_utf16 = (x) => iter(x.split(""));
   function extended(x, more) {
     if (typeof x === "string")
@@ -720,11 +750,13 @@
       return map(filter(chars(text), (c) => !is_whitespace(c)), len_utf16).sum();
   }
   function selected(body, selection, spaces) {
-    let value1 = selection;
-    if (value1 == null)
+    if (!selection)
       return 0;
-    let start = value1[0], end = value1[1];
-    return map_or(get(body, range(Math.min(start, end), Math.max(start, end))), 0, (part) => length(part, spaces));
+    let bytes = bytesArray(body), lo = Math.min(...selection), hi = Math.max(...selection);
+    if (lo < 0 || hi > bytes.length)
+      return 0;
+    let part = from_utf8(bytes.slice(lo, hi));
+    return typeof part === "string" ? length(part, spaces) : 0;
   }
   function tone(percent, look) {
     if (!look.effects)

@@ -82,7 +82,7 @@ export default definePlugin({
             const count = (typeof answer.ok === "number" ? answer.ok : 0) + 1;
             const saved = storage.set("count", count);
             if (saved !== "unsupported" && "ok" in saved)
-                post("ui.set_slot", { slot: "composer", tree: ui.row(ui.text(String(count))) });
+                post("ui.set_slot", { slot: "banner", tree: ui.row(ui.text(String(count))) });
         },
     },
 });

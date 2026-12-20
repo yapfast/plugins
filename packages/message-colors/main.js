@@ -96,11 +96,12 @@ export function codes(body, forms, short, most) {
   try {
     let out = [];
     let i = 0;
-    let bytes = h.as_bytes(body);
+    if (!body.includes("#") && (forms !== "all" || !body.includes("("))) return out;
     let value13 = [false, false];
     let tick = value13[0];
     let fence = value13[1];
-    while (i < h.len(bytes) && h.len(out) < most) {
+    while (i < body.length && out.length < most) {
+      if (!"`#rh".includes(body[i])) { i++; continue; }
       let rest = body.slice(i, undefined);
       if (h.starts_with(rest, "```")) {
         fence = !fence;
@@ -115,19 +116,19 @@ export function codes(body, forms, short, most) {
       }
 
       if (tick || fence) {
-        i += h.map_or(h.chars(rest).next(), 1, h.len_utf8);
+        i += 1;
         continue;
       }
 
       let before_ok =
         h.equal(i, 0) ||
         !h.is_some_and(
-          h.chars(body.slice(0, i)).next_back(),
+          body[i - 1],
           (c) => h.is_alphanumeric(c) || h.equal(c, "/") || h.equal(c, "&") || h.equal(c, "#"),
         );
       let found14;
       if (h.starts_with(rest, "#") && before_ok) {
-        let digits = h.joinText(h.chars(rest.slice(1, undefined)).take_while(h.is_ascii_alphanumeric));
+        let digits = /^#([a-zA-Z0-9]*)/.exec(rest)[1];
         let wanted15;
         {
           const value16 = forms;
@@ -204,7 +205,7 @@ export function codes(body, forms, short, most) {
 
           i += length;
         } else if (value19 == null) {
-          i += h.map_or(h.chars(rest).next(), 1, h.len_utf8);
+          i += 1;
         }
       }
     }

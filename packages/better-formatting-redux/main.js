@@ -391,9 +391,10 @@ export function convert(text, convert22) {
   let out = "";
   let rest = text;
   {
-    let value23;
-    let c;
-    nextChar: while (((value23 = h.chars(rest).next()), value23 != null) && ((c = value23), true)) {
+    const wrappers = convert22.wrappers.filter(([, mark]) => mark && text.includes(mark));
+    if (!wrappers.length) return text;
+    nextChar: while (rest.length) {
+      const c = String.fromCodePoint(rest.codePointAt(0));
       if (h.equal(c, "`")) {
         let fence24;
         if (h.starts_with(rest, "```")) {
@@ -428,13 +429,13 @@ export function convert(text, convert22) {
         }
       }
       if (h.equal(c, "\\")) {
-        let next = h.map_or(h.chars(rest.slice(1, undefined)).next(), 0, h.len_utf8);
+        let next = rest.codePointAt(1) > 65535 ? 2 : 1;
         out += rest.slice(0, 1 + next);
         rest = rest.slice(1 + next, undefined);
         continue;
       }
 
-      for (const item27 of h.items(convert22.wrappers)) {
+      for (const item27 of wrappers) {
         let format = item27[0];
         let wrapper = item27[1];
         if (h.is_empty(wrapper) || !h.starts_with(rest, h.as_str(wrapper))) {

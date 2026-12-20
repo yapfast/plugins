@@ -40,7 +40,6 @@
     SedEnhanced: () => SedEnhanced,
     apply: () => apply,
     parse: () => parse,
-    replacement: () => replacement,
     unescape_plain: () => unescape_plain
   });
 
@@ -54,7 +53,7 @@
     api: 2,
     id: "io.github.yapfast-ports.sed-enhanced",
     name: "Sed Enhanced",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Send s/find/replace/ to edit your last message, or the one you are replying to: with a choice of separators (/ | $ # @ !), the flags g i m s, and r to switch between plain text and regular expressions. A replacement that leaves nothing deletes the message. /sed does the same from a command. Heads up: editing as you type a message goes through the permission that lets a plugin act without a click. A port of Equicord's SedEnhanced.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -327,8 +326,6 @@
   var { MAX_SAFE_INTEGER: MAX, MIN_SAFE_INTEGER: MIN } = Number;
   var checked_sub = (a, b) => a < b ? void 0 : a - b;
   var chars = (x) => iter(Array.from(x));
-  var char = (x) => typeof x === "number" ? String.fromCharCode(x) : x;
-  var is_ascii_digit = (x) => /^\d$/.test(char(x));
   var from_u32 = String.fromCodePoint;
   function index(i) {
     return i < 0 ? void 0 : i;
@@ -584,32 +581,6 @@
     }
     return out;
   }
-  function replacement(text) {
-    let out = "", chars2 = collect(chars(text)), i = 0;
-    while (i < len(chars2)) {
-      if (equal(chars2[i], "$") && i + 1 < len(chars2)) {
-        let value3 = chars2[i + 1];
-        if (value3 === "&") {
-          out += "${0}", i += 2;
-          continue;
-        } else if (value3 === "$") {
-          out += "$$", i += 2;
-          continue;
-        } else if ((() => is_ascii_digit(value3))()) {
-          let d = value3;
-          {
-            let n = "", j = i + 1;
-            while (j < len(chars2) && is_ascii_digit(chars2[j]) && len(n) < 2)
-              n = append(n, chars2[j]), j += 1;
-            out += "${{n}}", i = j;
-            continue;
-          }
-        }
-      }
-      out = append(out, chars2[i]), i += 1;
-    }
-    return out;
-  }
   function apply(sed, body, regex_by_default) {
     try {
       let regex = !equal(contains(sed.flags, "r"), regex_by_default), all = contains(sed.flags, "g");
@@ -624,13 +595,8 @@
             return replacen(body, find, replace2, 1);
         })();
       }
-      let re = requireValue(map_err(new Pattern(sed.find).$case_insensitive(contains(sed.flags, "i")).$multi_line(contains(sed.flags, "m")).$dot_matches_new_line(contains(sed.flags, "s")).$build(), (why) => `that regular expression doesn't compile: ${why}`)), with_ = replacement(sed.replace);
-      return (() => {
-        if (all)
-          return re.$replace_all(body, as_str(with_));
-        else
-          return replace(re, body, as_str(with_));
-      })();
+      let re = requireValue(map_err(new Pattern(sed.find).$case_insensitive(contains(sed.flags, "i")).$multi_line(contains(sed.flags, "m")).$dot_matches_new_line(contains(sed.flags, "s")).$build(), (why) => `that regular expression doesn't compile: ${why}`)), pattern = all ? re.re : new RegExp(re.re.source, re.re.flags.replace("g", ""));
+      return body.replace(pattern, sed.replace);
     } catch (error) {
       return propagate(error);
     }
@@ -678,10 +644,9 @@
       });
       {
         let value7 = find(iter(list), (m) => equal(m.id, own.id));
-        if (value7 != null) {
-          let known = value7;
-          known = own;
-        } else if (value7 == null) {
+        if (value7 != null)
+          Object.assign(value7, own);
+        else if (value7 == null) {
           if (list = append(list, own), len(list) > KEPT)
             remove(list, 0);
         }

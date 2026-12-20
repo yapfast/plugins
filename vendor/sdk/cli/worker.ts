@@ -20,6 +20,8 @@ export async function check({ dir, meta }: Awaited<ReturnType<typeof build>>) {
     if (!binary) throw Error("Set YAPFAST_PLUGINS to the API 2 yapfast-plugins executable");
     const validation = Bun.spawnSync([binary, "check-manifest", join(dir, "yapfast-plugin.json")], { timeout: 5000 });
     if (!validation.success) throw Error(validation.stderr.toString() || "Manifest validation failed");
+    const script = join(dir, meta.script);
+    const script_sha256 = new Bun.CryptoHasher("sha256").update(await Bun.file(script).bytes()).digest("hex");
     const worker = Bun.spawn([binary, "run", "--store", dir], {
         env: process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {},
         stdin: "pipe", stdout: "pipe", stderr: "inherit",
@@ -51,7 +53,7 @@ export async function check({ dir, meta }: Awaited<ReturnType<typeof build>>) {
                         send(2, 0, { t: "kept", plugin, settings,
                             storage: meta.permissions?.capabilities?.includes("storage") ? {} : null });
                         send(2, 1, { t: "activate", plugin, load: {
-                            script: join(dir, meta.script), memory_pages: meta.limits?.memory_pages ?? 256,
+                            script, script_sha256, memory_pages: meta.limits?.memory_pages ?? 256,
                         } });
                         break;
                     }

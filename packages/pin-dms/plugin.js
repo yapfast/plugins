@@ -69,7 +69,7 @@
     api: 2,
     id: "io.github.yapfast-ports.pin-dms",
     name: "Pin DMs",
-    version: "1.1.3",
+    version: "1.1.4",
     description: "Pin direct messages and group chats into named, coloured categories at the top of your DM list. Right-click a DM and choose Pin DM to pin it, move it, or start a category; each pinned DM carries its category as a badge, with an Unpin button under the pointer, and a category can fold down to its first DM. Order a category by the last message or by hand, fold the other DMs away, and manage everything on the plugin's page. A port of PinDMs (Vencord, Equicord, BetterDiscord).",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -348,23 +348,6 @@
     }
     let prev = get(x, key);
     return Object.defineProperty(x, key, { value, configurable: !0, writable: !0, enumerable: !0 }), prev;
-  }
-  function entry(x, key) {
-    let put = (make) => {
-      if (!has(x, key))
-        insert(x, key, make());
-      return x[key];
-    };
-    return {
-      $or_insert: (v) => put(() => v),
-      $or_default: () => put(() => []),
-      $or_insert_with: put,
-      $and_modify(fn) {
-        if (has(x, key))
-          fn(x[key]);
-        return this;
-      }
-    };
   }
   function append(x, v) {
     if (typeof x === "string")
@@ -1475,8 +1458,8 @@ ${own11}`), marks = append(marks, mark);
     $keep(room, answer) {
       let value19, list, value20, at;
       if ((value19 = answer, has(value19, "ok") && Array.isArray(value19.ok)) && (list = value19.ok, !0) && (value20 = and_then(last(list), (message) => as_u64(message?.at)), value20 != null) && (at = value20, !0)) {
-        let known = entry(this.last, room).$or_insert(0);
-        known = Math.max(known, at);
+        let known = this.last[room] ?? 0;
+        this.last[room] = Math.max(known, at);
       }
     }
     $redraw() {
@@ -1867,8 +1850,8 @@ ${own11}`), marks = append(marks, mark);
           {
             let value69, at;
             if ((value69 = as_u64(view?.at), value69 != null) && (at = value69, !0)) {
-              let known = entry(this.last, room).$or_insert(0);
-              known = Math.max(known, at);
+              let known = this.last[room] ?? 0;
+              this.last[room] = Math.max(known, at);
             }
           }
         }

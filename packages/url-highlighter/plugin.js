@@ -55,7 +55,7 @@
     api: 2,
     id: "io.github.yapfast-ports.url-highlighter",
     name: "URL Highlighter",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Points out the links in messages that match your patterns (wildcards, a domain, some text or a regular expression), each with its own label and colour: a line over the link on hover, and a line or a card under the message naming them in that colour. The link itself is recoloured in its pattern's colour. Everywhere, or only in the servers and channels you pick. A port of Equicord's UrlHighlighter.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -339,23 +339,6 @@
     }
     let v = get(x, k);
     return delete x[k], v;
-  }
-  function entry(x, key) {
-    let put = (make) => {
-      if (!has(x, key))
-        insert(x, key, make());
-      return x[key];
-    };
-    return {
-      $or_insert: (v) => put(() => v),
-      $or_default: () => put(() => []),
-      $or_insert_with: put,
-      $and_modify(fn) {
-        if (has(x, key))
-          fn(x[key]);
-        return this;
-      }
-    };
   }
   function append(x, v) {
     if (typeof x === "string")
@@ -1660,10 +1643,10 @@
   }
   function unique_labels(entries) {
     let seen = Object.create(null);
-    for (let item16 of items(iter(entries))) {
-      let label = item16[0], count = entry(seen, clone(label)).$or_insert(0);
-      if (count += 1, count > 1)
-        label = `${label} (${count})`;
+    for (let entry of entries) {
+      let label = entry[0], count = seen[label] = (seen[label] ?? 0) + 1;
+      if (count > 1)
+        entry[0] = label + " (" + count + ")";
     }
   }
 

@@ -141,3 +141,18 @@ fn custom_order_offers_moving_and_unpin_all_asks_first() {
     fake.keep_drawings("pin-dms");
     fake.assert_clean();
 }
+
+
+#[test]
+fn history_and_new_messages_both_reorder_the_pinned_rooms() {
+    let a = "discord:@me:101";
+    let b = "discord:@me:102";
+    let mut f = Fake::new("pin-dms")
+        .answer("rooms.list", move |_| ok(json!([{"id":a,"dm":true,"name":"Ann"},{"id":b,"dm":true,"name":"Bob"}])))
+        .answer("messages.history",move |p|ok(json!([{"at":if p["room"]==b{200}else{100}}])))
+        .stored("categories",json!([{"id":"c1","name":"Friends","colour":"#ff0000","collapsed":false,"dms":[a,b]}])).start();
+    let order = |fake: &Fake| fake.called_with("ui.mark_row").iter().rfind(|x| x["room"] == b).unwrap()["order"].clone();
+    assert_eq!(order(&f), 0);
+    f.event("message_create", Some(a), Some("7"), false, json!({"id":"d:99","room":a,"author":{"id":"7","name":"Ann"},"at":300,"body":"hi"}));
+    assert_eq!(order(&f), 1);
+}

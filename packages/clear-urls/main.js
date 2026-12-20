@@ -142,9 +142,16 @@ export class ClearUrls {
       if (!h.failed(value6)) {
         let text = value6;
 
+        const cleaner = cleanLib.Cleaner.new_(text, this.host.boolean("whole_name"));
+        if (!cleaner || !cleaner.$sites()) {
+          this.failed = "invalid rule list";
+          h.log_warn("ClearURLs: invalid rule list");
+          return;
+        }
+        cleaner.$warm();
         this.rules = text;
         this.failed = undefined;
-        this.$rebuild();
+        this.cleaner = cleaner;
       } else if (h.failed(value6)) {
         let why = value6.failure;
 

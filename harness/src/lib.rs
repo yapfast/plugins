@@ -434,12 +434,14 @@ impl Fake {
             .join(fake.manifest["script"].as_str().expect("API 2 script"))
             .canonicalize()
             .expect("the plugin's script is built: run bun run build");
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(std::fs::read(&script).expect("the built script"));
         fake.send_kept();
         let pages = fake.manifest["limits"]["memory_pages"].as_u64().unwrap_or(256);
         fake.request(json!({
             "t": "activate",
             "plugin": fake.id,
-            "load": { "script": script, "memory_pages": pages },
+            "load": { "script": script, "script_sha256": format!("{digest:x}"), "memory_pages": pages },
         }));
         fake.until("activated", |message| message["t"] == "activated");
         fake.settle();

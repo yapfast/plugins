@@ -22,15 +22,12 @@ export function length(text, spaces) {
   }
 }
 export function selected(body, selection, spaces) {
-  let value1 = selection;
-  if (!(value1 != null)) {
-    return 0;
-  }
-  let start = value1[0];
-  let end = value1[1];
-  return h.map_or(h.get(body, h.range(Math.min(start, end), Math.max(start, end))), 0, (part) =>
-    length(part, spaces),
-  );
+  if (!selection) return 0;
+  const bytes = h.bytesArray(body);
+  const lo = Math.min(...selection), hi = Math.max(...selection);
+  if (lo < 0 || hi > bytes.length) return 0;
+  const part = h.from_utf8(bytes.slice(lo, hi));
+  return typeof part === "string" ? length(part, spaces) : 0;
 }
 export function tone(percent, look) {
   if (!look.effects) {

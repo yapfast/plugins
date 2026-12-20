@@ -125,12 +125,7 @@ export function split(text, rules) {
 
   if (rules.numbered) {
     let total = h.len(parts);
-    for (const item9 of h.items(h.iter(parts).enumerate())) {
-      let index = item9[0];
-      let part = item9[1];
-      part = h.trim_end_matches(part, " ");
-      part += ` (${index + 1}/${total})`;
-    }
+    parts = parts.map((part, i) => h.trim_end_matches(part, " ") + ' (' + (i + 1) + '/' + total + ')');
   }
 
   return parts;
@@ -221,10 +216,7 @@ export class Split {
     }
     let parts = split(text13, rules);
     if (silent != null) {
-      for (const item15 of h.items(parts)) {
-        let part = item15;
-        part = `@silent ${part}`;
-      }
+      parts = parts.map((part) => "@silent " + part);
     }
 
     let most = h.integer(Math.max(this.host.integer("most"), 0));

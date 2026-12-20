@@ -51,7 +51,8 @@ export class Voice {
     this.$draw();
   }
   $recorded(answer) {
-    let value6 = h.take(this.state, (next) => (this.state = next));
+    let value6 = this.state;
+    this.state = "Idle";
     if (!(value6?.variant === "Recording")) {
       return;
     }
@@ -217,7 +218,8 @@ export class Voice {
       let slot = value14.slot;
       let id = value14.id;
       {
-        let value18 = h.take(this.state, (next) => (this.state = next));
+        let value18 = this.state;
+        this.state = "Idle";
         if (!(value18?.variant === "Ready")) {
           return;
         }

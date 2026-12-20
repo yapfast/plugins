@@ -201,12 +201,12 @@ export class Webp {
       if (h.equal(value4, h.bytesArray("VP8X"))) {
         if (this.$all() && !h.is_empty(data)) {
           if (!this.options.keep_icc) {
-            data[0] &= !0x20;
+            data[0] &= ~0x20;
           }
 
-          data[0] &= !0x04;
+          data[0] &= ~0x04;
           if (this.plan.rotation == null) {
-            data[0] &= !0x08;
+            data[0] &= ~0x08;
           }
         }
 
@@ -238,9 +238,11 @@ export class Webp {
             }
           }
         } else {
-          const value9 = exifLib.remove_gps(data.slice(prefix5, undefined));
+          const tiff = data.slice(prefix5);
+          const value9 = exifLib.remove_gps(tiff);
           if (!h.failed(value9)) {
             let had = value9;
+            if (had) for (let i = 0; i < tiff.length; ++i) data[prefix5 + i] = tiff[i];
 
             this.found.location ||= had;
             Webp.emit(out, fourcc, data);

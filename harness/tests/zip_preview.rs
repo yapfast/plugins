@@ -99,3 +99,20 @@ fn a_file_fetched_later_is_listed_when_it_comes() {
     assert!(words(&fake.slots["dialog"]).contains("notes.md"));
     fake.assert_clean();
 }
+
+
+#[test]
+fn lists_a_zip_with_a_full_preview_sized_file() {
+    let bytes = zip(&[("full.txt", &vec![b'x'; 65536])]);
+    let size = bytes.len();
+    let encoded = base64(&bytes);
+    let room = "discord:1:2";
+    let mut f = Fake::new("zip-preview").answer("messages.get", move |_| ok(json!({
+        "id":"d:9","room":room,"body":"","at":1,"author":{"id":"5","name":"me"},
+        "attachments":[{"id":"1","name":"pack.zip","bytes":size,"media":"discord://attachment/1"}]
+    }))).answer("media.get",move |_|ok(json!({"bytes":size,"bytes_base64":encoded}))).start();
+    f.event("room_selected",Some(room),None,true,json!({}));
+    f.menu("zip","d:9");
+    assert!(words(&f.slots["dialog"]).contains("full.txt"));
+    f.assert_clean();
+}

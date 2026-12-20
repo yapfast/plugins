@@ -59,7 +59,7 @@
     api: 2,
     id: "io.github.yapfast-ports.strip-image-metadata",
     name: "Strip Image Metadata",
-    version: "1.0.2",
+    version: "1.0.3",
     description: "Takes the hidden data out of your pictures before they go up: where they were taken (GPS), the camera and the date, XMP, IPTC, comments and PNG text chunks, and anything hidden after the picture. JPEG, PNG, WebP and GIF are cleaned without being decoded or compressed again, so the picture stays exactly as it was. Remove everything, only the location, or be asked about each picture; everywhere or only in the servers, channels and DMs you pick.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -314,7 +314,7 @@
   }
   var equal = (a, b) => a === b || (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) && a?.length === b?.length && a?.every((v, i) => v === b[i]) || a == null && b == null || a != null && b != null && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => has(b, k) && equal(a[k], b[k])), has = (x, key) => x != null && Object.hasOwn(x, key), object = (x) => x != null && typeof x === "object" && !Array.isArray(x) && !ArrayBuffer.isView(x), to_owned = (x) => x;
   var len = (x) => x == null ? 0 : x instanceof Sequence ? x.count() : x.length ?? Object.keys(x).length, is_empty = (x) => x?.$is_empty ? x.$is_empty() : !len(x), error = (failure) => ({ failure }), failed = (x) => has(x, "failure"), ok = (x) => failed(x) ? void 0 : x;
-  var is_err = failed, ok_or = (x, why) => x ?? error(why);
+  var ok_or = (x, why) => x ?? error(why);
   var map_err = (x, fn) => failed(x) ? error(fn(x.failure)) : x;
 
   class EarlyReturn {
@@ -551,7 +551,13 @@
       return [base64_decode(reply.ok.data_base64), reply.ok.bytes, reply.ok.eof];
     return call_value("", reply);
   }
-  var uploads_write = (upload, offset, data) => call("uploads.write", { upload, offset, data_base64: base64_encode(data) })?.ok?.written, uploads_finish = (upload, send, name, insert) => call("uploads.finish", { upload, send: send.toLowerCase(), name, insert });
+  function uploads_write(upload, offset, data) {
+    let result = call_value("", call("uploads.write", { upload, offset, data_base64: base64_encode(data) }));
+    if (failed(result))
+      return result;
+    return result?.written ?? error("missing upload acknowledgement");
+  }
+  var uploads_finish = (upload, send, name, insert) => call_value("", call("uploads.finish", { upload, send: send.toLowerCase(), name, insert }));
   var std_collections_HashMap_from = Object.fromEntries;
   var windows = (a, n) => map(range(0, a.length - n + 1), (i) => a.slice(i, i + n));
   function extended(x, more) {
@@ -1432,7 +1438,10 @@
           return !1;
         let entry_at = value9[0], gps_at = value9[1];
         return [at, count, gps_at, entry_at, tiff.big];
-      })(), at = value10[0], count = value10[1], gps_at = value10[2], entry_at = value10[3], big = value10[4], zero = [];
+      })();
+      if (value10 === !1)
+        return !1;
+      let at = value10[0], count = value10[1], gps_at = value10[2], entry_at = value10[3], big = value10[4], zero = [];
       {
         let tiff = Object.assign(new Tiff, { bytes, big });
         {
@@ -1615,9 +1624,12 @@
         return;
       }
       {
-        let value8 = remove_gps(body.slice(len(EXIF), void 0));
+        let tiff = body.slice(len(EXIF)), value8 = remove_gps(tiff);
         if (!failed(value8)) {
           let had = value8;
+          if (had)
+            for (let i = 0;i < tiff.length; ++i)
+              body[len(EXIF) + i] = tiff[i];
           this.found.location ||= had, this.$put(out, body);
         } else if (failed(value8))
           this.found.location = !0, this.found.camera = !0;
@@ -2097,9 +2109,9 @@
         if (equal(value4, bytesArray("VP8X"))) {
           if (this.$all() && !is_empty(data)) {
             if (!this.options.keep_icc)
-              data[0] &= !1;
-            if (data[0] &= !1, this.plan.rotation == null)
-              data[0] &= !1;
+              data[0] &= -33;
+            if (data[0] &= -5, this.plan.rotation == null)
+              data[0] &= -9;
           }
           Webp.emit(out, fourcc, data);
         } else if (equal(value4, bytesArray("EXIF"))) {
@@ -2117,9 +2129,12 @@
                 this.rotation_done = !0, Webp.emit(out, fourcc, rotation_only(turn));
             }
           } else {
-            let value9 = remove_gps(data.slice(prefix5, void 0));
+            let tiff = data.slice(prefix5), value9 = remove_gps(tiff);
             if (!failed(value9)) {
               let had = value9;
+              if (had)
+                for (let i = 0;i < tiff.length; ++i)
+                  data[prefix5 + i] = tiff[i];
               this.found.location ||= had, Webp.emit(out, fourcc, data);
             } else if (failed(value9))
               this.found.location = !0, this.found.camera = !0;
@@ -2892,8 +2907,10 @@
         } else if (value14[0] === "Clean" && value14[1]?.variant === "Cleaned") {
           let found = value14[1].found, before = value14[1].before, after = value14[1].after;
           {
-            if (is_err(uploads_finish(upload, "Replacement", void 0, void 0)))
+            if (uploads_finish(upload, "Replacement", void 0, void 0) !== !0) {
+              this.$say("Could not confirm the cleaned upload of " + name, "shield");
               return;
+            }
             this.$count(saturating_sub(before, after));
             let removed15;
             if (equal(mode, "Location"))

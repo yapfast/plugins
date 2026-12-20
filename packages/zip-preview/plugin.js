@@ -289,7 +289,7 @@
     api: 2,
     id: "io.github.yapfast-ports.zip-preview",
     name: "Zip Preview",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "A menu row on messages with a ZIP, JAR, APK, EPUB or Office file that lists what is inside it, folder by folder with sizes, without downloading it; click a file to read it as text and copy it. It reads the table of contents, and unpacks only the one file you open (up to 64 KB). A port of Equicord's ZipPreview.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -941,17 +941,25 @@
     try {
       if (len(bytes) < 22)
         return error("that isn't a ZIP file");
-      let from = saturating_sub(len(bytes), 65557), end = requireValue(ok_or(find(range(from, len(bytes) - 22 + 1).rev(), (arg1) => {
-        let i = arg1;
-        return equal(bytes.slice(i, i + 4), [80, 75, 5, 6]);
-      }), "that isn't a ZIP file")), count = integer(requireValue(ok_or(u16_at(bytes, end + 10), "the directory is cut short"))), offset = integer(requireValue(ok_or(u32_at(bytes, end + 16), "the directory is cut short")));
+      let from = saturating_sub(len(bytes), 65557), end = bytes.length - 22;
+      while (end >= from) {
+        if (bytes[end] === 80 && bytes[end + 1] === 75 && bytes[end + 2] === 5 && bytes[end + 3] === 6 && end + 22 + u16_at(bytes, end + 20) === bytes.length)
+          break;
+        end--;
+      }
+      if (end < from)
+        return error("that isn't a ZIP file");
+      let count = integer(requireValue(ok_or(u16_at(bytes, end + 10), "the directory is cut short"))), offset = integer(requireValue(ok_or(u32_at(bytes, end + 16), "the directory is cut short")));
       if (equal(offset, 4294967295) || equal(count, 65535))
         return error("this is a ZIP64 file, which this plugin can't list");
       let out = [], at = offset;
-      for (let item2 of items(range(0, count))) {
+      for (let i = 0;i < count; ++i) {
         if (!equal(get(bytes, range(at, at + 4)), [80, 75, 1, 2]))
           return error("the directory is damaged");
-        let flags = requireValue(ok_or(u16_at(bytes, at + 8), "damaged")), method = requireValue(ok_or(u16_at(bytes, at + 10), "damaged")), local = Number(requireValue(ok_or(u32_at(bytes, at + 42), "damaged"))), time = requireValue(ok_or(u16_at(bytes, at + 12), "damaged")), date = requireValue(ok_or(u16_at(bytes, at + 14), "damaged")), packed = Number(requireValue(ok_or(u32_at(bytes, at + 20), "damaged"))), size = Number(requireValue(ok_or(u32_at(bytes, at + 24), "damaged"))), name_length = integer(requireValue(ok_or(u16_at(bytes, at + 28), "damaged"))), extra = integer(requireValue(ok_or(u16_at(bytes, at + 30), "damaged"))), comment = integer(requireValue(ok_or(u16_at(bytes, at + 32), "damaged"))), raw = requireValue(ok_or(get(bytes, range(at + 46, at + 46 + name_length)), "damaged")), name = from_utf8_lossy(raw);
+        let flags = requireValue(ok_or(u16_at(bytes, at + 8), "damaged")), method = requireValue(ok_or(u16_at(bytes, at + 10), "damaged")), local = Number(requireValue(ok_or(u32_at(bytes, at + 42), "damaged"))), time = requireValue(ok_or(u16_at(bytes, at + 12), "damaged")), date = requireValue(ok_or(u16_at(bytes, at + 14), "damaged")), packed = Number(requireValue(ok_or(u32_at(bytes, at + 20), "damaged"))), size = Number(requireValue(ok_or(u32_at(bytes, at + 24), "damaged"))), name_length = integer(requireValue(ok_or(u16_at(bytes, at + 28), "damaged"))), extra = integer(requireValue(ok_or(u16_at(bytes, at + 30), "damaged"))), comment = integer(requireValue(ok_or(u16_at(bytes, at + 32), "damaged")));
+        if (at + 46 + name_length + extra + comment > end)
+          return error("the directory is damaged");
+        let raw = bytes.slice(at + 46, at + 46 + name_length), name = from_utf8_lossy(raw);
         out = append(out, Object.assign(new Entry, {
           folder: ends_with(name, "/"),
           name,
@@ -978,11 +986,16 @@
       let at = requireValue(map_err(Number(entry.offset), (arg3) => "damaged"));
       if (!equal(get(bytes, range(at, at + 4)), [80, 75, 3, 4]))
         return error("the file is damaged");
-      let name_length = integer(requireValue(ok_or(u16_at(bytes, at + 26), "damaged"))), extra = integer(requireValue(ok_or(u16_at(bytes, at + 28), "damaged"))), start = at + 30 + name_length + extra, packed = requireValue(ok_or(get(bytes, range(start, start + integer(entry.packed))), "the file is cut short"));
+      let name_length = integer(requireValue(ok_or(u16_at(bytes, at + 26), "damaged"))), extra = integer(requireValue(ok_or(u16_at(bytes, at + 28), "damaged"))), start = at + 30 + name_length + extra;
+      if (start + entry.packed > bytes.length)
+        return error("the file is cut short");
+      if (entry.method === 0 && entry.packed !== entry.size)
+        return error("the file is damaged");
+      let packed = bytes.slice(start, start + entry.packed);
       {
         let value4 = entry.method;
         if (value4 === 0)
-          return clone(packed);
+          return packed;
         else if (value4 === 8)
           return map_err(inflateBounded(packed, integer(MOST_SHOWN)), (arg5) => "the file is damaged");
         else

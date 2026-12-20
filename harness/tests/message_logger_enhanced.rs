@@ -907,3 +907,23 @@ fn a_preview_arriving_is_not_an_edit() {
     let shown = words(&fake.decorate(ROOM, "d:7", "9", "dance, edited", false));
     assert!(shown.contains(link), "the real edit keeps the earlier words, the link: {shown}");
 }
+
+
+#[test]
+fn exports_and_storage_shards_count_utf8_bytes() {
+    for format in ["json", "text"] {
+        let mut f = Fake::new("message-logger-enhanced").setting("message_limit",json!(5000))
+            .setting("export_format",json!(format)).setting("cache_messages_from_servers",json!(true))
+            .setting("cache_limit",json!(5000)).start();
+        bulk(&mut f, 90, &"界".repeat(3000));
+        f.tick("save");
+        assert_eq!(records(&f).len(), 90);
+        for n in 0..f.storage["logs.n"].as_u64().unwrap() {
+            assert!(f.storage[&format!("logs.{n}")].to_string().len() <= 250_000);
+        }
+        f.click("settings.page","export","");
+        assert!(f.called_with("files.save").is_empty());
+        f.click("dialog", "export.part.0", "");
+        assert!(f.last("files.save")["text"].as_str().unwrap().len() <= 700_000);
+    }
+}

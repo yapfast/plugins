@@ -178,13 +178,10 @@ export function narrow(entries, find) {
 }
 export function unique_labels(entries) {
   let seen = Object.create(null);
-  for (const item16 of h.items(h.iter(entries))) {
-    let label = item16[0];
-    let count = h.entry(seen, h.clone(label)).$or_insert(0);
-    count += 1;
-    if (count > 1) {
-      label = `${label} (${count})`;
-    }
+  for (const entry of entries) {
+    const label = entry[0];
+    const count = seen[label] = (seen[label] ?? 0) + 1;
+    if (count > 1) entry[0] = label + " (" + count + ")";
   }
 }
 export class Named {

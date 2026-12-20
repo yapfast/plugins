@@ -67,7 +67,7 @@
     api: 2,
     id: "io.github.yapfast-ports.better-formatting-redux",
     name: "Better Formatting",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Formatting for the message you are writing: bold, italic, underline, strikethrough, code, spoiler, quote and code block, plus BetterFormattingRedux's own superscript, smallcaps, full width, upsidedown, varied caps, leet, extra thicc, first caps, uppercase and lowercase, converted from their wrappers (^^like this^^) when you send. Three buttons beside the composer you choose, and key bindings for every format. A port of BetterDiscord's BetterFormattingRedux.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -860,9 +860,12 @@
   function convert(text, convert22) {
     let out = "", rest = text;
     {
-      let value23, c;
+      let wrappers = convert22.wrappers.filter(([, mark]) => mark && text.includes(mark));
+      if (!wrappers.length)
+        return text;
       nextChar:
-        while ((value23 = chars(rest).next(), value23 != null) && (c = value23, !0)) {
+        while (rest.length) {
+          let c = String.fromCodePoint(rest.codePointAt(0));
           if (equal(c, "`")) {
             let fence24;
             if (starts_with(rest, "```"))
@@ -886,11 +889,11 @@
             }
           }
           if (equal(c, "\\")) {
-            let next = map_or(chars(rest.slice(1, void 0)).next(), 0, len_utf8);
+            let next = rest.codePointAt(1) > 65535 ? 2 : 1;
             out += rest.slice(0, 1 + next), rest = rest.slice(1 + next, void 0);
             continue;
           }
-          for (let item27 of items(convert22.wrappers)) {
+          for (let item27 of wrappers) {
             let format = item27[0], wrapper = item27[1];
             if (is_empty(wrapper) || !starts_with(rest, as_str(wrapper)))
               continue;

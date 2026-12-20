@@ -29,3 +29,22 @@ fn straight_away_when_asked() {
     fake.finish("microphone.start", ok(json!({ "recording": 9, "duration_ms": 3000, "stopped_by": "length" })));
     assert_eq!(fake.waiting("messages.voice").len(), 1);
 }
+
+
+#[test]
+fn a_second_recording_can_start_after_a_send_retry_or_refusal() {
+    let room = "discord:1:2";
+    for action in ["send","again","denied","short","automatic"] {
+        let mut f = Fake::new("voice-messages").setting("confirm",json!(action!="automatic")).start();
+        f.click("composer","record",room);
+        f.finish("microphone.start", if action == "denied" {
+            ports_harness::denied("no permission")
+        } else {
+            ok(json!({"recording":1,"duration_ms":if action=="short"{120}else{4200}}))
+        });
+        if matches!(action, "again" | "send") { f.click("dialog",action,room); }
+        if !f.waiting("messages.voice").is_empty() { f.finish("messages.voice",ok(json!(true))); }
+        if action != "again" { f.click("composer","record",room); }
+        assert_eq!(f.called_with("microphone.start").len(), 2, "{action}");
+    }
+}

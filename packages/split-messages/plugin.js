@@ -51,7 +51,7 @@
     api: 2,
     id: "io.github.yapfast-ports.split-messages",
     name: "Split Large Messages",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Sends a message that is over Discord's length limit as several, split at lines, then words, keeping code blocks fenced in every part, paced so Discord's rate limit isn't hit. A port of Equicord's and BetterDiscord's SplitLargeMessages.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -609,10 +609,7 @@
     }
     if (rules.numbered) {
       let total = len(parts);
-      for (let item9 of items(iter(parts).enumerate())) {
-        let index = item9[0], part = item9[1];
-        part = trim_end_matches(part, " "), part += ` (${index + 1}/${total})`;
-      }
+      parts = parts.map((part, i) => trim_end_matches(part, " ") + " (" + (i + 1) + "/" + total + ")");
     }
     return parts;
   }
@@ -678,10 +675,7 @@
       }
       let parts = split(text13, rules);
       if (silent != null)
-        for (let item15 of items(parts)) {
-          let part = item15;
-          part = `@silent ${part}`;
-        }
+        parts = parts.map((part) => "@silent " + part);
       let most = integer(Math.max(this.host.integer("most"), 0));
       if (len(parts) < 2)
         return "unchanged";

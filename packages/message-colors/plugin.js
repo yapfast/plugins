@@ -54,7 +54,7 @@
     api: 2,
     id: "io.github.yapfast-ports.message-colors",
     name: "Message Colors",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Shows colour codes like #FF0042, rgb(255, 0, 66) or hsl(340, 100%, 50%) in their own colour, right in the message. A port of Equicord's MessageColors.",
     authors: [
       "6gah"
@@ -318,7 +318,7 @@
       return x.value;
     throw x;
   }
-  var map = (x, fn) => x instanceof Sequence ? iter([...x].map((v) => fn(v))) : x == null || failed(x) ? x : fn(x), and_then = map, filter = (x, fn) => x instanceof Sequence ? iter([...x].filter(fn)) : x != null && fn(x) ? x : void 0, map_or = (x, d, fn) => x == null || failed(x) ? d : fn(x);
+  var map = (x, fn) => x instanceof Sequence ? iter([...x].map((v) => fn(v))) : x == null || failed(x) ? x : fn(x), and_then = map, filter = (x, fn) => x instanceof Sequence ? iter([...x].filter(fn)) : x != null && fn(x) ? x : void 0;
   var is_some_and = (x, fn) => x != null && fn(x);
   function get(x, k) {
     if (x == null)
@@ -383,8 +383,7 @@
   var chars = (x) => iter(Array.from(x));
   var char = (x) => typeof x === "number" ? String.fromCharCode(x) : x;
   var is_alphanumeric = (x) => /^[\p{L}\p{N}]$/u.test(char(x));
-  var is_ascii_digit = (x) => /^\d$/.test(char(x)), is_ascii_hexdigit = (x) => /^[a-fA-F0-9]$/.test(char(x)), is_ascii_alphanumeric = (x) => /^[\da-zA-Z]$/.test(char(x));
-  var len_utf8 = (x) => String(x).length;
+  var is_ascii_digit = (x) => /^\d$/.test(char(x)), is_ascii_hexdigit = (x) => /^[a-fA-F0-9]$/.test(char(x));
   var from_u32 = String.fromCodePoint;
   function index(i) {
     return i < 0 ? void 0 : i;
@@ -458,7 +457,6 @@
     }
     return out;
   }
-  var as_bytes = bytesArray;
   var bytes = (x) => iter(bytesArray(x));
   function hydrate(target, fields) {
     for (let [key, value] of Object.entries(fields ?? {}))
@@ -1145,8 +1143,15 @@
   }
   function codes(body, forms, short, most) {
     try {
-      let out = [], i = 0, bytes2 = as_bytes(body), value13 = [!1, !1], tick = value13[0], fence = value13[1];
-      while (i < len(bytes2) && len(out) < most) {
+      let out = [], i = 0;
+      if (!body.includes("#") && (forms !== "all" || !body.includes("(")))
+        return out;
+      let value13 = [!1, !1], tick = value13[0], fence = value13[1];
+      while (i < body.length && out.length < most) {
+        if (!"`#rh".includes(body[i])) {
+          i++;
+          continue;
+        }
         let rest = body.slice(i, void 0);
         if (starts_with(rest, "```")) {
           fence = !fence, i += 3;
@@ -1157,12 +1162,12 @@
           continue;
         }
         if (tick || fence) {
-          i += map_or(chars(rest).next(), 1, len_utf8);
+          i += 1;
           continue;
         }
-        let before_ok = equal(i, 0) || !is_some_and(chars(body.slice(0, i)).next_back(), (c) => is_alphanumeric(c) || equal(c, "/") || equal(c, "&") || equal(c, "#")), found14;
+        let before_ok = equal(i, 0) || !is_some_and(body[i - 1], (c) => is_alphanumeric(c) || equal(c, "/") || equal(c, "&") || equal(c, "#")), found14;
         if (starts_with(rest, "#") && before_ok) {
-          let digits = joinText(chars(rest.slice(1, void 0)).take_while(is_ascii_alphanumeric)), wanted15;
+          let digits = /^#([a-zA-Z0-9]*)/.exec(rest)[1], wanted15;
           if (forms === "long")
             wanted15 = len(digits) >= 6;
           else
@@ -1205,7 +1210,7 @@
               out = append(out, [written, value]);
             i += length;
           } else if (value19 == null)
-            i += map_or(chars(rest).next(), 1, len_utf8);
+            i += 1;
         }
       }
       return out;

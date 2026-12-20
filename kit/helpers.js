@@ -712,10 +712,13 @@ export function uploads_read(upload, offset, length) {
   if (has(reply, "ok")) return [base64_decode(reply.ok.data_base64), reply.ok.bytes, reply.ok.eof];
   return call_value("", reply);
 }
-export const uploads_write = (upload, offset, data) =>
-  call("uploads.write", { upload, offset, data_base64: base64_encode(data) })?.ok?.written;
+export function uploads_write(upload, offset, data) {
+  const result = call_value("", call("uploads.write", { upload, offset, data_base64: base64_encode(data) }));
+  if (failed(result)) return result;
+  return result?.written ?? error("missing upload acknowledgement");
+}
 export const uploads_finish = (upload, send, name, insert) =>
-  call("uploads.finish", { upload, send: send.toLowerCase(), name, insert });
+  call_value("", call("uploads.finish", { upload, send: send.toLowerCase(), name, insert }));
 
 export function increment(x, key, by) {
   insert(x, key, (get(x, key) ?? 0) + by);

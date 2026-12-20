@@ -86,10 +86,10 @@ export function decode(value) {
 export function links(content) {
   let found = [];
   let at = 0;
-  let bytes = h.as_bytes(content);
+  if (!content.includes("http")) return found;
   while (at < h.len(content)) {
     let rest = content.slice(at, undefined);
-    if (h.equal(bytes[at], "`".charCodeAt(0))) {
+    if (content[at] === "`") {
       {
         const value4 = h.find(rest.slice(1, undefined), "`");
         if (value4 != null) {
@@ -106,7 +106,7 @@ export function links(content) {
       let value5;
       let close;
       if (
-        h.equal(bytes[at], "[".charCodeAt(0)) &&
+        content[at] === "[" &&
         ((value5 = h.find(rest, "](")), value5 != null) &&
         ((close = value5), true) &&
         close > 1 &&
@@ -145,7 +145,7 @@ export function links(content) {
       continue;
     }
 
-    at += h.map_or(h.chars(rest).next(), 1, h.len_utf8);
+    at++;
   }
 
   return found;

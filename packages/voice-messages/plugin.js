@@ -49,7 +49,7 @@
     api: 2,
     id: "io.github.yapfast-ports.voice-messages",
     name: "Voice Messages",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "A Record button beside the composer, and a keybind, that record your microphone and send it as a real Discord voice message with its waveform and length, straight away or after you confirm. A port of Vencord's and BetterDiscord's VoiceMessages.",
     authors: [
       "6gah"
@@ -271,10 +271,6 @@
     if (typeof x === "string")
       return x + v;
     return x.push(v), x;
-  }
-  var clear = (x) => typeof x === "string" ? "" : Array.isArray(x) ? [] : Object.create(null);
-  function take(x, replace) {
-    return replace(typeof x === "boolean" ? !1 : x == null || object(x) ? void 0 : clear(x)), x;
   }
   var as_str = (x) => x instanceof Sequence ? joinText(x) : typeof x === "string" ? x : x?.$start ? x.text : void 0;
   var as_u64 = (x) => Number.isInteger(x) && x >= 0 ? x : void 0;
@@ -505,8 +501,8 @@
       this.$draw();
     }
     $recorded(answer) {
-      let value6 = take(this.state, (next) => this.state = next);
-      if (value6?.variant !== "Recording")
+      let value6 = this.state;
+      if (this.state = "Idle", value6?.variant !== "Recording")
         return;
       let room = value6.room, value7;
       {
@@ -628,8 +624,8 @@
       })()) {
         let { slot, id } = value14;
         {
-          let value18 = take(this.state, (next) => this.state = next);
-          if (value18?.variant !== "Ready")
+          let value18 = this.state;
+          if (this.state = "Idle", value18?.variant !== "Ready")
             return;
           let { room, recording } = value18;
           clear_slot("dialog");

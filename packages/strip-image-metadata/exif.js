@@ -107,13 +107,14 @@ export function remove_gps(bytes) {
         }
       }
       let value9 = found;
-      if (!(value9 != null)) {
+      if (value9 == null) {
         return false;
       }
       let entry_at = value9[0];
       let gps_at = value9[1];
       return [at, count, gps_at, entry_at, tiff.big];
     })();
+    if (value10 === false) return false;
     let at = value10[0];
     let count = value10[1];
     let gps_at = value10[2];

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-formatting-redux",
   "name": "Better Formatting",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Formatting for the message you are writing: bold, italic, underline, strikethrough, code, spoiler, quote and code block, plus BetterFormattingRedux's own superscript, smallcaps, full width, upsidedown, varied caps, leet, extra thicc, first caps, uppercase and lowercase, converted from their wrappers (^^like this^^) when you send. Three buttons beside the composer you choose, and key bindings for every format. A port of BetterDiscord's BetterFormattingRedux.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

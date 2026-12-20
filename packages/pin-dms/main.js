@@ -452,8 +452,8 @@ export class Pins {
       ((value20 = h.and_then(h.last(list), (message) => h.as_u64(message?.["at"]))), value20 != null) &&
       ((at = value20), true)
     ) {
-      let known = h.entry(this.last, room).$or_insert(0);
-      known = Math.max(known, at);
+      const known = this.last[room] ?? 0;
+      this.last[room] = Math.max(known, at);
     }
   }
   $redraw() {
@@ -1047,8 +1047,8 @@ export class Pins {
           let value69;
           let at;
           if (((value69 = h.as_u64(view?.["at"])), value69 != null) && ((at = value69), true)) {
-            let known = h.entry(this.last, room).$or_insert(0);
-            known = Math.max(known, at);
+            const known = this.last[room] ?? 0;
+            this.last[room] = Math.max(known, at);
           }
         }
       }

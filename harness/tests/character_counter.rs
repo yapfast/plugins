@@ -165,3 +165,13 @@ fn clicking_the_count_says_what_it_comes_to_and_a_failed_read_is_quiet() {
     assert!(counter(&fake).contains("2500/2000"), "a failed read leaves the count");
     fake.assert_clean();
 }
+
+
+#[test]
+fn selection_offsets_are_bytes() {
+    let mut f = Fake::new("character-counter").setting("show_selected", json!(true))
+        .answer("composer.get_draft", |_| ok(json!({"body":"héllo wörld","caret":6,"selection":[0,6]}))).start();
+    selected(&mut f);
+    typed(&mut f, "héllo wörld");
+    assert!(counter(&f).contains("5/11/2000"), "{}", counter(&f));
+}

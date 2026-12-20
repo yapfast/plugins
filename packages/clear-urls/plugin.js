@@ -53,7 +53,7 @@
     api: 2,
     id: "io.github.yapfast-ports.clear-urls",
     name: "ClearURLs",
-    version: "1.0.2",
+    version: "1.0.3",
     description: "Adds to the tracking removal Yapfast already does (utm_ tags, fbclid, gclid and the like, under Settings > Messages): ClearURLs' rules for 205 sites, referral tags, redirect links, and parameters of your own to always keep or remove, with a choice of where it works. The rule list is ClearURLs' own, fetched from GitHub each time the plugin starts, as Vencord's does. A port of Vencord's and Equicord's ClearURLs and BetterDiscord's LinkCleaner, trimmed to what Yapfast doesn't do itself.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -693,10 +693,6 @@
     }
     return [out, changed, removed];
   }
-
-  class Data {
-    providers = Object.create(null);
-  }
   class Outcome {
     url = "";
     removed = [];
@@ -759,10 +755,20 @@
     links = void 0;
     whole = !1;
     static default_() {
-      return Cleaner.new_("{}", !1);
+      return Cleaner.new_('{"providers":{}}', !1);
     }
     static new_(rules, whole) {
-      let data = json(rules) ?? new Data, providers = Object.values(data.providers).map((p) => ({
+      let data = json(rules);
+      if (!object(data?.providers))
+        return;
+      for (let p of Object.values(data.providers)) {
+        if (!object(p) || typeof p.urlPattern !== "string")
+          return;
+        for (let key of ["rawRules", "referralMarketing", "exceptions", "rules", "redirections"])
+          if (key in p && (!Array.isArray(p[key]) || !p[key].every((x) => typeof x === "string")))
+            return;
+      }
+      let providers = Object.values(data.providers).map((p) => ({
         ...p,
         url_pattern: p.urlPattern,
         raw_rules: p.rawRules ?? [],
@@ -1744,8 +1750,12 @@
       {
         let value6 = body3;
         if (!failed(value6)) {
-          let text = value6;
-          this.rules = text, this.failed = void 0, this.$rebuild();
+          let text = value6, cleaner = Cleaner.new_(text, this.host.boolean("whole_name"));
+          if (!cleaner || !cleaner.$sites()) {
+            this.failed = "invalid rule list", log_warn("ClearURLs: invalid rule list");
+            return;
+          }
+          cleaner.$warm(), this.rules = text, this.failed = void 0, this.cleaner = cleaner;
         } else if (failed(value6)) {
           let why = value6.failure;
           log_warn(`ClearURLs: the rule list was not fetched: ${why}`), this.failed = why;

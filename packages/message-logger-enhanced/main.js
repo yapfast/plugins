@@ -74,19 +74,36 @@ export const SECTIONS = [
   ["Saved logs", SAVED_LOGS],
   ["The log window", THE_WINDOW],
 ];
+// The parent caps serialized UTF-8 bytes, not JS string units.
+function byteLength(text) {
+  if (!/[^\x00-\x7f]/.test(text)) return text.length;
+  let bytes = text.length;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 128) continue;
+    if (code >= 0xd800 && code <= 0xdbff && text.codePointAt(i) > 0xffff) i++;
+    bytes += code < 2048 ? 1 : 2;
+  }
+  return bytes;
+}
 export function export_parts(log) {
+  const wrapper = byteLength(close_file(""));
+  let bytes = wrapper;
   let parts = [];
   let body = "";
   let count = 0;
   for (const item1 of h.items(log)) {
     let rec = item1;
     let item = h.to_string(modelLib.to_equicord(rec));
-    if (count > 0 && h.len(body) + h.len(item) + 16 > SAVE_BYTES) {
+    const size = byteLength(item);
+    if (count > 0 && bytes + size + 6 > SAVE_BYTES) {
+      bytes = wrapper;
       parts = h.append(parts, [close_file(body), count]);
       body = h.clear(body);
       count = 0;
     }
 
+    bytes += size + (count ? 6 : 4);
     body += (() => {
       if (h.equal(count, 0)) {
         return "    ";
@@ -294,7 +311,7 @@ export class Logger {
     }
     let log = value3;
     let sizes = h.collect(
-      h.map(h.iter(log), (rec) => h.map_or(h.json_to_string(rec), 0, (text) => h.len(text) + 1)),
+      h.map(h.iter(log), (rec) => h.map_or(h.json_to_string(rec), 0, (text) => byteLength(text) + 1)),
     );
     let dropped = [];
     while (h.iter(sizes).sum() > LOG_BYTES && h.len(log) > 1) {
@@ -315,7 +332,7 @@ export class Logger {
     for (const item7 of h.items(h.iter(sizes).enumerate())) {
       let at = item7[0];
       let size = item7[1];
-      if (weight > 0 && weight + size > SHARD_BYTES) {
+      if (weight > 0 && weight + size + 1 > SHARD_BYTES) {
         pieces = h.append(pieces, [start, at]);
         [start, weight] = [at, 0];
       }
@@ -1235,16 +1252,20 @@ export class Logger {
     if (h.equal(this.host.string("export_format"), "text")) {
       let parts = [];
       let value79 = ["", 0];
+      let bytes = 0;
       let text = value79[0];
       let count = value79[1];
       for (const item80 of h.items(this.$log())) {
         let rec = item80;
         let line = modelLib.line(rec, this.offset_minutes);
-        if (count > 0 && h.len(text) + h.len(line) + 1 > SAVE_BYTES) {
+        const size = byteLength(line) + 1;
+        if (count > 0 && bytes + size > SAVE_BYTES) {
+          bytes = 0;
           parts = h.append(parts, [h.take(text, (next) => (text = next)), count]);
           count = 0;
         }
 
+        bytes += size;
         text += line;
         text = h.append(text, "\n");
         count += 1;

@@ -67,7 +67,7 @@
     api: 2,
     id: "io.github.yapfast-ports.fake-nitro",
     name: "Fake Nitro",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Shows fake emoji and sticker links as real emoji and stickers (the receiving side; sending them waits on the host). A port of Vencord's FakeNitro.",
     authors: [
       "6gah"
@@ -514,7 +514,6 @@
   }, char = (x) => typeof x === "number" ? String.fromCharCode(x) : x, is_whitespace = (x) => /^\s$/u.test(char(x)), is_alphanumeric = (x) => /^[\p{L}\p{N}]$/u.test(char(x));
   var is_ascii_digit = (x) => /^\d$/.test(char(x));
   var is_ascii_alphanumeric = (x) => /^[\da-zA-Z]$/.test(char(x));
-  var len_utf8 = (x) => String(x).length;
   var from_u32 = String.fromCodePoint;
   function index(i) {
     return i < 0 ? void 0 : i;
@@ -860,10 +859,12 @@
     return from_utf8_lossy(out);
   }
   function links(content) {
-    let found = [], at = 0, bytes = as_bytes(content);
+    let found = [], at = 0;
+    if (!content.includes("http"))
+      return found;
     while (at < len(content)) {
       let rest = content.slice(at, void 0);
-      if (equal(bytes[at], 96)) {
+      if (content[at] === "`") {
         {
           let value4 = find(rest.slice(1, void 0), "`");
           if (value4 != null)
@@ -875,7 +876,7 @@
       }
       {
         let value5, close;
-        if (equal(bytes[at], 91) && (value5 = find(rest, "]("), value5 != null) && (close = value5, !0) && close > 1 && !contains(rest.slice(1, close), `
+        if (content[at] === "[" && (value5 = find(rest, "]("), value5 != null) && (close = value5, !0) && close > 1 && !contains(rest.slice(1, close), `
 `)) {
           let target_start = close + 2, tail = rest.slice(target_start, void 0);
           {
@@ -893,7 +894,7 @@
         found = append(found, Object.assign(new Link, { written: address, target: address })), at += Math.max(len(address), 1);
         continue;
       }
-      at += map_or(chars(rest).next(), 1, len_utf8);
+      at++;
     }
     return found;
   }

@@ -69,7 +69,7 @@
     api: 2,
     id: "io.github.yapfast-ports.message-logger-enhanced",
     name: "Message Logger Enhanced",
-    version: "1.0.2",
+    version: "1.0.3",
     description: "Keeps deleted messages on screen and remembers edits, with ghost-ping detection, a whitelist and blacklist of servers, channels and people, saved pictures, edit diffs and a log window with search filters (user:, channel:, has:, before:). Export and import read Equicord's own log file. A port of Equicord's MessageLoggerEnhanced with the MessageLogger it builds on. Message Logger does much of the same: running both logs every message twice, so use one.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -3178,13 +3178,27 @@
     ["Saved logs", SAVED_LOGS],
     ["The log window", THE_WINDOW]
   ];
+  function byteLength(text) {
+    if (!/[^\x00-\x7f]/.test(text))
+      return text.length;
+    let bytes = text.length;
+    for (let i = 0;i < text.length; i++) {
+      let code = text.charCodeAt(i);
+      if (code < 128)
+        continue;
+      if (code >= 55296 && code <= 56319 && text.codePointAt(i) > 65535)
+        i++;
+      bytes += code < 2048 ? 1 : 2;
+    }
+    return bytes;
+  }
   function export_parts(log) {
-    let parts = [], body = "", count = 0;
+    let wrapper = byteLength(close_file("")), bytes = wrapper, parts = [], body = "", count = 0;
     for (let item1 of items(log)) {
-      let item = to_string(to_equicord(item1));
-      if (count > 0 && len(body) + len(item) + 16 > SAVE_BYTES)
-        parts = append(parts, [close_file(body), count]), body = clear(body), count = 0;
-      body += (() => {
+      let item = to_string(to_equicord(item1)), size = byteLength(item);
+      if (count > 0 && bytes + size + 6 > SAVE_BYTES)
+        bytes = wrapper, parts = append(parts, [close_file(body), count]), body = clear(body), count = 0;
+      bytes += size + (count ? 6 : 4), body += (() => {
         if (equal(count, 0))
           return "    ";
         else
@@ -3366,7 +3380,7 @@ ${records}
       let value3 = this.log;
       if (value3 == null)
         return;
-      let log = value3, sizes = collect(map(iter(log), (rec) => map_or(json_to_string(rec), 0, (text) => len(text) + 1))), dropped = [];
+      let log = value3, sizes = collect(map(iter(log), (rec) => map_or(json_to_string(rec), 0, (text) => byteLength(text) + 1))), dropped = [];
       while (iter(sizes).sum() > LOG_BYTES && len(log) > 1) {
         let cut = Math.max(Math.trunc(len(log) / 10), 1);
         dropped = extended(dropped, drain(log, range(0, cut))), drain(sizes, range(0, cut));
@@ -3379,7 +3393,7 @@ ${records}
       let pieces = [], value6 = [0, 0], start = value6[0], weight = value6[1];
       for (let item7 of items(iter(sizes).enumerate())) {
         let at = item7[0], size = item7[1];
-        if (weight > 0 && weight + size > SHARD_BYTES)
+        if (weight > 0 && weight + size + 1 > SHARD_BYTES)
           pieces = append(pieces, [start, at]), [start, weight] = [at, 0];
         weight += size;
       }
@@ -4017,12 +4031,12 @@ ${records}
     }
     $save_parts() {
       if (equal(this.host.string("export_format"), "text")) {
-        let parts = [], value79 = ["", 0], text = value79[0], count = value79[1];
+        let parts = [], value79 = ["", 0], bytes = 0, text = value79[0], count = value79[1];
         for (let item80 of items(this.$log())) {
-          let line2 = line(item80, this.offset_minutes);
-          if (count > 0 && len(text) + len(line2) + 1 > SAVE_BYTES)
-            parts = append(parts, [take(text, (next) => text = next), count]), count = 0;
-          text += line2, text = append(text, `
+          let line2 = line(item80, this.offset_minutes), size = byteLength(line2) + 1;
+          if (count > 0 && bytes + size > SAVE_BYTES)
+            bytes = 0, parts = append(parts, [take(text, (next) => text = next), count]), count = 0;
+          bytes += size, text += line2, text = append(text, `
 `), count += 1;
         }
         return parts = append(parts, [text, count]), [parts, "txt"];

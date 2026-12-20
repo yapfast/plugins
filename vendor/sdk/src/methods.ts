@@ -2,6 +2,7 @@ import type * as W from "./generated";
 import type { Json, Fields, Answer } from "./wire";
 
 export type Read<T> = [undefined, T];
+export type TimerRegistration = { tag: string; interval_ms: number; repeating: boolean };
 export type Write<T = undefined> = [T, boolean];
 export type Provider = { provider: string };
 export type Token = Provider & { access_token: string; token_type: string; expires_at_ms?: number };
@@ -49,8 +50,8 @@ export type Methods = {
     "http.fetch": [W.HttpRequest, W.HttpResponse];
     "http.read": [W.BodyRead, Piece];
     "http.release": Write<{ body: number }>;
-    "timers.after": Write<W.TimerRequest>;
-    "timers.every": Write<W.TimerRequest>;
+    "timers.after": [W.TimerRequest, TimerRegistration];
+    "timers.every": [W.TimerRequest, TimerRegistration];
     "timers.cancel": Write<W.TimerCancel>;
     "ui.set_slot": [W.SetSlot, W.SlotDrawn];
     "ui.clear_slot": [W.ClearSlot, W.SlotDrawn];
@@ -71,7 +72,7 @@ export type Methods = {
     "composer.get_draft": [W.DraftRequest, string | { body: string; caret: number; selection: Json }];
     "composer.set_draft": Write<W.DraftRequest>;
     "composer.insert": Write<W.InsertText>;
-    "plugin.call": [W.PluginCall, W.PluginAnswer];
+    "plugin.call": [W.PluginCall, W.PluginAnswer | null];
     "plugin.publish": [W.PluginPublish, { delivered: number }];
     "plugin.subscribe": [W.PluginSubscribe, { topic: string; subscribed: boolean }];
     "notify.send": Write<W.NotifySend>;

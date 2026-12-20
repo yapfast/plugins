@@ -167,3 +167,14 @@ fn a_rule_matches_anywhere_in_a_name_unless_whole_names_are_asked_for() {
     fake.change(json!({ "whole_name": true }));
     assert_eq!(body(&fake.send(ROOM, link)), "https://www.google.com/search?q=cats&height=3");
 }
+
+
+#[test]
+fn invalid_rule_documents_do_not_fault_the_plugin() {
+    for text in ["{}", "not JSON", r#"{"providers":{"bad":{"urlPattern":"test","rules":1}}}"#] {
+        let mut f = Fake::new("clear-urls").answer("http.fetch", move |_| http_text(200,text)).start();
+        f.settle();
+        assert!(f.faults.is_empty());
+        assert!(f.logs.iter().any(|s| s.contains("invalid rule list")), "{:?}", f.logs);
+    }
+}

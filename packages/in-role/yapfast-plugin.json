@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.in-role",
   "name": "In Role",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "See who has a role: right-click a role on a profile, a server's icon or a message that mentions roles, or type /inrole. Pick any of the server's roles from a list, search the people, and copy their names, mentions or IDs or mention them in your message. It lists who the open member list holds, which in a large server is the part Discord has sent. A port of Equicord's InRole and ClickableRoles and BetterDiscord's RoleMembers.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

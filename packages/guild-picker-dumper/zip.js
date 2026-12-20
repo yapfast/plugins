@@ -1,31 +1,21 @@
 import * as h from "../../kit/helpers";
-export function crc_table() {
-  let table = Array.from({ length: 256 }, () => 0);
-  for (const item1 of h.items(h.iter(table).enumerate())) {
-    let n = item1[0];
-    let entry = item1[1];
-    let c = h.integer(n);
-    for (const item2 of h.items(h.range(0, 8))) {
-      c = (() => {
-        if (!h.equal(c & 1, 0)) {
-          return 0xedb8_8320 ^ (c >> 1);
-        } else {
-          return c >> 1;
-        }
-      })();
-    }
-    entry = c;
+const table = Uint32Array.from({ length: 256 }, (_, value) => {
+  for (let bit = 0; bit < 8; bit++) {
+    value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
   }
-  return table;
-}
+  return value;
+});
 export function crc32(bytes) {
-  let table = crc_table();
-  let crc = 0xffff_ffff;
-  for (const item3 of h.items(bytes)) {
-    let byte = item3;
-    crc = table[h.integer((crc ^ Number(byte)) & 0xff)] ^ (crc >> 8);
-  }
-  return !crc;
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = table[(crc ^ byte) & 255] ^ (crc >>> 8);
+  return ~crc >>> 0;
+}
+function u16(out, n) {
+  out.push(n & 255, (n >>> 8) & 255);
+}
+function u32(out, n) {
+  u16(out, n);
+  u16(out, n >>> 16);
 }
 export function dos_time(ms) {
   let secs = Math.trunc(ms / 1000);
@@ -78,64 +68,48 @@ export class Zip {
     return h.integer(this.count);
   }
   $size_with(name, data) {
-    return h.len(this.bytes) + h.len(this.central) + 30 + 46 + 2 * h.len(name) + data + 22;
+    return h.len(this.bytes) + h.len(this.central) + 30 + 46 + 2 * h.as_bytes(name).length + data + 22;
   }
   $add(name, data) {
-    let crc = crc32(data);
-    let offset = h.integer(h.len(this.bytes));
-    let size = h.integer(h.len(data));
-    let name_bytes = h.as_bytes(name);
-    let flags = 0x0800;
-    let local = [];
-    h.extend_from_slice(local, h.to_le_bytes(0x0403_4b50));
-    h.extend_from_slice(local, h.to_le_bytes(20));
-    h.extend_from_slice(local, h.to_le_bytes(flags));
-    h.extend_from_slice(local, h.to_le_bytes(0));
-    h.extend_from_slice(local, h.to_le_bytes(this.time));
-    h.extend_from_slice(local, h.to_le_bytes(this.date));
-    h.extend_from_slice(local, h.to_le_bytes(crc));
-    h.extend_from_slice(local, h.to_le_bytes(size));
-    h.extend_from_slice(local, h.to_le_bytes(size));
-    h.extend_from_slice(local, h.to_le_bytes(h.integer(h.len(name_bytes))));
-    h.extend_from_slice(local, h.to_le_bytes(0));
-    h.extend_from_slice(local, name_bytes);
-    h.extend_from_slice(this.bytes, local);
+    const offset = this.bytes.length;
+    const filename = h.as_bytes(name);
+    const crc = crc32(data);
+    u32(this.bytes, 0x04034b50);
+    u32(this.central, 0x02014b50);
+    u16(this.central, 20); // version made by
+    for (const out of [this.bytes, this.central]) {
+      u16(out, 20);
+      u16(out, 0x0800); // UTF-8 filenames
+      u16(out, 0); // stored
+      u16(out, this.time);
+      u16(out, this.date);
+      u32(out, crc);
+      u32(out, data.length);
+      u32(out, data.length);
+      u16(out, filename.length);
+      u16(out, 0);
+    }
+    u16(this.central, 0); // comment
+    u16(this.central, 0); // disk
+    u16(this.central, 0); // internal attributes
+    u32(this.central, 0); // external attributes
+    u32(this.central, offset);
+    h.extend_from_slice(this.central, filename);
+    h.extend_from_slice(this.bytes, filename);
     h.extend_from_slice(this.bytes, data);
-    let c = this.central;
-    h.extend_from_slice(c, h.to_le_bytes(0x0201_4b50));
-    h.extend_from_slice(c, h.to_le_bytes(20));
-    h.extend_from_slice(c, h.to_le_bytes(20));
-    h.extend_from_slice(c, h.to_le_bytes(flags));
-    h.extend_from_slice(c, h.to_le_bytes(0));
-    h.extend_from_slice(c, h.to_le_bytes(this.time));
-    h.extend_from_slice(c, h.to_le_bytes(this.date));
-    h.extend_from_slice(c, h.to_le_bytes(crc));
-    h.extend_from_slice(c, h.to_le_bytes(size));
-    h.extend_from_slice(c, h.to_le_bytes(size));
-    h.extend_from_slice(c, h.to_le_bytes(h.integer(h.len(name_bytes))));
-    h.extend_from_slice(
-      c,
-      Array.from({ length: 8 }, () => 0),
-    );
-    h.extend_from_slice(c, h.to_le_bytes(0));
-    h.extend_from_slice(c, h.to_le_bytes(offset));
-    h.extend_from_slice(c, name_bytes);
-    this.count += 1;
+    this.count++;
   }
   $finish() {
-    let out = this.bytes;
-    let at = h.integer(h.len(out));
+    const out = this.bytes;
+    const offset = out.length;
     h.extend_from_slice(out, this.central);
-    h.extend_from_slice(out, h.to_le_bytes(0x0605_4b50));
-    h.extend_from_slice(
-      out,
-      Array.from({ length: 4 }, () => 0),
-    );
-    h.extend_from_slice(out, h.to_le_bytes(this.count));
-    h.extend_from_slice(out, h.to_le_bytes(this.count));
-    h.extend_from_slice(out, h.to_le_bytes(h.integer(h.len(this.central))));
-    h.extend_from_slice(out, h.to_le_bytes(at));
-    h.extend_from_slice(out, h.to_le_bytes(0));
+    u32(out, 0x06054b50);
+    u32(out, 0);
+    u16(out, this.count);
+    u16(out, this.count);
+    u32(out, this.central.length);
+    u32(out, offset);
+    u16(out, 0);
     return out;
   }
 }

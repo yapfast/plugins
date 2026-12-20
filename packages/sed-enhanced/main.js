@@ -71,51 +71,6 @@ export function unescape_plain(text) {
   }
   return out;
 }
-export function replacement(text) {
-  let out = "";
-  let chars = h.collect(h.chars(text));
-  let i = 0;
-  while (i < h.len(chars)) {
-    if (h.equal(chars[i], "$") && i + 1 < h.len(chars)) {
-      const value3 = chars[i + 1];
-      if (value3 === "&") {
-        out += "${0}";
-        i += 2;
-        continue;
-      } else if (value3 === "$") {
-        out += "$$";
-        i += 2;
-        continue;
-      } else if (
-        true &&
-        (() => {
-          let d = value3;
-          return h.is_ascii_digit(d);
-        })()
-      ) {
-        let d = value3;
-        {
-          let n = "";
-          let j = i + 1;
-          while (j < h.len(chars) && h.is_ascii_digit(chars[j]) && h.len(n) < 2) {
-            n = h.append(n, chars[j]);
-            j += 1;
-          }
-
-          out += `\${{n}}`;
-          i = j;
-          continue;
-        }
-      } else {
-      }
-    }
-
-    out = h.append(out, chars[i]);
-    i += 1;
-  }
-
-  return out;
-}
 export function apply(sed, body, regex_by_default) {
   try {
     let regex = !h.equal(h.contains(sed.flags, "r"), regex_by_default);
@@ -147,14 +102,8 @@ export function apply(sed, body, regex_by_default) {
         (why) => `that regular expression doesn't compile: ${why}`,
       ),
     );
-    let with_ = replacement(sed.replace);
-    return (() => {
-      if (all) {
-        return re.$replace_all(body, h.as_str(with_));
-      } else {
-        return h.replace(re, body, h.as_str(with_));
-      }
-    })();
+    const pattern = all ? re.re : new RegExp(re.re.source, re.re.flags.replace("g", ""));
+    return body.replace(pattern, sed.replace);
   } catch (error) {
     return h.propagate(error);
   }
@@ -208,8 +157,7 @@ export class SedEnhanced {
     {
       const value7 = h.find(h.iter(list), (m) => h.equal(m.id, own.id));
       if (value7 != null) {
-        let known = value7;
-        known = own;
+        Object.assign(value7, own);
       } else if (value7 == null) {
         list = h.append(list, own);
         if (h.len(list) > KEPT) {

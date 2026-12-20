@@ -6,9 +6,9 @@ import * as textLib from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export function token(text, loose) {
   try {
-    let bytes = h.as_bytes(text);
+
     {
-      const value1 = h.requireValue(h.first(bytes));
+      const value1 = text.charCodeAt(0);
       if (value1 === "<".charCodeAt(0)) {
         let end = h.requireValue(h.find(text, ">"));
         let inner = text.slice(1, end);
@@ -51,20 +51,13 @@ export function pieces(text, options, loose) {
             .filter_map((scheme) => h.find(rest, scheme))
             .min())()
       : undefined;
-    let tag = h.char_indices(rest).find_map((arg2) => {
-      let at = arg2[0];
-      let c = arg2[1];
-      return (() => {
-        const value3 = c;
-        if (value3 === "<" || value3 === "@" || value3 === ":") {
-          return true;
-        } else {
-          return false;
-        }
-      })()
-        ? (() => h.map(token(rest.slice(at, undefined), loose), (len) => [at, len]))()
-        : undefined;
-    });
+    let tag;
+    const stop = Math.min(fence ?? rest.length, tick ?? rest.length, link ?? rest.length);
+    for (let i = 0; i < stop; i++) {
+      if (!"<@:".includes(rest[i])) continue;
+      const length = token(rest.slice(i), loose);
+      if (length) { tag = [i, length]; break; }
+    }
     let next = h
       .iter([
         fence,

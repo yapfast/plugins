@@ -57,7 +57,7 @@
     api: 2,
     id: "io.github.yapfast-ports.in-role",
     name: "In Role",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "See who has a role: right-click a role on a profile, a server's icon or a message that mentions roles, or type /inrole. Pick any of the server's roles from a list, search the people, and copy their names, mentions or IDs or mention them in your message. It lists who the open member list holds, which in a large server is the part Discord has sent. A port of Equicord's InRole and ClickableRoles and BetterDiscord's RoleMembers.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -305,23 +305,6 @@
     }
     let prev = get(x, key);
     return Object.defineProperty(x, key, { value, configurable: !0, writable: !0, enumerable: !0 }), prev;
-  }
-  function entry(x, key) {
-    let put = (make) => {
-      if (!has(x, key))
-        insert(x, key, make());
-      return x[key];
-    };
-    return {
-      $or_insert: (v) => put(() => v),
-      $or_default: () => put(() => []),
-      $or_insert_with: put,
-      $and_modify(fn) {
-        if (has(x, key))
-          fn(x[key]);
-        return this;
-      }
-    };
   }
   function append(x, v) {
     if (typeof x === "string")
@@ -723,9 +706,7 @@
   function labels(roles) {
     let seen = Object.create(null);
     return collect(map(iter(roles), (arg6) => {
-      let role = arg6[0], count = arg6[1], base = clip(role.name, 48), times = entry(seen, clone(base)).$or_insert(0);
-      times += 1;
-      let label7;
+      let role = arg6[0], count = arg6[1], base = clip(role.name, 48), times = seen[base] = (seen[base] ?? 0) + 1, label7;
       if (times > 1)
         label7 = `${base} (${times})`;
       else

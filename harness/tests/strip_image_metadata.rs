@@ -139,6 +139,7 @@ fn a_webp_and_a_gif_are_cleaned_too() {
     keep("pic.webp", &out);
     assert!(has(WEBP, "EXIF") && has(WEBP, "XMP ") && has(WEBP, "Acme") && has(WEBP, "GPSLatitude"));
     assert!(!has(&out, "XMP ") && !has(&out, "GPSLatitude") && !has(&out, "Acme") && !has(&out, "Model Nine"), "metadata left");
+    assert_eq!(out[20], WEBP[20] & !0x04, "retain the orientation EXIF feature bit");
     assert!(has(&out, "EXIF") && out.len() < WEBP.len(), "only the rotation stays, bare");
     assert_eq!(u32::from_le_bytes([out[4], out[5], out[6], out[7]]) as usize, out.len() - 8, "the RIFF size follows");
     send(&mut fake, ROOM, "anim.gif", "image/gif", GIF, 4);
@@ -340,4 +341,50 @@ fn the_page_counts_what_it_cleaned() {
     fake.click("settings.page", "reset_stats", "");
     assert_eq!(fake.storage["stats"]["pictures"], 0);
     fake.keep_drawings("strip-image-metadata");
+}
+
+
+#[test]
+fn location_mode_removes_the_exif_pointer_and_the_coordinates() {
+    // Both fixtures have big-endian TIFF, IFD0 at offset 8, GPS IFD at 172.
+    for (name, media, source) in [("photo.jpg", "image/jpeg", JPEG), ("pic.webp", "image/webp", WEBP)] {
+        let start = source.windows(4).position(|w| w == b"MM\0*").unwrap();
+        let original = &source[start..];
+        let field = |data: &[u8], key: u16| {
+            let count = u16::from_be_bytes([data[8], data[9]]) as usize;
+            data[10..].chunks_exact(12).take(count).find(|e| e[..2] == key.to_be_bytes())
+                .map(|e| u32::from_be_bytes(e[8..12].try_into().unwrap()) as usize)
+        };
+        let gps = field(original, 0x8825).unwrap();
+        let mut fake = builder().setting("mode", json!("location")).start();
+        send(&mut fake, ROOM, name, media, source, 1);
+        let cleaned = sent(&fake, 1);
+        let tiff = &cleaned[start..];
+        assert_eq!(field(tiff, 0x8825), None);
+        assert_eq!(field(tiff, 0x0112), field(original, 0x0112));
+        let count = u16::from_be_bytes([original[gps], original[gps + 1]]) as usize;
+        assert!(tiff[gps..gps + 6 + 12 * count].iter().all(|b| *b == 0));
+        for entry in original[gps + 2..].chunks_exact(12).take(count) {
+            if matches!(u16::from_be_bytes([entry[0], entry[1]]), 2 | 4) {
+                let pos = u32::from_be_bytes(entry[8..].try_into().unwrap()) as usize;
+                assert!(tiff[pos..pos + 24].iter().all(|b| *b == 0));
+            }
+        }
+    }
+}
+
+#[test]
+fn a_refused_write_or_finish_is_never_counted_as_a_cleaned_upload() {
+    for method in ["uploads.write", "uploads.finish"] {
+        let mut fake = builder().answer(method, |_| ports_harness::denied("failed")).start();
+        fake.upload_file(ROOM, "pic.webp", "image/webp", WEBP.to_vec(), 3);
+        for _ in 0..5 { fake.tick("work"); }
+        fake.tick("said");
+        assert!(!fake.called_with(method).is_empty());
+        assert!(!fake.toasts.iter().any(|t| t.starts_with("Removed")));
+        assert!(!fake.storage.contains_key("stats"));
+        if method == "uploads.write" {
+            assert!(fake.called_with("uploads.finish").iter().all(|p| p["send"] != "replacement"));
+        }
+    }
 }

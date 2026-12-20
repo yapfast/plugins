@@ -268,10 +268,17 @@ export class Cleaner {
   links = undefined;
   whole = false;
   static default_() {
-    return Cleaner.new_("{}", false);
+    return Cleaner.new_('{"providers":{}}', false);
   }
   static new_(rules, whole) {
-    let data = h.json(rules) ?? new Data();
+    const data = h.json(rules);
+    if (!h.object(data?.providers)) return;
+    for (const p of Object.values(data.providers)) {
+      if (!h.object(p) || typeof p.urlPattern !== "string") return;
+      for (const key of ["rawRules", "referralMarketing", "exceptions", "rules", "redirections"]) {
+        if (key in p && (!Array.isArray(p[key]) || !p[key].every(x => typeof x === "string"))) return;
+      }
+    }
     let providers = Object.values(data.providers).map((p) => ({
       ...p,
       url_pattern: p.urlPattern,

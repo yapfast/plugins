@@ -73,6 +73,12 @@ fn a_server_is_saved_in_zip_parts_a_click_each() {
         let saved = fake.finish("files.save", ok(json!({ "saved": true, "name": "x.zip" })));
         let bytes = decode(saved["bytes_base64"].as_str().unwrap());
         assert!(bytes.starts_with(b"PK\x03\x04") && bytes.len() <= 64 << 10, "{}", bytes.len());
+        // An independent ZIP reader checks the central directory and every CRC.
+        let mut reader = std::process::Command::new("python3")
+            .args(["-c", "import io,sys,zipfile; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert z.namelist() and z.testzip() is None"])
+            .stdin(std::process::Stdio::piped()).spawn().unwrap();
+        std::io::Write::write_all(&mut reader.stdin.take().unwrap(), &bytes).unwrap();
+        assert!(reader.wait().unwrap().success());
         files.push_str(&String::from_utf8_lossy(&bytes));
         names.push(saved["name"].as_str().unwrap().to_owned());
     }

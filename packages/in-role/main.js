@@ -64,8 +64,7 @@ export function labels(roles) {
       let role = arg6[0];
       let count = arg6[1];
       let base = uiLib.clip(role.name, 48);
-      let times = h.entry(seen, h.clone(base)).$or_insert(0);
-      times += 1;
+      const times = seen[base] = (seen[base] ?? 0) + 1;
       let label7;
       if (times > 1) {
         label7 = `${base} (${times})`;

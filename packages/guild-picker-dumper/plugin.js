@@ -59,7 +59,7 @@
     api: 2,
     id: "io.github.yapfast-ports.guild-picker-dumper",
     name: "Guild Picker Dumper",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "A server's menu downloads its emoji, its stickers or both: as zip files or one file each, named as you choose, with a list of names and links if you like. Yapfast saves at most 768 KB a file and opens each save dialog on a click of yours, so a big server comes in several zip parts, a click each. A port of Equicord's GuildPickerDumper.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -480,7 +480,6 @@
     }
     return out;
   }
-  var to_le_bytes = (x, n = 4) => Array.from({ length: n }, (_, i) => x >>> i * 8 & 255);
   var timers_after = (interval_ms, tag) => call("timers.after", { interval_ms, tag });
   var discord_emoji_url = (id, animated) => "https://cdn.discordapp.com/emojis/" + id + (animated ? ".gif" : ".png");
   var fract = (x) => x - Math.trunc(x);
@@ -773,26 +772,22 @@
   }
 
   // packages/guild-picker-dumper/zip.js
-  function crc_table() {
-    let table = Array.from({ length: 256 }, () => 0);
-    for (let item1 of items(iter(table).enumerate())) {
-      let n = item1[0], entry = item1[1], c = integer(n);
-      for (let item2 of items(range(0, 8)))
-        c = (() => {
-          if (!equal(c & 1, 0))
-            return 3988292384 ^ c >> 1;
-          else
-            return c >> 1;
-        })();
-      entry = c;
-    }
-    return table;
-  }
+  var table = Uint32Array.from({ length: 256 }, (_, value) => {
+    for (let bit = 0;bit < 8; bit++)
+      value = value >>> 1 ^ (value & 1 ? 3988292384 : 0);
+    return value;
+  });
   function crc32(bytes) {
-    let table = crc_table(), crc = 4294967295;
-    for (let item3 of items(bytes))
-      crc = table[integer((crc ^ Number(item3)) & 255)] ^ crc >> 8;
-    return !crc;
+    let crc = 4294967295;
+    for (let byte of bytes)
+      crc = table[(crc ^ byte) & 255] ^ crc >>> 8;
+    return ~crc >>> 0;
+  }
+  function u16(out, n) {
+    out.push(n & 255, n >>> 8 & 255);
+  }
+  function u32(out, n) {
+    u16(out, n), u16(out, n >>> 16);
   }
   function dos_time(ms) {
     let secs = Math.trunc(ms / 1000), days = integer(Math.trunc(secs / 86400)), rest = secs % 86400, z = days + 719468, era = div_euclid(z, 146097), doe = rem_euclid(z, 146097), yoe = Math.trunc((doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36524) - Math.trunc(doe / 146096)) / 365), doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100)), mp = Math.trunc((5 * doy + 2) / 153), day = doy - Math.trunc((153 * mp + 2) / 5) + 1, month4;
@@ -824,17 +819,18 @@
       return integer(this.count);
     }
     $size_with(name, data) {
-      return len(this.bytes) + len(this.central) + 30 + 46 + 2 * len(name) + data + 22;
+      return len(this.bytes) + len(this.central) + 30 + 46 + 2 * as_bytes(name).length + data + 22;
     }
     $add(name, data) {
-      let crc = crc32(data), offset = integer(len(this.bytes)), size = integer(len(data)), name_bytes = as_bytes(name), flags = 2048, local = [];
-      extend_from_slice(local, to_le_bytes(67324752)), extend_from_slice(local, to_le_bytes(20)), extend_from_slice(local, to_le_bytes(flags)), extend_from_slice(local, to_le_bytes(0)), extend_from_slice(local, to_le_bytes(this.time)), extend_from_slice(local, to_le_bytes(this.date)), extend_from_slice(local, to_le_bytes(crc)), extend_from_slice(local, to_le_bytes(size)), extend_from_slice(local, to_le_bytes(size)), extend_from_slice(local, to_le_bytes(integer(len(name_bytes)))), extend_from_slice(local, to_le_bytes(0)), extend_from_slice(local, name_bytes), extend_from_slice(this.bytes, local), extend_from_slice(this.bytes, data);
-      let c = this.central;
-      extend_from_slice(c, to_le_bytes(33639248)), extend_from_slice(c, to_le_bytes(20)), extend_from_slice(c, to_le_bytes(20)), extend_from_slice(c, to_le_bytes(flags)), extend_from_slice(c, to_le_bytes(0)), extend_from_slice(c, to_le_bytes(this.time)), extend_from_slice(c, to_le_bytes(this.date)), extend_from_slice(c, to_le_bytes(crc)), extend_from_slice(c, to_le_bytes(size)), extend_from_slice(c, to_le_bytes(size)), extend_from_slice(c, to_le_bytes(integer(len(name_bytes)))), extend_from_slice(c, Array.from({ length: 8 }, () => 0)), extend_from_slice(c, to_le_bytes(0)), extend_from_slice(c, to_le_bytes(offset)), extend_from_slice(c, name_bytes), this.count += 1;
+      let offset = this.bytes.length, filename = as_bytes(name), crc = crc32(data);
+      u32(this.bytes, 67324752), u32(this.central, 33639248), u16(this.central, 20);
+      for (let out of [this.bytes, this.central])
+        u16(out, 20), u16(out, 2048), u16(out, 0), u16(out, this.time), u16(out, this.date), u32(out, crc), u32(out, data.length), u32(out, data.length), u16(out, filename.length), u16(out, 0);
+      u16(this.central, 0), u16(this.central, 0), u16(this.central, 0), u32(this.central, 0), u32(this.central, offset), extend_from_slice(this.central, filename), extend_from_slice(this.bytes, filename), extend_from_slice(this.bytes, data), this.count++;
     }
     $finish() {
-      let out = this.bytes, at = integer(len(out));
-      return extend_from_slice(out, this.central), extend_from_slice(out, to_le_bytes(101010256)), extend_from_slice(out, Array.from({ length: 4 }, () => 0)), extend_from_slice(out, to_le_bytes(this.count)), extend_from_slice(out, to_le_bytes(this.count)), extend_from_slice(out, to_le_bytes(integer(len(this.central)))), extend_from_slice(out, to_le_bytes(at)), extend_from_slice(out, to_le_bytes(0)), out;
+      let out = this.bytes, offset = out.length;
+      return extend_from_slice(out, this.central), u32(out, 101010256), u32(out, 0), u16(out, this.count), u16(out, this.count), u32(out, this.central.length), u32(out, offset), u16(out, 0), out;
     }
   }
 

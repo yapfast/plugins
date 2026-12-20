@@ -79,3 +79,18 @@ test("settings changes and pending calls are independent, and storage reads are 
     else Reflect.deleteProperty(globalThis, "yapfast");
   }
 });
+
+test("duplicate role and channel names have distinct selectable labels", async () => {
+  const prior = globalThis.yapfast;
+  try {
+    Object.assign(globalThis, { yapfast: { register() {} } });
+    const { labels } = await import("../packages/in-role/main.js");
+    const { unique_labels } = await import("../packages/url-highlighter/main.js");
+    expect(labels([[{ name: "Team" }, 1], [{ name: "Team" }, 1]])).toEqual(["Team · 1", "Team (2) · 1"]);
+    const rooms = [["#general", "1"], ["#general", "2"], ["#general", "3"]];
+    unique_labels(rooms);
+    expect(rooms.map(row => row[0])).toEqual(["#general", "#general (2)", "#general (3)"]);
+  } finally {
+    Object.assign(globalThis, { yapfast: prior });
+  }
+});

@@ -57,3 +57,20 @@ fn the_settings_page_is_in_sections() {
     assert!(page.contains("settings_form") && page.contains("\"Sending\""), "{page}");
     fake.keep_drawings("split-messages-settings");
 }
+
+
+#[test]
+fn every_part_keeps_its_number_and_notification_preference() {
+    let mut f = Fake::new("split-messages").setting("numbered",json!(true)).setting("limit",json!(100)).start();
+    let first = f.send("discord:1:2", &format!("@silent {}", "x".repeat(120)));
+    for _ in 0..5 { f.tick("next-part"); }
+    let mut parts = vec![first["changed"]["draft"]["body"].clone()];
+    parts.extend(f.called_with("messages.send").into_iter().map(|p| p["body"].clone()));
+    assert!(parts.len() >= 2);
+    assert_eq!(parts.iter().map(|p| p.as_str().unwrap().matches('x').count()).sum::<usize>(), 120);
+    for (i, body) in parts.iter().enumerate() {
+        let text = body.as_str().unwrap();
+        assert!(text.starts_with("@silent ") && text.ends_with(&format!(" ({}/{})", i + 1, parts.len())), "{text}");
+        assert!(text.len() <= 100);
+    }
+}

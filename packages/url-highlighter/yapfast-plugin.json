@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.url-highlighter",
   "name": "URL Highlighter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Points out the links in messages that match your patterns (wildcards, a domain, some text or a regular expression), each with its own label and colour: a line over the link on hover, and a line or a card under the message naming them in that colour. The link itself is recoloured in its pattern's colour. Everywhere, or only in the servers and channels you pick. A port of Equicord's UrlHighlighter.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

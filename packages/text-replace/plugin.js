@@ -54,7 +54,7 @@
     api: 2,
     id: "io.github.yapfast-ports.text-replace",
     name: "Text Replace",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Find-and-replace rules on what you send: plain words or regular expressions, case and whole-word switches, rules that apply only when a message says something, and code and links left alone. A port of Vencord's TextReplace.",
     authors: ["6gah"],
     license: "GPL-3.0-or-later",
@@ -261,7 +261,6 @@
     if (has(x, k))
       return x[k];
   }
-  var first = (x) => x?.[0];
   function insert(x, key, value) {
     if (Array.isArray(x)) {
       if (arguments.length === 2) {
@@ -288,13 +287,8 @@
   var json_to_string_pretty = (x) => JSON.stringify(x, null, 2);
   var { MAX_SAFE_INTEGER: MAX, MIN_SAFE_INTEGER: MIN } = Number;
   var saturating_sub = (x, y) => Math.max(0, x - y);
-  var chars = (x) => iter(Array.from(x)), char_indices = (x) => {
-    let i = 0;
-    return iter(Array.from(x, (c) => {
-      let pair = [i, c];
-      return i += c.length, pair;
-    }));
-  }, char = (x) => typeof x === "number" ? String.fromCharCode(x) : x, is_whitespace = (x) => /^\s$/u.test(char(x)), is_alphanumeric = (x) => /^[\p{L}\p{N}]$/u.test(char(x)), is_alphabetic = (x) => /^\p{L}$/u.test(char(x));
+  var chars = (x) => iter(Array.from(x));
+  var char = (x) => typeof x === "number" ? String.fromCharCode(x) : x, is_whitespace = (x) => /^\s$/u.test(char(x)), is_alphanumeric = (x) => /^[\p{L}\p{N}]$/u.test(char(x)), is_alphabetic = (x) => /^\p{L}$/u.test(char(x));
   var from_u32 = String.fromCodePoint;
   function index(i) {
     return i < 0 ? void 0 : i;
@@ -329,24 +323,6 @@
     return Array.isArray(x) && typeof y === "object" ? x.some((v) => equal(v, y)) : x?.includes(y) ?? !1;
   }
   var starts_with = (x, p) => typeof x !== "string" && typeof p !== "function" ? p.every((v, i) => x[i] === v) : typeof p === "string" ? x.startsWith(p) : test(p, x[0]);
-  function bytesArray(text) {
-    if (typeof text !== "string")
-      return [...text];
-    let out = [];
-    for (let c of text) {
-      let n = c.codePointAt(0);
-      if (n <= 127)
-        out.push(n);
-      else if (n < 2048)
-        out.push(192 | n >> 6, 128 | n & 63);
-      else if (n < 65536)
-        out.push(224 | n >> 12, 128 | n >> 6 & 63, 128 | n & 63);
-      else
-        out.push(240 | n >> 18, 128 | n >> 12 & 63, 128 | n >> 6 & 63, 128 | n & 63);
-    }
-    return out;
-  }
-  var as_bytes = bytesArray;
   var discord_room_parts = (id) => /^discord:([^:]+):(\d{1,20})$/.exec(id)?.slice(1);
   function extended(x, more) {
     if (typeof x === "string")
@@ -579,9 +555,8 @@
   // packages/text-replace/main.js
   function token(text, loose) {
     try {
-      let bytes = as_bytes(text);
       {
-        let value1 = requireValue(first(bytes));
+        let value1 = text.charCodeAt(0);
         if (value1 === 60) {
           let end = requireValue(find(text, ">")), inner = text.slice(1, end);
           return (starts_with(inner, "@") || starts_with(inner, "#") || starts_with(inner, ":") || starts_with(inner, "a:") || starts_with(inner, "t:")) && !contains(inner, is_whitespace) ? end + 1 : void 0;
@@ -601,16 +576,17 @@
   function pieces(text, options, loose) {
     let out = [], rest = text;
     while (!is_empty(rest)) {
-      let fence = options.skip_code ? (() => find(rest, "```"))() : void 0, tick = options.skip_code ? (() => find(rest, "`"))() : void 0, link = options.skip_links ? (() => iter(["https://", "http://"]).filter_map((scheme) => find(rest, scheme)).min())() : void 0, tag = char_indices(rest).find_map((arg2) => {
-        let at = arg2[0], c = arg2[1];
-        return (() => {
-          let value3 = c;
-          if (value3 === "<" || value3 === "@" || value3 === ":")
-            return !0;
-          else
-            return !1;
-        })() ? (() => map(token(rest.slice(at, void 0), loose), (len) => [at, len]))() : void 0;
-      }), value5 = iter([
+      let fence = options.skip_code ? (() => find(rest, "```"))() : void 0, tick = options.skip_code ? (() => find(rest, "`"))() : void 0, link = options.skip_links ? (() => iter(["https://", "http://"]).filter_map((scheme) => find(rest, scheme)).min())() : void 0, tag, stop = Math.min(fence ?? rest.length, tick ?? rest.length, link ?? rest.length);
+      for (let i = 0;i < stop; i++) {
+        if (!"<@:".includes(rest[i]))
+          continue;
+        let length = token(rest.slice(i), loose);
+        if (length) {
+          tag = [i, length];
+          break;
+        }
+      }
+      let value5 = iter([
         fence,
         tick,
         link,

@@ -147,9 +147,11 @@ export class Jpeg {
     }
 
     {
-      const value8 = exifLib.remove_gps(body.slice(h.len(EXIF), undefined));
+      const tiff = body.slice(h.len(EXIF));
+      const value8 = exifLib.remove_gps(tiff);
       if (!h.failed(value8)) {
         let had = value8;
+        if (had) for (let i = 0; i < tiff.length; ++i) body[h.len(EXIF) + i] = tiff[i];
 
         this.found.location ||= had;
         this.$put(out, body);

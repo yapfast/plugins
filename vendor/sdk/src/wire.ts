@@ -50,7 +50,7 @@ export type Payloads = {
     reply_start: { room: string; message: string; author: string; author_name: string; own: boolean; ping: boolean };
     call_incoming: { room: string; caller: string; caller_name: string; group: boolean };
     privacy_change: import("./methods").Result<"privacy.state">;
-    idle_change: { idle: boolean; since_ms: number };
+    idle_change: { idle: boolean; since_ms: number | null };
     folder_toggle: { folder: string; open: boolean; servers: string[] };
     key_down: Key;
     key_up: Key;

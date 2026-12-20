@@ -32,3 +32,26 @@ fn an_expression_edits_your_last_message() {
     assert_eq!(note["notice"]["text"], "Edited your message");
     fake.assert_clean();
 }
+
+
+#[test]
+fn substitutions_use_the_last_revision_and_javascript_capture_syntax() {
+    let room = "discord:1:2";
+    for (expression, expected) in [
+        ("s/old//", " revised"),
+        ("s/(old)/$1!/r", "old! revised"),
+        ("s/old/[$&]$$/rg", "[old]$ revised"),
+    ] {
+        let mut f = Fake::new("sed-enhanced").answer("messages.history", |_| ok(json!([]))).start();
+        f.event("room_selected", Some(room), None, true, json!({"id":room,"name":"general"}));
+        for (event, text) in [("message_create","old"), ("message_update","old revised")] {
+            f.event(event, Some(room), Some("7"), true, json!({
+                "id":"d:1","room":room,"body":text,"body_raw":text,"at":1,
+                "author":{"id":"7","name":"me","own":true}
+            }));
+        }
+        f.send(room, expression);
+        assert!(f.called_with("messages.delete").is_empty());
+        assert_eq!(f.last("messages.edit")["body"], expected);
+    }
+}

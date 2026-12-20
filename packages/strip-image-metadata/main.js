@@ -225,7 +225,8 @@ export class Strip {
         let before = value14[1].before;
         let after = value14[1].after;
         {
-          if (h.is_err(h.uploads_finish(upload, "Replacement", undefined, undefined))) {
+          if (h.uploads_finish(upload, "Replacement", undefined, undefined) !== true) {
+            this.$say("Could not confirm the cleaned upload of " + name, "shield");
             return;
           }
 

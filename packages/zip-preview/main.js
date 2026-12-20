@@ -52,15 +52,13 @@ export function entries(bytes) {
     }
 
     let from = h.saturating_sub(h.len(bytes), 22 + 65_535);
-    let end = h.requireValue(
-      h.ok_or(
-        h.find(h.range(from, h.len(bytes) - 22 + 1).rev(), (arg1) => {
-          let i = arg1;
-          return h.equal(bytes.slice(i, i + 4), [0x50, 0x4b, 0x05, 0x06]);
-        }),
-        "that isn't a ZIP file",
-      ),
-    );
+    let end = bytes.length - 22;
+    while (end >= from) {
+      if (bytes[end] === 0x50 && bytes[end+1] === 0x4b && bytes[end+2] === 5 &&
+          bytes[end+3] === 6 && end + 22 + u16_at(bytes, end + 20) === bytes.length) break;
+      end--;
+    }
+    if (end < from) return h.error("that isn't a ZIP file");
     let count = h.integer(h.requireValue(h.ok_or(u16_at(bytes, end + 10), "the directory is cut short")));
     let offset = h.integer(h.requireValue(h.ok_or(u32_at(bytes, end + 16), "the directory is cut short")));
     if (h.equal(offset, 0xffff_ffff) || h.equal(count, 0xffff)) {
@@ -69,7 +67,7 @@ export function entries(bytes) {
 
     let out = [];
     let at = offset;
-    for (const item2 of h.items(h.range(0, count))) {
+    for (let i = 0; i < count; ++i) {
       if (!h.equal(h.get(bytes, h.range(at, at + 4)), [0x50, 0x4b, 0x01, 0x02])) {
         return h.error("the directory is damaged");
       }
@@ -84,7 +82,8 @@ export function entries(bytes) {
       let name_length = h.integer(h.requireValue(h.ok_or(u16_at(bytes, at + 28), "damaged")));
       let extra = h.integer(h.requireValue(h.ok_or(u16_at(bytes, at + 30), "damaged")));
       let comment = h.integer(h.requireValue(h.ok_or(u16_at(bytes, at + 32), "damaged")));
-      let raw = h.requireValue(h.ok_or(h.get(bytes, h.range(at + 46, at + 46 + name_length)), "damaged"));
+      if (at + 46 + name_length + extra + comment > end) return h.error("the directory is damaged");
+      const raw = bytes.slice(at + 46, at + 46 + name_length);
       let name = h.from_utf8_lossy(raw);
       out = h.append(
         out,
@@ -125,13 +124,13 @@ export function contents(bytes, entry) {
     let name_length = h.integer(h.requireValue(h.ok_or(u16_at(bytes, at + 26), "damaged")));
     let extra = h.integer(h.requireValue(h.ok_or(u16_at(bytes, at + 28), "damaged")));
     let start = at + 30 + name_length + extra;
-    let packed = h.requireValue(
-      h.ok_or(h.get(bytes, h.range(start, start + h.integer(entry.packed))), "the file is cut short"),
-    );
+    if (start + entry.packed > bytes.length) return h.error("the file is cut short");
+    if (entry.method === 0 && entry.packed !== entry.size) return h.error("the file is damaged");
+    const packed = bytes.slice(start, start + entry.packed);
     {
       const value4 = entry.method;
       if (value4 === 0) {
-        return h.clone(packed);
+        return packed;
       } else if (value4 === 8) {
         return h.map_err(inflateBounded(packed, h.integer(MOST_SHOWN)), (arg5) => "the file is damaged");
       } else {
