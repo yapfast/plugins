@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-colors",
   "name": "Message Colors",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows colour codes like #FF0042, rgb(255, 0, 66) or hsl(340, 100%, 50%) in their own colour, right in the message. A port of Equicord's MessageColors.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-colors",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "8a97ad15757956b6d91c45ae3914f12d51ea80d685b2b59f7ae022c28f037670",
+  "rev": "507c4ad25da9917098491ceacabad14c9c908621",
+  "sha256": "c8f14566688da3e5f2c12d10bd098eb3241563da85b678b0688be09fef4a0bd6",
   "category": "Chat",
   "tags": [
     "colours",

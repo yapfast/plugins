@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-messages",
   "name": "Voice Messages",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A Record button beside the composer, and a keybind, that record your microphone and send it as a real Discord voice message with its waveform and length, straight away or after you confirm. A port of Vencord's and BetterDiscord's VoiceMessages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-messages",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "75d81f926692f680b5877d0e5142e0e2e3cb250eae64dde277b6eb47590c65c7",
+  "rev": "507c4ad25da9917098491ceacabad14c9c908621",
+  "sha256": "99ffb66c126446e23b478a22acadf4e721b27ad0ce538eea109cc6bb044a9dad",
   "category": "Chat",
   "tags": [
     "voice",
