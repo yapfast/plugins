@@ -8,7 +8,7 @@ Each listing points to a specific Git commit. Yapfast checks the download agains
 
 ## QuickJS plugins
 
-The registry has 217 listed plugins and two [unlisted packages](NOT-LISTED.md). Each plugin ships a self-contained `plugin.js` and an API 2 manifest. Yapfast runs the script in its QuickJS worker. Bun runs only on the author's machine or in CI.
+The registry has 216 listed plugins and two [unlisted packages](NOT-LISTED.md). Each plugin ships a self-contained `plugin.js` and an API 2 manifest. Yapfast runs the script in its QuickJS worker. Bun runs only on the author's machine or in CI.
 
 ## Verify a checkout
 

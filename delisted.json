@@ -3,5 +3,10 @@
     "id": "io.github.yapfast-ports.always-trust",
     "reason": "Yapfast now controls masked link warnings in Settings > Privacy & Safety > Links.",
     "security": false
+  },
+  {
+    "id": "io.github.yapfast-ports.normalize-message-links",
+    "reason": "Yapfast’s Copy Message Link already uses discord.com. You can uninstall Normalize Message Links.",
+    "security": false
   }
 ]

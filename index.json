@@ -116,7 +116,6 @@
     "io.github.yapfast-ports.moyai",
     "io.github.yapfast-ports.music-rich-presence",
     "io.github.yapfast-ports.new-guild-settings",
-    "io.github.yapfast-ports.normalize-message-links",
     "io.github.yapfast-ports.notification-title",
     "io.github.yapfast-ports.notification-volume",
     "io.github.yapfast-ports.one-ping-per-dm",
@@ -223,6 +222,11 @@
     {
       "id": "io.github.yapfast-ports.always-trust",
       "reason": "Yapfast now controls masked link warnings in Settings > Privacy & Safety > Links.",
+      "security": false
+    },
+    {
+      "id": "io.github.yapfast-ports.normalize-message-links",
+      "reason": "Yapfast\u2019s Copy Message Link already uses discord.com. You can uninstall Normalize Message Links.",
       "security": false
     }
   ]
