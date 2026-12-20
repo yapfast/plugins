@@ -152,13 +152,14 @@ fn the_settings_change_every_badge() {
 fn a_long_busy_list_is_marked_in_turns_under_yapfasts_call_limit() {
     let people: Vec<Value> = (0..1500).map(|n| who(&format!("{}", 1000 + n), false)).collect();
     let mut fake = fake(vec![room(LOUNGE, people)]);
-        let before = marks(&fake).len();
+    let before = marks(&fake).len();
     assert!(before <= 500, "{before} marks at the start, Yapfast takes 1024 calls a second");
     fake.clock_ms += 1_000;
     fake.tick("tick");
     let sent = marks(&fake).len() - before;
     assert!(sent <= 500, "{sent} marks in one tick, Yapfast takes 1024 calls a second");
-    fake.clock_ms += 0;
+    // The production worker enforces its per-second budget with a real clock.
+    std::thread::sleep(std::time::Duration::from_secs(1));
     fake.tick("tick");
     assert!(marks(&fake).len() - before > sent, "the rest follow on the next tick");
     fake.assert_clean();

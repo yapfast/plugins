@@ -32,3 +32,7 @@ A server's menu downloads its emoji, its stickers or both: as zip files or one f
 - The plugin reads ahead at most two parts while it waits for your clicks, so a large server doesn't fill memory.
 - Added: emoji and stickers together, one file each instead of zips, file names (name_id, name or id), folders in the zip, emoji size, .apng or .png for animated stickers, Lottie stickers and unusable emoji left in or out, and a JSON list of names, IDs and links.
 - Files are read through Yapfast (`media.get`, Discord's files through Yapfast's own session); a file that can't be read is named in the dialog and left out.
+
+## Build
+
+Run `bun run build guild-picker-dumper` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

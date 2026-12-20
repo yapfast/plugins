@@ -37,3 +37,7 @@ Switches your status (Do Not Disturb by default) while a game runs and puts it b
 - BetterDiscord's Back to Online Delay and GameZen's three-second wait are two settings, Wait before switching and Wait before switching back (the original had no wait before switching, GameZen a fixed three seconds). BetterDiscord's Set Online on Startup is Set Online on Startup here, on by default, and BetterDiscord's limit of five automatic changes in ten minutes is Most automatic changes in ten minutes (5, and 0 for no limit).
 - Added: the status to put back (the one before, as Vencord, or Online, as BetterDiscord, Idle, Do Not Disturb, Invisible), Keep a status I changed myself, the toast switch (BetterDiscord's Show Notification) with Yapfast's own toast, and a settings page with the game list. The plugin sleeps with no game running and polls nothing; 
 - Set Online on Startup can only act when Yapfast can read your status: if account.me doesn't carry it, the plugin does nothing at start (BetterDiscord always reads it). needs-host-API: a documented own-status read
+
+## Build
+
+Run `bun run build auto-dnd-while-playing` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

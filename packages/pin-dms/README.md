@@ -51,3 +51,7 @@ Pin direct messages and group chats into named, coloured categories at the top o
 ## Notes
 
 - A pinned DM Yapfast does not list (a DM you closed) keeps its pin and is marked again when it comes back.
+
+## Build
+
+Run `bun run build pin-dms` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

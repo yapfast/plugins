@@ -36,3 +36,7 @@ Hide everything chosen people write, only on your side, without blocking them on
 ## Notes
 
 - Hiding is on your screen only, and the other person can still see your messages.
+
+## Build
+
+Run `bun run build client-side-block` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

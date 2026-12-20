@@ -1,14 +1,14 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.music-rich-presence",
   "name": "Music Rich Presence",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the song you're scrobbling to Last.fm, ListenBrainz or a ListenBrainz-compatible server as an activity on your profile, with its cover, album and buttons. Looks for a new song every 16 seconds, as Vencord's does and nothing while it is hidden. A port of Vencord and Equicord's MusicRichPresence and BetterDiscord's LastFMRichPresence.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/music-rich-presence",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/music-rich-presence",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "limits": {
     "memory_pages": 64
   },

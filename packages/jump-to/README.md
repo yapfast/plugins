@@ -33,3 +33,7 @@ Jump to the first message of a conversation from a button in its header, and to 
 - The first message is asked of Discord (messages.history after "0", one message) and shown with messages.jump_to; Discord's client jumps to the message whose id is the channel's, which Yapfast cannot do. The last message is the newest page's last message. Either can take a moment; a toast says when Discord had nothing or didn't answer.
 - Equicord's per-person jump uses a guild search only, so it works in servers; here it is Discord's search through messages.search (from:<id> in the open conversation), so it also works in a DM or group chat, and finds the first message by asking for the oldest hit of all of them (a second search at the last offset). A very old conversation or one Discord hasn't indexed finds nothing.
 - A DM's person menu has the First and Last rows for the DM that is open (a person's menu doesn't name their DM). Added: three switches for where the rows show, and two keybinds (jump to the first and last message of the open conversation) you can bind in Settings > Keybinds.
+
+## Build
+
+Run `bun run build jump-to` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

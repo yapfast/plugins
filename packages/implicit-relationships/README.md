@@ -31,3 +31,7 @@ Shows your implicit relationships: people you've frecently interacted with and d
 - Names come from people.get, which knows friends and the open conversation's members; anyone else shows by ID. The line under a name is their username, not their status: Yapfast doesn't give a plugin a stranger's presence.
 - A row's buttons are Profile, which opens their profile, and Copy User ID, in place of the original's Message and More: a plugin can't open a DM with someone it has no conversation with, or open Discord's user menu.
 - Added: which affinity to sort by (overall, DMs, calls or servers), friends included, and how many are shown.
+
+## Build
+
+Run `bun run build implicit-relationships` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

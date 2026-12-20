@@ -37,3 +37,7 @@ Make and manage your friend invite links: a list of your codes with Copy, Create
 - Added: copying a new code, the link form (https://discord.gg/code, discord.gg/code or just the code), showing uses, the expiry as time left or exact date (12 or 24 hour), and a question before Revoke all and /revoke-friend-invites (the original revokes at once; turn the setting off for that).
 - Asking Discord: the list is read when the plugin's settings page or the list dialog opens and on Refresh, here too (at most one look every 10 seconds); nothing is asked at start or in the background.
 - Friend codes let anyone who opens one send you a friend request: share the link with care.
+
+## Build
+
+Run `bun run build friend-invites` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

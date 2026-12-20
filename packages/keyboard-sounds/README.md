@@ -28,3 +28,7 @@ Adds OperaGX or osu! sound effects when typing on your keyboard. Heads up: it he
 
 - Downloads its sounds from raw.githubusercontent.com (Equicord's Equibored repository) when it starts, as the original does; the network permission is for that host only. The OperaGX and osu! recordings are not bundled.
 - Hears every key you press while a Yapfast window is in front (the keys.read permission), as the original's listener on the whole page does, to know which sound to play; keys pressed in other apps never reach it, it is never told the characters you type, and it keeps none of it.
+
+## Build
+
+Run `bun run build keyboard-sounds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

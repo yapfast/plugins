@@ -46,3 +46,7 @@ Tells you when the people you pick come online, go idle, go do-not-disturb or go
 - People are picked by name with their avatars (from your friends, the open conversation's members and the people seen), or added from a person's menu, not typed as ids; older versions' rows and menu picks are moved into the list once. The message takes BetterDiscord's $user and $status ({user} and {status} work too), and Adds the Timestamp puts the time before it.
 - The toast's line is plain text: the name and the status aren't bold as in the original's (a quote round $user or $status goes, as the original's). The timelog shows the time of day under each line rather than the date and time in a column before it.
 - Added Toast time (FriendNotifications' seconds a toast stays), 5 by default; the toast is one of Yapfast's corner toasts with the person's avatar and, with the timestamp on, the time small under the line.
+
+## Build
+
+Run `bun run build friend-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

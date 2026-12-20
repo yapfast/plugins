@@ -35,3 +35,7 @@ A GIFs tab in the emoji and sticker picker that searches Tenor or Giphy, with tr
 ## Notes
 
 - Your searches and your key go to the provider you choose.
+
+## Build
+
+Run `bun run build gif-provider-switcher` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -64,3 +64,7 @@ Adds what Yapfast's picture menu doesn't have: a View row on stickers and Copy l
 ## Notes
 
 - Right-click a picture and pick Image Details and Gallery for the details and the gallery. Copy Image, Save Image, Copy Link and Open Link on a picture are Yapfast's own rows.
+
+## Build
+
+Run `bun run build image-utilities` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

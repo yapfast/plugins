@@ -25,3 +25,7 @@ A menu row on messages with a ZIP, JAR, APK, EPUB or Office file that lists what
 - ZIP64 archives aren't listed.
 - Equicord's preview opens inline in the file attachment under a small chevron; a plugin can't draw inside an attachment, so it opens from the message's menu (Look inside the ZIP) in a dialog with the same folder browser.
 - Equicord's file view colours the code and has a download button; here a file opens in the dialog as plain text in a code block (64 KB at most) with Copy and Back.
+
+## Build
+
+Run `bun run build zip-preview` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

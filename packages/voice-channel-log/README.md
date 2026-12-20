@@ -41,3 +41,7 @@ Keeps a log of what happens in the voice call you are in, with joins, leaves, mu
 - Each entry shows the person's initial instead of their avatar (Yapfast's call state carries no avatars), and a muted Yapfast icon for the kind of event (an arrow in or out, a slashed microphone or speaker, a picture for a camera, an eye for a screen) instead of the original's coloured ones, with the time and how far into the call it is ("12m into the call") at the row's end instead of before the icon.
 - Times are in this computer's time zone, as Yapfast tells it; a switch turns that off for hours from UTC of your own.
 - Added: logging people's own mutes and deafens apart from server ones, leaving out what you do yourself, and how many entries a channel keeps.
+
+## Build
+
+Run `bun run build voice-channel-log` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

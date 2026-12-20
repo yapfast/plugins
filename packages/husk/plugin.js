@@ -1,0 +1,822 @@
+(() => {
+  var { defineProperty: __defProp, getOwnPropertyNames: __getOwnPropNames, getOwnPropertyDescriptor: __getOwnPropDesc } = Object, __hasOwnProp = Object.prototype.hasOwnProperty;
+  function __accessProp(key) {
+    return this[key];
+  }
+  var __toCommonJS = (from) => {
+    var entry = (__moduleCache ??= /* @__PURE__ */ new WeakMap).get(from), desc;
+    if (entry)
+      return entry;
+    if (entry = __defProp({}, "__esModule", { value: !0 }), from && typeof from === "object" || typeof from === "function") {
+      for (var key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(entry, key))
+          __defProp(entry, key, {
+            get: __accessProp.bind(from, key),
+            enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+          });
+    }
+    return __moduleCache.set(from, entry), entry;
+  }, __moduleCache;
+  var __returnValue = (v) => v;
+  function __exportSetter(name, newValue) {
+    this[name] = __returnValue.bind(null, newValue);
+  }
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, {
+        get: all[name],
+        enumerable: !0,
+        configurable: !0,
+        set: __exportSetter.bind(all, name)
+      });
+  };
+
+  // packages/husk/main.js
+  var exports_main = {};
+  __export(exports_main, {
+    Emoji: () => Emoji,
+    Husk: () => Husk,
+    OPTIONS: () => OPTIONS,
+    emoji: () => emoji,
+    emojis_of: () => emojis_of
+  });
+
+  // node_modules/@yapfast/sdk/index.ts
+  var register = (plugin) => yapfast.register(plugin), call = (method, ...args) => yapfast.call(method, ...args), post = (method, payload) => {
+    let send = yapfast.post;
+    send(method, payload);
+  };
+  // packages/husk/yapfast-plugin.json
+  var yapfast_plugin_default = {
+    api: 2,
+    id: "io.github.yapfast-ports.husk",
+    name: "Husk",
+    version: "1.0.1",
+    description: "A button on the message hover bar that reacts with one emoji, a husk by default. Pick any custom emoji from your servers on the plugin's page, give its name and ID, or use a plain emoji. A port of Equicord's Husk.",
+    authors: ["6gah"],
+    license: "GPL-3.0-or-later",
+    homepage: "https://github.com/yapfast/plugins/tree/main/packages/husk",
+    source: "https://github.com/yapfast/plugins/tree/main/packages/husk",
+    script: "plugin.js",
+    limits: { memory_pages: 48 },
+    activation: { on: ["startup", "event:room_selected"] },
+    permissions: { capabilities: ["messages.send", "servers.read"] },
+    menus: [{ target: "message", label: "React with husk", icon: "smile", action: "husk" }],
+    settings: [
+      { key: "find_in_server", type: "bool", label: "Find In Server", description: "Attempt to find emoji of same name in server before using ID in settings (useful if no nitro)", default: !0 },
+      { key: "emoji_name", type: "string", label: "Emoji Name", description: "Emoji name (default (from Vencord Server): husk). A plain emoji works too.", default: "husk", max_length: 64 },
+      { key: "emoji_id", type: "string", label: "Emoji ID", description: "Emoji ID (default (from Vencord Server): 1026532993923293184). Empty reacts with the name as a plain emoji.", default: "1026532993923293184", max_length: 24 },
+      { key: "label", type: "string", label: "Button Label", description: "The hover bar button's tooltip: the button is a smile icon, as Yapfast can't draw the husk icon there.", default: "Husk", max_length: 16 },
+      { key: "button", type: "bool", label: "Show Husk Button", description: "The Husk button on the message hover bar.", default: !0 }
+    ]
+  };
+
+  // kit/helpers.js
+  class Sequence {
+    constructor(values) {
+      this.values = values, this.index = 0;
+    }
+    [Symbol.iterator]() {
+      return this.values.slice(this.index)[Symbol.iterator]();
+    }
+    next() {
+      return this.values[this.index++];
+    }
+    peek() {
+      return this.values[this.index];
+    }
+    next_back() {
+      return this.values.pop();
+    }
+    count() {
+      return Math.max(this.values.length - this.index, 0);
+    }
+    nth(n) {
+      return this.index += n, this.next();
+    }
+    enumerate() {
+      return iter([...this].map((x, i) => [i, x]));
+    }
+    position(fn) {
+      return index([...this].findIndex(fn));
+    }
+    rposition(fn) {
+      return index([...this].findLastIndex(fn));
+    }
+    any(fn) {
+      return [...this].some(fn);
+    }
+    all(fn) {
+      return [...this].every(fn);
+    }
+    map_while(fn) {
+      let a = [];
+      for (let x of this) {
+        let value = fn(x);
+        if (value == null)
+          break;
+        a.push(value);
+      }
+      return iter(a);
+    }
+    filter_map(fn) {
+      return iter([...this].map((x) => fn(x)).filter((x) => x != null));
+    }
+    flat_map(fn) {
+      return iter([...this].flatMap((x) => array(fn(x))));
+    }
+    flatten() {
+      return this.flat_map(to_owned);
+    }
+    find_map(fn) {
+      for (let x of this) {
+        let value = fn(x);
+        if (value != null)
+          return value;
+      }
+    }
+    rev() {
+      return iter([...this].reverse());
+    }
+    chain(other) {
+      return iter([...this, ...array(other)]);
+    }
+    take(n) {
+      return iter([...this].slice(0, n));
+    }
+    skip(n) {
+      return iter([...this].slice(n));
+    }
+    take_while(fn) {
+      return this.take(this.position((x) => !fn(x)) ?? this.count());
+    }
+    skip_while(fn) {
+      return this.skip(this.position((x) => !fn(x)) ?? this.count());
+    }
+    step_by(n) {
+      return iter([...this].filter((x, i) => i % n === 0));
+    }
+    zip(other) {
+      let a = array(other);
+      return iter([...this].slice(0, a.length).map((x, i) => [x, a[i]]));
+    }
+    sum() {
+      return this.fold(0, (a, b) => a + b);
+    }
+    fold(init, fn) {
+      return [...this].reduce(fn, init);
+    }
+    reduce(fn) {
+      return this.count() ? [...this].reduce(fn) : void 0;
+    }
+    for_each(fn) {
+      for (let x of this)
+        fn(x);
+    }
+    min() {
+      return this.reduce((a, b) => a < b ? a : b);
+    }
+    max() {
+      return this.reduce((a, b) => a > b ? a : b);
+    }
+    min_by_key(fn) {
+      return this.reduce((a, b) => fn(a) <= fn(b) ? a : b);
+    }
+    max_by_key(fn) {
+      return this.reduce((a, b) => fn(a) > fn(b) ? a : b);
+    }
+    min_by(fn) {
+      return this.reduce((a, b) => fn(a, b) <= 0 ? a : b);
+    }
+    max_by(fn) {
+      return this.reduce((a, b) => fn(a, b) > 0 ? a : b);
+    }
+    partition(fn) {
+      let yes = [], no = [];
+      for (let x of this)
+        (fn(x) ? yes : no).push(x);
+      return [yes, no];
+    }
+  }
+  function array(x) {
+    return x == null ? [] : x instanceof Sequence ? [...x] : Array.isArray(x) ? x : ArrayBuffer.isView(x) ? Array.from(x) : [x];
+  }
+  function items(x) {
+    return x == null ? [] : x[Symbol.iterator] ? x : Object.entries(x);
+  }
+  function iter(x) {
+    return x instanceof Sequence ? x : new Sequence(object(x) ? Object.entries(x) : array(x));
+  }
+  var collect = (x) => [...x];
+  var joinText = (x) => [...x].join("");
+  function clone(x) {
+    if (x instanceof RegExp)
+      return new RegExp(x.source, x.flags);
+    if (x == null || typeof x !== "object" || x instanceof Sequence)
+      return x;
+    if (ArrayBuffer.isView(x))
+      return x.slice();
+    if (Array.isArray(x))
+      return x.map(clone);
+    let copy = Object.create(Object.getPrototypeOf(x));
+    for (let k of Object.keys(x))
+      Object.defineProperty(copy, k, {
+        value: clone(x[k]),
+        writable: !0,
+        configurable: !0,
+        enumerable: !0
+      });
+    return copy;
+  }
+  var equal = (a, b) => a === b || (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) && a?.length === b?.length && a?.every((v, i) => v === b[i]) || a == null && b == null || a != null && b != null && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => has(b, k) && equal(a[k], b[k])), has = (x, key) => x != null && Object.hasOwn(x, key), object = (x) => x != null && typeof x === "object" && !Array.isArray(x) && !ArrayBuffer.isView(x), to_owned = (x) => x;
+  var len = (x) => x == null ? 0 : x instanceof Sequence ? x.count() : x.length ?? Object.keys(x).length, is_empty = (x) => x?.$is_empty ? x.$is_empty() : !len(x);
+  var failed = (x) => has(x, "failure");
+  class EarlyReturn {
+    constructor(value) {
+      this.value = value;
+    }
+  }
+  function requireValue(x) {
+    if (x == null || failed(x))
+      throw new EarlyReturn(x);
+    return x;
+  }
+  function propagate(x) {
+    if (x instanceof EarlyReturn)
+      return x.value;
+    throw x;
+  }
+  var otherwise = (x, fn) => x == null || failed(x) ? fn(x?.failure) : x, map = (x, fn) => x instanceof Sequence ? iter([...x].map((v) => fn(v))) : x == null || failed(x) ? x : fn(x), and_then = map, filter = (x, fn) => x instanceof Sequence ? iter([...x].filter(fn)) : x != null && fn(x) ? x : void 0;
+  function get(x, k) {
+    if (x == null)
+      return;
+    if (k?.start != null && k[Symbol.iterator])
+      return k.start >= 0 && k.start <= x.length && (k.end ?? 0) <= x.length ? x.slice(k.start, k.end) : void 0;
+    if (has(x, k))
+      return x[k];
+  }
+  var contains_key = has, first = (x) => x?.[0];
+  function insert(x, key, value) {
+    if (Array.isArray(x)) {
+      if (arguments.length === 2) {
+        if (contains(x, key))
+          return !1;
+        return x.push(key), !0;
+      }
+      x.splice(key, 0, value);
+      return;
+    }
+    let prev = get(x, key);
+    return Object.defineProperty(x, key, { value, configurable: !0, writable: !0, enumerable: !0 }), prev;
+  }
+  function append(x, v) {
+    if (typeof x === "string")
+      return x + v;
+    return x.push(v), x;
+  }
+  var clear = (x) => typeof x === "string" ? "" : Array.isArray(x) ? [] : Object.create(null);
+  function extend(x, more) {
+    for (let v of array(more))
+      Array.isArray(x) ? x.push(v) : insert(x, ...v);
+  }
+  var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  var sort_by = (x, fn) => x.sort(fn);
+  var as_str = (x) => x instanceof Sequence ? joinText(x) : typeof x === "string" ? x : x?.$start ? x.text : void 0;
+  var as_array = (x) => Array.isArray(x) ? x : void 0;
+  var { MAX_SAFE_INTEGER: MAX, MIN_SAFE_INTEGER: MIN } = Number;
+  var saturating_sub = (x, y) => Math.max(0, x - y);
+  var chars = (x) => iter(Array.from(x));
+  var from_u32 = String.fromCodePoint;
+  function index(i) {
+    return i < 0 ? void 0 : i;
+  }
+  function test(p, c) {
+    return typeof p === "function" ? p(c) : Array.isArray(p) ? p.includes(c) : p === c;
+  }
+  function find(x, p) {
+    if (x instanceof Sequence) {
+      while (x.count()) {
+        let v = x.next();
+        if (p(v))
+          return v;
+      }
+      return;
+    }
+    if (typeof x !== "string")
+      return x.find(p);
+    if (typeof p === "string")
+      return index(x.indexOf(p));
+    for (let i = 0;i < x.length; i++)
+      if (test(p, x[i]))
+        return i;
+  }
+  function contains(x, y) {
+    if (x instanceof Sequence)
+      return x.values.includes(y);
+    if (x?.start != null && x?.end != null)
+      return y >= x.start && y < x.end;
+    if (typeof x === "string" && typeof y !== "string")
+      return find(x, y) != null;
+    return Array.isArray(x) && typeof y === "object" ? x.some((v) => equal(v, y)) : x?.includes(y) ?? !1;
+  }
+  var starts_with = (x, p) => typeof x !== "string" && typeof p !== "function" ? p.every((v, i) => x[i] === v) : typeof p === "string" ? x.startsWith(p) : test(p, x[0]);
+  var strip_prefix = (x, p) => starts_with(x, p) ? x.slice(typeof p === "string" ? p.length : 1) : void 0;
+  function trim_start_matches(x, p) {
+    if (typeof p === "string" && p.length > 1) {
+      while (x.startsWith(p))
+        x = x.slice(p.length);
+      return x;
+    }
+    let i = 0;
+    while (i < x.length && test(p, x[i]))
+      i++;
+    return x.slice(i);
+  }
+  function trim_end_matches(x, p) {
+    if (typeof p === "string" && p.length > 1) {
+      while (x.endsWith(p))
+        x = x.slice(0, -p.length);
+      return x;
+    }
+    let i = x.length;
+    while (i && test(p, x[i - 1]))
+      i--;
+    return x.slice(0, i);
+  }
+  var trim_matches = (x, p) => trim_start_matches(trim_end_matches(x, p), p);
+  var discord_room_parts = (id) => /^discord:([^:]+):(\d{1,20})$/.exec(id)?.slice(1);
+  var discord_emoji_url = (id, animated) => "https://cdn.discordapp.com/emojis/" + id + (animated ? ".gif" : ".png"), discord_Emoji_custom = (name, id, animated) => ({
+    name,
+    id,
+    animated,
+    key: name + ":" + id,
+    url: discord_emoji_url(id, animated)
+  });
+  function extended(x, more) {
+    if (typeof x === "string")
+      return x + [...array(more)].join("");
+    return extend(x, more), x;
+  }
+
+  // kit/host.ts
+  class Host {
+    defaults = /* @__PURE__ */ new Map;
+    kinds = /* @__PURE__ */ new Map;
+    values = /* @__PURE__ */ new Map;
+    storage = /* @__PURE__ */ new Map;
+    pending = /* @__PURE__ */ new Map;
+    watch;
+    load(manifest) {
+      for (let spec of manifest.settings ?? []) {
+        let first = spec.options?.[0], fallback = spec.type === "select" ? first && typeof first === "object" && "value" in first ? first.value : first : spec.type === "bool" ? !1 : spec.type === "list" ? [] : ["integer", "number"].includes(spec.type) ? spec.min ?? 0 : "";
+        this.defaults.set(spec.key, spec.default ?? fallback ?? null), this.kinds.set(spec.key, spec.type);
+      }
+      let reply = call("settings.on_change");
+      if (reply !== "unsupported" && "pending" in reply)
+        this.watch = reply.pending.tag;
+    }
+    absorb({ results }) {
+      let settings = [], replies = [];
+      for (let { call: id, answer } of results) {
+        let key = String(id);
+        if (key === this.watch) {
+          if (answer !== "unsupported" && "ok" in answer) {
+            let news = answer.ok;
+            for (let [name, value] of Object.entries(news?.changed ?? {}))
+              this.values.set(name, value), settings.push(name);
+          }
+        } else if (this.pending.has(key))
+          replies.push([this.pending.get(key), answer]), this.pending.delete(key);
+      }
+      return { settings, replies, touched: () => settings.length > 0 };
+    }
+    ask(method, payload, tag) {
+      let reply = call(method, payload);
+      if (reply !== "unsupported" && "pending" in reply) {
+        this.pending.set(reply.pending.tag, tag);
+        return;
+      }
+      return reply;
+    }
+    asking() {
+      return this.pending.size > 0;
+    }
+    read_all() {
+      for (let key of this.defaults.keys())
+        this.setting(key);
+    }
+    setting(key) {
+      if (!this.values.has(key)) {
+        let reply = call("settings.get", { key });
+        if (reply !== "unsupported" && "ok" in reply && reply.ok != null)
+          this.values.set(key, reply.ok);
+      }
+      return this.values.get(key) ?? this.defaults.get(key);
+    }
+    declares(key) {
+      return this.defaults.has(key);
+    }
+    default_of(key) {
+      return this.defaults.get(key);
+    }
+    kind_of(key) {
+      return this.kinds.get(key);
+    }
+    string(key) {
+      let v = this.setting(key);
+      return typeof v === "string" || typeof v === "number" ? String(v) : "";
+    }
+    boolean(key) {
+      return this.setting(key) === !0;
+    }
+    number(key) {
+      return Number(this.setting(key)) || 0;
+    }
+    integer(key) {
+      return Math.round(this.number(key));
+    }
+    rows(key) {
+      let v = this.setting(key);
+      return Array.isArray(v) ? v.filter((row) => row && typeof row === "object" && !Array.isArray(row)) : [];
+    }
+    set(key, value) {
+      this.values.set(key, value), post("settings.set", { key, value });
+    }
+    get(key) {
+      if (!this.storage.has(key)) {
+        let reply = call("storage.get", { key });
+        if (reply !== "unsupported" && "ok" in reply)
+          this.storage.set(key, reply.ok);
+      }
+      return clone(this.storage.get(key)) ?? void 0;
+    }
+    put(key, value) {
+      this.storage.set(key, clone(value)), post("storage.set", { key, value });
+    }
+    remove(key) {
+      this.storage.set(key, null), post("storage.delete", { key });
+    }
+  }
+
+  // kit/text.js
+  var room_parts = discord_room_parts;
+
+  // kit/ui.js
+  function tree(rows) {
+    return { rows: collect(iter(rows)) };
+  }
+  function row(cells) {
+    return { cells: collect(iter(cells)) };
+  }
+  function cell(kind, text1) {
+    return { kind, text: clip(text1, 4000) };
+  }
+  function muted(text3) {
+    return cell("muted", text3);
+  }
+  function icon_button(id, icon, text8) {
+    return { kind: "button", id, icon, text: clip(text8, 64), tooltip: clip(text8, 256) };
+  }
+  function settings_form(keys) {
+    return { kind: "settings_form", options: keys };
+  }
+  function tip(cell21, tooltip) {
+    return cell21.tooltip = clip(tooltip, 256), cell21;
+  }
+  function button_kind(id, text26, kind) {
+    return { kind: "button", id, text: clip(text26, 64), variant: kind };
+  }
+  function secondary(id, text28) {
+    return button_kind(id, text28, "secondary");
+  }
+  function small(cell32) {
+    return cell32.small = !0, cell32;
+  }
+  function caption(text34) {
+    return cell("caption", text34);
+  }
+  function setting(label, description, control) {
+    return setting_with(label, description, [control]);
+  }
+  function setting_with(label, description, controls) {
+    return {
+      kind: "setting",
+      text: clip(label, 200),
+      description: clip(description, 600),
+      cells: collect(iter(controls))
+    };
+  }
+  function picker_with_icons(id, label, options, value) {
+    let names = collect(map(iter(options), (arg36) => {
+      let name = arg36[0];
+      return as_str(name);
+    })), icons = collect(map(iter(options), (arg37) => {
+      let icon = arg37[1];
+      return as_str(icon);
+    }));
+    return { kind: "dropdown", id, text: clip(label, 64), options: names, icons, value };
+  }
+  function group(caption_text, rows) {
+    let all = [row([caption(caption_text)])];
+    return all = extended(all, rows), all;
+  }
+  function clip(text56, most) {
+    if (chars(text56).count() <= most)
+      return text56;
+    let cut = joinText(chars(text56).take(saturating_sub(most, 1)));
+    return cut = append(cut, "…"), cut;
+  }
+  function set_slot(slot, tree57) {
+    post("ui.set_slot", { slot, tree: tree57 });
+  }
+  function clear_slot(slot) {
+    post("ui.clear_slot", { slot });
+  }
+  function toast(text65) {
+    post("ui.toast", { text: clip(text65, 400) });
+  }
+
+  // packages/husk/main.js
+  var OPTIONS = 64;
+  function emoji(name, id) {
+    let value1 = [trim_matches(name.trim(), ":"), id.trim()], name2 = value1[0], id3 = value1[1];
+    if (is_empty(id3))
+      return name2;
+    else
+      return discord_Emoji_custom(name2, id3, !1).key;
+  }
+  function emojis_of(details) {
+    try {
+      return collect(filter(iter(as_array(details?.emojis)), (emoji5) => !equal(emoji5?.available, !1)).filter_map((emoji4) => {
+        try {
+          return Object.assign(new Emoji, {
+            id: requireValue(as_str(emoji4?.id)),
+            name: requireValue(as_str(emoji4?.name)),
+            animated: equal(emoji4?.animated, !0)
+          });
+        } catch (error) {
+          return propagate(error);
+        }
+      }));
+    } catch (error) {
+      return propagate(error);
+    }
+  }
+
+  class Emoji {
+    id = "";
+    name = "";
+    animated = !1;
+    $picture() {
+      return `${discord_emoji_url(this.id, this.animated)}?size=48`;
+    }
+  }
+
+  class Husk {
+    host = new Host;
+    room = "";
+    emojis = Object.create(null);
+    servers = [];
+    server = "";
+    chosen = "";
+    $draw() {
+      if (this.host.boolean("button")) {
+        let label = this.host.string("label"), label6;
+        if (is_empty(label.trim()))
+          label6 = "Husk";
+        else
+          label6 = label;
+        set_slot("message.actions", tree([row([tip(icon_button("react", "smile", label6), label6)])]));
+      } else
+        clear_slot("message.actions");
+    }
+    $server_emojis(server) {
+      {
+        let value7, details;
+        if (!contains_key(this.emojis, server) && (value7 = this.host.ask("servers.details", { server }, `details:${server}`), value7 != null && has(value7, "ok")) && (details = value7.ok, !0))
+          insert(this.emojis, server, emojis_of(details));
+      }
+      return get(this.emojis, server);
+    }
+    $open_room() {}
+    $emoji_id() {
+      let id = this.host.string("emoji_id"), name = trim_matches(this.host.string("emoji_name").trim(), ":");
+      if (!this.host.boolean("find_in_server") || is_empty(id.trim()))
+        return id;
+      let value9 = filter(room_parts(this.room), (arg8) => {
+        let server = arg8[0];
+        return !equal(server, "@me");
+      });
+      if (value9 == null)
+        return id;
+      let server10 = value9[0];
+      {
+        let value11 = and_then(this.$server_emojis(server10), (all) => find(iter(all).rev(), (emoji12) => equal(emoji12.name, name)));
+        if (value11 != null)
+          return clone(value11.id);
+        else if (value11 == null)
+          return id;
+      }
+    }
+    $react(message) {
+      this.$open_room();
+      let id = this.$emoji_id(), emoji13 = emoji(this.host.string("emoji_name"), id);
+      if (is_empty(emoji13) || is_empty(message))
+        return;
+      post("messages.react", { room: this.room, message, emoji: emoji13, add: !0 });
+    }
+    $chosen_server() {
+      return map(find(iter(this.servers), (arg15) => {
+        let name = arg15[1];
+        return equal(name, this.server);
+      }) ?? first(this.servers), (arg14) => {
+        let id = arg14[0];
+        return clone(id);
+      });
+    }
+    $page() {
+      let rows = [row([settings_form(["find_in_server", "emoji_name", "emoji_id"])])], pick = [];
+      if (is_empty(this.servers))
+        pick = append(pick, row([muted("Your servers load here.")]));
+      else {
+        let options = collect(map(iter(this.servers), (arg16) => {
+          let name = arg16[1], icon = arg16[2];
+          return [clone(name), clone(icon)];
+        })), server_name17;
+        if (iter(this.servers).any((arg18) => {
+          let name = arg18[1];
+          return equal(name, this.server);
+        }))
+          server_name17 = clone(this.server);
+        else
+          server_name17 = clone(options[0][0]);
+        pick = append(pick, row([
+          setting("Server", "", picker_with_icons("server", "", options, server_name17))
+        ]));
+        {
+          let value19 = and_then(this.$chosen_server(), (server) => get(this.emojis, server));
+          if (value19 == null)
+            pick = append(pick, row([muted("Its emoji load here.")]));
+          else if (value19 != null && (() => is_empty(value19))()) {
+            let list = value19;
+            pick = append(pick, row([muted("This server has no custom emoji.")]));
+          } else if (value19 != null) {
+            let list = value19;
+            {
+              let options21 = collect(map(iter(list).take(OPTIONS), (emoji20) => [`:${emoji20.name}:`, emoji20.$picture()])), chosen = otherwise(map(find(iter(options21), (arg23) => {
+                let name = arg23[0];
+                return equal(name, this.chosen);
+              }), (arg22) => {
+                let name = arg22[0];
+                return clone(name);
+              }), () => clone(options21[0][0]));
+              if (pick = append(pick, row([
+                setting_with("Emoji", "Fills Emoji Name and Emoji ID.", [
+                  picker_with_icons("emoji", "", options21, chosen),
+                  small(secondary("use", "Use"))
+                ])
+              ])), len(list) > OPTIONS)
+                pick = append(pick, row([
+                  muted(`${len(list) - OPTIONS} more not shown: type the name and ID for those.`)
+                ]));
+            }
+          }
+        }
+      }
+      rows = extended(rows, group("Pick from your servers", pick)), rows = append(rows, row([settings_form(["label", "button"])])), set_slot("settings.page", tree(rows));
+    }
+    $servers_answered(answer) {
+      try {
+        let value24 = answer;
+        if (!(has(value24, "ok") && Array.isArray(value24.ok)))
+          return;
+        let servers = value24.ok;
+        this.servers = collect(iter(servers).filter_map((server) => {
+          try {
+            let icon = filter(as_str(server?.icon), (icon) => starts_with(icon, "https://")) ?? "";
+            return [
+              requireValue(as_str(server?.id)),
+              requireValue(as_str(server?.name)),
+              icon
+            ];
+          } catch (error) {
+            return propagate(error);
+          }
+        })), sort_by(this.servers, (a, b) => cmp(a[1].toLowerCase(), b[1].toLowerCase())), this.$ask_chosen();
+      } catch (error) {
+        return propagate(error);
+      }
+    }
+    $ask_chosen() {
+      let server = this.$chosen_server();
+      if (server != null)
+        this.$server_emojis(server);
+    }
+    $use_chosen() {
+      let value26 = this.$chosen_server();
+      if (value26 == null)
+        return;
+      let server = value26, value27 = get(this.emojis, server);
+      if (value27 == null)
+        return;
+      let list = value27, value29 = clone(find(iter(list), (emoji28) => equal(`:${emoji28.name}:`, this.chosen)) ?? first(list));
+      if (value29 == null)
+        return;
+      let found30 = value29;
+      this.host.ask("settings.set", { key: "emoji_name", value: found30.name }, "set"), this.host.ask("settings.set", { key: "emoji_id", value: found30.id }, "set"), toast(`Husk reacts with :${found30.name}: now`);
+    }
+    $activate(_ctx, _activation) {
+      this.host.load(yapfast_plugin_default), this.$draw(), this.$page();
+      return;
+    }
+    $answered(ctx) {
+      let answers = this.host.absorb(ctx), redraw = !1;
+      for (let item31 of items(answers.replies)) {
+        let tag = item31[0], answer = item31[1];
+        if (equal(tag, "servers"))
+          this.$servers_answered(answer), redraw = !0;
+        else {
+          let value32, server, details;
+          if ((value32 = [strip_prefix(tag, "details:"), answer], value32[0] != null && has(value32[1], "ok")) && (server = value32[0], !0) && (details = value32[1].ok, !0))
+            insert(this.emojis, server, emojis_of(details)), redraw = !0;
+        }
+      }
+      if (answers.touched())
+        this.$draw(), redraw = !0;
+      if (redraw)
+        this.$page();
+    }
+    $event(_ctx, event) {
+      {
+        let value33;
+        if (value33 = event, value33?.kind === "room_selected") {
+          this.room = event.room ?? "";
+          {
+            let value34, server;
+            if (this.host.boolean("find_in_server") && (value34 = filter(room_parts(this.room), (arg35) => {
+              let server = arg35[0];
+              return !equal(server, "@me");
+            }), value34 != null) && (server = value34[0], !0)) {
+              let server36 = server;
+              this.$server_emojis(server36);
+            }
+          }
+        }
+      }
+      return;
+    }
+    $input(_ctx, input) {
+      let value37 = input;
+      if (value37?.kind === "widget" && (() => {
+        let { id, subject } = value37;
+        return equal(id, "react");
+      })()) {
+        let { id, subject } = value37;
+        this.$react(subject);
+      } else if (value37?.kind === "menu" && (() => {
+        let { action, target } = value37;
+        return equal(action, "husk");
+      })()) {
+        let { action, target } = value37;
+        this.$react(target);
+      } else if (value37?.kind === "widget" && (() => {
+        let { slot, id, value } = value37;
+        return equal(slot, "settings.page");
+      })()) {
+        let { slot, id, value } = value37;
+        {
+          let value38 = as_str(id);
+          if (value38 === "#opened") {
+            let answer = this.host.ask("servers.list", {}, "servers");
+            if (answer != null)
+              this.$servers_answered(answer);
+          } else if (value38 === "server")
+            this.server = value, this.chosen = clear(this.chosen), this.$ask_chosen();
+          else if (value38 === "emoji") {
+            this.chosen = value;
+            return;
+          } else if (value38 === "use")
+            this.$use_chosen();
+          else
+            return;
+        }
+        this.$page();
+      }
+    }
+  }
+  var plugin = new Husk;
+  register({
+    activate(data) {
+      plugin.$activate({}, data);
+    },
+    input(input) {
+      plugin.$input(input, input);
+    },
+    event(batch) {
+      if (batch.results.length)
+        plugin.$answered(batch);
+      for (let event of batch.events)
+        plugin.$event(batch, event);
+    }
+  });
+})();

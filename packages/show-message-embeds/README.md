@@ -32,3 +32,7 @@ Adds a message menu row that shows the embeds of the links in a message that hav
 - A link Discord gave an embed (video or image) is drawn as the card with its words and its picture or thumbnail; a video is its still, not a player. Pictures are drawn only from Discord's CDN and its two image proxies (images-ext-1 and images-ext-2.discordapp.net), which the manifest lists; any other host is left out.
 - Added: 'Most links per message', 'Show pictures', 'Remove Embed row' and 'Say when it fails' (the original has no settings). A lookup is one discord.unfurl call per use of the menu row, never automatic.
 - discord.unfurl has Discord's servers open each link as you, so Yapfast checks the links' hosts as it checks the plugin's own requests. The links in a message can be on any site, so the port declares net.any, a powerful permission: it needs Settings > Plugins > Advanced > Allow powerful plugins, a red box ticked at install, and your yes the first time it looks a link up. Without it, Show Embed says the lookup was refused.
+
+## Build
+
+Run `bun run build show-message-embeds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

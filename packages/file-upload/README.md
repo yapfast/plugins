@@ -62,3 +62,7 @@ Sends files you attach to a host of your choosing instead of Discord, and puts t
 - No fallback hosts, no APNG to GIF, no CORS proxy, no upload timeout and no way to tell picked, pasted or dropped files apart (Bypass Discord Upload Button, Auto Upload Pasted Files): the plugin system's upload hook and http.fetch don't carry them. The Discord limit is the size you set (10 MB by default), not detected.
 - The embed proxy is discord.nfp.is only. ShareX configs are pasted (Validate checks one), not imported from a file.
 - Your own server's, Zipline's, WebDAV's and ShareX's hosts are allowed in a dialog the first time, since the manifest can't list them.
+
+## Build
+
+Run `bun run build file-upload` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

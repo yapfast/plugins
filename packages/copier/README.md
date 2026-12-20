@@ -35,3 +35,7 @@ A Copy… row on the menus of messages, people, conversations, servers and roles
 - Copier's Custom Format for people, messages, servers, channels, voice channels and roles is a setting each with its replacements; the Copy dialog has a Custom Format row. Its category format isn't: Yapfast's rooms don't say whether one is a category. A server's $members is empty (Yapfast doesn't know the count) and a user's $discriminator is 0.
 - The setting 'Copy a message's text as a quote' is now its own row, Text as a quote (the plain Copy text is Yapfast's own). Toolbar Button is a Copy button on a message's hover bar that copies its raw text (mentions as <@id>, which Yapfast's own Copy text doesn't give); holding Ctrl or Shift for the custom format isn't possible (a click carries no keys), so that is in the Copy dialog.
 - Copier's settings panel opens one item at a time with its replacements as chips; here they are rows with the replacements listed under each.
+
+## Build
+
+Run `bun run build copier` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

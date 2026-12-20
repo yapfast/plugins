@@ -38,3 +38,7 @@ Mark every server (and, if you like, your direct messages) read with one button 
 - Direct messages: BetterDiscord marks only DMs with a mention; here every DM and group chat among the first 200 of the sidebar is marked read Yapfast now says which rooms are unread (rooms.list unread and mentions, host-r19), but only for the server that is open and the DM home, so a server's other channels can't be told from the list, and a DM is marked read without asking whether it was unread..
 - Not here: BetterDiscord's Clear Mentions button in the Inbox's mentions popout, because a plugin can't add a button to Yapfast's inbox (needs-host-API: an inbox header slot, and a call that clears the mentions list).
 - Added: Server Black List is a picker of your servers by name and icon, with an allow list as well (Servers it works on), a note saying how many were marked, and /read-all.
+
+## Build
+
+Run `bun run build read-all-notifications-button` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

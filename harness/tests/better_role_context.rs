@@ -62,7 +62,7 @@ fn a_role_menu_copies_opens_and_explains() {
     // opening their profile.
     fake.menu("members", "1001:3002");
     let shown = words(&fake.slots["dialog"]);
-    assert!(shown.contains("Moderator : 1") && shown.contains("Ada") && !shown.contains("Bob"), "the member list: {shown}");
+    assert!(shown.contains("Moderator: 1") && shown.contains("Ada") && !shown.contains("Bob"), "the member list: {shown}");
     fake.click("dialog", "open.100", "discord:1001:2001");
     assert_eq!(fake.last("ui.open_profile")["person"], "100");
 

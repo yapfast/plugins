@@ -75,7 +75,7 @@ fn the_stream_has_its_own_number_and_reset_goes_back_to_normal() {
 
 #[test]
 fn outside_a_call_it_says_so() {
-    let mut fake = Fake::new("better-volume").answer("voice.person_volume", |_| json!({ "error": "not in a call" })).start();
+    let mut fake = Fake::new("better-volume").answer("voice.person_volume", |_| json!({ "error": {"message":"not in a call"} })).start();
     fake.menu("user", ADA);
     assert!(!fake.slots.contains_key("dialog"));
     assert!(fake.toasts.iter().any(|t| t.contains("in your call")), "{:?}", fake.toasts);

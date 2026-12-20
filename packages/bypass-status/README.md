@@ -33,3 +33,7 @@ Lets chosen people, servers, channels and group chats still notify you while you
 - Equicord's 'Status to use' is a setting here (Do Not Disturb, Idle, Invisible, Online; Do Not Disturb to start with), and 'Play the notification sound' and 'Respect silent pings' are there too. PriorityDM's 'Override Streamer Mode' has no setting: Yapfast has no streamer mode a plugin can read (needs-host-API: streamer mode state).
 - PriorityDM's one-notification-per-second limit is not kept: Yapfast shows what Discord sends.
 - Equicord's imported id lists (guilds, channels, users) can't be carried over: they were typed ids, and these lists hold names. Add them again from the page or a menu.
+
+## Build
+
+Run `bun run build bypass-status` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

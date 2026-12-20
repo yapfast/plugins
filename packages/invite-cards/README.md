@@ -34,3 +34,7 @@ A Discord invite link in a message shows a card under it: the server's icon, nam
 - Each invite is looked up once a session, only for rows on screen (Yapfast asks plugins about visible rows only), as the PR does; the answers are kept in memory (up to 600 invites, a few hundred bytes each), nothing on disk.
 - Added: settings for how many cards a message shows (1 to 10), the card for an invalid invite, cards on your own messages, the line over the card, the online count, the member count, and the Copy link button (the PR has a copy button always; this one needs clipboard.write, and the button says Copied for two seconds).
 - Not ported from the pull request: the file link pills, file cards, embed fold, reply hover and image viewer changes (separate ports or core), and the PR's Settings > Messages options.
+
+## Build
+
+Run `bun run build invite-cards` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

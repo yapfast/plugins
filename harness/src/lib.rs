@@ -33,7 +33,7 @@ const REPLY: u8 = 3;
 /// How long one step may take before the test says what the helper did.
 const BUDGET: Duration = Duration::from_secs(20);
 /// How long the pipe must stay silent for a step with no answer to be over.
-const QUIET: Duration = Duration::from_millis(400);
+const QUIET: Duration = Duration::from_millis(40);
 
 /// What a test answers one host call with: the `HostReturn` JSON.
 pub type Answer = Box<dyn FnMut(&Value) -> Value>;
@@ -268,7 +268,6 @@ pub struct Fake {
     stdin: ChildStdin,
     frames: Receiver<(u8, u64, Vec<u8>)>,
     next: u64,
-    _cache: tempfile::TempDir,
     pub id: String,
     pub manifest: Value,
     pub settings: Map<String, Value>,
@@ -363,16 +362,13 @@ impl Fake {
         let helper = std::env::var_os("YAPFAST_PLUGINS")
             .map(PathBuf::from)
             .expect("YAPFAST_PLUGINS names the `yapfast-plugins` helper");
-        let cache = tempfile::tempdir().expect("a cache folder");
         let mut child = Command::new(&helper)
             .arg("run")
-            .arg("--cache")
-            .arg(cache.path())
             .arg("--store")
             .arg(builder.dir.canonicalize().expect("the plugin folder"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::inherit())
             .spawn()
             .unwrap_or_else(|error| panic!("{} didn't start: {error}", helper.display()));
         let stdin = child.stdin.take().expect("stdin");
@@ -400,7 +396,6 @@ impl Fake {
             stdin,
             frames,
             next: 1,
-            _cache: cache,
             id,
             manifest,
             settings,
@@ -432,20 +427,19 @@ impl Fake {
             },
             running: builder.running,
         };
-        fake.write(HELLO, 1, &json!({ "t": "hello", "api": 1 }));
-        fake.until("ready", |message| message["t"] == "ready");
-        let wasm = builder
+        fake.write(HELLO, 1, &json!({ "t": "hello", "api": 2 }));
+        assert_eq!(fake.until("ready", |message| message["t"] == "ready")["api"], 2);
+        let script = builder
             .dir
-            .join(fake.manifest["wasm"].as_str().unwrap_or("plugin.wasm"))
+            .join(fake.manifest["script"].as_str().expect("API 2 script"))
             .canonicalize()
-            .expect("the plugin's module is built: run python3 scripts/wasm.py --write");
+            .expect("the plugin's script is built: run bun run build");
         fake.send_kept();
         let pages = fake.manifest["limits"]["memory_pages"].as_u64().unwrap_or(256);
-        let wasi = fake.manifest["wasi"].as_bool().unwrap_or(false);
         fake.request(json!({
             "t": "activate",
             "plugin": fake.id,
-            "load": { "wasm": wasm, "memory_pages": pages, "wasi": wasi },
+            "load": { "script": script, "memory_pages": pages },
         }));
         fake.until("activated", |message| message["t"] == "activated");
         fake.settle();
@@ -495,8 +489,11 @@ impl Fake {
     /// stays quiet for `quiet` (only when `quiet` is given).
     fn read(&mut self, what: &str, quiet: Option<Duration>, mut wanted: impl FnMut(&Value) -> bool) -> Option<Value> {
         let deadline = Instant::now() + BUDGET;
+        let mut pending = false;
         loop {
             let wait = match quiet {
+                // A synchronous call can wait 250 ms before the worker returns a pending tag.
+                Some(_) if pending => Duration::from_millis(300),
                 Some(quiet) => quiet,
                 None => deadline.saturating_duration_since(Instant::now()),
             };
@@ -518,13 +515,17 @@ impl Fake {
                 eprintln!("FRAME {}", String::from_utf8_lossy(&payload).chars().take(300).collect::<String>());
             }
             match message["t"].as_str() {
-                Some("call") => self.called(frame_id, &message),
+                Some("call") => {
+                    let before = self.waiting.len();
+                    self.called(frame_id, &message);
+                    pending = self.waiting.len() > before;
+                }
                 Some("log") => self.logs.push(format!(
                     "{}: {}",
                     message["record"]["level"].as_str().unwrap_or("?"),
                     message["record"]["message"].as_str().unwrap_or("")
                 )),
-                Some("fault") => self.faults.push(message["fault"].clone()),
+                Some("fault") => panic!("worker fault in {} while waiting for {what}: {}", self.id, message["fault"]),
                 _ => {}
             }
             if wanted(&message) {
@@ -539,7 +540,8 @@ impl Fake {
 
     /// Answers calls until the pipe is quiet.
     pub fn settle(&mut self) {
-        let _ = self.read("quiet", Some(QUIET), |_| false);
+        let quiet = if self.id.ends_with(".oneko") || self.id.ends_with(".petpet") || self.id.ends_with(".animalese") { Duration::from_millis(150) } else { QUIET };
+        let _ = self.read("quiet", Some(quiet), |_| false);
     }
 
     fn called(&mut self, frame: u64, message: &Value) {
@@ -1004,12 +1006,8 @@ impl Fake {
     /// that watches.
     /// Hands the helper the plugin's settings and storage, as the app does
     /// before a module and on every change of a setting (a `Kept` frame), so
-    /// the helper answers reads of them itself. `PORTS_OLD_HELPER=1` leaves it
-    /// out for a helper built before that frame (plugins-next3 cf0200514).
+    /// the helper answers reads of them itself.
     fn send_kept(&mut self) {
-        if std::env::var_os("PORTS_OLD_HELPER").is_some() {
-            return;
-        }
         let storage = self.has("storage").then(|| Value::Object(self.storage.clone()));
         let id = self.id.clone();
         let mut kept = json!({ "t": "kept", "plugin": id, "settings": self.settings.clone() });

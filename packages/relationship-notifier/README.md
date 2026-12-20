@@ -39,3 +39,7 @@ Notifies you when a friend, group chat, or server removes you, and keeps a log o
 - The notification is a Yapfast toast drawn as one of Yapfast's own list rows (Yapfast's frame already names the plugin, and the original's 4rem rounded picture is not drawn): the person's round avatar or the server's icon, 40 px, and the line; a click opens the person's profile. Or a system notification, or both, as you choose.
 - Offline Removals tells, about 20 seconds after Yapfast starts, of the friends and servers you lost while it was closed. It can't tell of groups (a group chat can't be told from a DM in Yapfast's list) or of requests (Yapfast doesn't list them for plugins). Leaving a server or group yourself is told too: Yapfast's event doesn't say who left.
 - Added: a log (/relationships, each change with its picture and the time of day, the newest 250 of Log entries kept), and optional notices for new friends and incoming requests.
+
+## Build
+
+Run `bun run build relationship-notifier` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

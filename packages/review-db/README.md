@@ -33,3 +33,7 @@ Review other users: see what people wrote about someone on ReviewDB, from a User
 - Dates are written as the original's English (US) M/D/YYYY whatever your language, and Read more opens a long review in place.
 - The settings page's Support ReviewDB development, ReviewDB website and ReviewDB Support Server are buttons as the original's; they open the page or invite in your browser.
 - Added: reviewers to hide, picked by name with their avatars (your friends, the open conversation's members and the reviewers of the reviews you open); the IDs typed in the old setting moved into the list. And the profile card on or off.
+
+## Build
+
+Run `bun run build review-db` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

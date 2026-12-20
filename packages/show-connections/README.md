@@ -50,3 +50,7 @@ Shows the accounts someone has linked to their Discord (Steam, Spotify, GitHub a
 - Added: the logo size, the layout (logos or list), the order, at most N accounts with +N, naming the service on hover, verified marks on or off, opening or copying on a press, a services list that shows only the listed or all but them (BetterDiscord's per-service switches), GitHub organisations (Equicord) as GitHub logos that open them, cached for the same minutes, and a surface choice (card, DM panel, full profile).
 - Removed from the first port: the 'On the full profile' setting and its read choice, which drew a second Connections row where Yapfast already has one.
 - Space between logos defaults to Compact like Vencord's.
+
+## Build
+
+Run `bun run build show-connections` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

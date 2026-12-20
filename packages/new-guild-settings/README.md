@@ -22,3 +22,7 @@ Mutes every server you join the moment you join it, always or for a while, so a 
 
 - Mutes the server, and nothing else: Yapfast gives plugins no calls for the original's other settings (suppress @everyone and role mentions, mobile push, hide muted channels, message notification level).
 - Added: mute for an hour or a day instead of for good, and the plugin's own "Apply NewGuildSettings" row in a server's menu, which mutes that server now. To leave a server alone, turn the plugin off there (a server's menu, Plugins).
+
+## Build
+
+Run `bun run build new-guild-settings` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

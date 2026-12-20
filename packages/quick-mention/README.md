@@ -25,3 +25,7 @@ A Mention button on every message's hover bar that puts the author's mention in 
 
 - Added: insert the plain name instead of a ping, a mention with a quote of the message, start a reply too, and a message-menu row.
 - The quote format starts on its own line: when your draft already has text, a line break goes before the quote.
+
+## Build
+
+Run `bun run build quick-mention` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -51,3 +51,7 @@ Shows any mix of a person's custom nickname, friend nickname, server nickname, d
 
 - Yapfast asks once per person and server and keeps the answer for five minutes: a changed setting asks everyone again at once.
 - It reads the member list at most once per 25 questions and asks about one person once, and only when an author's username isn't known; these stay inside the app. Tell nicknames from display names is the only setting that asks Discord.
+
+## Build
+
+Run `bun run build show-me-your-name` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -30,3 +30,7 @@ Tidies your messages as you send them: puts the apostrophes back in dont and you
 ## Notes
 
 - Code spans and links are left as they are in every step.
+
+## Build
+
+Run `bun run build polish-wording` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

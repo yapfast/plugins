@@ -22,3 +22,7 @@ Replaces Discord's sounds with ones you pick, each with its own volume: switch a
 - There is no Stop button: Yapfast has no call to stop a plugin's sound early.
 - Debug writes to the plugin's log instead of the browser console.
 - NotificationSounds' own volume per sound and its muting while Do Not Disturb, streaming or invisible aren't here; the volume of each sound is CustomSounds' own.
+
+## Build
+
+Run `bun run build custom-sounds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -30,3 +30,7 @@ Counts how long you spend in voice calls with each person, while you are in the 
 - A profile that opens shows the time you have spent with that person as a line of its own (drawn for them alone); the user menu has a row that opens it in a dialog, and /voicestats lists the most time.
 - Time is added up at each change of the call and every minute while you are in one; people are only counted while you are in the call together.
 - Added: an option to count only calls with three people or more.
+
+## Build
+
+Run `bun run build voice-stats` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

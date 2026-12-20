@@ -29,3 +29,7 @@ Choose which page Yapfast opens to when it starts: Home, a direct message or gro
 - The original takes a typed channel ID for a direct message and for a channel. Here a direct message or group is picked by name from the sidebar's list, a server from a drop-down with its icon, and a channel from the channel picker (the original also lists a server first and then asks for the channel's ID).
 - The room is asked for again every 2 seconds until the account has signed in and the sidebar has it, for up to 50 seconds; startup.open allows only one opening without a click, so a second try after it worked would need a click and isn't made.
 - The original's help dialog and its changelog dialog on each new version are not ported: the settings' descriptions say what each page does.
+
+## Build
+
+Run `bun run build start-up-page` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

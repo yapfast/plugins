@@ -28,3 +28,7 @@ A row in a person's menu that copies the links of what they're doing: their stre
 - What it copies instead, from a row in the person's menu: a stream's address, the links written in their custom status and activity, and (when turned on) their connected accounts' pages and their bio's links.
 - Their custom status is read from the open conversation's member list, so it counts only for someone in it; their activities are the member list's too, as Yapfast's profile has them.
 - Added: the sources as switches, a list to copy one link or all of them, and a toast with what was copied.
+
+## Build
+
+Run `bun run build copy-status-urls` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

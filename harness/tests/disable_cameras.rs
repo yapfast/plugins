@@ -61,7 +61,7 @@ fn join_mode_turns_it_off_only_just_after_joining() {
 
 #[test]
 fn a_refused_request_is_quiet() {
-    let mut fake = Fake::new("disable-cameras").answer("voice.set_camera", |_| json!({ "error": "not in a call" })).start();
+    let mut fake = Fake::new("disable-cameras").answer("voice.set_camera", |_| json!({ "error": {"message":"not in a call"} })).start();
     fake.event("voice_state", Some(ROOM), None, true, call(true));
     fake.assert_clean();
 }

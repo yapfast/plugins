@@ -32,3 +32,7 @@ Adds a signature line to the end of every message you send, with a switch beside
 - Added: a keybind, a setting for where it starts, and an option to leave one-word messages unsigned.
 - A message that already ends with the signature isn't signed twice.
 - The menu row is always there: Equicord's switch to leave it out of the chat input menu has no Yapfast equivalent, as a manifest's menu row can't depend on a setting.
+
+## Build
+
+Run `bun run build signature` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

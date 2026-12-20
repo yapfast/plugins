@@ -41,3 +41,7 @@ View and copy the raw data of a message, person, profile, conversation, server o
 - A server's raw data joins its servers.list entry with its roles, emojis and stickers; a role's is its entry in servers.details; a role menu outside a server can't be read.
 - needs-host-API: a code cell with its own language/highlighting and a Copy button inside the dialog (the original's CodeBlock has both): the plugin adds Copy buttons at the dialog's end.
 - A message's raw data is written the way Discord does: bare ids, and the conversation as channel_id (and guild_id for a server), not Yapfast's d:/discord: ids.
+
+## Build
+
+Run `bun run build view-raw` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

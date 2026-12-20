@@ -21,3 +21,7 @@ A row in a person's menu that copies their mention, <@id>, to your clipboard. Ya
 - Yapfast already has 'Mention' in a person's menu (puts @them in your composer), so this port doesn't do that; it adds only what Yapfast lacks: copying the mention, <@id>, to your clipboard. Yapfast's own Copy ID copies the bare id (Developer Mode), not a mention.
 - Added: a toast saying it was copied (off by default; the original copies silently).
 - Yapfast shows the row in a person's menu; there is no separate menu for a mention in a message to add it to.
+
+## Build
+
+Run `bun run build copy-user-mention` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

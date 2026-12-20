@@ -7,7 +7,7 @@ fn starts_with_no_settings_and_asks_for_the_wheel_zoom() {
     let fake = Fake::new("image-zoom").start();
     assert_eq!(
         fake.media_options,
-        Some(json!({ "viewer_zoom": true, "invert_scroll": false, "zoom_speed": 0.5, "max_zoom": 10.0 }))
+        Some(json!({ "viewer_zoom": true, "invert_scroll": false, "zoom_speed": 0.5, "max_zoom": 10 }))
     );
     assert!(fake.refusals.is_empty(), "{:?}", fake.refusals);
     fake.assert_clean();
@@ -19,9 +19,9 @@ fn each_setting_changes_its_own_field() {
     fake.change(json!({ "invert_scroll": false }));
     assert_eq!(fake.media_options.as_ref().unwrap()["invert_scroll"], json!(true));
     fake.change(json!({ "zoom_speed": 3.0 }));
-    assert_eq!(fake.media_options.as_ref().unwrap()["zoom_speed"], json!(3.0));
+    assert_eq!(fake.media_options.as_ref().unwrap()["zoom_speed"], json!(3));
     fake.change(json!({ "max_zoom": 40 }));
-    assert_eq!(fake.media_options.as_ref().unwrap()["max_zoom"], json!(40.0));
+    assert_eq!(fake.media_options.as_ref().unwrap()["max_zoom"], json!(40));
     assert!(fake.refusals.is_empty(), "{:?}", fake.refusals);
     fake.assert_clean();
 }

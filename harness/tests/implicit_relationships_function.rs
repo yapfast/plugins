@@ -43,11 +43,11 @@ fn each_setting_changes_the_list() {
     fake.menu("open", "");
     fake.finish("relationships.affinities", affinities());
     // friends off (default): the friend is not listed; on: they are
-    assert!(words(&fake.slots["dialog"]).contains("Implicit : 2"));
+    assert!(words(&fake.slots["dialog"]).contains("Implicit: 2"));
     fake.change(json!({ "friends": true, "sort": "dm" }));
     fake.menu("open", "");
     fake.finish("relationships.affinities", affinities());
-    assert!(words(&fake.slots["dialog"]).contains("Implicit : 3"), "{}", words(&fake.slots["dialog"]));
+    assert!(words(&fake.slots["dialog"]).contains("Implicit: 3"), "{}", words(&fake.slots["dialog"]));
     fake.change(json!({ "friends": false, "sort": "dm" }));
     fake.menu("open", "");
     fake.finish("relationships.affinities", affinities());

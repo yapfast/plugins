@@ -25,3 +25,7 @@ A hover bar button and a menu row that find the Base64 in a message and show wha
 - Yapfast's hover bar takes one click, so the original's Click method (left click decodes, right click copies, or the other way round) chooses what that one click does: show the decoded content or copy it.
 - Words shorter than a setting (8 characters) are ignored, and only what decodes to readable text counts, because most short words are valid Base64.
 - The hover bar button is Yapfast's eye icon with the tooltip Decode Base64; the original's arrow-return icon isn't one of the icons a plugin can use.
+
+## Build
+
+Run `bun run build decode-base64` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

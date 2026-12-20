@@ -70,3 +70,7 @@ Shows a person's badges beside their name in chat, the member list and the DM li
 ## Notes
 
 - Equicord's contributor lists are its `Devs` and `EquicordDevs` ids as of commit 8d63e96 (src/ids.rs); a later contributor shows after the list is refreshed in a new version of this port.
+
+## Build
+
+Run `bun run build show-badges-in-chat` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

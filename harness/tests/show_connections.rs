@@ -398,7 +398,7 @@ fn failures_and_empty_profiles_are_quiet() {
     none.assert_clean();
 
     // A profile that can't be read: quiet by itself, says why on the button.
-    let mut broken = Fake::new("show-connections").answer("people.profile", |_| json!({ "unsupported": true })).start();
+    let mut broken = Fake::new("show-connections").answer("people.profile", |_| json!("unsupported")).start();
     broken.profile_open(ADA, None);
     assert!(broken.person_slot("profile.section", ADA).is_none());
     assert!(broken.toasts.is_empty() && broken.notices.is_empty());

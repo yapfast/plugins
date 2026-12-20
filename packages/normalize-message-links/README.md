@@ -12,3 +12,7 @@ Yapfast's Copy Message Link already gives a plain discord.com link, with no ptb.
 ## What differs from the original
 
 - The original changes the host of the link Copy Message Link puts on the clipboard. Yapfast's own Copy Message Link already builds a discord.com link whatever app you are on, so there is nothing for the port to change and it does nothing. An earlier version rewrote ptb. and canary. links in messages you send, which the original never does; that is removed.
+
+## Build
+
+Run `bun run build normalize-message-links` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -25,3 +25,7 @@ Adds the option to pause a server's invites with no end, and to let them in agai
 - Added: Resume Invites is always available (no switch to hide it, so nobody is left with no way to lift the pause inside Yapfast), a setting to turn off the done note (a refusal is always said), and a warning in the description: no one can join by an invite link until you resume. No cap is placed on it.
 - Uses servers.set_invites_disabled (adds or removes the INVITES_DISABLED feature, other features kept); the original sends the same feature list in a PATCH of the server.
 - Yapfast's server menus can't be told apart by network (the host reads a server's network as Matrix for `when.network`), so the rows are gated by Manage Server alone, which only a Discord server can grant.
+
+## Build
+
+Run `bun run build pause-invites-forever` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -31,3 +31,7 @@ Shows how long each person has been in a voice channel as a badge on their own r
 - Show Role Color has nothing to read: voice_join and the room list carry no role colour for a person, so names keep Yapfast's own. It isn't offered. needs-host-API: voice person role colour.
 - Format has the original's two forms (30:23:00:42 and 30d 23h 0m 42s); an earlier version of this port had a third '30d 23:00:42' form of its own, dropped for parity (a saved 'compact' still reads as 30:23:00:42). Show seconds and Always show the time default off like Equicord's, where AllCallTimeCounter has them on.
 - 1.1.0 drops the strip of rows over the account (the account.panel slot) and the avatars it listed; the people are already in the voice channel list with their own.
+
+## Build
+
+Run `bun run build call-timer` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

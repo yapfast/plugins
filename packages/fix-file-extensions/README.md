@@ -21,3 +21,7 @@ Renames files with extensions Discord cannot preview (.jpe, .m4v, .bmp and the l
 
 - Added: your own rename rules, and a switch for the built-in list.
 - Only the name changes, as in the original; the file itself is not converted.
+
+## Build
+
+Run `bun run build fix-file-extensions` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -33,3 +33,7 @@ Plays animal crossing animalese for every message that arrives in the conversati
 ## Notes
 
 - Like the original, it downloads the 30 samples of the chosen Sound Quality from Equicord's Equibored repository on GitHub when it starts, one after another, so a quality change takes effect the next time it starts; Lowest is the original's option, whose value is `low`, so it loads the Low samples.
+
+## Build
+
+Run `bun run build animalese` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -65,3 +65,7 @@ Renames the files you upload so their names say nothing about you: random charac
 
 - Only the file's name changes. What you type with it, and the file, go as they were.
 - The names are not secret random numbers: they only have to be unlike each other. A timestamp or date name tells people when you sent it.
+
+## Build
+
+Run `bun run build anonymise-file-names` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

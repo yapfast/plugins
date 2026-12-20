@@ -38,3 +38,7 @@ A switch beside the composer that sends your messages as @silent, so nobody gets
 ## Notes
 
 - Yapfast already sends a message that starts with @silent without notifications; the plugin only adds it.
+
+## Build
+
+Run `bun run build silent-toggle` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

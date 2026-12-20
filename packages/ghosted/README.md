@@ -39,3 +39,7 @@ A ghost button at the foot of the server rail counts the direct messages you hav
 - Exclude group DMs is there: a group chat's message is not counted when it is on. Never ghost these people is a picker of people by name and picture instead of a list of channel ids you copy by hand (it also keeps their group-chat messages from counting).
 - The list's dates read as "3 hours ago" instead of mm/dd/yy; the dialog is Yapfast's own list rows and buttons, not Discord's modal. Added: Unghost in a DM's and a group chat's menu, a choice of button icon (Equicord has none: the default is the hidden eye), a count badge switch, a dot switch and a names-in-the-tooltip switch. At most 200 ghosts are kept (storage), the oldest drop first.
 - Timer cost: while a time limit is set and ghosts exist, one local check a minute that calls nothing on Discord.
+
+## Build
+
+Run `bun run build ghosted` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

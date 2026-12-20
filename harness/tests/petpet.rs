@@ -468,8 +468,7 @@ fn a_gif_over_one_send_is_made_smaller_and_says_so() {
 fn the_biggest_gif_steps_fit_a_quarter_of_a_second() {
     // A picture at the edge of what is read, a GIF at the edge of what is made:
     // the helper faults a plugin whose call runs past its quarter of a second,
-    // so a run of steps with no fault is the proof. (A step is 400 ms of
-    // waiting for quiet here, so only the first 60 of the 350 are run.)
+    // so a run of steps with no fault is the proof. The test samples the first 60 ticks by default.
     let picture: u32 = std::env::var("PETPET_PICTURE").ok().and_then(|v| v.parse().ok()).unwrap_or(1400);
     let ticks: usize = std::env::var("PETPET_TICKS").ok().and_then(|v| v.parse().ok()).unwrap_or(60);
     // Over a frame's 1 MiB, so it comes by a link and is read in pieces.

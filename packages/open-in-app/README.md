@@ -28,3 +28,7 @@ When you click a Spotify, Steam, Epic Games, Tidal, Apple Music, VRChat, Telegra
 - Vencord opens the app directly; Yapfast always shows its leaving dialog, and the plugin's offer is a button there beside Visit site.
 - Short links (spotify.link, s.team) aren't followed to where they lead, and a connected account on a profile card isn't offered: Yapfast asks a plugin only about a link on one of its hosts, as it is clicked.
 - The settings are grouped under Music, Games and Other apps. Added: Roblox game links open in Roblox.
+
+## Build
+
+Run `bun run build open-in-app` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

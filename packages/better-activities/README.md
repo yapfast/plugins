@@ -36,3 +36,7 @@ What people are doing as a bare green icon beside their name in the member list 
 - Yapfast already draws its own green icon for playing, Spotify and other listening in the line under the name, so with these icons on (as in the original) a person shows two marks for them; the per-kind switches turn the beside-the-name one off.
 - Added: each kind of activity (playing, Spotify, other listening, streaming, watching, competing, hanging out) on or off as ActivityIcons offers, the activity's name beside its mark, bots left out, people left out (picked from friends and the member list, or from their menu) and activities left out (picked from those seen).
 - Removed from the first port: the profile section (carousel or list, pictures, Render GIFs) and the 'All activities' menu dialog, which drew a second copy of what Yapfast's profile already shows.
+
+## Build
+
+Run `bun run build better-activities` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

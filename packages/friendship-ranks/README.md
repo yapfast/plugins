@@ -31,3 +31,7 @@ Adds badges showcasing how long you have been friends with a user for, from Spro
 - When a friendship began comes from the friends list, all at once and kept on this computer; a friend it has no date for is looked up in Discord's profile of them, the first time they show on screen, one at a time 1.5 seconds apart.
 - A friendship of exactly a rank's days has that rank (the original's showed none on that day).
 - Added: the ranks, their days, words and marks as a list you edit; the rank in chat (a third choice of Show Friends In Chat) and in the member list (its name alone by default, so a crown mark isn't read as Discord's owner crown), as mark, name or both; a Friendship rank row in a person's menu; a count of friends per rank; looking up every friend at once.
+
+## Build
+
+Run `bun run build friendship-ranks` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

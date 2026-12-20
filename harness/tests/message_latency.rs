@@ -51,7 +51,7 @@ fn late_messages_are_marked() {
     assert!(left.is_null() || left["author"].is_null(), "{left}");
     fake.change(json!({ "show": "both" }));
     let both = fake.decorate("discord:1:2", &format!("d:{late}"), "7", "hi", false);
-    assert_eq!(both["annotation"]["tone"], "danger", "{both}");
+    assert_eq!(both["annotation"]["tone"], "warning", "API 2 reserves red for badges {both}");
     assert!(both["author"].is_array(), "{both}");
     fake.change(json!({ "show": "line" }));
     let line = fake.decorate("discord:1:2", &format!("d:{late}"), "7", "hi", false);

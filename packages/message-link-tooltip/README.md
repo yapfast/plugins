@@ -31,3 +31,7 @@ Rest the pointer on a link to a Discord message and a line shows what that messa
 - No tooltip on a reply's line or a forwarded message's: nothing a plugin answers reaches the reply line or the forwarded header, and a plugin isn't told a message was forwarded. So the original's On reply and On forward switches aren't offered; On link is.
 - Pictures and embeds aren't shown: the line names the linked message's files instead.
 - Added: how many characters, the author, channel, server, time and files in the line, a Loading line, and your own messages. The settings are grouped under Tooltips and What a tooltip shows.
+
+## Build
+
+Run `bun run build message-link-tooltip` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -49,3 +49,7 @@ Slash commands for dice, coins, choices, a magic 8-ball, random numbers, cat and
 - Added: a switch to show an answer only to you instead of sending it, your own answers for /ask, several dice at once, and more ways to transform text. The original's 23 face commands are one /face command with the face to pick.
 - The cat and dog pictures come from the same public services the original used; the link is sent, not the picture.
 - /ping and /echo answer only to you, as the original's did as Clyde.
+
+## Build
+
+Run `bun run build more-commands` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

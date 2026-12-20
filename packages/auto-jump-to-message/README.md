@@ -32,3 +32,7 @@ While you're in Yapfast, a message in another conversation that you'd be told ab
 - The original acts on whatever Discord would notify about. Yapfast doesn't tell plugins its notification choices, so this offers mentions of you and DMs (or every message, if you choose), leaving out muted servers and channels as the original does; a channel muted only through its category isn't known to be muted.
 - Added: every message instead of only notified ones, leaving out bots and webhooks, a conversation waiting a while after an offer, the message's words or not, scrolling to the message itself, and servers and channels picked from the sidebar as a blocklist or an allowlist.
 - A message's @mentions, #channels and dates read as the real name, channel and day (a person is looked up with people.read when not seen yet); a role reads as @role, as the host gives no role names for a live message. needs-host-API: a role's name in a message.
+
+## Build
+
+Run `bun run build auto-jump-to-message` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

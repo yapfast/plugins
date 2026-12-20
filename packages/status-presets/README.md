@@ -32,3 +32,7 @@ Remember your custom statuses and set them again with one click or a command: /s
 - Emoji is a plain emoji; a custom server emoji can't be chosen.
 - Presets are kept in settings, or saved with /status-save.
 - Each preset has CustomStatusPresets' Clear after (Never, Today, 0.5h, 1h, 4h, 24h, or the minutes you set), its online status, and its on/off switch. Presets are rows of the settings list, in its order; they can't be dragged to reorder.
+
+## Build
+
+Run `bun run build status-presets` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

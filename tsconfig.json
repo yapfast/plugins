@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "strict": true, "target":"ES2022", "module":"ESNext", "moduleResolution":"bundler",
+    "allowJs":true,"resolveJsonModule":true,"noEmit":true,"skipLibCheck":true
+  },
+  "include":["kit/*.ts", "packages/*/*.ts"]
+}

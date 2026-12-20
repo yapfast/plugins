@@ -42,7 +42,7 @@ fn a_drop_offers_undo_which_sends_the_old_list_back_once() {
     assert!(toast.contains("Undo") && toast.contains("Dismiss") && toast.contains("folder"), "{toast}");
 
     fake.click("banner", "undo", "");
-    fake.finish("servers.arrange", json!(true));
+    fake.finish("servers.arrange", ports_harness::ok(json!(true)));
     assert_eq!(fake.api.rail, before, "the whole list as it was");
     assert_eq!(fake.called_with("servers.arrange").len(), 1);
     assert!(!undo_offered(&fake), "the line goes");
@@ -102,7 +102,7 @@ fn folder_settings_name_and_colour_save_in_the_whole_list() {
     let picked = fake.slots["dialog"].to_string();
     assert!(picked.contains("\"selected\":true"), "the chosen swatch is lit");
     fake.click("dialog", "save", "");
-    fake.finish("servers.arrange", json!(true));
+    fake.finish("servers.arrange", ports_harness::ok(json!(true)));
     let saved = &fake.api.rail[1]["folder"];
     assert_eq!((saved["name"].as_str(), saved["colour"].as_str()), (Some("Raids"), Some("#e91e63")));
     assert_eq!(fake.api.rail[1]["servers"], json!(["2"]));
@@ -118,7 +118,7 @@ fn folder_settings_blank_name_default_colour_and_no_change() {
     fake.menu("settings", "discord-folder:7");
     fake.set_widget("dialog", "name", " ", "");
     fake.click("dialog", "save", "");
-    fake.finish("servers.arrange", json!(true));
+    fake.finish("servers.arrange", ports_harness::ok(json!(true)));
     assert!(fake.api.rail[1]["folder"].get("name").is_none(), "blank is named by its servers");
 
     // Unchanged sends nothing; Cancel and a server's menu send nothing.
@@ -152,7 +152,7 @@ fn a_new_folder_takes_the_chosen_colour_and_an_old_one_keeps_its_own() {
     let sent = fake.last("servers.arrange");
     assert_eq!(sent["entries"][0]["folder"]["colour"], "#2ecc71");
     assert!(sent["entries"][1]["folder"].get("colour").is_none(), "an existing folder keeps its own");
-    fake.finish("servers.arrange", json!(true));
+    fake.finish("servers.arrange", ports_harness::ok(json!(true)));
     assert!(undo_offered(&fake), "Undo is still offered for the drop");
     // Its own write coming back is quiet and keeps the undo to the list before the drop.
     let coloured = fake.api.rail.clone();

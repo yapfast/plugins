@@ -1,5 +1,5 @@
 //! The kit's settings pieces in the helper, through its test-only demo plugin
-//! (kit/demo; build it with python3 scripts/wasm.py --write): a sectioned form, a colour
+//! (kit/demo; build it with bun run build): a sectioned form, a colour
 //! written with settings.set, values migrated once, two people lists picked by
 //! name with avatars (one also from a user menu), a role list and a second
 //! list of servers. Late answers only redraw.

@@ -30,3 +30,7 @@ Puts a small round avatar inside each @mention of a person, before or after the 
 - The original's Show @ Symbol setting isn't offered: the mention's words are Yapfast's to draw, and a plugin can't change them.
 - Who is mentioned is read from the message's raw text (`<@id>`), not guessed from names, so two people with one name each get their own picture.
 - Added: the avatar before or after the name, Discord's default avatar for people Yapfast has no picture of, the name on hover, and leaving out your own, bots' or mentions in your own messages. The settings are grouped under The avatar and Whose mentions.
+
+## Build
+
+Run `bun run build mention-avatars` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -57,3 +57,7 @@ Hides what your notifications say, so a message never shows on a screen someone 
 
 - The message is never touched: only the words of the notification change, and a click on it opens the same conversation. A notification that is hidden still plays its sound unless Yapfast or another plugin quiets it.
 - Places are matched by the conversation's id: a channel's own level beats its server's, and a place is on one list at a time.
+
+## Build
+
+Run `bun run build private-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -1,14 +1,14 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.spotify-crack",
   "name": "Spotify Crack",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Free listen along, no auto-pausing in voice chat, and allows activity to continue playing when idling",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/spotify-crack",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/spotify-crack",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "activation": {"on": ["startup"]},
   "permissions": {"capabilities": ["spotify.overrides"]},
   "settings": [

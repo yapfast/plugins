@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.keep-current-channel",
   "name": "Keep Current Channel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Opens the channel you were in when you last closed Yapfast. A port of Vencord's KeepCurrentChannel (also in Equicord).",
   "authors": [
     "6gah"
@@ -10,7 +10,7 @@
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/keep-current-channel",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/keep-current-channel",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "activation": {
     "on": [
       "startup",

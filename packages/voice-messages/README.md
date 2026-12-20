@@ -30,3 +30,7 @@ A Record button beside the composer, and a keybind, that record your microphone 
 - No listening back before sending: the confirmation shows the length. No uploading an audio file as a voice message.
 - Yapfast asks you the first time the plugin uses the microphone, and shows its own red bar with Stop while it records.
 - Vencord's Noise Suppression and Echo Cancellation switches aren't here: a plugin's recording can't ask the microphone for either. BetterDiscord's Voice Download button on voice messages isn't either: a plugin can't add a button to a message's attachment.
+
+## Build
+
+Run `bun run build voice-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -29,3 +29,7 @@ Yapfast already lists the mutual servers on a profile, with each server's icon a
 - Each server's join date and roles come from Discord's profile of the person in that server, one request per server, asked one at a time and only for the page shown (18 servers a page), where the original asks Discord's gateway for the members.
 - Added: how many roles show before +N (the original always shows 2), join dates on or off, and the order: as listed, by name, joined earliest first or most roles first.
 - Removed from the first port: the profile section and its 'Read join dates and roles' setting, and the nickname setting, which repeated what Yapfast's own Mutual Servers list shows.
+
+## Build
+
+Run `bun run build better-mutual-servers` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

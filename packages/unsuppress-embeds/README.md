@@ -27,3 +27,7 @@ Adds Unsuppress Embeds and Suppress Embeds to a message's menu: shows the link p
 - Uses the host's messages.suppress_embeds (Discord's SUPPRESS_EMBEDS message flag, the rest of the flags kept) instead of a raw message edit; it needs messages.send.
 - Added: 'Say when it is done' (a short notice, on by default; a refusal is always said).
 - needs-host-API: a danger tone on a manifest menu row (the original's Suppress row is red; the host paints only its own built-in danger rows that way, so both rows here are plain).
+
+## Build
+
+Run `bun run build unsuppress-embeds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

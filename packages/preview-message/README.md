@@ -34,3 +34,7 @@ A Preview button beside the composer that shows your draft rendered as it will l
 - Vencord shows the preview as a message from Clyde in the channel; this shows it in a dialog or a banner, with the length, word count and how many messages it would take.
 - Added: /preview, a keybind, and the text as typed under the rendered one.
 - The eye button stays beside the composer when the draft is empty (a plugin's composer button can't follow the draft), and says so with a toast.
+
+## Build
+
+Run `bun run build preview-message` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

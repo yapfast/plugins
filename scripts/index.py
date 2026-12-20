@@ -35,9 +35,11 @@ def trees(rev):
 
 def entry(folder, manifest, rev):
     port = json.loads((folder / "port.json").read_text())
-    if manifest.get("wasm", "plugin.wasm") != "plugin.wasm":
-        raise SystemExit(f"{folder} must use plugin.wasm")
-    wasm = folder / "plugin.wasm"
+    if manifest.get("api") != 2 or manifest.get("script") != "plugin.js" or "wasm" in manifest:
+        raise SystemExit(f"{folder} must use API 2 and plugin.js")
+    script = folder / "plugin.js"
+    if script.is_symlink() or not script.is_file() or not 0 < script.stat().st_size <= 8 * 1024 * 1024:
+        raise SystemExit(f"Invalid script at {script}")
     permissions = manifest.get("permissions", {})
     listed = {
         "kind": "plugin",
@@ -50,7 +52,7 @@ def entry(folder, manifest, rev):
         "repo": REPO,
         "path": f"packages/{folder.name}",
         "rev": rev,
-        "sha256": hashlib.sha256(wasm.read_bytes()).hexdigest(),
+        "sha256": hashlib.sha256(script.read_bytes()).hexdigest(),
         "category": port["category"],
         "tags": port.get("tags", []),
         "ported_from": [
@@ -134,7 +136,9 @@ for path in sorted(Path("plugins").glob("*.json")):
         raise SystemExit(f"{path} cannot be a symlink")
     listing = json.loads(path.read_text(encoding="utf-8"))
     if path.stem not in managed and listing.get("kind") != "theme":
-        raise SystemExit(f"{path} has no corresponding Rust package")
+        raise SystemExit(f"{path} has no corresponding plugin package")
+    if listing.get("api") != 2:
+        raise SystemExit(f"{path} must use API 2")
     if listing["id"] != path.stem:
         raise SystemExit(f"{path} must be named after its id")
     if listing.get("icon"):
@@ -157,6 +161,6 @@ for removal in delisted:
     if not isinstance(removal["security"], bool) or not removal["reason"].strip():
         raise SystemExit(f"Provide a security flag and a reason for removing {name}")
 
-index = {"api": 1, "plugins": plugins, "delisted": delisted}
+index = {"api": 2, "plugins": plugins, "delisted": delisted}
 publish(Path("index.json"), index)
 print(f"{len(catalog)} plugin packages, {len(plugins)} listings, {len(delisted)} removals")

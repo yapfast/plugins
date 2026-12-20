@@ -34,3 +34,7 @@ See who has a role: right-click a role on a profile, a server's icon or a messag
 - The dialog follows InRole's modal ("Members of role @Role (N)", one member a line), but each member is a round-avatar row with their name, not a mention pill, and the role is its colour's words "@Role" with no pill behind them: a plugin's text can't draw Discord's mention pills.
 - A name in the dialog opens that person's profile.
 - Added: search the members, choose any role of the server from a list (with counts when Show Member Counts is on: RoleMembers puts them in the server's role menu, whose rows a plugin can't word as it goes, so here they are in the dialog's role list), leave out bots or offline people, sort by name, and copy their names, mentions or IDs or mention them all in your message.
+
+## Build
+
+Run `bun run build in-role` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

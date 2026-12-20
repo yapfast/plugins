@@ -36,3 +36,7 @@ Counts the characters in the message box against Discord's limit, beside the com
 - BetterDiscord also adds counters to nickname, custom status, notes and thread titles; Yapfast draws one for the message box only.
 - Added: counting with or without spaces, four ways to say it (count/limit, characters left, count, percent), show only after a share of the limit (BetterDiscord's setting), show with an empty box, the colour levels, a page in sections, and a click on the counter that says what the count comes to.
 - needs-host-API: composer.overlay (draw in the box's corner, coloured words) and a selection event (a live selection count).
+
+## Build
+
+Run `bun run build character-counter` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

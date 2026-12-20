@@ -32,3 +32,7 @@ Blocks messages containing specific user-defined keywords, as if the user sendin
 ## Notes
 
 - Changes to the word list apply at once; the original needs a restart.
+
+## Build
+
+Run `bun run build block-keywords` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

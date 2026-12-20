@@ -30,3 +30,7 @@ Show each message's time in a pattern of your own, different for today, yesterda
 - needs-host-API: ui.time_options for the reply line's time (ReplyTimestamp's time on the replied-to message) and for Discord's <t:...> stamps and their tooltips (the original's Markup/Embed/Audit logs places).
 - needs-host-API: relative time rounding (DontRoundMyTimestamps rounds 'in 7.6 years' down; Yapfast's relative stamps and <t:...:R> are not reachable, and [relative]/[calendar] live words are not tokens).
 - The plugin's page has the pattern fields with a preview of the four days under them: a copy of what each pattern gives now, worked out in the plugin with its own moment.js formatter, in place of the original's demo message.
+
+## Build
+
+Run `bun run build custom-timestamps` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

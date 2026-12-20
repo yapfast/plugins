@@ -13,7 +13,7 @@ fn starts_with_nothing_set() {
 #[test]
 fn each_setting_changes_its_own_field() {
     let mut fake = Fake::new("audio-options").setting("set_speed", json!(true)).start();
-    assert_eq!(fake.media_options, Some(json!({ "voice_speed": 1.0 })));
+    assert_eq!(fake.media_options, Some(json!({ "voice_speed": 1 })));
     fake.change(json!({ "voice_speed": 0.75 }));
     assert_eq!(fake.media_options.as_ref().unwrap()["voice_speed"], json!(0.75));
     fake.change(json!({ "loop_sounds": true }));
@@ -31,7 +31,7 @@ fn speed_off_takes_it_back_and_loop_alone_sets_only_loop() {
     fake.change(json!({ "loop_sounds": true }));
     assert_eq!(fake.media_options, Some(json!({ "video_loop": true, "voice_loop": true })));
     fake.change(json!({ "set_speed": true }));
-    assert_eq!(fake.media_options, Some(json!({ "voice_speed": 1.0, "video_loop": true, "voice_loop": true })));
+    assert_eq!(fake.media_options, Some(json!({ "voice_speed": 1, "video_loop": true, "voice_loop": true })));
     fake.change(json!({ "set_speed": false, "loop_sounds": false }));
     assert_eq!(fake.media_options, None);
     assert!(fake.refusals.is_empty());

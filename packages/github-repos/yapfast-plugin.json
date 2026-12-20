@@ -1,14 +1,14 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.github-repos",
   "name": "GitHub Repos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Displays a user's public GitHub repositories in their profile: a GitHub Repositories card that opens them, the list on the full profile with their organisations' as tabs, and the same from their menu. A port of Equicord's GitHubRepos.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/github-repos",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/github-repos",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "limits": { "memory_pages": 128, "storage_bytes": 2097152 },
   "activation": { "on": ["startup", "menu", "event:profile_open"] },
   "permissions": {

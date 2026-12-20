@@ -54,3 +54,7 @@ Click and double-click a message, with the keys you choose held, to reply, edit,
 - Added: one setting per click kind with a keys list, 'More click actions' (a table of click, keys, whose messages and action, first match wins), a toast switch, Delete warnings (a note on the settings page while any click deletes, and in the option text), and 'Not in direct messages'. Delete asks nothing, as in the originals.
 - Defaults: double-click edits yours and replies to others' (Vencord's), reacting uses 💀 (Equicord's). The held-key click actions are off, because the originals' default (Backspace delete) cannot be made; Alt is the key preset for them.
 - Equicord's click settings read as plain text to a settings reader because its page builds them in code; here they are selects with the same values (Equicord's own defaults: double-click edits yours and replies to others', single clicks off).
+
+## Build
+
+Run `bun run build message-click-actions` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

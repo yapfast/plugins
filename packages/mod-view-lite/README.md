@@ -56,3 +56,7 @@ Mod View: Discord's moderator panel on a member, beside the channel (Open in Mod
 ## Notes
 
 - WARNING: this plugin can kick, ban, time out and change roles of server members as you. Kick, Ban and Time out ask first; the one-click timeouts, Remove timeout and role changes do not. Turn Moderation buttons off to make the panel read-only. It reads a member's profile from Discord and, with Server activity on, searches the server's messages once each time the panel opens (three more when you press Count).
+
+## Build
+
+Run `bun run build mod-view-lite` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

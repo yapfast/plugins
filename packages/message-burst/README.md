@@ -36,3 +36,7 @@ Sends a quick follow-up as an edit of your last message, when nobody has spoken 
 ## Notes
 
 - The edit is made for you, not on a click of yours, so Yapfast counts it as the plugin sending on its own (messages.send.background). Editing a message you sent a moment ago is ordinary Discord use, but Discord's rate limits for edits apply, and anyone watching sees the message grow.
+
+## Build
+
+Run `bun run build message-burst` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

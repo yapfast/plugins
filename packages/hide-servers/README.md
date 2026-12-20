@@ -30,3 +30,7 @@ Hide servers and folders from the server rail with a right click (Hide server, H
 - A hidden folder hides its servers with it, as the host does; they come back with it. Equicord also lists them one by one.
 - Servers the account has left are kept in the list but not counted or listed.
 - Everything is drawn with Yapfast's own rows, buttons and icons, so it follows the theme; the original's CSS is not used.
+
+## Build
+
+Run `bun run build hide-servers` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

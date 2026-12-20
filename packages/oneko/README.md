@@ -39,3 +39,7 @@ Sprites: Neko by Masayuki Koba and oneko by Tatsuya Kato; Sakura and Tomoyo skin
 - Your own sheet: replace sheets/custom.png in a copy of this folder, load the folder from Settings → Plugins → Advanced, and choose My own sheet. It must be 256 x 128 in oneko.gif's layout; anything else shows the classic cat and says why. A plugin can't draw a picture you pick at run time on the overlay, which takes only the package's own pictures.
 - Sheets with an unclear licence (spicetify-oneko's Maia and Vaporwave, neko-ts's breeds, oneko_db's sheets, and the Unix oneko's BSD daemon, Sakura and Tomoyo) are shipped with credit, and will be removed if an author asks. Each one's source is in sheets/LICENSE-sheets.txt.
 - 62 sheets are packed eight to a row into one picture per source (a plugin carries at most 32 assets); they come to about 650 KB together.
+
+## Build
+
+Run `bun run build oneko` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

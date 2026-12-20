@@ -39,3 +39,7 @@ Go Live at any frame rate from 1 to 120 and at any of Yapfast's resolutions, fro
 - Sharing at a high frame rate takes a fast connection and a strong computer; the port warns in its dialog and doesn't cap it.
 - The button's icon is Yapfast's sparkles: it has no screen-share icon in its plugin set.
 - Go live needs Yapfast's voice.screen permission, shown in red at install; the first share asks you once, and the answer is kept (Revoke on the plugin's page).
+
+## Build
+
+Run `bun run build limitless-screenshare` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

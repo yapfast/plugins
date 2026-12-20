@@ -27,3 +27,7 @@ Edit what Yapfast publishes for a game or app you are running: change its activi
 - The hook is given type, name, details, state, timestamps, assets, url and party, not buttons, so a rule can't add link buttons; needs-host-API: activity_pre_publish subject with buttons (only to add buttons to a detected game).
 - Not edited: PresenceForge's own screen of custom presences: Custom RPC already covers making one.
 - Editing what you publish is your responsibility: no caps are set, and Discord's rules still apply to it.
+
+## Build
+
+Run `bun run build rpc-editor` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

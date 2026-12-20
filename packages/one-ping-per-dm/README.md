@@ -30,3 +30,7 @@ After the first message of a DM you haven't read, the rest of that conversation'
 - Equicord's list of user ids that are never limited is a list picked by name with avatars (or added from a person's menu, 'Always ping for this person'), not typed ids, and needs no restart. Equicord's 'always play the sound' option is not ported: Yapfast's message sound is part of the notification and follows it, and there is no host call to play it alone (a notification's volume now exists (notification_pre_show volume, host-r19) but a kept-back notification is not shown at all, so it has no sound to turn down; needs-host-API: a sound for a kept-back notification, e.g. a notification_pre_show answer with a sound setting).
 - A user DM and a group DM are told apart from the notification title, so a room the core does not know is read as a one-to-one DM (needs-host-API: notification_pre_show group (or room kind) and mention_everyone flags).
 - Added: Ping again after (minutes), and the people list's menu row. The settings page has sections.
+
+## Build
+
+Run `bun run build one-ping-per-dm` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -37,3 +37,7 @@ A markdown of its own that makes words wiggle: write <~text~>, ^~text~^ or )~tex
 - The original's intensity slider has no match: a mark takes no size or speed (needs-host-API: mark intensity/direction).
 - Markdown inside a pair (bold, italics) is split into its pieces, each moving on its own; links, mentions, emoji and code inside never move.
 - Added: a style per syntax, a pair of delimiters of your own, hiding the delimiters, leaving your own messages still, and /wiggle, which writes the syntax into the composer.
+
+## Build
+
+Run `bun run build wiggly-text` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

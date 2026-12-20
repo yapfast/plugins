@@ -61,3 +61,7 @@ Shows the song you're scrobbling to Last.fm, ListenBrainz or a ListenBrainz-comp
 
 - Requests: one a check, every 16 seconds by default (about 4 a minute), none while Spotify or a game hides the presence. A new ListenBrainz song without MusicBrainz ids costs up to a MusicBrainz search and two cover lookups, kept 15 minutes; Last.fm with the YouTube button costs one page.
 - It reads whether Spotify is playing (Yapfast's linked Spotify) only to hide the presence, which the install review words as seeing and controlling your Spotify.
+
+## Build
+
+Run `bun run build music-rich-presence` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

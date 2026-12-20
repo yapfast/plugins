@@ -30,3 +30,7 @@ A Copy File Contents row on the menu of a message with a file, which copies a te
 - Vencord copies only what Discord's preview loaded and won't copy a cut-off file; this reads the whole file, up to what one answer to a plugin carries (about 765 KB), and says so for a bigger one. Text longer than one copy from a plugin carries (about 1 MB) offers its first part.
 - Added: show the file before copying, plain line endings, extra extensions, other files as text or base64, and a toast with the length copied.
 - With Show the file before copying on, the window copies Discord's preview: the contents, then the name and size with Vencord's copy icon at the end (its tooltip Copy File Contents); Vencord's checkmark for two seconds after a copy is the toast Copied to clipboard! here.
+
+## Build
+
+Run `bun run build copy-file-contents` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

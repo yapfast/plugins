@@ -155,7 +155,7 @@ fn the_selection_counts_when_asked() {
 #[test]
 fn clicking_the_count_says_what_it_comes_to_and_a_failed_read_is_quiet() {
     let mut fake = Fake::new("character-counter")
-        .answer("composer.get_draft", |_| json!({ "error": "gone" }))
+        .answer("composer.get_draft", |_| json!({ "error": {"message":"gone"} }))
         .start();
     selected(&mut fake);
     typed(&mut fake, &"a".repeat(2500));

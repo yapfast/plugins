@@ -22,3 +22,7 @@ Trims the shared leading indentation inside the code blocks you send, so pasted 
 
 - Vencord also trims code blocks in messages other people sent, as they are drawn. Yapfast has no hook that rewrites how a received block is laid out, so this port trims the blocks you send and edit.
 - Added: tabs, edits and blank edge lines as switches.
+
+## Build
+
+Run `bun run build unindent` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

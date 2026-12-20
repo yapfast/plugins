@@ -35,3 +35,7 @@ Decide which replies ping their author, person by person and server by server. Y
 - The role lists need the replied-to person's roles in the server (people.member). When Yapfast cannot answer at once, the roles do not count for that reply.
 - At reply start and at send, the replied-to message is read from the timeline Yapfast holds (messages.get, answered at once for the open conversation), only to know whether it is a bot. If Yapfast would have to fetch it first, the reply is left as the reply bar has it, because a send hook has 25 ms.
 - Added: Replies to bots (Same as everyone else, Never, Always), leave replies to your own messages alone, a line saying when the ping was changed (on by default), the quiet-replies list, and a Where picker (everywhere except, or only in, the servers and channels you pick).
+
+## Build
+
+Run `bun run build reply-ping-control` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

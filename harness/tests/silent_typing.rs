@@ -254,7 +254,7 @@ fn typing_shows_for_a_while_after_you_send() {
 
 #[test]
 fn a_failed_call_is_quiet_and_a_button_can_be_left_out() {
-    let mut fake = Fake::new("silent-typing").answer("rooms.list", |_| json!({ "error": "no" })).answer("servers.list", |_| json!({ "error": "no" })).setting("show_button", json!(false)).start();
+    let mut fake = Fake::new("silent-typing").answer("rooms.list", |_| json!({ "error": {"message":"no"} })).answer("servers.list", |_| json!({ "error": {"message":"no"} })).setting("show_button", json!(false)).start();
     open(&mut fake, ROOM, "general");
     assert!(!button(&fake).contains("pencil"), "no button: {}", button(&fake));
     assert!(withheld(&typing(&mut fake, ROOM)));

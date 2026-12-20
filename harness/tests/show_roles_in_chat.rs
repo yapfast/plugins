@@ -92,9 +92,9 @@ fn hidden_roles_and_servers() {
 fn failed_server_list_is_quiet() {
     let mut fake = Fake::new("show-roles-in-chat")
         .answer("rooms.selected", |_| ok(json!({ "id": "discord:1001:2001", "name": "general", "network": "discord", "server": "1001" })))
-        .answer("servers.list", |_| json!({ "error": "no" }))
-        .answer("servers.details", |_| json!({ "error": "no" }))
-        .answer("people.members", |_| json!({ "error": "no" }))
+        .answer("servers.list", |_| json!({ "error": {"message":"no"} }))
+        .answer("servers.details", |_| json!({ "error": {"message":"no"} }))
+        .answer("people.members", |_| json!({ "error": {"message":"no"} }))
         .start();
     fake.decorate("discord:1001:2001", "d:1", "100", "hi", false);
     fake.change(json!({ "everyone": true }));

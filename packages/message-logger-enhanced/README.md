@@ -93,3 +93,7 @@ Keeps deleted messages on screen and remembers edits, with ghost-ping detection,
 
 - Yapfast hands over a deleted message as it was when it had it loaded, so deletions in conversations you were watching are logged.
 - It costs: one messages.history call each time you open a conversation, servers.list at start and at most every 5 minutes with a muted rule on, and a write of the log when something is logged (one per burst). It runs no timer while idle.
+
+## Build
+
+Run `bun run build message-logger-enhanced` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

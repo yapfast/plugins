@@ -78,6 +78,7 @@ fn notify_for_is_picked_by_name_and_friends_in_servers_toast() {
         .answer("rooms.list", |_| ok(json!([{ "id": "discord:1:66", "name": "art", "network": "discord", "server": "1" }])))
         .answer("servers.list", |_| ok(json!([{ "id": "1", "name": "Cool", "muted": false }])))
         .answer("rooms.get", |payload| ok(json!({ "id": payload["room"], "name": "art", "network": "discord", "server": "1" })))
+        .setting("friends", json!(true))
         .answer("people.friends", |_| ok(json!([{ "id": "777", "name": "pal" }])))
         .start();
     fake.click("settings.page", "#opened", "");
@@ -87,7 +88,7 @@ fn notify_for_is_picked_by_name_and_friends_in_servers_toast() {
     assert_eq!(fake.last("settings.set"), json!({ "key": "channels", "value": "55, 66" }));
     fake.event("message_create", Some("discord:1:2"), Some("777"), false,
         json!({ "id": "d:1", "room": "discord:1:2", "body": "hi from a friend", "at": 1, "author": { "id": "777", "name": "pal" } }));
-    assert!(fake.slots.get("toast").is_some_and(|toast| toast.to_string().contains("hi from a friend")), "Friend Server Notifications is on by default");
+    assert!(fake.slots.get("toast").is_some_and(|toast| toast.to_string().contains("hi from a friend")), "Friend Server Notifications is on");
     fake.keep_drawings("toast-notifications-page");
     fake.assert_clean();
 }

@@ -41,3 +41,7 @@ Shows when someone last wrote in this server or DM, on their profile: the date o
 - The original keeps its answer from the gateway's message events; so does this (a new message from them replaces the date, a deleted last message clears it), and a setting turns that off.
 - The original's date picker (language, order and time of day) becomes a date format choice (seven forms), an optional weekday, 24-hour or 12-hour time, and how long ago, in the computer's time zone. The section title is a setting, where the original's follows Discord's language in 29 translations.
 - Added: where it shows (full profile, card: not shown / button / automatic), the channel under the date, a snippet of the message, how long a lookup is kept, and servers and DMs to leave out or to look up only in, picked by name.
+
+## Build
+
+Run `bun run build last-message-date` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -29,3 +29,7 @@ Shows how many unread messages a channel or DM has as a number after its name in
 - Discord tells Yapfast whether a room is unread, not how many messages (its unread count is a 1 for any), so the number is counted by the plugin from the messages that arrive while Yapfast runs and shown on the row; a room that was already unread when Yapfast started says 1+ until you open it. Opening a room, or reading it elsewhere, clears the count. Messages sent while Yapfast was closed are not counted.
 - The original draws Discord's own number badge beside the channel name; here it is a badge on the row (Yapfast's member-badge face, Solid, Tinted or Plain, in a tone you pick), drawn after the name like the other row badges. Threads' spine badges and the mention dot on the channel icon are not there: a row has no thread slot.
 - The sidebar's rooms are read on start, on every settings change and when a room opens; Yapfast's own unread pill and mention count stay as they are. Added: 99+ (the original's +99), a DM switch (the original is for channels only), the colour and face of the badge.
+
+## Build
+
+Run `bun run build unread-count-badge` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

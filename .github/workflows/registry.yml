@@ -8,18 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  wasm:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - name: Rebuild all modules with the pinned Rust toolchain
-        run: |
-          rustup show active-toolchain
-          python3 scripts/wasm.py
-          git diff --exit-code HEAD
-
   registry:
     runs-on: ubuntu-latest
     defaults:
@@ -30,6 +18,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # Package pins may refer to earlier commits.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.3
+      - run: bun install --ignore-scripts --frozen-lockfile
+      - run: bun run check
+      - run: bun test tests
       - name: Check package pins, hashes, icons and index
         run: python3 scripts/index.py --check
       - name: Find changed listings and icons
@@ -41,20 +35,29 @@ jobs:
           if test -s "$RUNNER_TEMP/entries"; then
             echo "verify=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Require an immutable API 2 worker revision
+        env:
+          REV: ${{ vars.YAPFAST_API2_REV }}
+        run: |
+          if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Configure YAPFAST_API2_REV with a published Yapfast API 2 commit."
+            exit 1
+          fi
       - name: Get the Yapfast verifier
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: yapfast/yapfast
-          ref: 0fc4bb9b820b8535209b5080f188b742ea46e2e4
+          ref: ${{ vars.YAPFAST_API2_REV }}
           path: yapfast
           persist-credentials: false
       - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399 # v31
-      - name: Check send hooks and plugins that use credentials
+      - name: Run real QuickJS workers with the simulated parent
+        env:
+          YAPFAST_PLUGINS: ${{ github.workspace }}/yapfast/target/fast/yapfast-plugins
         run: |
           (cd yapfast && nix develop path:./nix --command cargo build --locked --profile fast -p yapfast-plugin-host)
-          YAPFAST_PLUGINS="$PWD/yapfast/target/fast/yapfast-plugins" cargo test --locked --profile fast -p ports-harness \
-            --test better_plus_reacts --test message_burst --test sed_enhanced --test split_messages \
-            --test message_translate --test translate --test trivia_ai --test file_upload --test music_rich_presence
+          bun run activate
+          cargo test --locked --profile fast --no-fail-fast
       - name: Verify the pinned files and permissions
         if: steps.changes.outputs.verify == 'true'
         run: python3 scripts/verify.py yapfast/target/fast/yapfast-plugins < "$RUNNER_TEMP/entries"

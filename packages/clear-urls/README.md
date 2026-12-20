@@ -52,3 +52,7 @@ Adds to the tracking removal Yapfast already does (utm_ tags, fbclid, gclid and 
 
 - Cleaning happens on this device, before the message is sent: your links are never sent anywhere. Only the public rule list is downloaded, from raw.githubusercontent.com, each time the plugin starts.
 - Cleaning only changes your own messages; links others send you are shown as they sent them.
+
+## Build
+
+Run `bun run build clear-urls` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

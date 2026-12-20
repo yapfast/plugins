@@ -36,3 +36,7 @@ Converts the lengths, weights, temperatures, volumes and speeds a message mentio
 - The message's own text is converted whole and shown under it with a Dismiss, as the original's accessory is; the original's small icon before it is left out. The button is the hover bar's, and its icon is Yapfast's refresh arrows.
 - Added: Convert every message that has units (off), a /convert command, Decimal places (2 as the original), a switch for each kind (lengths, weights, temperatures, speeds) and one to hide the hover bar button.
 - My units (imperial, the original's default, or metric) is the original's setting. Earlier versions' volumes, millimetres, yards, miles, m/s and Kelvin, which the original does not have, and their Both ways choice are gone.
+
+## Build
+
+Run `bun run build unit-converter` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

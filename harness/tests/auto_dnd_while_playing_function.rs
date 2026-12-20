@@ -12,6 +12,7 @@ fn boot(status: &str) -> (Fake, Rc<RefCell<String>>) {
     let now = Rc::new(RefCell::new(status.to_owned()));
     let seen = now.clone();
     let fake = Fake::new("auto-dnd-while-playing")
+        .setting("startup_online", json!(false))
         .answer("account.me", move |_| ok(json!({ "id": real::ACCOUNT_ID, "name": "Me", "username": "me", "status": seen.borrow().clone(), "trusted": true })))
         .start();
     (fake, now)

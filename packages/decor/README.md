@@ -29,3 +29,7 @@ Shows the custom avatar decorations people set with Decor, the free decoration l
 
 - Yapfast draws a plugin's identity answers on the profile card only, so far; the author line, member list and DMs still show Discord's own.
 - A decoration found after the card opened is drawn at once.
+
+## Build
+
+Run `bun run build decor` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

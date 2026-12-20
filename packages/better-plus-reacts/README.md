@@ -32,3 +32,7 @@ Type +:emoji: to react to the last message, ++:emoji: to the one before it, and 
 
 - Needs the plugin to be allowed to stop a send: that is how +:emoji: is kept from being posted as text.
 - The reaction is made while your message is being sent, which Yapfast doesn't count as you asking this plugin for something, so it needs the permission to act without a keystroke. It only ever reacts when you send a +:emoji: message.
+
+## Build
+
+Run `bun run build better-plus-reacts` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

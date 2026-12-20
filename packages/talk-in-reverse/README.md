@@ -27,3 +27,7 @@ A composer switch that sends what you write backwards, by letter or by word, lea
 
 - Added: reversing the order of the words or each word alone as well as every letter, leaving code, links and mentions as written, a keybind, and a toast when the switch changes while the chat bar button is hidden.
 - The chat bar button turns green when on as a wash behind its icon (a swap-arrows glyph), not a green glyph.
+
+## Build
+
+Run `bun run build talk-in-reverse` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

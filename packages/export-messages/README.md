@@ -33,3 +33,7 @@ A message's menu row that saves the message to a file you choose, and /export-me
 - "Message exported successfully as …" and "Failed to export message" are toasts, not desktop notifications.
 - Export Contacts saves the list (friends and blocked people by username, in the original's shape) as a file from a button on the plugin's page, not to the clipboard from a button in the friends tab; incoming and outgoing friend requests stay empty, as Yapfast doesn't list them for plugins.
 - Not here: Open File After Export, as a plugin can't open the file it saved.
+
+## Build
+
+Run `bun run build export-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

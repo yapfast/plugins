@@ -36,3 +36,7 @@ Saves your favourite GIFs to a file you choose: every one, or only the ones that
 - The working check reaches Tenor, Giphy and Imgur, which the manifest lists, and Discord's own files through Yapfast (each downloaded, up to about 750 KB, to see it is there); a GIF on any other site can't be checked and is kept or left out as you choose. The original asks every site.
 - The buttons are on the plugin's settings page; Equicord's Toolbox has no counterpart here, so its setting isn't either.
 - When a check takes longer than a few seconds, the file waits for a click on a toast before the save dialog opens, since Yapfast opens one only behind a click of yours. A list too long for one file (over 760 KB) is saved in numbered parts, a click each.
+
+## Build
+
+Run `bun run build save-favorite-gifs` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

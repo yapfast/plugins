@@ -44,3 +44,7 @@ Keeps deleted messages on screen in the look you choose, remembers edits, and ke
 ## Notes
 
 - Yapfast hands over a deleted message as it was when it had it loaded, so deletions in conversations you weren't watching are logged too.
+
+## Build
+
+Run `bun run build message-logger` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

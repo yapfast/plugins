@@ -26,3 +26,7 @@ Syntax colouring for code blocks in messages: keywords, strings, numbers, commen
 - Vencord runs Shiki with VS Code grammars and themes; this is a small tokenizer with a table per language (about thirty names: Rust, JS/TS, Python, Go, C/C++, C#, Java, Kotlin, Swift, Lua/Luau, shell, SQL, JSON, YAML/TOML, HTML/XML, CSS, PHP, Ruby, and more), coloured with your Yapfast theme's tones rather than a separate code theme.
 - No copy button or language icon: Yapfast draws the block itself and a plugin only colours it. So the original's theme, custom theme, background opacity and language icon settings aren't offered, and neither is Try Discord's highlighter: Yapfast has no highlighter of its own to fall back on.
 - Ignored languages is Equicord's setting; it starts as ansi, txt, text and plain, since a block with an unknown language is otherwise coloured as C-like code. Added: colour blocks with no language, and switches for function names, capitalised types and operators.
+
+## Build
+
+Run `bun run build shiki-codeblocks` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

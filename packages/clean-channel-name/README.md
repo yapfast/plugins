@@ -30,3 +30,7 @@ Removes emoji and decoration from channel and category names in the sidebar, so 
 - The cleaning is the original's: letters in fancy styles (small capitals, fullwidth, mathematical) turn plain, emoji and the one mark beside each go, bars and other symbols that are not letters become a dash (a space in a voice channel's name), dashes collapse and trim, and a name with nothing left stays as it was. Yapfast has no Unicode tables in a plugin, so letters, emoji and styles are matched by ranges (every alphabetic character of any script stays).
 - Reverting while you edit the channel is not there (no channel-settings event). Keep Original Name is a menu row on a channel or thread that adds it to a list on the plugin's page, where a picker adds and removes channels or whole servers by name and picture; the original keeps a comma separated list of ids. Added: switches for emoji, separator marks, fancy letters, categories and group chats, and an everywhere-except / only-in list.
 - The sidebar's list is read when the plugin starts, when you open a room and when its settings change; the rooms of a server you have not opened yet are named when you open it.
+
+## Build
+
+Run `bun run build clean-channel-name` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

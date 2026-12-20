@@ -27,3 +27,7 @@ After your server list changes (a drag on the rail) a line offers Undo for six s
 - The swatches are small coloured pictures in the plugin's package, drawn as tiles, because a widget can't be filled with a colour. Their colours are Discord's own fixed palette, not the theme's.
 - A new folder's colour: the pull request colours a folder made by a drop with the colour its target's icon shows most. needs-host-API: media.dominant_colour (a server icon's most colourful colour); a plugin can't read icon pixels. Instead a setting gives new folders one colour of your pick (off by default, Discord's default colour). A folder made on another device gets it too, and a folder that already exists keeps its own colour.
 - The pull request's other changes (a drag held over a closed folder opens it, a folder left with one server goes, the non-snowflake id crash, the rail tile press fix) are core and are not here.
+
+## Build
+
+Run `bun run build server-list-undo` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

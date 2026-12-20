@@ -25,3 +25,7 @@ Adds a Duplicate category row to a category's menu: name the new category and co
 - The dialog is Yapfast's own: a name box, a Copy Permissions switch with the original's wording, Cancel and Create Category. Like the original it starts on the category's name. Only if that name can't be read does it start on the setting 'Fallback name' (New Category).
 - Like the original, only the category and its permission overwrites are made; the channels inside it are not copied.
 - Added: 'Copy permissions to start with' sets whether the switch starts on. Create waits for the permissions to arrive if they are late, and a failed create stays in the dialog with the reason. One rooms.overwrites read and one channels.create per duplicate, both only after a click; nothing is polled.
+
+## Build
+
+Run `bun run build duplicate-category` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

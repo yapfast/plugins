@@ -39,3 +39,7 @@ Shows things Discord only shows to moderators, whatever your permissions: the cl
 ## Notes
 
 - It only shows what Yapfast is told; it does not change any permission and sends nothing.
+
+## Build
+
+Run `bun run build show-hidden-things` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

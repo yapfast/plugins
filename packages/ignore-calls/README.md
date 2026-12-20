@@ -29,3 +29,7 @@ Calls from chosen people or group chats don't ring or notify, for now or for goo
 - The original's two rows are in a person's menu and a group chat's; Yapfast's person menu has no DM to name, so the rows are in the conversation's own menu (right-click the DM or group chat in the list). The list of people is not a typed string of IDs: the page lists the conversations by name with Remove, and adds one from a picker of the sidebar's DMs and groups; the original's list is not imported.
 - The original's Ignore button sits under the incoming call. A plugin can't draw on the call itself, so call_incoming brings a toast naming the caller with Ignore, which keeps that conversation quiet for a set time (the original's button quiets that one ring).
 - Added: how long Ignore quiets a conversation, Decline ignored calls (the original never declines), and Say when a call was ignored.
+
+## Build
+
+Run `bun run build ignore-calls` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -46,3 +46,7 @@ Favourite any message's files, links and GIFs, or the message itself, from its m
 - From GifCollections: Remove asks first (Skip deletion confirmation dialogs turns that off), Prevent adding the same favourite twice (on by default, as Favorite Anything never keeps one twice), a Copy link button, folder sorting by name, creation or change, and Import / Export / Reset collections on the settings page. Its item and collection prefixes and the image for an empty collection don't apply: folders are the plugin's own and the tab draws no pictures.
 - Not carried over from FavoriteMedia: its per-type tabs (GIFs, images, videos, audio, files) with their buttons, stars, previews, preview volume and caching; Yapfast's picker gives a plugin one tab and no media previews. Favorite Anything's local thumbnails don't apply either.
 - No "Hide favourites already in a folder" (FavoriteMedia's Hide medias already in a category): every favourite here is in exactly one folder, and the tab shows them by folder, so there is no folder-less view to hide them from.
+
+## Build
+
+Run `bun run build favorite-anything` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

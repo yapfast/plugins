@@ -261,7 +261,7 @@ fn the_button_menu_keybinds_and_commands() {
 
 #[test]
 fn failed_calls_are_quiet_and_other_hooks_are_left_alone() {
-    let mut fake = Fake::new("anonymise-file-names").answer("rooms.list", |_| json!({ "error": "no" })).answer("servers.list", |_| json!({ "error": "no" })).answer("app.locale", |_| json!({ "error": "no" })).start();
+    let mut fake = Fake::new("anonymise-file-names").answer("rooms.list", |_| json!({ "error": {"message":"no"} })).answer("servers.list", |_| json!({ "error": {"message":"no"} })).answer("app.locale", |_| json!({ "error": {"message":"no"} })).start();
     open(&mut fake, ROOM, "general");
     fake.click("settings.page", "scope.add.channels", "");
     assert!(!words(&fake.slots["settings.page"]).is_empty());

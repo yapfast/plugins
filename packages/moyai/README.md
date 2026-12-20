@@ -47,3 +47,7 @@ Plays a 🗿 sound effect whenever a moyai emoji is sent or reacted in your curr
 ## Notes
 
 - Downloads the sound from raw.githubusercontent.com (Equicord's Equibored repository) when it plays, as the original does; the network permission is for that host only. The recordings are not bundled.
+
+## Build
+
+Run `bun run build moyai` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

@@ -33,3 +33,7 @@ Renders GitHub-style markdown tables found in messages: as a real table under th
 - Raw / Table: one toggle per message (shown when Hide toggle is off) instead of one per table. Raw shows the table's text in a markdown code block, as the original's Raw does.
 - Added: Draw tables as, Take the table's own text away, own messages on or off, Most tables in one message, Most rows drawn, Show bold/italic/code in cells, Longest cell in aligned text. The original has only Hide toggle.
 - Not matched: cell hover rows and the original's 440 px cell width cap; the table widget sets its own look from the theme.
+
+## Build
+
+Run `bun run build markdown-tables` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

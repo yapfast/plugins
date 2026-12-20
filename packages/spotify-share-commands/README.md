@@ -22,3 +22,7 @@
 - /album and /artist share a Spotify search link for the album or artist's name: Yapfast's Spotify answer carries the track's ID but not the album's or artist's.
 - The message option is a plain text option, as in the original.
 - The original answers a failure ("You're not listening to any music.", "Failed to find the track on spotify.") as a message only you see, from Clyde, in the chat. Yapfast has no such local message (needs-host-API: a local-only message in a conversation), so the same words come up as a card in the window's corner.
+
+## Build
+
+Run `bun run build spotify-share-commands` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

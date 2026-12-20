@@ -4,7 +4,11 @@ use ports_harness::{Fake, http_text, real};
 use serde_json::json;
 
 fn up(settings: &[(&str, serde_json::Value)]) -> Fake {
-    let mut builder = Fake::new("file-upload").setting("when", json!("always"));
+    let mut builder = Fake::new("file-upload")
+        .setting("service", json!("catbox"))
+        .setting("insert", json!(true))
+        .setting("auto_copy", json!(false))
+        .setting("when", json!("always"));
     for (key, value) in settings {
         builder = builder.setting(key, value.clone());
     }

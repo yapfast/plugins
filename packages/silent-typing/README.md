@@ -53,3 +53,7 @@ Hides that you are typing: the "is typing..." line never goes out. Everywhere, o
 
 - Yapfast stops the typing line before it is sent, so nobody sees it. Your messages go as they were.
 - It needs the messages.intercept permission only to notice when you send (for the show-after-sending window); it never changes a message.
+
+## Build
+
+Run `bun run build silent-typing` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.

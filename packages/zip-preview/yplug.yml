@@ -2,7 +2,7 @@
 # with media.get (the central directory is then listed, 40 entries a page). In #memes: repro.zip + notes.txt (the ZIP is
 # read straight away), server.log + config.json (no ZIP: said in words), the sticker message (no ZIP either).
 # The sandbox answers media.get from discord_answers with a small ZIP (readme.txt, src/main.rs), so the listing opens; the folders,
-# file view and Copy are covered by the unit tests in src/lib.rs and the harness; the ASK must name repro.zip's address and nothing else.
+# file view and Copy are covered by the production worker harness; the ASK must name repro.zip's address and nothing else.
 room: memes
 discord_answers:
   "repro.zip": {bytes: 330, bytes_base64: "UEsDBBQAAAAAALy6fV2GphA2BQAAAAUAAAAKAAAAcmVhZG1lLnR4dGhlbGxvUEsDBBQAAAAAALy6fV3G/ZNiDAAAAAwAAAALAAAAc3JjL21haW4ucnNmbiBtYWluKCl7fQpQSwECFAMUAAAAAAC8un1dhqYQNgUAAAAFAAAACgAAAAAAAAAAAAAAgAEAAAAAcmVhZG1lLnR4dFBLAQIUAxQAAAAAALy6fV3G/ZNiDAAAAAwAAAALAAAAAAAAAAAAAACAAS0AAABzcmMvbWFpbi5yc1BLBQYAAAAAAgACAHEAAABiAAAAAAA="}

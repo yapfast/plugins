@@ -35,3 +35,7 @@ The original's card in Yapfast for DMs and mentions while you're in the app (the
 ## Notes
 
 - Yapfast's own desktop notification (Settings > Notifications) covers you while Yapfast is out of front; this card is for while you're in it.
+
+## Build
+
+Run `bun run build ping-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
