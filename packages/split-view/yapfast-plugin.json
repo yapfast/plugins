@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.split-view",
   "name": "Split View",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "Opens a channel, thread or DM beside the open one, with its own messages, composer and width: from its menu, with Ctrl+click or a middle click on its row, by dragging its row onto the conversation's right half, or from a message notification's Open in split view. Ctrl+clicking the open room moves it to the split and the conversation goes back to the room before it. The split's head swaps sides, Ctrl+Tab moves typing between the two sides and Ctrl+W closes it while it shows, a dot marks it when someone writes there while you type elsewhere, and it stays beside other rooms, the friends list and a call, and comes back on the next start. A port of Yapfast's own Split view (not a Vencord plugin). Similar: Sidebar Chat.",
   "authors": [
     "6gah"

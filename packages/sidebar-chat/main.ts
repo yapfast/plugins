@@ -1,10 +1,18 @@
 import { register, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import * as besideLib from "../../kit/beside";
+import {
+  as_str as asString,
+  retain,
+  clamp,
+  has as hasField,
+  get as getField,
+  filter as filterValue,
+  is_empty as isEmpty,
+} from "../../kit/helpers";
+import { open as besideOpen, BesideChange, close } from "../../kit/beside";
 import { Host, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
-import { discord_id } from "../../kit/text";
+import { discord_id as discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
 export const KEPT = "kept";
@@ -12,18 +20,18 @@ export const HISTORY = "history";
 
 /** The room to step back to: the newest of `history` that is neither what shows beside nor the open conversation (which cannot sit beside itself). */
 export function previous(history: string[], beside: string | undefined, open: string) {
-  return h.find(
-    h.map(h.rev(h.iter(history)), h.as_str),
-    (room) => !h.equal(room, beside) && !h.equal(room, open),
-  );
+  for (let i = history.length - 1; i >= 0; i--) {
+    const room = history[i];
+    if (room !== beside && room !== open) return room;
+  }
 }
 
 /** `history` with `room` as its newest, kept to `most`. */
 export function remember(history: string[], room: string, most: number) {
-  h.retain(history, (one) => one !== room);
+  retain(history, (one) => one !== room);
   history.push(room);
-  const extra = h.saturating_sub(history.length, Math.max(most, 2));
-  h.drain(history, h.range(0, extra));
+  const extra = Math.max(0, history.length - Math.max(most, 2));
+  history.splice(0, extra);
 }
 
 /** Whether a Discord room can sit beside a conversation at all. */
@@ -33,224 +41,188 @@ export function sitsBeside(room: string) {
 
 /** The direct message that is with a person known by `names`: a one-to-one DM whose name is one of them. */
 export function dmOf(rooms: Json, names: string[]) {
-  try {
-    const wanted = h.collect(
-      h.filter(
-        h.map(h.iter(names), (name) => name.trim().toLowerCase()),
-        (name) => name.length !== 0,
-      ),
-    );
-    return h.find_map(h.iter(h.requireValue(h.as_array(rooms))), (room) => {
-      try {
-        const direct = (h.as_bool(room?.dm) ?? false) && !(h.as_bool(room?.group) ?? false);
-        const name = h.requireValue(h.as_str(room?.name)).trim().toLowerCase();
-        return direct && h.contains(wanted, name) ? h.as_str(room?.id) : undefined;
-      } catch (error) {
-        return h.propagate(error);
-      }
-    });
-  } catch (error) {
-    return h.propagate(error);
+  if (!Array.isArray(rooms)) return;
+  const wanted = new Set(names.map((name) => name.trim().toLowerCase()).filter(Boolean));
+  for (const room of rooms) {
+    if (!room || typeof room !== "object" || Array.isArray(room) || !room.dm || room.group) continue;
+    if (
+      typeof room.name === "string" &&
+      typeof room.id === "string" &&
+      wanted.has(room.name.trim().toLowerCase())
+    )
+      return room.id;
+  }
+}
+const host = new Host();
+
+/** The conversation that is open. */
+let currentOpen = "";
+
+/** What shows beside it now, when a plugin put it there. */
+let currentBeside: string | undefined;
+
+/** Rooms that were beside, oldest first, the one beside now last. */
+let currentHistory: string[] = [];
+let currentMe = "";
+let restored = false;
+
+function getMost() {
+  return Math.trunc(clamp(integerSetting(host, "history_size"), 2, 30));
+}
+
+function say(words: string) {
+  if (host.boolean("say_refusals")) {
+    uiLib.toast(words);
   }
 }
 
-export class SidebarChat {
-  host = new Host();
-
-  /** The conversation that is open. */
-  open = "";
-
-  /** What shows beside it now, when a plugin put it there. */
-  beside: string | undefined = undefined;
-
-  /** Rooms that were beside, oldest first, the one beside now last. */
-  history: string[] = [];
-  me = "";
-  restored = false;
-
-  most() {
-    return Math.trunc(h.clamp(integerSetting(this.host, "history_size"), 2, 30));
+function show(room: string) {
+  if (room.length === 0) return;
+  if (!sitsBeside(room) || room === currentOpen || !besideOpen(room).done()) {
+    say("That conversation can't open in the sidebar");
   }
+}
 
-  say(words: string) {
-    if (this.host.boolean("say_refusals")) {
-      uiLib.toast(words);
-    }
-  }
-
-  show(room: string) {
-    if (room.length === 0) return;
-    if (!sitsBeside(room) || room === this.open || !besideLib.open(room).done()) {
-      this.say("That conversation can't open in the sidebar");
-    }
-  }
-
-  /** Opens your direct message with a person: found by the person's names among the DM rows. */
-  showPerson(person: string) {
-    if (person === this.me) return;
-    let names = [];
-    const askResult = this.host.ask(
-      "people.get",
-      {
-        person,
-      },
-      "person",
-    );
-    if (askResult != null && h.has(askResult, "ok")) {
-      const one = askResult.ok;
-      for (const key of ["display_name", "name", "username"]) {
-        const name = h.as_str(h.get(one, key));
-        if (name != null) {
-          names.push(name);
-        }
-      }
-    }
-    let rooms;
-    const nextAskResult = this.host.ask("rooms.list", {}, "rooms");
-    if (nextAskResult != null && h.has(nextAskResult, "ok")) {
-      const list = nextAskResult.ok;
-      rooms = list;
-    } else {
-      rooms = null;
-    }
-    const room = dmOf(rooms, names);
-    if (room != null) {
-      this.show(room);
-    } else {
-      this.say("No direct message with that person is in your list");
-    }
-  }
-
-  stepBack() {
-    const room = previous(this.history, this.beside, this.open);
-    if (room != null) {
-      this.show(room);
-    } else {
-      this.say("No earlier sidebar chat to open");
-    }
-  }
-
-  withKept() {
-    return h.filter(getStored(this.host, KEPT), (room) => !h.is_empty(room));
-  }
-
-  /** The kept room opens once after start, when a conversation is open. */
-  restore() {
-    if (this.restored || this.open.length === 0) return;
-    this.restored = true;
-    if (!this.host.boolean("persist_sidebar")) {
-      removeStored(this.host, KEPT);
-      return;
-    }
-    const filterResult = h.filter(this.withKept(), (room) => !h.equal(room, this.open));
-    if (filterResult != null) {
-      const room = filterResult;
-      if (!besideLib.open(room).done()) {
-        removeStored(this.host, KEPT);
+/** Opens your direct message with a person: found by the person's names among the DM rows. */
+function showPerson(person: string) {
+  if (person === currentMe) return;
+  const names = [];
+  const reply = host.ask(
+    "people.get",
+    {
+      person,
+    },
+    "person",
+  );
+  if (reply != null && hasField(reply, "ok")) {
+    const one = reply.ok;
+    for (const key of ["display_name", "name", "username"]) {
+      const name = asString(getField(one, key));
+      if (name != null) {
+        names.push(name);
       }
     }
   }
-
-  besideChanged(change: any) {
-    this.beside = h.filter(h.clone(change.room), (item) => change.split);
-    const cloneResult = h.clone(this.beside);
-    if (cloneResult != null) {
-      const room = cloneResult;
-      const most = this.most();
-      remember(this.history, room, most);
-      putStored(this.host, HISTORY, this.history);
-      if (this.host.boolean("persist_sidebar")) {
-        putStored(this.host, KEPT, room);
-      }
-    } else if (cloneResult == null && this.restored) {
-      removeStored(this.host, KEPT);
-    } else if (cloneResult == null) {
-    }
+  let rooms;
+  const response = host.ask("rooms.list", {}, "rooms");
+  if (response != null && hasField(response, "ok")) {
+    const list = response.ok;
+    rooms = list;
+  } else {
+    rooms = null;
   }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.history = getStored(this.host, HISTORY) ?? [];
-    const askResult = this.host.ask("account.me", {}, "me");
-    if (askResult != null && h.has(askResult, "ok")) {
-      const me = askResult.ok;
-      this.me = h.as_str(h.get(me, "id")) ?? "";
-    }
-    const nextAskResult = this.host.ask("rooms.selected", {}, "selected");
-    if (nextAskResult != null && h.has(nextAskResult, "ok")) {
-      const room = nextAskResult.ok;
-      this.open = h.as_str(h.get(room, "id")) ?? "";
-    }
-    this.restore();
+  const room = dmOf(rooms, names);
+  if (room != null) {
+    show(room);
+  } else {
+    say("No direct message with that person is in your list");
   }
+}
 
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, reply] = item;
-      let entry;
-      let room;
-      if (tag === "selected" && ((entry = reply), h.has(entry, "ok")) && ((room = entry.ok), true)) {
-        this.open = h.as_str(h.get(room, "id")) ?? "";
-        this.restore();
-      }
-    }
-    if (answers.touched() && !this.host.boolean("persist_sidebar")) {
-      removeStored(this.host, KEPT);
-    }
+function stepBack() {
+  const room = previous(currentHistory, currentBeside, currentOpen);
+  if (room != null) {
+    show(room);
+  } else {
+    say("No earlier sidebar chat to open");
   }
+}
 
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.open = event.room ?? "";
-      this.restore();
-    } else if (
-      event?.kind != null &&
-      (() => {
-        const kind = event.kind;
-        if (typeof kind === "string" && kind === "beside_change") {
-          return true;
-        } else {
-          return false;
-        }
-      })()
-    ) {
-      const change = besideLib.BesideChange.read(event.payload);
-      if (change != null) {
-        this.besideChanged(change);
-      }
-    }
+function withKept() {
+  return filterValue(getStored(host, KEPT), (room) => !isEmpty(room));
+}
+
+/** The kept room opens once after start, when a conversation is open. */
+function restore() {
+  if (restored || currentOpen.length === 0) return;
+  restored = true;
+  if (!host.boolean("persist_sidebar")) {
+    removeStored(host, KEPT);
+    return;
   }
-
-  handleInput(input: Input) {
-    if (input.kind === "menu" && input.action === "open") {
-      const target = input.target;
-      this.show(target);
-    } else if (input.kind === "menu" && input.action === "user") {
-      const target = input.target;
-      const person = discord_id(target) ?? target;
-      this.showPerson(person);
-    } else if (input.kind === "keybind" && input.action === "previous") {
-      this.stepBack();
-    } else if (input.kind === "keybind" && input.action === "close") {
-      besideLib.close().call();
+  const room = filterValue(withKept(), (room) => room !== currentOpen);
+  if (room != null) {
+    if (!besideOpen(room).done()) {
+      removeStored(host, KEPT);
     }
   }
 }
 
-const plugin = new SidebarChat();
+function besideChanged(change: any) {
+  currentBeside = filterValue(change.room, (item) => change.split);
+  const room = currentBeside;
+  if (room != null) {
+    const most = getMost();
+    remember(currentHistory, room, most);
+    putStored(host, HISTORY, currentHistory);
+    if (host.boolean("persist_sidebar")) {
+      putStored(host, KEPT, room);
+    }
+  } else if (room == null && restored) {
+    removeStored(host, KEPT);
+  } else if (room == null) {
+  }
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  for (const [tag, reply] of answers.replies) {
+    if (tag === "selected" && reply !== "unsupported" && "ok" in reply) {
+      const room = reply.ok;
+      currentOpen = asString(getField(room, "id")) ?? "";
+      restore();
+    }
+  }
+  if (answers.touched() && !host.boolean("persist_sidebar")) {
+    removeStored(host, KEPT);
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event?.kind === "room_selected") {
+    currentOpen = event.room ?? "";
+    restore();
+  } else if (event.kind === "beside_change") {
+    const change = BesideChange.read(event.payload);
+    if (change != null) {
+      besideChanged(change);
+    }
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    currentHistory = getStored(host, HISTORY) ?? [];
+    const reply = host.ask("account.me", {}, "me");
+    if (reply != null && hasField(reply, "ok")) {
+      const me = reply.ok;
+      currentMe = asString(getField(me, "id")) ?? "";
+    }
+    const response = host.ask("rooms.selected", {}, "selected");
+    if (response != null && hasField(response, "ok")) {
+      const room = response.ok;
+      currentOpen = asString(getField(room, "id")) ?? "";
+    }
+    restore();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "menu" && input.action === "open") {
+      const target = input.target;
+      show(target);
+    } else if (input.kind === "menu" && input.action === "user") {
+      const target = input.target;
+      const person = discordId(target) ?? target;
+      showPerson(person);
+    } else if (input.kind === "keybind" && input.action === "previous") {
+      stepBack();
+    } else if (input.kind === "keybind" && input.action === "close") {
+      close().call();
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

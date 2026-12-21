@@ -1,4 +1,10 @@
-import * as h from "../../kit/helpers";
+export type Names = { channel(room: string): string | undefined; server(id: string): string | undefined };
+import type { Rec } from "./model";
+import {
+  abs_diff as absDiff,
+  is_some_and as matchesValue,
+  trim_start_matches as trimStartMatches,
+} from "../../kit/helpers";
 import { bareId } from "./model";
 import { parseIso } from "./time";
 
@@ -19,88 +25,83 @@ export const KEYS = [
 ];
 
 /** One word of the query: a filter, or plain text. */
-export function parseWord(word: string) {
+
+type Filter = {
+  key: string;
+  value: string;
+  negate: boolean;
+};
+
+export function parseWord(word: string): Filter | undefined {
   const trimmed = word.trim();
-  const result = (() => {
-    const stripPrefixResult = h.strip_prefix(trimmed, "!");
-    if (stripPrefixResult != null) {
-      const rest = stripPrefixResult;
-      return [true, rest];
-    } else return [false, trimmed];
-  })();
-  const [negate, rest] = result;
-  const splitOnceResult = h.split_once(rest, ":");
-  if (splitOnceResult != null) {
-    const [key, value] = splitOnceResult;
-    if (!h.is_empty(value) && h.contains(KEYS, key))
-      return Object.assign(new Filter(), {
-        key,
-        value,
-        negate,
-      });
-  }
-  return h.error(word);
+  const negate = trimmed.startsWith("!");
+  const rest = negate ? trimmed.slice(1) : trimmed;
+  const colon = rest.indexOf(":");
+  if (colon < 1 || colon === rest.length - 1) return;
+  const key = rest.slice(0, colon);
+  if (KEYS.includes(key))
+    return {
+      key,
+      value: rest.slice(colon + 1),
+      negate,
+    };
 }
 
-/** The filters and the plain words of a whole query. */
 export function tokenize(query: string) {
-  let filters = [];
-  let words = [];
-  for (const item of h.items(h.filter(h.split(query, " "), (word) => !h.is_empty(word.trim())))) {
-    const word = item;
-    const parseWordResult = parseWord(word);
-    if (!h.failed(parseWordResult)) {
-      const filter = parseWordResult;
-      filters = h.append(filters, filter);
-    } else if (h.failed(parseWordResult)) {
-      const nextWord = parseWordResult.failure;
-      words = h.append(words, nextWord);
-    }
+  const filters: Filter[] = [];
+  const words: string[] = [];
+  for (const word of query.split(" ")) {
+    if (!word.trim()) continue;
+    const filter = parseWord(word);
+    if (filter) filters.push(filter);
+    else words.push(word);
   }
-  return [filters, words];
+  return {
+    filters,
+    words,
+  };
 }
+
 export const LINK = ["http://", "https://", "www."];
 
 export function containsCi(haystack: string, needle: string) {
-  return h.contains(haystack.toLowerCase(), needle.toLowerCase());
+  return haystack.toLowerCase().includes(needle.toLowerCase());
 }
 
 /** Enhanced's `doesMatch`. */
-export function doesMatch(filter: Filter, rec: any, names: any) {
+export function doesMatch(filter: Filter, rec: Rec, names: Names) {
   const value = filter.value;
-  const asStrResult = filter.key;
-  if (asStrResult === "in" || asStrResult === "channel") {
-    const channelResult = names.channel(rec.room);
-    if (channelResult == null) return h.equal(rec.channel(), value) || h.equal(rec.room, value);
-    const name = channelResult;
+  const { key } = filter;
+  if (key === "in" || key === "channel") {
+    const name = names.channel(rec.room);
+    if (name == null) return rec.channel() === value || rec.room === value;
     return (
-      h.equal(rec.channel(), value) ||
-      h.equal(rec.room, value) ||
-      containsCi(h.trim_start_matches(name, "#"), h.trim_start_matches(value, "#"))
+      rec.channel() === value ||
+      rec.room === value ||
+      containsCi(trimStartMatches(name, "#"), trimStartMatches(value, "#"))
     );
-  } else if (asStrResult === "message") {
-    return h.equal(rec.id, value) || h.equal(bareId(rec.id), value);
-  } else if (asStrResult === "from" || asStrResult === "user") {
-    return h.equal(rec.author, value) || containsCi(rec.username, value) || containsCi(rec.name, value);
-  } else if (asStrResult === "guild" || asStrResult === "server") {
-    const serverResult = rec.server();
-    if (serverResult == null) return false;
-    const server = serverResult;
-    const nextServerResult = names.server(server);
-    if (nextServerResult == null) return h.equal(server, value);
-    const name = nextServerResult;
-    return h.equal(server, value) || containsCi(name, value);
-  } else if (asStrResult === "before") {
-    return h.is_some_and(parseIso(value), (at) => rec.at < at);
-  } else if (asStrResult === "after") {
-    return h.is_some_and(parseIso(value), (at) => rec.at > at);
-  } else if (asStrResult === "around" || asStrResult === "near" || asStrResult === "during") {
-    return h.is_some_and(parseIso(value), (at) => h.abs_diff(rec.at, at) < 24 * 3_600_000);
-  } else if (asStrResult === "has") {
-    if (value === "attachment") return !h.is_empty(rec.files);
-    if (value === "image") return h.any(h.iter(rec.files), (file) => file.isImage());
-    if (value === "video") return h.any(h.iter(rec.files), (file) => file.isVideo());
-    if (value === "embed" || value === "link") return LINK.some((link) => h.contains(rec.body, link));
+  } else if (key === "message") {
+    return rec.id === value || bareId(rec.id) === value;
+  } else if (key === "from" || key === "user") {
+    return rec.author === value || containsCi(rec.username, value) || containsCi(rec.name, value);
+  } else if (key === "guild" || key === "server") {
+    const serverId = rec.server();
+    if (serverId == null) return false;
+    const server = serverId;
+    const name = names.server(server);
+    if (name == null) return server === value;
+    return server === value || containsCi(name, value);
+  } else if (key === "before") {
+    return matchesValue(parseIso(value), (at) => rec.at < at);
+  } else if (key === "after") {
+    return matchesValue(parseIso(value), (at) => rec.at > at);
+  } else if (key === "around" || key === "near" || key === "during") {
+    return matchesValue(parseIso(value), (at) => absDiff(rec.at, at) < 24 * 3_600_000);
+  } else if (key === "has") {
+    if (value === "attachment") return (rec.files?.length ?? 0) > 0;
+    if (value === "image") return rec.files.some((file) => file.isImage());
+    if (value === "video") return rec.files.some((file) => file.isVideo());
+    if (value === "embed" || value === "link") return LINK.some((link) => rec.body.includes(link));
     return false;
   } else {
     return false;
@@ -108,20 +109,13 @@ export function doesMatch(filter: Filter, rec: any, names: any) {
 }
 
 /** Whether `rec` passes the whole query. */
-export function passes(query: string, rec: any, names: any) {
-  const tokenizeResult = tokenize(query);
-  const [filters, words] = tokenizeResult;
+export function passes(query: string, rec: Rec, names: Names) {
+  const { filters, words } = tokenize(query);
   return (
-    h.all(h.iter(filters), (filter) => !h.equal(doesMatch(filter, rec, names), filter.negate)) &&
-    h.all(
-      h.iter(words),
-      (word) => containsCi(rec.body, word) || h.any(h.iter(rec.edits), (edit) => containsCi(edit.body, word)),
+    filters.every((filter) => doesMatch(filter, rec, names) !== filter.negate) &&
+    words.every(
+      (word) =>
+        containsCi(rec.body, word) || rec.edits.some((edit: { body: string }) => containsCi(edit.body, word)),
     )
   );
-}
-
-export class Filter {
-  key = "";
-  value = "";
-  negate = false;
 }

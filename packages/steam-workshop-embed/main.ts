@@ -1,8 +1,43 @@
-import { register, type Batch, type Json } from "@yapfast/sdk";
+import { register, type Batch, type Json, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, appNowMs, httpBodyText, integerSetting, post } from "../../kit/host";
+import {
+  joinText,
+  is_whitespace as isWhitespace,
+  as_str as asString,
+  requireValue,
+  filter as filterValue,
+  get as getField,
+  is_object as isObject,
+  map as mapValue,
+  as_u64 as asUnsigned,
+  format,
+  and_then as andThen,
+  range,
+  is_empty as isEmpty,
+  as_array as asArray,
+  replace as replaceText,
+  propagate,
+  chars as characters,
+  map_or as mapOr,
+  rsplit_once as splitLast,
+  trim_end_matches as trimEndMatches,
+  insert,
+  remove,
+  clamp,
+  http_HttpRequest_get as httpGet,
+  failed,
+  ok as success,
+  json as parseJson,
+  log_warn as logWarn,
+  clone,
+  equal,
+  strip_prefix as stripPrefix,
+  split as splitText,
+  hydrate,
+  split_once as splitOnce,
+} from "../../kit/helpers";
+import { Host, appNowMs, httpBodyText, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import * as uiLib from "../../kit/ui";
 
@@ -14,50 +49,29 @@ export const SERVICE_URL = "https://doggybootsy.com/api/v1/plugins/SteamWorkshop
 
 /** The item an address names: a `steamcommunity.com/sharedfiles/filedetails/?id=` page, or (when `steam` is on) a `steam://url/CommunityFilePage/<id>` link. */
 export function itemOf(url: string, steam: boolean) {
-  try {
-    const allDigits = (id: string) => id.length !== 0 && id.length <= 20 && /^[0-9]*$/.test(id);
-    const otherwiseResult = h.otherwise(h.strip_prefix(url, "https://"), () =>
-      h.strip_prefix(url, "http://"),
-    );
-    if (otherwiseResult != null) {
-      const rest = otherwiseResult;
-      const requireValueResult = h.requireValue(h.split_once(rest, "/"));
-      const [host, path] = requireValueResult;
-      const nextHost = host.toLowerCase();
-      if (nextHost !== "steamcommunity.com" && nextHost !== "www.steamcommunity.com") return;
-      const nextRequireValueResult = h.requireValue(h.split_once(path, "?"));
-      const [nextPath, query] = nextRequireValueResult;
-      if (h.trim_end_matches(nextPath, "/") !== "sharedfiles/filedetails") return;
-      const nextQuery = h.split(query, "#").next() ?? "";
-      const id = h.requireValue(h.find_map(h.split(nextQuery, "&"), (pair) => h.strip_prefix(pair, "id=")));
-      return allDigits(id) ? id : undefined;
-    }
-    {
-      let entry;
-      let rest;
-      if (
-        steam &&
-        ((entry = h.strip_prefix(url, "steam://url/CommunityFilePage/")), entry != null) &&
-        ((rest = entry), true)
-      ) {
-        const id = h.split(rest, ["/", "?", "#"]).next() ?? "";
-        return allDigits(id) ? id : undefined;
-      }
-    }
-    return;
-  } catch (error) {
-    return h.propagate(error);
+  const prefix = "steam://url/CommunityFilePage/";
+  if (steam && url.startsWith(prefix)) {
+    const id = url.slice(prefix.length).split(/[/?#]/, 1)[0];
+    return /^\d{1,20}$/.test(id) ? id : undefined;
   }
+  if (!url.startsWith("http://") && !url.startsWith("https://")) return;
+  const page = /^https?:\/\/([^/]+)\/sharedfiles\/filedetails\/*\?([^#]*)/.exec(url);
+  if (!page || !["steamcommunity.com", "www.steamcommunity.com"].includes(page[1].toLowerCase())) return;
+  const id = page[2]
+    .split("&")
+    .find((pair) => pair.startsWith("id="))
+    ?.slice(3);
+  return id && /^\d{1,20}$/.test(id) ? id : undefined;
 }
 
 export function items(body: string, steam: boolean) {
-  let out = [];
+  const out: string[] = [];
   let plain = "";
   let [inline, block] = [false, false];
-  const chars = h.collect(h.chars(body));
+  const chars = Array.from(body);
   let at = 0;
   while (at < chars.length) {
-    if (h.starts_with(chars.slice(at), ["`", "`", "`"]) && !inline) {
+    if (chars[at] === "`" && chars[at + 1] === "`" && chars[at + 2] === "`" && !inline) {
       block = !block;
       plain += "\n";
       at += 3;
@@ -74,10 +88,10 @@ export function items(body: string, steam: boolean) {
     }
     at += 1;
   }
-  const nextText = h.collect(h.chars(plain));
+  const nextText = Array.from(plain);
   let nextAt = 0;
   while (nextAt < nextText.length) {
-    const rest = h.joinText(h.iter(nextText.slice(nextAt)).take(12));
+    const rest = nextText.slice(nextAt, nextAt + 12).join("");
     const web = rest.startsWith("http://") || rest.startsWith("https://");
     const angleSteam = steam && nextText[nextAt] === "<" && rest.slice(1).startsWith("steam://");
     if (!web && !angleSteam) {
@@ -87,85 +101,62 @@ export function items(body: string, steam: boolean) {
     const start = angleSteam ? nextAt + 1 : nextAt;
     const suppressed = web && nextAt > 0 && nextText[nextAt - 1] === "<";
     let end = start;
-    while (
-      end < nextText.length &&
-      !h.is_whitespace(nextText[end]) &&
-      !(() => {
-        const nextEnd = nextText[end];
-        return nextEnd === "<" || nextEnd === ">" || nextEnd === "(" || nextEnd === ")";
-      })()
-    ) {
+    while (end < nextText.length && !isWhitespace(nextText[end]) && !"<>()".includes(nextText[end])) {
       end += 1;
     }
-    const link = h.joinText(h.iter(nextText.slice(start, end)));
-    let entry;
-    let id;
-    if (
-      !suppressed &&
-      ((entry = itemOf(link, steam)), entry != null) &&
-      ((id = entry), true) &&
-      !h.contains(out, id)
-    ) {
-      out.push(id);
-    }
+    const link = nextText.slice(start, end).join("");
+    const id = suppressed ? undefined : itemOf(link, steam);
+    if (id != null && !out.includes(id)) out.push(id);
     nextAt = Math.max(end, nextAt + 1);
   }
   return out;
 }
 
 export function text(value: Json) {
-  return h.as_str(value) ?? "";
+  return asString(value) ?? "";
 }
 
 export function parse(body: Json) {
   try {
-    const embed = h.requireValue(h.filter(h.get(body, "embed"), (e) => h.is_object(e)));
+    const embed = requireValue(filterValue(getField(body, "embed"), (e) => isObject(e)));
     const colour =
-      h.map(
-        h.filter(h.as_u64(embed?.color), (c) => c <= 0xff_ffff),
-        (c) => `#${h.format(c, "06x")}`,
+      mapValue(
+        filterValue(asUnsigned(embed?.color), (c) => c <= 0xff_ffff),
+        (c) => `#${format(c, "06x")}`,
       ) ?? 0;
     let footer = text(embed?.footer?.text);
-    const when = h.and_then(h.as_str(embed?.timestamp), (t) => h.get(t, h.range(0, 10)));
+    const when = andThen(asString(embed?.timestamp), (t) => getField(t, range(0, 10)));
     if (when != null) {
-      footer = h.is_empty(footer) ? when : `${footer} • ${when}`;
+      footer = isEmpty(footer) ? when : `${footer} • ${when}`;
     }
-    const fields = h.collect(
-      h
-        .filter(
-          h.map(h.iter(h.as_array(embed?.fields)), (f) => [
-            text(f?.name),
-            text(f?.value),
-            h.as_bool(f?.inline) ?? false,
-          ]),
-          (nextItem) => {
-            const [name, value] = nextItem;
-            return !h.is_empty(name) || !h.is_empty(value);
-          },
-        )
-        .take(25),
-    );
+    const fields: [string, string, boolean][] = [];
+    for (const field of asArray(embed?.fields) ?? []) {
+      const name = text(field?.name),
+        value = text(field?.value);
+      if (name || value) fields.push([name, value, field?.inline === true]);
+      if (fields.length === 25) break;
+    }
     const item = Object.assign(new Item(), {
       title: text(embed?.title),
       url: text(embed?.url),
       author: text(embed?.author?.name),
       colour,
-      description: h.replace(text(embed?.description), "\r", ""),
+      description: replaceText(text(embed?.description), "\r", ""),
       fields,
-      picture: h.find_map(h.iter(["url", "proxy_url"]), (k) => h.as_str(embed?.thumbnail[k])),
+      picture: asString(embed?.thumbnail?.url) ?? asString(embed?.thumbnail?.proxy_url),
       footer,
     });
-    return !h.is_empty(item.title) || !h.is_empty(item.description) ? item : undefined;
+    return !isEmpty(item.title) || !isEmpty(item.description) ? item : undefined;
   } catch (error) {
-    return h.propagate(error);
+    return propagate(error);
   }
 }
 
 export function clipWords(nextText: string, most: number) {
-  if (h.chars(nextText).count() <= most) return nextText;
-  const cut = h.joinText(h.chars(nextText).take(most));
-  const nextCut = h.map_or(h.rsplit_once(cut, " "), cut, (item) => item[0]);
-  return `${h.trim_end_matches(nextCut, [",", ";", ":", "-", " "])}…`;
+  if (Array.from(nextText).length <= most) return nextText;
+  const cut = joinText(characters(nextText).take(most));
+  const nextCut = mapOr(splitLast(cut, " "), cut, (item) => item[0]);
+  return `${trimEndMatches(nextCut, [",", ";", ":", "-", " "])}…`;
 }
 
 /** An item's page on Steam's site. */
@@ -183,243 +174,230 @@ export class Item {
   picture: string | undefined = undefined;
   footer = "";
 }
+const currentHost = new Host();
+const currentHeld: Record<string, any> = Object.create(null);
+const order: string[] = [];
+const asked: string[] = [];
 
-export class Workshop {
-  host = new Host();
-  held: Record<string, any> = Object.create(null);
-  order: string[] = [];
-  asked: string[] = [];
-
-  remember(id: string, held: any) {
-    if (h.insert(this.held, id, held) == null) {
-      this.order.push(id);
-      while (this.order.length > HELD) {
-        const old = h.remove(this.order, 0);
-        h.remove(this.held, old);
-      }
+function remember(id: string, held: any) {
+  if (insert(currentHeld, id, held) == null) {
+    order.push(id);
+    while (order.length > HELD) {
+      const old = remove(order, 0);
+      remove(currentHeld, old);
     }
   }
+}
 
-  ttlMs() {
-    return Math.trunc(h.clamp(integerSetting(this.host, "cache_minutes"), 1, 1440)) * 60_000;
+function ttlMs() {
+  return Math.trunc(clamp(integerSetting(currentHost, "cache_minutes"), 1, 1440)) * 60_000;
+}
+
+/** Asks the service for an item's embed unless it is fresh, being asked for or lately failed. */
+function ask(id: string) {
+  const now = appNowMs();
+  let fresh;
+  const record = getField(currentHeld, id);
+  if (record != null && record?.variant === "Item") {
+    const at = record.data[1];
+    fresh = now < at + ttlMs();
+  } else if (record != null && record?.variant === "Failed") {
+    const at = record.data;
+    fresh = now < at + RETRY_MS;
+  } else if (record == null) {
+    fresh = false;
   }
-
-  /** Asks the service for an item's embed unless it is fresh, being asked for or lately failed. */
-  ask(id: string) {
-    const now = appNowMs();
-    let fresh;
-    const getResult = h.get(this.held, id);
-    if (getResult != null && getResult?.variant === "Item") {
-      const at = getResult.data[1];
-      fresh = now < at + this.ttlMs();
-    } else if (getResult != null && getResult?.variant === "Failed") {
-      const at = getResult.data;
-      fresh = now < at + RETRY_MS;
-    } else if (getResult == null) {
-      fresh = false;
-    }
-    if (fresh || h.contains(this.asked, id) || this.asked.length >= IN_FLIGHT) return;
-    h.insert(this.asked, id);
-    let address = this.host.string("url");
-    if (!h.contains(address, "%c")) {
-      address = SERVICE_URL;
-    }
-    const request = h.http_HttpRequest_get(h.replace(address, "%c", id));
-    const answer = this.host.ask("http.fetch", request, `page:${id}`);
-    if (answer != null) {
-      this.arrived(id, answer);
-    }
+  if (fresh || asked.includes(id) || asked.length >= IN_FLIGHT) return;
+  insert(asked, id);
+  let address = currentHost.string("url");
+  if (!address.includes("%c")) {
+    address = SERVICE_URL;
   }
+  const request = httpGet(replaceText(address, "%c", id));
+  const answer = currentHost.ask("http.fetch", request, `page:${id}`);
+  if (answer != null) {
+    arrived(id, answer);
+  }
+}
 
-  arrived(id: string, answer: any) {
-    h.remove(this.asked, id);
-    const now = appNowMs();
-    let held;
-    const bodyTextResult = httpBodyText(answer);
-    if (!h.failed(bodyTextResult) && bodyTextResult[0] === 200) {
-      const body = bodyTextResult[1];
-      const item = h.and_then(h.ok(h.json(body)), (json) => parse(json));
-      if (item != null) {
-        held = {
-          variant: "Item",
-          data: [item, now],
-        };
-      } else {
-        held = {
-          variant: "Failed",
-          data: now,
-        };
-      }
-    } else if (!h.failed(bodyTextResult)) {
-      const status = bodyTextResult[0];
-      h.log_warn(`The service answered ${status} for an item`);
+function arrived(id: string, answer: any) {
+  remove(asked, id);
+  const now = appNowMs();
+  let held;
+  const response = httpBodyText(answer);
+  if (!failed(response) && response[0] === 200) {
+    const body = response[1];
+    const item = andThen(success(parseJson(body)), (json) => parse(json));
+    if (item != null) {
       held = {
-        variant: "Failed",
-        data: now,
+        variant: "Item",
+        data: [item, now],
       };
-    } else if (h.failed(bodyTextResult)) {
-      const why = bodyTextResult.failure;
-      h.log_warn(`Steam Workshop Embed: ${why}`);
+    } else {
       held = {
         variant: "Failed",
         data: now,
       };
     }
-    if (held?.variant === "Failed") {
-      const getResult = h.get(this.held, id);
-      if (getResult != null && getResult?.variant === "Item") {
-        const old = getResult.data[0];
-        const nextOld = h.clone(old);
-        this.remember(id, {
-          variant: "Item",
-          data: [nextOld, h.saturating_sub(now, this.ttlMs()) + RETRY_MS],
-        });
-      } else {
-        this.remember(id, held);
-      }
-      return;
-    }
-    this.remember(id, held);
-    redecorate();
+  } else if (!failed(response)) {
+    const status = response[0];
+    logWarn(`The service answered ${status} for an item`);
+    held = {
+      variant: "Failed",
+      data: now,
+    };
+  } else if (failed(response)) {
+    const why = response.failure;
+    logWarn(`Steam Workshop Embed: ${why}`);
+    held = {
+      variant: "Failed",
+      data: now,
+    };
   }
+  if (held?.variant === "Failed") {
+    const record = getField(currentHeld, id);
+    if (record != null && record?.variant === "Item") {
+      const old = record.data[0];
+      const nextOld = clone(old);
+      remember(id, {
+        variant: "Item",
+        data: [nextOld, Math.max(0, now - ttlMs()) + RETRY_MS],
+      });
+    } else {
+      remember(id, held);
+    }
+    return;
+  }
+  remember(id, held);
+  redecorate();
+}
 
-  card(id: string, item: Item) {
-    const h28 = this.host;
-    let cells = [];
-    if (h28.boolean("show_author") && item.author.length !== 0) {
-      cells.push(uiLib.small(uiLib.text(item.author)));
-    }
-    if (item.title.length !== 0) {
-      cells.push(uiLib.link(`web.${id}`, uiLib.clip(item.title, 256)));
-    }
-    const length = Math.trunc(h.clamp(integerSetting(h28, "description_length"), 40, 4096));
-    if (h28.boolean("description") && item.description.length !== 0) {
-      cells.push(uiLib.text(clipWords(item.description, length)));
-    }
-    if (h28.boolean("show_fields")) {
-      const inline: [string, string][] = [];
-      for (const nextItem of item.fields) {
-        const name = nextItem[0];
-        const value = nextItem[1];
-        const flag = nextItem[2];
-        if (flag) {
-          inline.push([name, value]);
-          continue;
-        }
-        this.flush(cells, inline);
-        cells.push(uiLib.small(uiLib.muted(name)));
-        cells.push(uiLib.text(value));
+function card(id: string, item: Item) {
+  const settings = currentHost;
+  const cells = [];
+  if (settings.boolean("show_author") && item.author.length !== 0) {
+    cells.push(uiLib.small(uiLib.text(item.author)));
+  }
+  if (item.title.length !== 0) {
+    cells.push(uiLib.link(`web.${id}`, uiLib.clip(item.title, 256)));
+  }
+  const length = Math.trunc(clamp(integerSetting(settings, "description_length"), 40, 4096));
+  if (settings.boolean("description") && item.description.length !== 0) {
+    cells.push(uiLib.text(clipWords(item.description, length)));
+  }
+  if (settings.boolean("show_fields")) {
+    const inline: [string, string][] = [];
+    for (const nextItem of item.fields) {
+      const name = nextItem[0];
+      const value = nextItem[1];
+      const flag = nextItem[2];
+      if (flag) {
+        inline.push([name, value]);
+        continue;
       }
-      this.flush(cells, inline);
+      flush(cells, inline);
+      cells.push(uiLib.small(uiLib.muted(name)));
+      cells.push(uiLib.text(value));
     }
-    let entry;
-    let src;
-    if (
-      h28.boolean("picture") &&
-      ((entry = h.filter(item.picture, (src) =>
-        h.equal(
-          h.and_then(h.strip_prefix(src, "https://"), (r) => h.split(r, ["/", "?"]).next()),
+    flush(cells, inline);
+  }
+  const src = settings.boolean("picture")
+    ? filterValue(item.picture, (src) =>
+        equal(
+          andThen(stripPrefix(src, "https://"), (r) => splitText(r, ["/", "?"]).next()),
           PICTURE_HOST,
         ),
-      )),
-      entry != null) &&
-      ((src = entry), true)
-    ) {
-      cells.push(uiLib.image(src, item.title));
-    }
-    if (h28.boolean("show_footer") && item.footer.length !== 0) {
-      cells.push(uiLib.small(uiLib.muted(item.footer)));
-    }
-    if (h28.boolean("button_steam")) {
-      cells.push(uiLib.end_buttons([uiLib.small(uiLib.secondary(`steam.${id}`, "Open in Steam"))]));
-    }
-    return uiLib.embed(item.colour, cells);
+      )
+    : undefined;
+  if (src != null) {
+    cells.push(uiLib.image(src, item.title));
   }
-
-  /** Inline fields side by side, three to a line as Discord lays them out: names over values. */
-  flush(cells: Json[], inline: [string, string][]) {
-    for (const line of h.items(h.chunks(inline, 3))) {
-      const names = h.map(h.iter(line), (nextItem) => {
-        const name = nextItem[0];
-        return uiLib.small(uiLib.muted(name));
-      });
-      const values = h.map(h.iter(line), (nextItem) => {
-        const value = nextItem[1];
-        return uiLib.text(value);
-      });
-      cells.push(uiLib.grid(h.integer(h.len(line)), h.collect(h.chain(names, values))));
-    }
-    inline = h.clear(inline);
+  if (settings.boolean("show_footer") && item.footer.length !== 0) {
+    cells.push(uiLib.small(uiLib.muted(item.footer)));
   }
-
-  page() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = uiLib.group("Service", [form(["url", "cache_minutes"])]);
-    rows = h.extended(
-      rows,
-      uiLib.group("Which links", [form(["most", "own", "steam_links", "hide_discord"])]),
-    );
-    let what = ["picture", "description"];
-    if (this.host.boolean("description")) {
-      what.push("description_length");
-    }
-    what = h.extended(what, ["show_author", "show_fields", "show_footer", "button_steam"]);
-    rows = h.extended(rows, uiLib.group("What a card shows", [form(what)]));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+  if (settings.boolean("button_steam")) {
+    cells.push(uiLib.end_buttons([uiLib.small(uiLib.secondary(`steam.${id}`, "Open in Steam"))]));
   }
+  return uiLib.embed(item.colour, cells);
+}
 
-  decorate(request: DecorateRequest) {
-    if (request.own && !this.host.boolean("own")) return;
-    const nextText = request.body_raw.length === 0 ? request.body : request.body_raw;
-    if (!h.contains(nextText, "steam")) return;
-    const most = Math.trunc(h.clamp(integerSetting(this.host, "most"), 1, 10));
-    const ids = h.collect(h.iter(items(nextText, this.host.boolean("steam_links"))).take(most));
-    let cards = [];
-    for (const id of ids) {
-      this.ask(id);
-      const getResult = h.get(this.held, id);
-      if (getResult != null && getResult?.variant === "Item") {
-        const item = getResult.data[0];
-        cards.push(this.card(id, item));
-      }
-    }
-    if (cards.length === 0) return;
-    return Object.assign(new Decoration(), {
-      tree: uiLib.tree(cards),
-      hide_embeds: this.host.boolean("hide_discord"),
-    }).intoAnswer();
+/** Inline fields side by side, three to a line as Discord lays them out: names over values. */
+function flush(cells: Json[], inline: [string, string][]) {
+  for (let i = 0; i < inline.length; i += 3) {
+    const line = inline.slice(i, i + 3);
+    const names = line.map(([name]) => uiLib.small(uiLib.muted(name)));
+    const values = line.map(([, value]) => uiLib.text(value));
+    cells.push(uiLib.grid(line.length, [...names, ...values]));
   }
+}
 
+function page() {
+  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const rows = uiLib.group("Service", [form(["url", "cache_minutes"])]);
+  rows.push(...uiLib.group("Which links", [form(["most", "own", "steam_links", "hide_discord"])]));
+  const what = ["picture", "description"];
+  if (currentHost.boolean("description")) {
+    what.push("description_length");
+  }
+  what.push("show_author", "show_fields", "show_footer", "button_steam");
+  rows.push(...uiLib.group("What a card shows", [form(what)]));
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
+}
+
+function decorate(request: DecorateRequest) {
+  if (request.own && !currentHost.boolean("own")) return;
+  const nextText = request.body_raw.length === 0 ? request.body : request.body_raw;
+  if (!nextText.includes("steam")) return;
+  const most = Math.trunc(clamp(integerSetting(currentHost, "most"), 1, 10));
+  const ids = items(nextText, currentHost.boolean("steam_links")).slice(0, most);
+  const cards = [];
+  for (const id of ids) {
+    ask(id);
+    const record = getField(currentHeld, id);
+    if (record != null && record?.variant === "Item") {
+      const item = record.data[0];
+      cards.push(card(id, item));
+    }
+  }
+  if (cards.length === 0) return;
+  return Object.assign(new Decoration(), {
+    tree: uiLib.tree(cards),
+    hide_embeds: currentHost.boolean("hide_discord"),
+  }).intoAnswer();
+}
+
+function handleResults(ctx: Batch) {
+  const answers = currentHost.absorb(ctx);
+  if (answers.touched()) {
+    redecorate();
+    page();
+  }
+  for (const [tag, answer] of answers.replies) {
+    const id = stripPrefix(tag, "page:");
+    if (id != null) {
+      arrived(id, answer);
+    }
+  }
+}
+
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      redecorate();
-      this.page();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      const id = h.strip_prefix(tag, "page:");
-      if (id != null) {
-        this.arrived(id, answer);
-      }
-    }
-  }
-
-  handleInput(input: Input) {
+    currentHost.load(manifest);
+    currentHost.read_all();
+    page();
+  },
+  input(input: Input) {
     if (input.kind !== "widget") return;
     const slot = input.slot;
     const id = input.id;
     if (slot !== "message") return;
-    const splitOnceResult = h.split_once(id, ".");
-    if (splitOnceResult == null) return;
-    const [what, item] = splitOnceResult;
-    if (h.is_empty(item) || !/^[0-9]*$/.test(item)) return;
+    const parts = splitOnce(id, ".");
+    if (parts == null) return;
+    const [what, item] = parts;
+    if (isEmpty(item) || !/^[0-9]*$/.test(item)) return;
     if (what === "web") {
       post("open.url", {
         url: pageUrl(item),
@@ -429,24 +407,8 @@ export class Workshop {
         url: `steam://url/CommunityFilePage/${item}`,
       });
     }
-  }
-}
-
-const plugin = new Workshop();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
   },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

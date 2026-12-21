@@ -94,7 +94,7 @@ export const RULES = [
   "SST11",
   "<+11>-11<+12>,M10.1.0,M4.1.0/3",
 ];
-export const ZONES = [
+export const ZONES: [string, number, boolean][] = [
   ["Africa/Abidjan", 0, true],
   ["Africa/Accra", 0, true],
   ["Africa/Addis_Ababa", 1, true],

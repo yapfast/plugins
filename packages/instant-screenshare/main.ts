@@ -1,14 +1,20 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  as_bool as asBoolean,
+  as_str as asString,
+  get as getField,
+  has as hasField,
+  is_some_and as matchesValue,
+  reason as answerReason,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, integerSetting } from "../../kit/host";
 import { Request, answer as requestAnswer } from "../../kit/request";
-import * as scopeLib from "../../kit/scope";
-import * as uiLib from "../../kit/ui";
-import * as voiceLib from "../../kit/voice";
-
+import { Picker, Labels } from "../../kit/scope";
+import * as ui from "../../kit/ui";
+import { Resolution, go_live_with as goLiveWith, stop_live as stopLive } from "../../kit/voice";
 export const SECTIONS = [
   [
     "When you join a call",
@@ -19,8 +25,8 @@ export const SECTIONS = [
 
 /** The share's size and rate the settings ask for; `undefined` is the one used last. */
 export function quality(resolution: string, fps: number) {
-  const nextResolution = resolution === "last" ? undefined : voiceLib.Resolution.parse(resolution);
-  return [nextResolution, fps >= 1 ? Math.trunc(h.clamp(fps, 1, 120)) : undefined];
+  const nextResolution = resolution === "last" ? undefined : Resolution.parse(resolution);
+  return [nextResolution, fps >= 1 ? Math.trunc(Math.min(120, Math.max(1, fps))) : undefined];
 }
 
 /** Whether `rooms.list` says this room is a stage channel. */
@@ -30,176 +36,144 @@ export function isStage(room: string) {
       limit: 2000,
     }).call(),
   );
-  return h.is_some_and(
-    h.and_then(rooms, (nextRooms) => h.clone(h.as_array(nextRooms))),
-    (nextRooms) =>
-      h.any(h.iter(nextRooms), (r) => h.equal(h.as_str(r?.room), room) && h.as_str(r?.kind) === "stage"),
+  return (
+    Array.isArray(rooms) && rooms.some((roomView) => roomView?.room === room && roomView.kind === "stage")
   );
 }
 
 /** Whether this account is sharing a screen now (`voice.state`); false when unknown. */
 export function streaming() {
   const call = requestAnswer(Request.create("voice.state", null).call());
-  return h.is_some_and(call, (nextCall) => h.as_bool(nextCall?.streaming) ?? false);
+  return matchesValue(call, (nextCall) => asBoolean(nextCall?.streaming) ?? false);
 }
 
-export class Instant {
-  host = new Host();
-  scope = scopeLib.Picker.defaults();
+const host = new Host();
+const scope = Picker.defaults().withLabels(
+  Object.assign(Labels.defaults(), {
+    mode: "Where a share starts",
+  }),
+);
+/** The call being watched; it starts a share once, as the original's `hasStreamed` does, until you leave. */
+let started = false;
+/** No event heard since the plugin started yet. */
+let firstSeen = false;
+/** A share on its way: Yapfast hasn't answered `voice.go_live` yet, as when it asks the person first. Another start waits for that answer. */
+let starting = false;
 
-  /** The call being watched; it starts a share once, as the original's `hasStreamed` does, until you leave. */
-  started = false;
+function page() {
+  const rows = formSections(SECTIONS);
+  rows.push(...scope.rows("Where a share starts when you join."));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  /** No event heard since the plugin started yet. */
-  first_seen = false;
-
-  /** A share on its way: Yapfast hasn't answered `voice.go_live` yet, as when it asks the person first. Another start waits for that answer. */
+function start() {
+  if (starting) return;
+  const [resolution, fps] = quality(host.string("resolution"), integerSetting(host, "fps"));
+  const name = host.string("source_name");
+  const nextName = name.trim();
+  const kind = host.string("source_kind");
+  const source =
+    kind !== "last"
+      ? {
+          kind,
+          id: undefined,
+          name: nextName.length !== 0 ? nextName : undefined,
+        }
+      : undefined;
+  const audio = host.string("audio");
+  const nextAudio = audio !== "last" ? audio : undefined;
+  starting = true;
+  const answer = goLiveWith(resolution, fps, source, nextAudio).ask(host, "golive");
+  if (answer != null) {
+    wentLive(answer);
+  }
+}
+/** Yapfast's answer to the share, at once or later. */
+function wentLive(answer: Answer) {
   starting = false;
-
-  static defaults() {
-    return Object.assign(new Instant(), {
-      host: new Host(),
-      scope: scopeLib.Picker.defaults().withLabels(
-        Object.assign(scopeLib.Labels.defaults(), {
-          mode: "Where a share starts",
-        }),
-      ),
-      started: false,
-      first_seen: false,
-      starting: false,
-    });
+  if (hasField(answer, "denied") || hasField(answer, "error")) {
+    const reason = answerReason(answer);
+    ui.toast_icon(`Couldn't start the share: ${reason}`, "eye-off");
   }
+}
 
-  page() {
-    let rows = formSections(SECTIONS);
-    rows = h.extended(rows, this.scope.rows("Where a share starts when you join."));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+function voiceState(call: Json) {
+  const room = asString(getField(call, "room"));
+  const first = firstSeen;
+  firstSeen = false;
+  if (room == null) {
+    started = false;
+    return;
   }
+  if (started || asString(getField(call, "phase")) !== "connected") return;
+  started = true;
+  if (first || !host.boolean("instant_screenshare") || !scope.scope.covers(room)) return;
+  if (isStage(room)) return;
+  if (asBoolean(getField(call, "streaming")) ?? false) {
+    stopLive().done();
+    return;
+  }
+  start();
+}
 
-  start() {
-    if (this.starting) return;
-    const qualityResult = quality(this.host.string("resolution"), integerSetting(this.host, "fps"));
-    const [resolution, fps] = qualityResult;
-    const name = this.host.string("source_name");
-    const nextName = name.trim();
-    const kind = this.host.string("source_kind");
-    const source =
-      kind !== "last"
-        ? {
-            kind,
-            id: undefined,
-            name: nextName.length !== 0 ? nextName : undefined,
-          }
-        : undefined;
-    const audio = this.host.string("audio");
-    const nextAudio = audio !== "last" ? audio : undefined;
-    this.starting = true;
-    const answer = voiceLib.go_live_with(resolution, fps, source, nextAudio).ask(this.host, "golive");
-    if (answer != null) {
-      this.wentLive(answer);
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  let redraw = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    if (tag === "golive") {
+      wentLive(answer);
+      continue;
     }
+    redraw = scope.handleResults(tag, answer) || redraw;
   }
-
-  /** Yapfast's answer to the share, at once or later. */
-  wentLive(answer: Answer) {
-    this.starting = false;
-    if (h.has(answer, "denied") || h.has(answer, "error")) {
-      const reason = h.reason(answer);
-      uiLib.toast_icon(`Couldn't start the share: ${reason}`, "eye-off");
-    }
+  if (redraw) {
+    page();
   }
+}
 
-  voiceState(call: Json) {
-    const room = h.as_str(h.get(call, "room"));
-    const first = h.take(this.first_seen, () => (this.first_seen = false));
-    if (room == null) {
-      this.started = false;
-      return;
-    }
-    if (this.started || h.as_str(h.get(call, "phase")) !== "connected") return;
-    this.started = true;
-    if (first || !this.host.boolean("instant_screenshare") || !this.scope.scope.covers(room)) return;
-    if (isStage(room)) return;
-    if (h.as_bool(h.get(call, "streaming")) ?? false) {
-      voiceLib.stop_live().done();
-      return;
-    }
-    this.start();
+function handleEvent(event: Event) {
+  if (event.kind === "voice_state") {
+    voiceState(event.payload);
   }
+}
 
+register({
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.scope.load(this.host);
-    this.first_seen = true;
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = answers.touched();
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (tag === "golive") {
-        this.wentLive(answer);
-        continue;
-      }
-      redraw = this.scope.handleResults(tag, answer) || redraw;
-    }
-    if (redraw) {
-      this.page();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event.kind === "voice_state") {
-      this.voiceState(event.payload);
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    host.read_all();
+    scope.load(host);
+    firstSeen = true;
+    page();
+  },
+  input(input: Input) {
     if (input.kind === "keybind" && input.action === "share") {
-      if (!this.host.boolean("keybind_screenshare")) {
-        uiLib.toast('Turn on "Use a key to start and stop a share" in Instant Screenshare\'s settings');
-      } else if (!this.starting)
+      if (!host.boolean("keybind_screenshare")) {
+        ui.toast('Turn on "Use a key to start and stop a share" in Instant Screenshare\'s settings');
+      } else if (!starting)
         if (streaming()) {
-          voiceLib.stop_live().done();
+          stopLive().done();
         } else {
-          this.start();
+          start();
         }
     } else if (input.kind === "keybind" && input.action === "toggle") {
-      const on = !this.host.boolean("instant_screenshare");
-      this.host.set("instant_screenshare", on);
-      uiLib.toast_icon(
-        on ? "Instant Screenshare is on" : "Instant Screenshare is off",
-        on ? "eye" : "eye-off",
-      );
+      const on = !host.boolean("instant_screenshare");
+      host.set("instant_screenshare", on);
+      ui.toast_icon(on ? "Instant Screenshare is on" : "Instant Screenshare is off", on ? "eye" : "eye-off");
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;
       const value = input.value;
       if (id === "#opened") {
-        this.scope.refresh(this.host);
-        return this.page();
+        scope.refresh(host);
+        page();
+        return;
       }
-      if ([this.scope.handleInput(this.host, id, value), this.scope.takeRedraw()].some(Boolean)) {
-        this.page();
+      if ([scope.handleInput(host, id, value), scope.takeRedraw()].some(Boolean)) {
+        page();
       }
     }
-  }
-}
-
-const plugin = Instant.defaults();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

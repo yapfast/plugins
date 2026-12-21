@@ -3,11 +3,11 @@ import { post } from "./host";
 import { own_colour } from "./look";
 import { colour as parseColour } from "./text";
 export function tree(rows) {
-  return { rows: h.collect(h.iter(rows)) };
+  return { rows: [...rows] };
 }
 /** @returns {import("@yapfast/sdk").Row} */
 export function row(cells) {
-  return { cells: h.collect(h.iter(cells)) };
+  return { cells: [...cells] };
 }
 /** @returns {import("@yapfast/sdk").Cell} */
 export function cell(kind, text1) {
@@ -142,7 +142,7 @@ export function table(header, rows) {
 }
 /** @returns {import("@yapfast/sdk").Cell} */
 export function grid(columns, cells) {
-  return { kind: "grid", columns: h.clamp(columns, 1, 8), cells: h.collect(h.iter(cells)) };
+  return { kind: "grid", columns: h.clamp(columns, 1, 8), cells: [...cells] };
 }
 /** @returns {import("@yapfast/sdk").Cell} */
 export function section(id, text20, collapsed, rows) {
@@ -151,7 +151,7 @@ export function section(id, text20, collapsed, rows) {
     id: id,
     text: clip(text20, 64),
     collapsed: collapsed,
-    rows: h.collect(h.iter(rows)),
+    rows: [...rows],
   };
 }
 /** @returns {import("@yapfast/sdk").Cell} */
@@ -254,7 +254,7 @@ export function list_row(picture, name, sub, round, actions) {
     src: picture,
     text: clip(name, 200),
     description: clip(sub, 400),
-    cells: h.collect(h.iter(actions)),
+    cells: [...actions],
   };
   if (round) {
     row38["round"] = true;
@@ -495,14 +495,16 @@ export function notice_payload(markdown, icon) {
 
   return payload;
 }
-export function clip(text56, most) {
-  if (h.chars(text56).count() <= most) {
-    return text56;
+// Walk only as far as the limit and keep whole Unicode code points.
+export function clip(text, most) {
+  if (text == null || text.length <= most) return text;
+  let length = 0;
+  let cut = 0;
+  for (const character of text) {
+    if (++length > most) return text.slice(0, cut) + "…";
+    if (length < most) cut += character.length;
   }
-
-  let cut = h.joinText(h.chars(text56).take(h.saturating_sub(most, 1)));
-  cut = h.append(cut, "…");
-  return cut;
+  return text;
 }
 export function set_slot(slot, tree57) {
   post("ui.set_slot", { slot: slot, tree: tree57 });

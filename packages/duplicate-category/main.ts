@@ -1,14 +1,31 @@
 import { register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  chars as characters,
+  clone,
+  discord_room as discordRoom,
+  discord_room_parts as discordRoomParts,
+  discord_server_id as discordServerId,
+  filter as filterValue,
+  joinText,
+  ok as success,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host } from "../../kit/host";
-import { NewChannel, created_room, overwrites, overwrites_answer, type Overwrite } from "../../kit/server";
-import * as uiLib from "../../kit/ui";
+import {
+  NewChannel,
+  created_room as createdRoom,
+  overwrites,
+  overwrites_answer as overwritesAnswer,
+  type Overwrite,
+} from "../../kit/server";
+import * as ui from "../../kit/ui";
 
 export const SECTIONS = [["New category", ["copy_permissions", "default_name"]]];
 export const NAME_MOST = 100;
+
 export const FALLBACK_NAME = "New Category";
 
 /** The overwrites the new category takes: the source's, or none (the server's defaults). */
@@ -17,7 +34,7 @@ export function overwritesFor(draft: Draft) {
   const access = draft.access;
   if (typeof access !== "string" && access?.variant === "Read") {
     const list = access.data;
-    return h.clone(list);
+    return clone(list);
   } else {
     return;
   }
@@ -25,227 +42,195 @@ export function overwritesFor(draft: Draft) {
 
 /** The name asked for, cut to Discord's limit; none when it is blank. */
 export function cleanName(name: string) {
-  const nextName = h.joinText(h.chars(name.trim()).take(NAME_MOST));
+  const nextName = joinText(characters(name.trim()).take(NAME_MOST));
   return nextName.length !== 0 ? nextName : undefined;
 }
 
-export class Draft {
-  server = "";
-  name = "";
-  copy = false;
+export type Draft = {
+  server: string;
+  name: string;
+  copy: boolean;
   access:
     | "Reading"
     | "Failed"
     | {
         variant: "Read";
         data: Overwrite[];
-      } = "Reading";
+      } /** Create was chosen before the overwrites came: it goes on when they do. */;
+  waiting: boolean;
+  saving: boolean /** What went wrong, shown in the dialog. */;
+  error: string;
+};
 
-  /** Create was chosen before the overwrites came: it goes on when they do. */
-  waiting = false;
-  saving = false;
+const host = new Host();
+let currentDraft: Draft | undefined;
 
-  /** What went wrong, shown in the dialog. */
-  error = "";
+function page() {
+  ui.set_slot("settings.page", ui.tree(formSections(SECTIONS)));
 }
 
-export class DuplicateCategory {
-  host = new Host();
-  draft: Draft | undefined = undefined;
-
-  page() {
-    uiLib.set_slot("settings.page", uiLib.tree(formSections(SECTIONS)));
-  }
-
-  startName() {
-    const name = this.host.string("default_name");
-    return h.otherwise(cleanName(name), () => FALLBACK_NAME);
-  }
-
-  /** The dialog: a name, the Copy Permissions switch with what it does, Cancel and Create Category. */
-  dialog() {
-    const nextDraft = this.draft;
-    if (nextDraft == null) return;
-    let rows = [uiLib.row([uiLib.title("Create Category")])];
-    rows = h.extended(
-      rows,
-      uiLib.group("Category Name", [uiLib.row([uiLib.input("name", FALLBACK_NAME, nextDraft.name)])]),
-    );
-    rows.push(uiLib.row([uiLib.toggle("copy", "Copy Permissions", nextDraft.copy)]));
-    rows.push(
-      uiLib.row([
-        uiLib.muted(
-          "Copy the original category's permissions to the new category. Turn this off to use the server's default permissions.",
-        ),
-      ]),
-    );
-    if (nextDraft.error.length !== 0) {
-      rows.push(uiLib.row([uiLib.badge(nextDraft.error, "danger")]));
-    }
-    rows.push(
-      uiLib.dialog_buttons(
-        ["cancel", "Cancel"],
-        ["create", nextDraft.saving ? "Creating..." : "Create Category"],
-        "primary",
+function startName() {
+  const name = host.string("default_name");
+  return cleanName(name) ?? FALLBACK_NAME;
+}
+/** The dialog: a name, the Copy Permissions switch with what it does, Cancel and Create Category. */
+function dialog() {
+  const nextDraft = currentDraft;
+  if (nextDraft == null) return;
+  const rows = [ui.row([ui.title("Create Category")])];
+  rows.push(...ui.group("Category Name", [ui.row([ui.input("name", FALLBACK_NAME, nextDraft.name)])]));
+  rows.push(ui.row([ui.toggle("copy", "Copy Permissions", nextDraft.copy)]));
+  rows.push(
+    ui.row([
+      ui.muted(
+        "Copy the original category's permissions to the new category. Turn this off to use the server's default permissions.",
       ),
-    );
-    uiLib.dialog(uiLib.tree(rows));
+    ]),
+  );
+  if (nextDraft.error.length !== 0) {
+    rows.push(ui.row([ui.badge(nextDraft.error, "danger")]));
   }
+  rows.push(
+    ui.dialog_buttons(
+      ["cancel", "Cancel"],
+      ["create", nextDraft.saving ? "Creating..." : "Create Category"],
+      "primary",
+    ),
+  );
+  ui.dialog(ui.tree(rows));
+}
+/** The row was chosen on a category: the dialog opens on its real name. */
+function open(target: string) {
+  const parts = discordRoomParts(target);
+  if (parts == null) return;
+  const server = parts[0];
+  const real = filterValue(success(discordRoom(target)), (room) => room.category)?.name;
+  const nextServer = discordServerId(server);
+  currentDraft = {
+    server: nextServer,
+    name: andThen(real, cleanName) ?? startName(),
+    copy: host.boolean("copy_permissions"),
+    access: "Reading",
+    waiting: false,
+    saving: false,
+    error: "",
+  };
+  const answer = overwrites(target).ask(host, `access:${target}`);
+  if (answer != null) {
+    onAccess(answer);
+  }
+  dialog();
+}
 
-  /** The row was chosen on a category: the dialog opens on its real name. */
-  open(target: string) {
-    const discordRoomPartsResult = h.discord_room_parts(target);
-    if (discordRoomPartsResult == null) return;
-    const server = discordRoomPartsResult[0];
-    const real = h.map(
-      h.filter(h.ok(h.discord_room(target)), (room) => room.category),
-      (room) => room.name,
-    );
-    const nextServer = h.discord_server_id(server);
-    this.draft = Object.assign(new Draft(), {
-      server: nextServer,
-      name: h.otherwise(h.and_then(real, cleanName), () => this.startName()),
-      copy: this.host.boolean("copy_permissions"),
-      access: "Reading",
-      waiting: false,
-      saving: false,
-      error: "",
-    });
-    const answer = overwrites(target).ask(this.host, `access:${target}`);
-    if (answer != null) {
-      this.access(answer);
+function onAccess(answer: Answer) {
+  const nextDraft = currentDraft;
+  if (nextDraft == null) return;
+  const read = overwritesAnswer(answer);
+  nextDraft.access = read
+    ? {
+        variant: "Read",
+        data: read.overwrites,
+      }
+    : "Failed";
+  if (nextDraft.waiting) {
+    nextDraft.waiting = false;
+    nextDraft.saving = false;
+    create();
+  }
+}
+/** Create Category was chosen (a click, which `channels.create` needs). */
+function create() {
+  const nextDraft = currentDraft;
+  if (nextDraft == null) return;
+  if (nextDraft.saving) return;
+  const name = cleanName(nextDraft.name);
+  if (name == null) {
+    nextDraft.error = "Give the category a name.";
+    return dialog();
+  }
+  const selectedOverwrites = overwritesFor(nextDraft);
+  if (selectedOverwrites == null) {
+    if (nextDraft.access === "Failed") {
+      nextDraft.error = "Its permissions could not be read. Turn off Copy Permissions to go on.";
+      dialog();
+    } else {
+      nextDraft.waiting = true;
+      nextDraft.saving = true;
+      dialog();
     }
-    this.dialog();
+    return;
   }
+  nextDraft.error = "";
+  nextDraft.saving = true;
+  const request = NewChannel.create(nextDraft.server, name)
+    .withKind("Category")
+    .withOverwrites(selectedOverwrites)
+    .request();
+  const sent = request.ask(host, "create");
+  if (sent != null) {
+    created(sent);
+  } else {
+    dialog();
+  }
+}
 
-  access(answer: Answer) {
-    const nextDraft = this.draft;
-    if (nextDraft == null) return;
-    nextDraft.access = (() => {
-      const read = overwrites_answer(answer);
-      if (read != null) {
-        return {
-          variant: "Read",
-          data: read.overwrites,
-        };
-      } else return "Failed";
-    })();
-    if (nextDraft.waiting) {
-      nextDraft.waiting = false;
+function created(answer: Answer) {
+  if (createdRoom(answer) != null) {
+    currentDraft = undefined;
+    ui.clear_slot("dialog");
+    ui.toast("Category created.");
+  } else {
+    const nextDraft = currentDraft;
+    if (nextDraft != null) {
       nextDraft.saving = false;
-      this.create();
-    }
-  }
-
-  /** Create Category was chosen (a click, which `channels.create` needs). */
-  create() {
-    const nextDraft = this.draft;
-    if (nextDraft == null) return;
-    if (nextDraft.saving) return;
-    const cleanNameResult = cleanName(nextDraft.name);
-    if (cleanNameResult == null) {
-      nextDraft.error = "Give the category a name.";
-      return this.dialog();
-    }
-    const name = cleanNameResult;
-    const overwritesForResult = overwritesFor(nextDraft);
-    if (overwritesForResult == null) {
-      if (nextDraft.access === "Failed") {
-        nextDraft.error = "Its permissions could not be read. Turn off Copy Permissions to go on.";
-        this.dialog();
-      } else {
-        nextDraft.waiting = true;
-        nextDraft.saving = true;
-        this.dialog();
-      }
-      return;
-    }
-    const list = overwritesForResult;
-    nextDraft.error = h.clear(nextDraft.error);
-    nextDraft.saving = true;
-    const request = NewChannel.create(nextDraft.server, name)
-      .withKind("Category")
-      .withOverwrites(list)
-      .request();
-    const sent = request.ask(this.host, "create");
-    if (sent != null) {
-      this.created(sent);
-    } else {
-      this.dialog();
-    }
-  }
-
-  created(answer: Answer) {
-    if (created_room(answer) != null) {
-      this.draft = undefined;
-      uiLib.clear_slot("dialog");
-      uiLib.toast("Category created.");
-    } else {
-      const nextDraft = this.draft;
-      if (nextDraft != null) {
-        nextDraft.saving = false;
-        nextDraft.error = "Could not create the category. Check your permissions and try again.";
-        this.dialog();
-      }
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (h.starts_with(tag, "access:")) {
-        this.access(answer);
-      } else if (tag === "create") {
-        this.created(answer);
-      }
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "menu" && input.action === "duplicate") {
-      const target = input.target;
-      this.open(target);
-    } else if (input.kind === "widget" && input.slot === "dialog") {
-      const id = input.id;
-      const value = input.value;
-      const nextDraft = this.draft;
-      if (nextDraft == null) return;
-      if (id === "name") {
-        nextDraft.name = h.joinText(h.chars(value).take(NAME_MOST));
-      } else if (id === "copy") {
-        nextDraft.copy = !nextDraft.copy;
-        nextDraft.error = h.clear(nextDraft.error);
-        this.dialog();
-      } else if (id === "create") {
-        this.create();
-      } else if (id === "cancel") {
-        this.draft = undefined;
-        uiLib.clear_slot("dialog");
-      }
-    } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.draft = undefined;
+      nextDraft.error = "Could not create the category. Check your permissions and try again.";
+      dialog();
     }
   }
 }
 
-const plugin = new DuplicateCategory();
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  for (const [tag, answer] of answers.replies) {
+    if (tag.startsWith("access:")) {
+      onAccess(answer);
+    } else if (tag === "create") {
+      created(answer);
+    }
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    page();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "menu" && input.action === "duplicate") {
+      const target = input.target;
+      open(target);
+    } else if (input.kind === "widget" && input.slot === "dialog") {
+      const { id, value } = input;
+      const nextDraft = currentDraft;
+      if (nextDraft == null) return;
+      if (id === "name") {
+        nextDraft.name = joinText(characters(value).take(NAME_MOST));
+      } else if (id === "copy") {
+        nextDraft.copy = !nextDraft.copy;
+        nextDraft.error = "";
+        dialog();
+      } else if (id === "create") {
+        create();
+      } else if (id === "cancel") {
+        currentDraft = undefined;
+        ui.clear_slot("dialog");
+      }
+    } else if (input.kind === "dismissed" && input.slot === "dialog") {
+      currentDraft = undefined;
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

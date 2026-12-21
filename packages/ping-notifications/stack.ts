@@ -1,14 +1,26 @@
-import type { Json } from "@yapfast/sdk";
-import * as h from "../../kit/helpers";
-import { post } from "../../kit/host";
+import { type Json, post } from "@yapfast/sdk";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_str as asString,
+  drain,
+  filter as filterValue,
+  get as getField,
+  insert,
+  parse as parseInteger,
+  range,
+  retain,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { room_parts, server_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const AVATAR = 40;
 
 /** Only an `https://` picture, else none. */
+
 export function picture(address: string | undefined) {
-  return h.filter(address, (nextAddress) => nextAddress.startsWith("https://")) ?? "";
+  return filterValue(address, (nextAddress) => nextAddress.startsWith("https://")) ?? "";
 }
 
 export class Entry {
@@ -24,7 +36,6 @@ export class Shown {
   picture = "";
   name = "";
   line = "";
-
   static create(avatar: string | undefined, name: string, line: string) {
     return Object.assign(new Shown(), {
       header: undefined,
@@ -51,39 +62,34 @@ export class Stack {
   /** Whether `servers.list` was asked for, and whether it answered. */
   servers_asked = false;
   servers_answered = false;
-
   roomName(room: string) {
-    return h.get(this.names, room);
+    return getField(this.names, room);
   }
 
   /** `servers.list`'s answer: each server's name and icon. */
   rememberServers(answer: Json) {
-    for (const server of h.items(h.iter(h.as_array(answer)))) {
-      const entry = [h.as_str(server?.id), h.as_str(server?.name)] as const;
+    for (const server of asArray(answer) ?? []) {
+      const entry = [asString(server?.id), asString(server?.name)] as const;
       if (entry[0] != null && entry[1] != null) {
         const [id, name] = entry;
         const nextId = server_id(id);
-        h.insert(this.servers, nextId, [name, picture(h.as_str(server?.icon))]);
+        insert(this.servers, nextId, [name, picture(asString(server?.icon))]);
       }
     }
   }
 
   /** The name and icon of the server `room` is in, when known. */
   serverOf(room: string) {
-    try {
-      const requireValueResult = h.requireValue(room_parts(room));
-      const server = requireValueResult[0];
-      return h.get(this.servers, server);
-    } catch (error) {
-      return h.propagate(error);
-    }
+    const result = room_parts(room);
+    if (result == null) return;
+    const server = result[0];
+    return getField(this.servers, server);
   }
-
   rememberRoom(room: string, name: string) {
-    if (h.len(this.names) > 400) {
-      this.names = h.clear(this.names);
+    if (Object.keys(this.names).length > 400) {
+      this.names = Object.create(null);
     }
-    h.insert(this.names, room, name);
+    insert(this.names, room, name);
   }
 
   /** Adds a toast; the oldest go when there are more than `most`. */
@@ -98,55 +104,54 @@ export class Stack {
         message,
       }),
     );
-    const over = h.saturating_sub(this.entries.length, Math.max(most, 1));
-    h.drain(this.entries, h.range(0, over));
+    const over = Math.max(0, this.entries.length - Math.max(most, 1));
+    drain(this.entries, range(0, over));
   }
-
   clear() {
-    this.entries = h.clear(this.entries);
+    this.entries = [];
   }
 
   /** Draws the toasts that are still young, newest at the bottom. */
   draw(now: number, keepMs: number) {
-    h.retain(this.entries, (entry) => h.saturating_sub(now, entry.at) < keepMs);
+    retain(this.entries, (entry) => Math.max(0, now - entry.at) < keepMs);
     if (this.entries.length === 0) {
-      uiLib.clear_slot("toast");
+      ui.clear_slot("toast");
       return;
     }
-    let rows = [];
+    const rows = [];
     for (const item of this.entries) {
       const shown = item.shown;
       if (rows.length !== 0) {
-        rows.push(uiLib.row([uiLib.divider()]));
+        rows.push(ui.row([ui.divider()]));
       }
       let sub;
       const header = shown.header;
-      if (header != null && !h.is_empty(shown.line)) {
+      if (header != null && !!shown.line?.length) {
         const words = header[1];
         sub = `${words}\n${shown.line}`;
       } else if (header != null) {
         const words = header[1];
-        sub = h.clone(words);
+        sub = words;
       } else {
-        sub = h.clone(shown.line);
+        sub = shown.line;
       }
-      const message = uiLib.list_choice(`open.${item.n}`, shown.picture, shown.name, sub, true, false);
+      const message = ui.list_choice(`open.${item.n}`, shown.picture, shown.name, sub, true, false);
       message.width = AVATAR;
-      rows.push(uiLib.row([message]));
+      rows.push(ui.row([message]));
     }
-    uiLib.set_slot("toast", uiLib.tree(rows));
+    ui.set_slot("toast", ui.tree(rows));
   }
 
   /** Opens the message a notification is about, for a click on it. */
   open(id: string) {
-    const andThenResult = h.and_then(h.strip_prefix(id, "open."), (n) => h.ok(h.parse(n)));
-    if (andThenResult == null) return false;
-    const n = andThenResult;
-    const findResult = this.entries.find((entry) => entry.n === n && entry.room.length !== 0);
-    if (findResult != null) {
+    const match = andThen(stripPrefix(id, "open."), (n) => parseInteger(n));
+    if (match == null) return false;
+    const n = match;
+    const selected = this.entries.find((entry) => entry.n === n && entry.room.length !== 0);
+    if (selected != null) {
       post("messages.jump_to", {
-        room: findResult.room,
-        message: findResult.message,
+        room: selected.room,
+        message: selected.message,
       });
     }
     return true;

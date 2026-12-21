@@ -1,11 +1,29 @@
 import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  all,
+  and_then as andThen,
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_str as asString,
+  bytes,
+  filter as filterValue,
+  find as findItem,
+  get as getField,
+  has as hasField,
+  insert,
+  is_ascii_digit as isAsciiDigit,
+  is_some_and as matchesValue,
+  map as mapValue,
+  message as eventMessage,
+  split_once as splitOnce,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import { Shown, Stack } from "./stack";
 import { discord_id, is_dm, is_snowflake, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const KEEP_MS = 5500;
 
@@ -15,48 +33,47 @@ export function plain(id: string) {
 }
 
 /** Turns `<@id>`, `<@!id>`, `<@&id>`, `<#id>` and `<:name:id>` into words. */
-export function readable(body: string, nameOf: any) {
+export function readable(body: string, nameOf: (id: string) => string | undefined) {
   let out = "";
   let rest = body;
-  let entry;
   let open;
-  while (((entry = h.find(rest, "<")), entry != null) && ((open = entry), true)) {
+  while ((open = rest.indexOf("<")) >= 0) {
     out += rest.slice(0, open);
     const after = rest.slice(open + 1);
-    const findResult = h.find(after, ">");
-    if (findResult == null) {
+    const match = findItem(after, ">");
+    if (match == null) {
       out += rest.slice(open);
       return out;
     }
-    const close = findResult;
+    const close = match;
     const inner = after.slice(0, close);
     let words;
-    const id = h.strip_prefix(inner, "@&");
+    const id = stripPrefix(inner, "@&");
     if (id != null) {
       words = is_snowflake(id) ? "@role" : undefined;
     } else {
-      const otherwiseResult = h.otherwise(h.strip_prefix(inner, "@!"), () => h.strip_prefix(inner, "@"));
-      if (otherwiseResult != null) {
-        const id = otherwiseResult;
-        words = is_snowflake(id) ? `@${h.otherwise(nameOf(id), () => "someone")}` : undefined;
+      const otherwiseValue = stripPrefix(inner, "@!") ?? stripPrefix(inner, "@");
+      if (otherwiseValue != null) {
+        const id = otherwiseValue;
+        words = is_snowflake(id) ? `@${nameOf(id) ?? "someone"}` : undefined;
       } else {
-        const stamp = h.strip_prefix(inner, "t:");
+        const stamp = stripPrefix(inner, "t:");
         if (stamp != null) {
-          words = h.is_some_and(
-            h.split(stamp, ":").next(),
-            (n) => !h.is_empty(n) && h.all(h.bytes(n), (b) => h.is_ascii_digit(b) || b === "-".charCodeAt(0)),
+          words = matchesValue(
+            stamp.split(":")[0],
+            (n) => !!n?.length && all(bytes(n), (b) => isAsciiDigit(b) || b === "-".charCodeAt(0)),
           )
             ? "a date"
             : undefined;
         } else {
-          const id = h.strip_prefix(inner, "#");
+          const id = stripPrefix(inner, "#");
           if (id != null) {
             words = is_snowflake(id) ? "#channel" : undefined;
           } else {
-            const emoji = h.otherwise(h.strip_prefix(inner, "a:"), () => h.strip_prefix(inner, ":"));
-            words = h.map(
-              h.filter(
-                h.and_then(emoji, (e) => h.split_once(e, ":")),
+            const emoji = stripPrefix(inner, "a:") ?? stripPrefix(inner, ":");
+            words = mapValue(
+              filterValue(
+                andThen(emoji, (e) => splitOnce(e, ":")),
                 (item) => {
                   const id = item[1];
                   return is_snowflake(id);
@@ -82,184 +99,158 @@ export function readable(body: string, nameOf: any) {
   out += rest;
   return out;
 }
+const host = new Host();
 
-export class Ping {
-  host = new Host();
+/** The in-app cards on screen. */
+const stack = new Stack();
+let currentRoom = "";
 
-  /** The in-app cards on screen. */
-  stack = new Stack();
-  room = "";
+/** Whether Yapfast is in front (until it says otherwise, it is). */
+let focused = false;
+const currentNames: Record<string, string> = Object.create(null);
 
-  /** Whether Yapfast is in front (until it says otherwise, it is). */
-  focused = false;
-  names: Record<string, string> = Object.create(null);
+/** Your friends (Friends), and the muted servers and channels (Ignore Muted), as Yapfast last said. */
+let friends: string[] = [];
+let mutedServers: string[] = [];
+let mutedChannels: string[] = [];
 
-  /** Your friends (Friends), and the muted servers and channels (Ignore Muted), as Yapfast last said. */
-  friends: string[] = [];
-  muted_servers: string[] = [];
-  muted_channels: string[] = [];
+/** When they were last asked for. */
+let askedAt = 0;
 
-  /** When they were last asked for. */
-  asked_at = 0;
-
-  /** Asks for your friends and the muted servers and channels, at most once a minute. */
-  refresh() {
-    const now = appNowMs();
-    if (this.asked_at !== 0 && h.saturating_sub(now, this.asked_at) < 60_000) return;
-    this.asked_at = Math.max(now, 1);
-    {
-      let entry;
-      let answer;
-      if (
-        this.host.boolean("friends") &&
-        ((entry = this.host.ask("people.friends", {}, "friends")), entry != null) &&
-        ((answer = entry), true)
-      ) {
-        this.answer("friends", answer);
-      }
-    }
-    {
-      let entry;
-      let answer;
-      if (
-        this.host.boolean("ignore_muted") &&
-        ((entry = this.host.ask("servers.list", {}, "servers")), entry != null) &&
-        ((answer = entry), true)
-      ) {
-        this.answer("servers", answer);
-      }
-    }
+/** Asks for your friends and the muted servers and channels, at most once a minute. */
+function refresh() {
+  const now = appNowMs();
+  if (askedAt !== 0 && Math.max(0, now - askedAt) < 60_000) return;
+  askedAt = Math.max(now, 1);
+  if (host.boolean("friends")) {
+    const answer = host.ask("people.friends", {}, "friends");
+    if (answer) processAnswer("friends", answer);
   }
-
-  answer(tag: string, answer: Answer) {
-    if (!(h.has(answer, "ok") && Array.isArray(answer.ok))) return;
-    const items = answer.ok;
-    if (tag === "friends") {
-      this.friends = h.unique(
-        h.map(
-          h.filter_map(h.iter(items), (person) => h.as_str(h.get(person, "id"))),
-          plain,
-        ),
-      );
-    } else if (tag === "servers") {
-      this.muted_servers = h.unique(
-        h.filter_map(
-          h.filter(h.iter(items), (server) => h.get(server, "muted") === true),
-          (server) => h.as_str(h.get(server, "id")),
-        ),
-      );
-      this.muted_channels = h.unique(
-        h.filter_map(
-          h.flat_map(h.iter(items), (server) => h.clone(h.as_array(h.get(server, "muted_channels"))) ?? []),
-          (channel) => h.as_str(channel),
-        ),
-      );
-    }
-  }
-
-  /** Ignore Muted: the room's server or the channel itself is muted. */
-  withMuted(room: string) {
-    const roomPartsResult = room_parts(room);
-    if (roomPartsResult == null) return false;
-    const [server, channel] = roomPartsResult;
-    return h.contains(this.muted_servers, server) || h.contains(this.muted_channels, channel);
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "widget") {
-      const id = input.id;
-      this.stack.open(id);
-    } else if (input.kind === "dismissed") {
-      this.stack.clear();
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.focused = true;
-    this.refresh();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.answer(tag, answer);
-    }
-    if (answers.settings.some((key) => key === "friends" || key === "ignore_muted")) {
-      this.asked_at = 0;
-      this.refresh();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-      this.refresh();
-    } else if (event?.kind === "message_create") {
-      const messageResult = h.message(event);
-      if (messageResult == null) return;
-      const message = messageResult;
-      h.insert(this.names, h.clone(message.author.id), h.clone(message.author.name));
-      if (message.author.own || event.own) return;
-      if (!this.focused && !this.host.boolean("when_away")) return;
-      const direct = is_dm(message.room);
-      if (this.host.boolean("ignore_muted") && this.withMuted(message.room)) return;
-      const friend =
-        !direct && this.host.boolean("friends") && h.contains(this.friends, plain(message.author.id));
-      const wanted =
-        (message.mentions_me && this.host.boolean("mentions")) ||
-        friend ||
-        (direct && this.host.boolean("dms"));
-      if (!wanted || (h.equal(message.room, this.room) && !this.host.boolean("show_in_active"))) return;
-      let place;
-      const askResult = this.host.ask(
-        "rooms.get",
-        {
-          room: message.room,
-        },
-        "room",
-      );
-      if (askResult != null && h.has(askResult, "ok")) {
-        const room = askResult.ok;
-        place = h.as_str(h.get(room, "name"));
-      } else {
-        place = undefined;
-      }
-      const theirs = (name: string) =>
-        name === message.author.name || h.equal(message.author.display_name, name);
-      const nextPlace = h.otherwise(
-        h.filter(place, (name) => !h.is_empty(name) && !(direct && theirs(name))),
-        () => "DM",
-      );
-      const names = this.names;
-      const body = readable(message.body, (id: string) => h.clone(h.get(names, id)));
-      const most = Math.trunc(Math.max(integerSetting(this.host, "length"), 20));
-      const shown = uiLib.clip(body, most);
-      const nextShown = h.is_empty(shown) && !h.is_empty(message.attachments) ? "sent an attachment" : shown;
-      const title = `${message.author.display_name ?? message.author.name} in ${nextPlace}`;
-      const card = Shown.card(message.author.avatar, title, nextShown);
-      const now = appNowMs();
-      this.stack.push(now, card, message.room, message.id, 3);
-      this.stack.draw(now, KEEP_MS);
-    } else if (event.kind === "app_focus") {
-      this.focused = h.as_bool(h.get(event.payload, "focused")) ?? true;
-    }
+  if (host.boolean("ignore_muted")) {
+    const answer = host.ask("servers.list", {}, "servers");
+    if (answer) processAnswer("servers", answer);
   }
 }
 
-const plugin = new Ping();
+function processAnswer(tag: string, answer: Answer) {
+  if (!(hasField(answer, "ok") && Array.isArray(answer.ok))) return;
+  const items = answer.ok;
+  if (tag === "friends") {
+    friends = [
+      ...new Set(
+        items
+          .map((person) => asString(getField(person, "id")))
+          .filter((value) => value != null)
+          .map(plain),
+      ),
+    ];
+  } else if (tag === "servers") {
+    mutedServers = [
+      ...new Set(
+        items
+          .filter((server) => getField(server, "muted") === true)
+          .map((server) => asString(getField(server, "id")))
+          .filter((value) => value != null),
+      ),
+    ];
+    mutedChannels = [
+      ...new Set(
+        items
+          .flatMap((server) => asArray(getField(server, "muted_channels")) ?? [])
+          .map((channel) => asString(channel))
+          .filter((value) => value != null),
+      ),
+    ];
+  }
+}
+
+/** Ignore Muted: the room's server or the channel itself is muted. */
+function withMuted(room: string) {
+  const roomPartsValue = room_parts(room);
+  if (roomPartsValue == null) return false;
+  const [server, channel] = roomPartsValue;
+  return mutedServers.includes(server) || mutedChannels.includes(channel);
+}
+
+function handleInput(input: Input): undefined {
+  if (input.kind === "widget") {
+    const id = input.id;
+    stack.open(id);
+  } else if (input.kind === "dismissed") {
+    stack.clear();
+  }
+}
+
+function activate(): undefined {
+  host.load(manifest);
+  focused = true;
+  refresh();
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  for (const [tag, answer] of answers.replies) {
+    processAnswer(tag, answer);
+  }
+  if (answers.settings.some((key) => key === "friends" || key === "ignore_muted")) {
+    askedAt = 0;
+    refresh();
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentRoom = event.room ?? "";
+    refresh();
+  } else if (event.kind === "message_create") {
+    const messageValue = eventMessage(event);
+    if (messageValue == null) return;
+    const message = messageValue;
+    insert(currentNames, message.author.id, message.author.name);
+    if (message.author.own || event.own) return;
+    if (!focused && !host.boolean("when_away")) return;
+    const direct = is_dm(message.room);
+    if (host.boolean("ignore_muted") && withMuted(message.room)) return;
+    const friend = !direct && host.boolean("friends") && friends.includes(plain(message.author.id));
+    const wanted =
+      (message.mentions_me && host.boolean("mentions")) || friend || (direct && host.boolean("dms"));
+    if (!wanted || (message.room === currentRoom && !host.boolean("show_in_active"))) return;
+    let place;
+    const reply = host.ask(
+      "rooms.get",
+      {
+        room: message.room,
+      },
+      "room",
+    );
+    if (reply != null && hasField(reply, "ok")) {
+      const room = reply.ok;
+      place = asString(getField(room, "name"));
+    } else {
+      place = undefined;
+    }
+    const theirs = (name: string) => name === message.author.name || message.author.display_name === name;
+    const nextPlace = filterValue(place, (name) => !!name?.length && !(direct && theirs(name))) ?? "DM";
+    const names = currentNames;
+    const body = readable(message.body, (id: string) => getField(names, id));
+    const most = Math.trunc(Math.max(integerSetting(host, "length"), 20));
+    const shown = ui.clip(body, most);
+    const nextShown = !shown?.length && !!message.attachments?.length ? "sent an attachment" : shown;
+    const title = `${message.author.display_name ?? message.author.name} in ${nextPlace}`;
+    const card = Shown.card(message.author.avatar, title, nextShown);
+    const now = appNowMs();
+    stack.push(now, card, message.room, message.id, 3);
+    stack.draw(now, KEEP_MS);
+  } else if (event.kind === "app_focus") {
+    focused = asBoolean(getField(event.payload, "focused")) ?? true;
+  }
+}
+
 register({
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
-  activate() {
-    plugin.activate();
-  },
-
+  input: handleInput,
+  activate,
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

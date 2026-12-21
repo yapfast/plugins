@@ -1,13 +1,37 @@
 import { register, type Answer, type Batch, type Cell, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  div_ceil as divCeil,
+  div_euclid as divEuclid,
+  failed,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  http_HttpRequest_get as httpGet,
+  insert,
+  integer,
+  is_object as isObject,
+  json,
+  map as mapValue,
+  map_or as mapOr,
+  otherwise as valueOr,
+  parse as parseInteger,
+  range,
+  remove,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
-import * as peopleLib from "../../kit/people";
+import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
 import { ids_in, migrate } from "../../kit/settings";
 import { discord_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const API = "https://manti.vendicated.dev/api/reviewdb";
 export const REVIEWS_PER_PAGE = 50;
@@ -22,93 +46,80 @@ export const FRESH_MS = 300_000;
 
 /** A reviewer's picture, as the original draws it: their ReviewDB photo when it is on Discord's CDN, otherwise Discord's default avatar for their id. */
 export function avatarSrc(sender: Json) {
-  const photo = h.as_str(h.get(sender, "profilePhoto")) ?? "";
+  const photo = asString(getField(sender, "profilePhoto")) ?? "";
   const lower = photo.toLowerCase();
   if (
-    (h.starts_with(lower, "https://cdn.discordapp.com/") ||
-      h.starts_with(lower, "https://media.discordapp.net/")) &&
-    h.len(photo) <= 2000
+    (lower.startsWith("https://cdn.discordapp.com/") || lower.startsWith("https://media.discordapp.net/")) &&
+    photo.length <= 2000
   ) {
-    const bare = h.split(photo, ["?", "#"]).next() ?? photo;
+    const bare = photo.split(/[?#]/, 1)[0] ?? photo;
     return `${bare}?size=32`;
   }
-  const id = h.and_then(h.as_str(h.get(sender, "discordID")), (id) => h.ok(h.parse(id))) ?? 0;
+  const id = andThen(asString(getField(sender, "discordID")), (id) => parseInteger(id)) ?? 0;
   return `https://cdn.discordapp.com/embed/avatars/${Math.floor(id / 4194304) % 6}.png`;
 }
 
 export function isSystem(review: Json) {
-  return h.get(review, "type") === 3;
+  return getField(review, "type") === 3;
 }
 
 /** The reviews to show, the system ones first, as the original orders them. */
 export function visible(answer: Json, look: Look, blocked: string[]) {
-  const reviews = h.collect(
-    h.filter(
-      h.filter(
-        h.iter(h.as_array(h.get(answer, "reviews"))),
-        (review) => look.show_warning || !(isSystem(review) && review?.id === 0),
-      ),
-      (review) => !blocked.some((id) => h.equal(h.as_str(review?.sender?.discordID), id)),
-    ),
-  );
-  const partitionResult = h.partition(h.iter(reviews), (review) => isSystem(review));
-  const [system, normal] = partitionResult;
-  return h.collect(h.chain(h.iter(system), normal));
+  const reviews = (asArray(getField(answer, "reviews")) ?? [])
+    .filter((review) => look.show_warning || !(isSystem(review) && review?.id === 0))
+    .filter((review) => !blocked.some((id) => asString(review?.sender?.discordID) === id));
+  return reviews.sort((a, b) => Number(isSystem(b)) - Number(isSystem(a)));
 }
 
 export function reviewRows(review: Json, look: Look, expanded: boolean) {
-  const sender = h.get(review, "sender");
-  const name = h.as_str(sender?.username) ?? "someone";
+  const sender = getField(review, "sender");
+  const name = asString(sender?.username) ?? "someone";
   const when =
-    look.hide_timestamps || isSystem(review) ? "" : (h.map(h.as_i64(h.get(review, "timestamp")), date) ?? 0);
-  let marks = [];
+    look.hide_timestamps || isSystem(review)
+      ? ""
+      : (mapValue(asInteger(getField(review, "timestamp")), date) ?? 0);
+  const marks = [];
   if (isSystem(review)) {
-    marks.push(uiLib.badge("System", "accent"));
+    marks.push(ui.badge("System", "accent"));
   }
-  for (const item of h.items(h.iter(h.as_array(sender?.badges)).take(4))) {
-    const badge = item;
-    const nextBadge = h.as_str(badge?.name);
+  for (const badge of (asArray(sender?.badges) ?? []).slice(0, 4)) {
+    const nextBadge = asString(badge?.name);
     if (nextBadge != null) {
-      marks.push(uiLib.badge(nextBadge, "muted"));
+      marks.push(ui.badge(nextBadge, "muted"));
     }
   }
-  let entry;
-  let score;
-  if (
-    h.get(review, "id") !== 0 &&
-    ((entry = h.as_i64(h.get(review, "score"))), entry != null) &&
-    ((score = entry), true)
-  ) {
+  const score = asInteger(getField(review, "score"));
+  if (getField(review, "id") !== 0 && score != null) {
     if (score !== 0) {
       const tone = score > 0 ? "success" : "danger";
-      marks.push(uiLib.tip(uiLib.toned(uiLib.text(`**${score}**`), tone), "Score"));
+      marks.push(ui.tip(ui.toned(ui.text(`**${score}**`), tone), "Score"));
     }
   }
-  const comment = h.as_str(h.get(review, "comment")) ?? "";
-  const header = uiLib.list_row(avatarSrc(sender), name, when, true, marks);
+  const comment = asString(getField(review, "comment")) ?? "";
+  const header = ui.list_row(avatarSrc(sender), name, when, true, marks);
   header.width = 36;
   const under = (cell: Cell) => {
-    const row = uiLib.row([cell]);
+    const row = ui.row([cell]);
     row.indent = 3;
     return row;
   };
-  let rows = [uiLib.row([header])];
-  if (h.chars(comment).count() > SHORT && !expanded) {
-    const cut = h.joinText(h.chars(comment).take(SHORT));
-    rows = h.append(rows, under(uiLib.text(`${cut}...`)));
-    const id = h.as_i64(h.get(review, "id")) ?? 0;
-    rows = h.append(rows, under(uiLib.link(`more.${id}`, "Read more")));
+  const rows = [ui.row([header])];
+  if ([...comment].length > SHORT && !expanded) {
+    const cut = [...comment].slice(0, SHORT).join("");
+    rows.push(under(ui.text(`${cut}...`)));
+    const id = asInteger(getField(review, "id")) ?? 0;
+    rows.push(under(ui.link(`more.${id}`, "Read more")));
   } else {
-    rows = h.append(rows, under(uiLib.text(comment)));
+    rows.push(under(ui.text(comment)));
   }
   return rows;
 }
 
 /** `M/D/YYYY` for seconds since the Unix epoch. */
 export function date(seconds: number) {
-  const days = h.div_euclid(seconds, 86_400);
+  const days = divEuclid(seconds, 86_400);
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
+  const era = divEuclid(z, 146_097);
   const doe = z - era * 146_097;
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
@@ -123,16 +134,16 @@ export function date(seconds: number) {
 
 /** The paginator under the reviews, as Discord's: Back, at most five page numbers around this one (this one marked), Next. */
 export function paginator(nextPage: number, total: number) {
-  const pages = Math.max(h.div_ceil(total, REVIEWS_PER_PAGE), 1);
-  const first = Math.min(Math.max(h.saturating_sub(nextPage, 2), 1), Math.max(h.saturating_sub(pages, 4), 1));
+  const pages = Math.max(divCeil(total, REVIEWS_PER_PAGE), 1);
+  const first = Math.min(Math.max(Math.max(0, nextPage - 2), 1), Math.max(Math.max(0, pages - 4), 1));
   const last = Math.min(first + 4, pages);
-  let cells = [uiLib.enabled(uiLib.secondary("newer", "Back"), nextPage > 1)];
-  for (const number of h.items(h.range(first, last + 1))) {
-    const kind = h.equal(number, nextPage) ? "primary" : "secondary";
-    cells = h.append(cells, uiLib.button_kind(`page.${number}`, h.to_string(number), kind));
+  const cells = [ui.enabled(ui.secondary("newer", "Back"), nextPage > 1)];
+  for (const number of range(first, last + 1)) {
+    const kind = number === nextPage ? "primary" : "secondary";
+    cells.push(ui.button_kind(`page.${number}`, String(number), kind));
   }
-  cells = h.append(cells, uiLib.enabled(uiLib.secondary("older", "Next"), nextPage < pages));
-  const row = uiLib.row(cells);
+  cells.push(ui.enabled(ui.secondary("older", "Next"), nextPage < pages));
+  const row = ui.row(cells);
   row.center = true;
   return row;
 }
@@ -147,34 +158,29 @@ export function page(
   expanded: number[],
   server: boolean,
 ) {
-  const total = h.integer(h.as_u64(h.get(answer, "reviewCount")) ?? 0);
+  const total = integer(asUnsigned(getField(answer, "reviewCount")) ?? 0);
   const title = total > 0 ? `${name}'s Reviews (${total} Reviews)` : `${name}'s Reviews`;
-  let rows = [uiLib.row([uiLib.title(title)])];
+  const rows = [ui.row([ui.title(title)])];
   const reviews = visible(answer, look, blocked);
-  for (const item of h.items(h.enumerate(h.iter(reviews)))) {
-    const [index, review] = item;
-    const id = h.as_i64(review?.id) ?? 0;
+  for (const [index, review] of reviews.entries()) {
+    const id = asInteger(review?.id) ?? 0;
     if (index > 0) {
-      rows = h.append(rows, uiLib.row([uiLib.spacer()]));
+      rows.push(ui.row([ui.spacer()]));
     }
-    rows = h.extended(rows, reviewRows(review, look, h.contains(expanded, id)));
+    rows.push(...reviewRows(review, look, expanded.includes(id)));
     if (rows.length > 220) break;
   }
   if (reviews.length === 0) {
     const what = server ? "server" : "user";
-    rows = h.append(
-      rows,
-      uiLib.row([uiLib.muted(`***Looks like nobody reviewed this ${what} yet. You could be the first!***`)]),
+    rows.push(
+      ui.row([ui.muted(`***Looks like nobody reviewed this ${what} yet. You could be the first!***`)]),
     );
   }
-  rows = h.append(
-    rows,
-    uiLib.row([uiLib.enabled(uiLib.input("review", "You need to authorize to review users!", ""), false)]),
-  );
+  rows.push(ui.row([ui.enabled(ui.input("review", "You need to authorize to review users!", ""), false)]));
   if (total > 0) {
-    rows = h.append(rows, paginator(pageNumber, total));
+    rows.push(paginator(pageNumber, total));
   }
-  return uiLib.tree(rows);
+  return ui.tree(rows);
 }
 
 /** The system review the original shows when ReviewDB couldn't be read. */
@@ -202,446 +208,402 @@ export function failure(message: string) {
 
 /** What ReviewDB's answer says, or the original's words for a failure. */
 export function readAnswer(answer: Answer) {
-  const bodyTextResult = httpBodyText(answer);
-  if (!h.failed(bodyTextResult) && bodyTextResult[0] === 200) {
-    const body = bodyTextResult[1];
-    return h.otherwise(h.json(body), (item: unknown) =>
+  const bodyTextValue = httpBodyText(answer);
+  if (!failed(bodyTextValue) && bodyTextValue[0] === 200) {
+    const body = bodyTextValue[1];
+    return valueOr(json(body), (item: unknown) =>
       failure("An Error occured while fetching reviews. Please try again later."),
     );
-  } else if (!h.failed(bodyTextResult) && bodyTextResult[0] === 429) {
+  } else if (!failed(bodyTextValue) && bodyTextValue[0] === 429) {
     return failure("You are sending requests too fast. Wait a few seconds and try again.");
   } else {
     return failure("An Error occured while fetching reviews. Please try again later.");
   }
 }
+const host = new Host();
 
-export class ReviewDb {
-  host = new Host();
+/** The dialog: whose reviews (Discord id), their name and the page (from 1). */
+let showing: [string, string, number] | undefined = undefined;
 
-  /** The dialog: whose reviews (Discord id), their name and the page (from 1). */
-  showing: [string, string, number] | undefined = undefined;
+/** Whether the dialog shows a server's reviews. */
+let currentServer = false;
 
-  /** Whether the dialog shows a server's reviews. */
-  server = false;
+/** The page the dialog shows, as ReviewDB answered it. */
+let currentAnswer: Json | undefined = undefined;
 
-  /** The page the dialog shows, as ReviewDB answered it. */
-  answer: Json | undefined = undefined;
+/** Reviews whose whole comment is shown. */
+let currentExpanded: number[] = [];
 
-  /** Reviews whose whole comment is shown. */
-  expanded: number[] = [];
+/** Profiles waiting for their reviews: Discord id, and the person as the event named them. */
+const waiting: Record<string, string> = Object.create(null);
 
-  /** Profiles waiting for their reviews: Discord id, and the person as the event named them. */
-  waiting: Record<string, string> = Object.create(null);
+/** Reviews already read for a profile, and when. */
+let seen: Record<string, [number, Json]> = Object.create(null);
 
-  /** Reviews already read for a profile, and when. */
-  seen: Record<string, [number, Json]> = Object.create(null);
+/** The people the account blocked on Discord. */
+let blockedPeople: string[] = [];
 
-  /** The people the account blocked on Discord. */
-  blocked_people: string[] = [];
+/** Reviewers to hide, picked by name (their reviews' authors are offered). */
+const hidden = PeoplePicker.named("hidden")
+  .withLabels(
+    Object.assign(PeopleLabels.defaults(), {
+      list: "Reviewers to hide",
+      add: "Hide a reviewer",
+      empty_except: "Nobody yet: every reviewer's reviews show.",
+      nobody:
+        "Your friends, the people in the open conversation and the reviewers of the reviews you open show up here.",
+    }),
+  )
+  .withFixed(false);
 
-  /** Reviewers to hide, picked by name (their reviews' authors are offered). */
-  hidden = peopleLib.Picker.defaults();
+function withLook() {
+  return Object.assign(new Look(), {
+    show_warning: host.boolean("notices"),
+    hide_timestamps: host.boolean("hide_timestamps"),
+  });
+}
 
-  static defaults() {
-    return Object.assign(new ReviewDb(), {
-      host: new Host(),
-      showing: undefined,
-      server: false,
-      answer: undefined,
-      expanded: [],
-      waiting: Object.create(null),
-      seen: Object.create(null),
-      blocked_people: [],
-      hidden: peopleLib.Picker.named("hidden")
-        .withLabels(
-          Object.assign(peopleLib.Labels.defaults(), {
-            list: "Reviewers to hide",
-            add: "Hide a reviewer",
-            empty_except: "Nobody yet: every reviewer's reviews show.",
-            nobody:
-              "Your friends, the people in the open conversation and the reviewers of the reviews you open show up here.",
-          }),
-        )
-        .withFixed(false),
-    });
+/** Reviewers hidden: the IDs listed, and with Hide Blocked Users the people blocked on Discord. */
+function blockedIds() {
+  const blocked = hidden.people.people.map((person) => person.id);
+  if (host.boolean("hide_blocked")) {
+    blocked.push(...blockedPeople);
   }
+  return blocked;
+}
 
-  withLook() {
-    return Object.assign(new Look(), {
-      show_warning: this.host.boolean("notices"),
-      hide_timestamps: this.host.boolean("hide_timestamps"),
-    });
-  }
-
-  /** Reviewers hidden: the IDs listed, and with Hide Blocked Users the people blocked on Discord. */
-  blocked() {
-    let blocked = this.hidden.people.people.map((person) => h.clone(person.id));
-    if (this.host.boolean("hide_blocked")) {
-      blocked = h.extended(blocked, h.clone(h.iter(this.blocked_people)));
-    }
-    return blocked;
-  }
-
-  /** The name the dialog's title gives, as the original's (their username). */
-  nameOf(person: string) {
-    const askResult = this.host.ask(
-      "people.get",
-      {
-        person,
-      },
-      "name",
-    );
-    if (askResult != null && h.has(askResult, "ok") && h.is_object(askResult.ok)) {
-      const found = askResult.ok;
-      return h.as_str(h.get(found, "username")) ?? h.as_str(h.get(found, "name")) ?? "Someone";
-    } else {
-      return "Someone";
-    }
-  }
-
-  open(person: string) {
-    const discordIdResult = discord_id(person);
-    if (discordIdResult == null) {
-      uiLib.toast("ReviewDB only has reviews of Discord accounts");
-      return;
-    }
-    const id = discordIdResult;
-    const name = this.nameOf(person);
-    this.server = false;
-    this.expanded = h.clear(this.expanded);
-    this.fetch(id, name, 1);
-  }
-
-  /** A server's reviews, from its menu, under its name. */
-  openServer(target: string) {
-    const filterResult = h.filter(
-      h.otherwise(discord_id(target), () => h.rsplit(target, ":").next()),
-      (id) => !h.is_empty(id),
-    );
-    if (filterResult == null) return;
-    const id = filterResult;
-    let name;
-    const askResult = this.host.ask("servers.list", {}, "servers");
-    if (askResult != null && h.has(askResult, "ok") && Array.isArray(askResult.ok)) {
-      const servers = askResult.ok;
-      name =
-        h.and_then(
-          servers.find((server) => h.equal(h.as_str(h.get(server, "id")), h.as_str(id))),
-          (server) => h.as_str(h.get(server, "name")),
-        ) ?? "This server";
-    } else {
-      name = "This server";
-    }
-    this.server = true;
-    this.expanded = h.clear(this.expanded);
-    this.fetch(id, name, 1);
-  }
-
-  fetch(id: string, name: string, nextPage: number) {
-    const offset = (nextPage - 1) * REVIEWS_PER_PAGE;
-    const url =
-      offset > 0
-        ? `${API}/users/${id}/reviews?offset=${offset}&limit=${REVIEWS_PER_PAGE}`
-        : `${API}/users/${id}/reviews?limit=${REVIEWS_PER_PAGE}`;
-    uiLib.dialog(
-      uiLib.tree([
-        uiLib.row([uiLib.title(`${name}'s Reviews`)]),
-        uiLib.row([uiLib.spinner("Loading reviews")]),
-      ]),
-    );
-    this.showing = [id, name, nextPage];
-    this.ask("http.fetch", h.http_HttpRequest_get(url), "reviews");
-  }
-
-  drawDialog() {
-    const entry = [this.showing, this.answer] as const;
-    if (!(entry[0] != null && entry[1] != null)) return;
-    const name = h.get(entry, 0)[1];
-    const pageNumber = h.get(entry, 0)[2];
-    const answer = entry[1];
-    const blocked = this.blocked();
-    const nextBlocked = h.collect(h.map(h.iter(blocked), h.as_str));
-    uiLib.dialog(page(answer, name, pageNumber, this.withLook(), nextBlocked, this.expanded, this.server));
-  }
-
-  /** A profile opened: its card, from what was read lately or a request to ReviewDB (which answers later). */
-  profile(person: string) {
-    const discordIdResult = discord_id(person);
-    if (discordIdResult == null) return;
-    const id = discordIdResult;
-    if (!this.host.boolean("section")) {
-      uiLib.clear_slot_for("profile.section", person);
-      return;
-    }
-    const now = appNowMs();
-    const cloneResult = h.clone(h.get(this.seen, id));
-    if (cloneResult != null) {
-      const [at, answer] = cloneResult;
-      if (h.saturating_sub(now, at) < FRESH_MS) {
-        this.drawCard(person, answer);
-        return;
-      }
-    }
-    h.insert(this.waiting, h.clone(id), person);
-    const url = `${API}/users/${id}/reviews?limit=${CARD_REVIEWS}`;
-    this.ask("http.fetch", h.http_HttpRequest_get(url), `section:${id}`);
-  }
-
-  /** The original's profile card: "User Reviews" and the newest reviewers' avatars, the fourth "+N" when there are more; "No reviews yet" or "User opted out" otherwise. Pressing it opens the reviews. */
-  drawCard(person: string, answer: Json) {
-    const total = h.as_u64(h.get(answer, "reviewCount")) ?? 0;
-    const optedOut = h.get(answer, "hasOptedOut") === true;
-    let avatars = [];
-    if (total > 0) {
-      const reviews = h.collect(
-        h
-          .filter(h.iter(h.as_array(h.get(answer, "reviews"))), (review) => review?.id !== 0)
-          .take(CARD_REVIEWS),
-      );
-      for (const item of h.items(h.enumerate(h.iter(reviews)))) {
-        const [index, review] = item;
-        if (index === 3 && total > 4) {
-          avatars.push(uiLib.muted(`+${total - 3}`));
-          break;
-        }
-        const sender = review?.sender;
-        const picture = uiLib.image(avatarSrc(sender), h.as_str(sender?.username) ?? "reviewer");
-        picture.width = 24;
-        picture.height = 24;
-        picture.round = true;
-        avatars.push(picture);
-      }
-    }
-    let under;
-    if (total > 0) {
-      under = "";
-    } else if (optedOut) {
-      under = "User opted out";
-    } else {
-      under = "No reviews yet";
-    }
-    const card = uiLib.list_row("", "User Reviews", under, false, avatars);
-    if (!optedOut) {
-      card.id = "open";
-    }
-    uiLib.set_slot_for("profile.section", person, uiLib.tree([uiLib.row([card])]));
-  }
-
-  /** The settings page: the original's settings and buttons, then the port's own. */
-  drawPage() {
-    let rows = [
-      uiLib.row([uiLib.settings_form(["notices", "hide_timestamps", "hide_blocked", "section"])]),
-      uiLib.end_buttons([
-        uiLib.link_button("website", "ReviewDB website"),
-        uiLib.link_button("server", "ReviewDB support server"),
-        uiLib.button_kind("support", "Support ReviewDB development", "success"),
-      ]),
-      uiLib.row([
-        uiLib.muted(
-          "Authorize with ReviewDB, Notify about new reviews and Manage Blocked Users need ReviewDB's sign-in, which a Yapfast plugin can't do: reading only.",
-        ),
-      ]),
-    ];
-    rows = h.extended(
-      rows,
-      this.hidden.rows(
-        "Their reviews are left out, as Hide Blocked Users leaves out the people you blocked.",
-      ),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  ask(method: string, payload: Json | object, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    if (this.hidden.handleResults(tag, answer)) {
-      this.drawPage();
-      return;
-    }
-    if (tag === "blocked") {
-      if (h.has(answer, "ok") && Array.isArray(answer.ok)) {
-        const people = answer.ok;
-        this.blocked_people = h.collect(
-          h.filter_map(
-            h.filter_map(h.iter(people), (person) => h.as_str(h.get(person, "id"))),
-            discord_id,
-          ),
-        );
-      }
-      return;
-    }
+/** The name the dialog's title gives, as the original's (their username). */
+function nameOf(person: string) {
+  const reply = host.ask(
+    "people.get",
     {
-      const id = h.strip_prefix(tag, "section:");
-      if (id != null) {
-        const removeResult = h.remove(this.waiting, id);
-        if (removeResult == null) return;
-        const person = removeResult;
-        const bodyTextResult = httpBodyText(answer);
-        let entry;
-        let answer36;
-        if (!h.failed(bodyTextResult) && bodyTextResult[0] === 200) {
-          const body = bodyTextResult[1];
-          if (((entry = h.json(body)), !h.failed(entry)) && ((answer36 = entry), true)) {
-            h.insert(this.seen, id, [appNowMs(), h.clone(answer36)]);
-            this.drawCard(person, answer36);
-          }
-        }
-        return;
-      }
-    }
-    if (tag === "name") {
-      if (!this.showing || this.server || !h.has(answer, "ok")) return;
-      const name = h.as_str(h.get(answer.ok, "username")) ?? h.as_str(h.get(answer.ok, "name"));
-      if (name) {
-        this.showing[1] = name;
-        this.drawDialog();
-      }
+      person,
+    },
+    "name",
+  );
+  if (reply != null && hasField(reply, "ok") && isObject(reply.ok)) {
+    const found = reply.ok;
+    return asString(getField(found, "username")) ?? asString(getField(found, "name")) ?? "Someone";
+  } else {
+    return "Someone";
+  }
+}
+
+function open(person: string) {
+  const discordIdValue = discord_id(person);
+  if (discordIdValue == null) {
+    ui.toast("ReviewDB only has reviews of Discord accounts");
+    return;
+  }
+  const id = discordIdValue;
+  const name = nameOf(person);
+  currentServer = false;
+  currentExpanded = [];
+  fetch(id, name, 1);
+}
+
+/** A server's reviews, from its menu, under its name. */
+function openServer(target: string) {
+  const match = (discord_id(target) ?? target.split(":").at(-1)) || undefined;
+  if (match == null) return;
+  const id = match;
+  let name;
+  const reply = host.ask("servers.list", {}, "servers");
+  if (reply != null && hasField(reply, "ok") && Array.isArray(reply.ok)) {
+    const servers = reply.ok;
+    name =
+      andThen(
+        servers.find((server) => asString(getField(server, "id")) === asString(id)),
+        (server) => asString(getField(server, "name")),
+      ) ?? "This server";
+  } else {
+    name = "This server";
+  }
+  currentServer = true;
+  currentExpanded = [];
+  fetch(id, name, 1);
+}
+
+function fetch(id: string, name: string, nextPage: number) {
+  const offset = (nextPage - 1) * REVIEWS_PER_PAGE;
+  const url =
+    offset > 0
+      ? `${API}/users/${id}/reviews?offset=${offset}&limit=${REVIEWS_PER_PAGE}`
+      : `${API}/users/${id}/reviews?limit=${REVIEWS_PER_PAGE}`;
+  ui.dialog(ui.tree([ui.row([ui.title(`${name}'s Reviews`)]), ui.row([ui.spinner("Loading reviews")])]));
+  showing = [id, name, nextPage];
+  ask("http.fetch", httpGet(url), "reviews");
+}
+
+function drawDialog() {
+  const entry = [showing, currentAnswer] as const;
+  if (!(entry[0] != null && entry[1] != null)) return;
+  const name = getField(entry, 0)[1];
+  const pageNumber = getField(entry, 0)[2];
+  const answer = entry[1];
+  const blocked = blockedIds();
+  const nextBlocked = blocked.map(asString);
+  ui.dialog(page(answer, name, pageNumber, withLook(), nextBlocked, currentExpanded, currentServer));
+}
+
+/** A profile opened: its card, from what was read lately or a request to ReviewDB (which answers later). */
+function profile(person: string) {
+  const discordIdValue = discord_id(person);
+  if (discordIdValue == null) return;
+  const id = discordIdValue;
+  if (!host.boolean("section")) {
+    ui.clear_slot_for("profile.section", person);
+    return;
+  }
+  const now = appNowMs();
+  const saved = getField(seen, id);
+  if (saved != null) {
+    const [at, answer] = saved;
+    if (Math.max(0, now - at) < FRESH_MS) {
+      drawCard(person, answer);
       return;
     }
-    if (tag !== "reviews") return;
-    const nextAnswer = readAnswer(answer);
-    if (nextAnswer?.reviews[0]?.sender?.username === "ReviewDB" && nextAnswer?.reviewCount === 0) {
-      uiLib.toast(h.as_str(nextAnswer?.reviews[0]?.comment) ?? "");
-    }
-    for (const review of h.items(h.iter(h.as_array(nextAnswer?.reviews)))) {
+  }
+  insert(waiting, id, person);
+  const url = `${API}/users/${id}/reviews?limit=${CARD_REVIEWS}`;
+  ask("http.fetch", httpGet(url), `section:${id}`);
+}
+
+/** The original's profile card: "User Reviews" and the newest reviewers' avatars, the fourth "+N" when there are more; "No reviews yet" or "User opted out" otherwise. Pressing it opens the reviews. */
+function drawCard(person: string, answer: Json) {
+  const total = asUnsigned(getField(answer, "reviewCount")) ?? 0;
+  const optedOut = getField(answer, "hasOptedOut") === true;
+  const avatars = [];
+  if (total > 0) {
+    const reviews = (asArray(getField(answer, "reviews")) ?? [])
+      .filter((review) => review?.id !== 0)
+      .slice(0, CARD_REVIEWS);
+    for (const [index, review] of reviews.entries()) {
+      if (index === 3 && total > 4) {
+        avatars.push(ui.muted(`+${total - 3}`));
+        break;
+      }
       const sender = review?.sender;
-      const filterResult = h.filter(h.as_str(sender?.discordID), (id) => id !== "1134864775000629298");
-      if (filterResult != null) {
-        const id = filterResult;
-        this.hidden.seen(id, h.as_str(sender?.username) ?? "", avatarSrc(sender));
-      }
+      const picture = ui.image(avatarSrc(sender), asString(sender?.username) ?? "reviewer");
+      picture.width = 24;
+      picture.height = 24;
+      picture.round = true;
+      avatars.push(picture);
     }
-    this.answer = nextAnswer;
-    this.drawDialog();
   }
+  let under;
+  if (total > 0) {
+    under = "";
+  } else if (optedOut) {
+    under = "User opted out";
+  } else {
+    under = "No reviews yet";
+  }
+  const card = ui.list_row("", "User Reviews", under, false, avatars);
+  if (!optedOut) {
+    card.id = "open";
+  }
+  ui.set_slot_for("profile.section", person, ui.tree([ui.row([card])]));
+}
 
-  activate() {
-    try {
-      this.host.load(manifest);
-      migrate(this.host, "blocked", "hidden", (old: Json) => {
-        try {
-          const people = ids_in(h.requireValue(h.as_str(old))).map((id) => ({
-            id,
-            name: `User ${id}`,
-          }));
-          return people.length !== 0
-            ? {
-                allow: false,
-                people,
-              }
-            : undefined;
-        } catch (error) {
-          return h.propagate(error);
+/** The settings page: the original's settings and buttons, then the port's own. */
+function drawPage() {
+  const rows = [
+    ui.row([ui.settings_form(["notices", "hide_timestamps", "hide_blocked", "section"])]),
+    ui.end_buttons([
+      ui.link_button("website", "ReviewDB website"),
+      ui.link_button("server", "ReviewDB support server"),
+      ui.button_kind("support", "Support ReviewDB development", "success"),
+    ]),
+    ui.row([
+      ui.muted(
+        "Authorize with ReviewDB, Notify about new reviews and Manage Blocked Users need ReviewDB's sign-in, which a Yapfast plugin can't do: reading only.",
+      ),
+    ]),
+  ];
+  rows.push(
+    ...hidden.rows("Their reviews are left out, as Hide Blocked Users leaves out the people you blocked."),
+  );
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+
+function ask(method: string, payload: Json | object, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (hidden.handleResults(tag, answer)) {
+    drawPage();
+    return;
+  }
+  if (tag === "blocked") {
+    if (hasField(answer, "ok") && Array.isArray(answer.ok)) {
+      const people = answer.ok;
+      blockedPeople = people
+        .map((person) => asString(getField(person, "id")))
+        .filter((value) => value != null)
+        .map(discord_id)
+        .filter((value) => value != null);
+    }
+    return;
+  }
+  {
+    const id = stripPrefix(tag, "section:");
+    if (id != null) {
+      const removeValue = remove(waiting, id);
+      if (removeValue == null) return;
+      const person = removeValue;
+      const bodyTextValue = httpBodyText(answer);
+
+      if (!failed(bodyTextValue) && bodyTextValue[0] === 200) {
+        const body = bodyTextValue[1];
+        const response = json(body);
+        if (!failed(response)) {
+          insert(seen, id, [appNowMs(), response]);
+          drawCard(person, response);
         }
-      });
-      this.hidden.load(this.host);
-      uiLib.clear_slot("profile.section");
-      this.ask("people.blocked", {}, "blocked");
-      this.drawPage();
+      }
       return;
-    } catch (error) {
-      return h.propagate(error);
     }
   }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.seen = h.clear(this.seen);
-      this.drawDialog();
+  if (tag === "name") {
+    if (!showing || currentServer || !hasField(answer, "ok")) return;
+    const name = asString(getField(answer.ok, "username")) ?? asString(getField(answer.ok, "name"));
+    if (name) {
+      showing[1] = name;
+      drawDialog();
     }
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
+    return;
+  }
+  if (tag !== "reviews") return;
+  const nextAnswer = readAnswer(answer);
+  if (nextAnswer?.reviews[0]?.sender?.username === "ReviewDB" && nextAnswer?.reviewCount === 0) {
+    ui.toast(asString(nextAnswer?.reviews[0]?.comment) ?? "");
+  }
+  for (const review of asArray(nextAnswer?.reviews) ?? []) {
+    const sender = review?.sender;
+    const id = filterValue(asString(sender?.discordID), (id) => id !== "1134864775000629298");
+    if (id != null) {
+      hidden.seen(id, asString(sender?.username) ?? "", avatarSrc(sender));
     }
   }
+  currentAnswer = nextAnswer;
+  drawDialog();
+}
 
-  handleEvent(event: Event) {
-    const opened = ProfileOpen.of(event);
-    if (opened != null) {
-      this.profile(opened.person);
-    }
+function activate(): undefined {
+  host.load(manifest);
+  migrate(host, "blocked", "hidden", (old: Json) => {
+    const saved = asString(old);
+    if (saved == null) return;
+    const people = ids_in(saved).map((id) => ({
+      id,
+      name: `User ${id}`,
+    }));
+    return people.length !== 0
+      ? {
+          allow: false,
+          people,
+        }
+      : undefined;
+  });
+  hidden.load(host);
+  ui.clear_slot("profile.section");
+  ask("people.blocked", {}, "blocked");
+  drawPage();
+  return;
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  if (answers.touched()) {
+    seen = Object.create(null);
+    drawDialog();
   }
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+}
 
-  handleInput(input: Input) {
-    if (input.kind === "menu" && input.action === "reviews") {
-      const target = input.target;
-      this.open(target);
-    } else if (input.kind === "menu" && input.action === "server_reviews") {
-      const target = input.target;
-      this.openServer(target);
-    } else if (input.kind === "widget" && input.slot === "profile.section" && input.id === "open") {
-      const subject = input.subject;
-      this.open(subject);
-    } else if (input.kind === "widget" && input.slot === "dialog") {
-      const id = input.id;
-      const cloneResult = h.clone(this.showing);
-      if (cloneResult == null) return;
-      const person = cloneResult[0];
-      const name = cloneResult[1];
-      const nextPage = cloneResult[2];
-      const pages = h.map_or(this.answer, 1, (answer) =>
-        Math.max(h.div_ceil(h.integer(h.as_u64(h.get(answer, "reviewCount")) ?? 0), REVIEWS_PER_PAGE), 1),
-      );
-      if (id === "older" && nextPage < pages) {
-        this.fetch(person, name, nextPage + 1);
-      } else if (id === "newer" && nextPage > 1) {
-        this.fetch(person, name, nextPage - 1);
+function handleEvent(event: Event) {
+  const opened = ProfileOpen.of(event);
+  if (opened != null) {
+    profile(opened.person);
+  }
+}
+
+function handleInput(input: Input): undefined {
+  if (input.kind === "menu" && input.action === "reviews") {
+    const target = input.target;
+    open(target);
+  } else if (input.kind === "menu" && input.action === "server_reviews") {
+    const target = input.target;
+    openServer(target);
+  } else if (input.kind === "widget" && input.slot === "profile.section" && input.id === "open") {
+    const subject = input.subject;
+    open(subject);
+  } else if (input.kind === "widget" && input.slot === "dialog") {
+    const id = input.id;
+    const saved = showing;
+    if (saved == null) return;
+    const person = saved[0];
+    const name = saved[1];
+    const nextPage = saved[2];
+    const pages = mapOr(currentAnswer, 1, (answer) =>
+      Math.max(divCeil(integer(asUnsigned(getField(answer, "reviewCount")) ?? 0), REVIEWS_PER_PAGE), 1),
+    );
+    if (id === "older" && nextPage < pages) {
+      fetch(person, name, nextPage + 1);
+    } else if (id === "newer" && nextPage > 1) {
+      fetch(person, name, nextPage - 1);
+    } else {
+      const number = andThen(stripPrefix(id, "page."), (number) => parseInteger(number));
+      if (number != null) {
+        if (number !== nextPage && number >= 1 && number < pages + 1) {
+          fetch(person, name, number);
+        }
       } else {
-        const andThenResult = h.and_then(h.strip_prefix(id, "page."), (number) => h.ok(h.parse(number)));
-        if (andThenResult != null) {
-          const number = andThenResult;
-          if (!h.equal(number, nextPage) && h.contains(h.range(1, pages + 1), number)) {
-            this.fetch(person, name, number);
-          }
-        } else {
-          const nextAndThenResult = h.and_then(h.strip_prefix(id, "more."), (review) =>
-            h.ok(h.parse(review)),
-          );
-          if (nextAndThenResult != null) {
-            const review = nextAndThenResult;
-            h.insert(this.expanded, review);
-            this.drawDialog();
-          }
+        const review = andThen(stripPrefix(id, "more."), (review) => parseInteger(review));
+        if (review != null) {
+          insert(currentExpanded, review);
+          drawDialog();
         }
       }
-    } else if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      const value = input.value;
-      if (id === "#opened") {
-        this.hidden.refresh(this.host);
-        this.drawPage();
-      } else {
-        const findResult = LINKS.find((item) => {
-          const link = item[0];
-          return link === id;
-        });
-        if (findResult != null) {
-          const url = findResult[1];
-          this.host.ask(
-            "open.url",
-            {
-              url,
-            },
-            "open",
-          );
-        } else if (this.hidden.handleInput(this.host, id, value)) {
-          this.seen = h.clear(this.seen);
-          this.drawDialog();
-          this.drawPage();
-        } else if (this.hidden.takeRedraw()) {
-          this.drawPage();
-        }
-      }
-    } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.showing = undefined;
-      this.answer = undefined;
     }
+  } else if (input.kind === "widget" && input.slot === "settings.page") {
+    const id = input.id;
+    const value = input.value;
+    if (id === "#opened") {
+      hidden.refresh(host);
+      drawPage();
+    } else {
+      const match = LINKS.find((item) => {
+        const link = item[0];
+        return link === id;
+      });
+      if (match != null) {
+        const url = match[1];
+        host.ask(
+          "open.url",
+          {
+            url,
+          },
+          "open",
+        );
+      } else if (hidden.handleInput(host, id, value)) {
+        seen = Object.create(null);
+        drawDialog();
+        drawPage();
+      } else if (hidden.takeRedraw()) {
+        drawPage();
+      }
+    }
+  } else if (input.kind === "dismissed" && input.slot === "dialog") {
+    showing = undefined;
+    currentAnswer = undefined;
   }
 }
 
@@ -650,18 +612,11 @@ export class Look {
   hide_timestamps = false;
 }
 
-const plugin = ReviewDb.defaults();
 register({
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
+  activate,
+  input: handleInput,
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

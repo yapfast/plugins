@@ -1,59 +1,71 @@
-import * as h from "../../kit/helpers";
-
+import {
+  NAN,
+  any as some,
+  as_bytes as asBytes,
+  chain,
+  clone,
+  collect,
+  extended,
+  filter as filterValue,
+  fold,
+  format,
+  fract,
+  is_ascii_alphanumeric as isAsciiAlphanumeric,
+  is_ascii_digit as isAsciiDigit,
+  is_none_or as missingOrMatches,
+  is_whitespace as isWhitespace,
+  iter as sequence,
+  iter_once as iterOnce,
+  map as mapValue,
+  parse as parseInteger,
+  range as kitRange,
+  skip,
+} from "../../kit/helpers";
 export function lit(text: string) {
   return {
     variant: "Seq",
-    data: h.collect(
-      h.map(h.chars(text), (c) => ({
-        variant: "Ch",
-        data: c,
-      })),
-    ),
+    data: Array.from(text).map((c) => ({
+      variant: "Ch",
+      data: c,
+    })),
   };
 }
-
 export function opt(p: any) {
   return {
     variant: "Rep",
     data: [p, 0, 1],
   };
 }
-
 export function star(p: any) {
   return {
     variant: "Rep",
     data: [p, 0, undefined],
   };
 }
-
 export function plus(p: any) {
   return {
     variant: "Rep",
     data: [p, 1, undefined],
   };
 }
-
 export function cap(n: number, p: any) {
   return {
     variant: "Cap",
     data: [n, p],
   };
 }
-
 export function seq(parts: any[]) {
   return {
     variant: "Seq",
     data: parts,
   };
 }
-
 export function alt(parts: any[]) {
   return {
     variant: "Alt",
     data: parts,
   };
 }
-
 export function number() {
   return seq([
     plus("Digit"),
@@ -68,7 +80,6 @@ export function number() {
     ),
   ]);
 }
-
 export function signed() {
   return seq([
     opt({
@@ -83,51 +94,49 @@ export function signed() {
 export function float(text: string) {
   const t = text.trimStart();
   let end = 0;
-  const bytes = h.as_bytes(t);
+  const bytes = asBytes(t);
   if (end < bytes.length && (bytes[end] === "-".charCodeAt(0) || bytes[end] === "+".charCodeAt(0))) {
     end += 1;
   }
   const digits = end;
-  while (end < bytes.length && h.is_ascii_digit(bytes[end])) {
+  while (end < bytes.length && isAsciiDigit(bytes[end])) {
     end += 1;
   }
   if (end < bytes.length && bytes[end] === ".".charCodeAt(0)) {
     const dot = end;
     end += 1;
-    while (end < bytes.length && h.is_ascii_digit(bytes[end])) {
+    while (end < bytes.length && isAsciiDigit(bytes[end])) {
       end += 1;
     }
-    if (end === dot + 1 && dot === digits) return h.NAN;
+    if (end === dot + 1 && dot === digits) return NAN;
   }
-  if (end === digits) return h.NAN;
-  return h.parse(t.slice(0, end)) ?? h.NAN;
+  if (end === digits) return NAN;
+  return parseInteger(t.slice(0, end)) ?? NAN;
 }
 
 /** JavaScript's `parseInt` (base 10). */
 export function int(text: string) {
   const t = text.trimStart();
   let end = 0;
-  const bytes = h.as_bytes(t);
+  const bytes = asBytes(t);
   if (end < bytes.length && (bytes[end] === "-".charCodeAt(0) || bytes[end] === "+".charCodeAt(0))) {
     end += 1;
   }
   const digits = end;
-  while (end < bytes.length && h.is_ascii_digit(bytes[end])) {
+  while (end < bytes.length && isAsciiDigit(bytes[end])) {
     end += 1;
   }
-  if (end === digits) return h.NAN;
-  return h.parse(t.slice(0, end)) ?? h.NAN;
+  if (end === digits) return NAN;
+  return parseInteger(t.slice(0, end)) ?? NAN;
 }
 
 /** JavaScript's `Number.prototype.toFixed`: the exact value rounded to `digits` places, a tie going up. */
 export function to_fixed(x: number, digits: number) {
   return Number(x).toFixed(digits);
 }
-
 export function fixed(x: number, digits: number, unit: string) {
   return `${to_fixed(x, digits)}${unit}`;
 }
-
 export function fahrenheit() {
   return Rule.create(
     seq([
@@ -149,7 +158,6 @@ export function fahrenheit() {
     (g: string[], d: number) => fixed((float(g[1]) - 32.0) * (5.0 / 9.0), d, "°C"),
   );
 }
-
 export function feetInchesMark() {
   return Rule.create(
     seq([
@@ -180,7 +188,6 @@ export function feetInchesMark() {
     (g: string[], d: number) => fixed(float(g[1]) / 3.281 + float(g[3]) / 39.37, d, "m"),
   );
 }
-
 export function feetWord() {
   const ft = seq([
     {
@@ -232,7 +239,6 @@ export function inches() {
     ),
   ]);
 }
-
 export function inchesWord() {
   const feet = seq([
     plus("Digit"),
@@ -269,7 +275,6 @@ export function inchesWord() {
     (g: string[], d: number) => fixed(float(g[1]) / 2.54, d, "cm"),
   ).behind(feet);
 }
-
 export function feetInchesWord() {
   const foot = seq([
     {
@@ -305,7 +310,6 @@ export function feetInchesWord() {
     (g: string[], d: number) => fixed(float(g[1]) / 3.281 + float(g[3]) / 39.37, d, "m"),
   );
 }
-
 export function pound() {
   return alt([
     seq([
@@ -324,7 +328,6 @@ export function pound() {
     ]),
   ]);
 }
-
 export function poundWord() {
   return Rule.create(
     seq([
@@ -349,7 +352,6 @@ export function poundWord() {
     (g: string[], d: number) => fixed(float(g[1]) / 2.205, d, "kg"),
   );
 }
-
 export function poundOunceWord() {
   const ounce = alt([
     seq([
@@ -390,7 +392,6 @@ export function poundOunceWord() {
     (g: string[], d: number) => fixed(int(g[1]) / 2.205 + float(g[2]) / 35.274, d, "kg"),
   );
 }
-
 export function ounceWord() {
   return Rule.create(
     seq([
@@ -417,7 +418,6 @@ export function ounceWord() {
     (g: string[], d: number) => fixed(float(g[1]) * 28.35, d, "g"),
   );
 }
-
 export function milesPerHour() {
   return Rule.create(
     seq([
@@ -454,7 +454,6 @@ export function milesPerHour() {
     (g: string[], d: number) => fixed(float(g[1]) * 1.609, d, "km/h"),
   );
 }
-
 export function celsius() {
   return Rule.create(
     seq([
@@ -477,7 +476,6 @@ export function celsius() {
     (g: string[], d: number) => fixed(float(g[1]) * (9.0 / 5.0) + 32.0, d, "°F"),
   );
 }
-
 export function centimeters() {
   return Rule.create(
     seq([
@@ -508,7 +506,6 @@ export function centimeters() {
     (g: string[], d: number) => fixed(float(g[1]) / 2.54, d, "in"),
   );
 }
-
 export function meters() {
   return Rule.create(
     seq([
@@ -537,13 +534,12 @@ export function meters() {
     ]),
     2,
     (g: string[], d: number) => {
-      const m = h.parse(to_fixed(float(g[1]) * 3.821, 2)) ?? h.NAN;
-      if (h.fract(m) === 0.0) return `${jsNumber(m)}ft`;
+      const m = parseInteger(to_fixed(float(g[1]) * 3.821, 2)) ?? NAN;
+      if (fract(m) === 0.0) return `${jsNumber(m)}ft`;
       return `${to_fixed(m, 0)}ft${to_fixed((m % 1.0) * 12.0, d)}in`;
     },
   );
 }
-
 export function kilometers() {
   return Rule.create(
     seq([
@@ -581,7 +577,6 @@ export function kilometers() {
     (g: string[], d: number) => fixed(float(g[1]) / 1.609, d, "mi"),
   );
 }
-
 export function grams() {
   return Rule.create(
     seq([
@@ -611,7 +606,6 @@ export function grams() {
     (g: string[], d: number) => fixed(float(g[1]) / 28.35, d, "oz(s)"),
   );
 }
-
 export function kilograms() {
   const kilo = seq([
     lit("kilo"),
@@ -634,7 +628,6 @@ export function kilograms() {
     (g: string[], d: number) => fixed(float(g[1]) * 2.205, d, "lb(s)"),
   );
 }
-
 export function kilometersPerHour() {
   const long = seq([
     lit("kilometer"),
@@ -668,7 +661,7 @@ export function kilometersPerHour() {
 /** A whole number as JavaScript writes it. */
 export function jsNumber(x: number) {
   if (Number.isNaN(x)) return "NaN";
-  if (Math.abs(x) < 1e21) return `${h.format(x, ".0")}`;
+  if (Math.abs(x) < 1e21) return `${format(x, ".0")}`;
   return `${x}`;
 }
 
@@ -696,13 +689,12 @@ export function rules(toImperial: boolean): [string, Rule][] {
     ["Speed", milesPerHour()],
   ];
 }
-
 export function convert(text: string, to: string, kinds: string[], digits: number) {
   const run = (set: [string, Rule][], nextText: string) =>
-    h.fold(
-      h.filter(h.iter(set), (item) => {
+    fold(
+      filterValue(sequence(set), (item) => {
         const kind = item[0];
-        return h.contains(kinds, kind);
+        return kinds.includes(kind);
       }),
       nextText,
       (text4, item) => {
@@ -715,7 +707,6 @@ export function convert(text: string, to: string, kinds: string[], digits: numbe
   if (to === "metric") return run(metric(), text);
   return run(imperial(), text);
 }
-
 export class Matcher {
   text: string[] = [];
 
@@ -724,28 +715,35 @@ export class Matcher {
     if (p?.variant === "Ch") {
       const c = p.data;
       return at < this.text.length && this.text[at].toLowerCase() === c.toLowerCase() && then(at + 1, caps);
-    } else if (p === "Digit") {
-      return at < this.text.length && h.is_ascii_digit(this.text[at]) && then(at + 1, caps);
-    } else if (p === "Word") {
+    }
+    if (p === "Digit") {
+      return at < this.text.length && isAsciiDigit(this.text[at]) && then(at + 1, caps);
+    }
+    if (p === "Word") {
       return (
         at < this.text.length &&
-        (h.is_ascii_alphanumeric(this.text[at]) || this.text[at] === "_") &&
+        (isAsciiAlphanumeric(this.text[at]) || this.text[at] === "_") &&
         then(at + 1, caps)
       );
-    } else if (p === "Space") {
-      return at < this.text.length && h.is_whitespace(this.text[at]) && then(at + 1, caps);
-    } else if (p?.variant === "Seq") {
+    }
+    if (p === "Space") {
+      return at < this.text.length && isWhitespace(this.text[at]) && then(at + 1, caps);
+    }
+    if (p?.variant === "Seq") {
       const parts = p.data;
       return this.seq(parts, at, caps, then);
-    } else if (p?.variant === "Alt") {
+    }
+    if (p?.variant === "Alt") {
       const parts = p.data;
-      return h.any(h.iter(parts), (part) => this.go(part, at, caps, then));
-    } else if (p?.variant === "Rep") {
+      return some(sequence(parts), (part) => this.go(part, at, caps, then));
+    }
+    if (p?.variant === "Rep") {
       const inner = p.data[0];
       const min = p.data[1];
       const max = p.data[2];
       return this.rep(inner, min, max, 0, at, caps, then);
-    } else if (p?.variant === "Cap") {
+    }
+    if (p?.variant === "Cap") {
       const n = p.data[0];
       const inner = p.data[1];
       const saved = caps[n];
@@ -760,14 +758,14 @@ export class Matcher {
         caps[n] = saved;
       }
       return found;
-    } else if (p?.variant === "NotAhead") {
+    }
+    if (p?.variant === "NotAhead") {
       const inner = p.data;
-      const scratch = h.clone(caps);
+      const scratch = clone(caps);
       return !this.go(inner, at, scratch, (item, nextItem) => true) && then(at, caps);
     }
     return false;
   }
-
   seq(
     parts: any[],
     at: number,
@@ -779,7 +777,6 @@ export class Matcher {
     const [first, rest] = entry;
     return this.go(first, at, caps, (end, nextCaps) => this.seq(rest, end, nextCaps, then));
   }
-
   rep(
     inner: any,
     min: number,
@@ -789,7 +786,7 @@ export class Matcher {
     caps: any,
     then: (at: number, captures: [number, number][]) => boolean,
   ) {
-    if (h.is_none_or(max, (nextMax) => done < nextMax)) {
+    if (missingOrMatches(max, (nextMax) => done < nextMax)) {
       const more = this.go(
         inner,
         at,
@@ -801,13 +798,11 @@ export class Matcher {
     return done >= min && then(at, caps);
   }
 }
-
 export class Rule {
   pattern = "Ch";
   not_behind: any = undefined;
   caps = 0;
   convert: any = undefined;
-
   static create(pattern: any, caps: any, nextConvert: any) {
     return Object.assign(new Rule(), {
       pattern,
@@ -816,7 +811,6 @@ export class Rule {
       convert: nextConvert,
     });
   }
-
   behind(pattern: any) {
     this.not_behind = pattern;
     return this;
@@ -829,7 +823,7 @@ export class Rule {
     const matcher = Object.assign(new Matcher(), {
       text,
     });
-    return h.any(h.iter(h.range(0, end + 1)), (start) => {
+    return some(sequence(kitRange(0, end + 1)), (start) => {
       const caps = Array.from(
         {
           length: this.caps + 1,
@@ -842,7 +836,7 @@ export class Rule {
 
   /** `text.replaceAll(regex, convert)`. */
   replaceAll(text: string, digits: number) {
-    const chars = h.collect(h.chars(text));
+    const chars = Array.from(text);
     const matcher = Object.assign(new Matcher(), {
       text: chars,
     });
@@ -868,29 +862,27 @@ export class Rule {
         at += 1;
         continue;
       }
-      const groups = h.collect(
-        h.map(
-          h.chain(h.iter_once([at, entry]), h.skip(h.iter(caps), 1)),
+      const groups = collect(
+        mapValue(
+          chain(iterOnce([at, entry]), skip(sequence(caps), 1)),
           (range) =>
-            h.map(range, (item) => {
+            mapValue(range, (item) => {
               const [from, to] = item;
-              return h.joinText(h.iter(chars.slice(from, to)));
+              return chars.slice(from, to).join("");
             }) ?? [],
         ),
       );
-      out = h.extended(out, chars.slice(copied, at));
+      out = extended(out, chars.slice(copied, at));
       out += this.convert(groups, digits);
       copied = entry;
-      at = h.equal(entry, at) ? entry + 1 : entry;
+      at = entry === at ? entry + 1 : entry;
     }
-    out = h.extended(out, chars.slice(Math.min(copied, chars.length), undefined));
+    out = extended(out, chars.slice(Math.min(copied, chars.length), undefined));
     return out;
   }
 }
-
 export class Kind {
   static ALL = ["Length", "Weight", "Temperature", "Speed"];
-
   static withName(kind: string) {
     if (kind === "Length") return "length";
     if (kind === "Weight") return "weight";

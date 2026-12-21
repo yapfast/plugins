@@ -1,11 +1,26 @@
-import { register, type Batch, type Event, type Json } from "@yapfast/sdk";
+import { call, register, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  abs_diff as absDiff,
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_str as asString,
+  clamp,
+  entry as entryFor,
+  equal,
+  get as getField,
+  is_finite as isFinite,
+  is_some_and as matchesValue,
+  parse as parseInteger,
+  retain,
+  rsplit,
+  split as splitText,
+  trim_end_matches as trimEndMatches,
+} from "../../kit/helpers";
 import { Host, getStored, putStored } from "../../kit/host";
-import { Request, answer as requestAnswer } from "../../kit/request";
-import * as uiLib from "../../kit/ui";
-import * as voiceLib from "../../kit/voice";
+import * as ui from "../../kit/ui";
+import { MAX_PERCENT, set_volume as setVolume, volume as voiceVolume } from "../../kit/voice";
 
 export const NORMAL = 100;
 export const STREAM_NORMAL = 54;
@@ -18,22 +33,19 @@ export function normal(stream: boolean) {
 
 /** Whether two slider readings are the same volume (the host rounds). */
 export function same(a: number, b: number) {
-  return h.abs_diff(a, b) <= 1;
+  return absDiff(a, b) <= 1;
 }
 
 /** A person id without a `discord:` prefix. */
 export function bare(id: string) {
-  return h.rsplit(id, ":").next() ?? id;
+  return rsplit(id, ":").next() ?? id;
 }
 
 /** What a field's text says, as a volume Yapfast takes: rounded, 0 to 400. */
 export function parse(text: string) {
-  try {
-    const n = h.requireValue(h.ok(h.parse(h.trim_end_matches(text.trim(), "%").trim())));
-    return h.is_finite(n) ? Math.trunc(h.clamp(Math.round(n), 0.0, Number(voiceLib.MAX_PERCENT))) : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const n = parseInteger(trimEndMatches(text.trim(), "%").trim());
+  if (n == null) return;
+  return isFinite(n) ? Math.trunc(clamp(Math.round(n), 0.0, Number(MAX_PERCENT))) : undefined;
 }
 
 export function key(person: string, stream: boolean) {
@@ -54,230 +66,184 @@ export class Saved {
   stream: number | undefined = undefined;
 }
 
-export class Dialog {
-  person = "";
-  name = "";
-  stream = false;
-  percent = 0;
+export type Dialog = {
+  person: string;
+  name: string;
+  stream: boolean;
+  percent: number;
+};
+
+const host = new Host();
+let saved: Record<string, Saved> = Object.create(null);
+/** What was set (or found as it should be) in this call, with the percent: `person` or `person/stream`. */
+let applied: Record<string, number> = Object.create(null);
+let currentRoom: string | undefined;
+let currentDialog: Dialog | undefined;
+
+function onOpen(person: string, stream: boolean) {
+  const nextPerson = bare(person);
+  const volume = voiceVolume(nextPerson, stream);
+  if (volume == null) {
+    ui.toast("Volume can only be set for someone in your call.");
+    return;
+  }
+  const name = nameOf(nextPerson);
+  currentDialog = {
+    person: nextPerson,
+    name,
+    stream,
+    percent: volume.percent,
+  };
+  draw();
 }
 
-export class BetterVolume {
-  host = new Host();
-  saved: Record<string, Saved> = Object.create(null);
+function nameOf(person: string) {
+  const state = call("voice.state");
+  if (state !== "unsupported" && "ok" in state)
+    return state.ok?.people?.find(({ id }) => bare(id) === person)?.name ?? "This person";
+  return "This person";
+}
 
-  /** What was set (or found as it should be) in this call, with the percent: `person` or `person/stream`. */
-  applied: Record<string, number> = Object.create(null);
-  room: string | undefined = undefined;
-  dialog: Dialog | undefined = undefined;
-
-  open(person: string, stream: boolean) {
-    const nextPerson = bare(person);
-    const volumeResult = voiceLib.volume(nextPerson, stream);
-    if (volumeResult == null) {
-      uiLib.toast("Volume can only be set for someone in your call.");
-      return;
-    }
-    const now = volumeResult;
-    const name = this.nameOf(nextPerson);
-    this.dialog = Object.assign(new Dialog(), {
-      person: h.clone(nextPerson),
-      name,
-      stream,
-      percent: now.percent,
-    });
-    this.draw();
+function draw() {
+  const nextDialog = currentDialog;
+  if (nextDialog == null) return;
+  const title = nextDialog.stream ? "Stream Volume" : "User Volume";
+  const rows = [
+    ui.row([ui.title(title)]),
+    ui.row([
+      ui.muted(
+        `${nextDialog.name}: type a number from 0 to 400, ${normal(nextDialog.stream)} is as they come.`,
+      ),
+    ]),
+    ui.row([ui.number("percent", "Volume (%)", Number(nextDialog.percent), 0.0, Number(MAX_PERCENT), 1.0)]),
+    ui.row([ui.at_end(ui.button("reset", "Reset")), ui.at_end(ui.primary("done", "Done"))]),
+  ];
+  ui.dialog_about(nextDialog.person, ui.tree(rows));
+}
+/** Sets it now and keeps it (the default is nothing to keep). */
+function apply(person: string, stream: boolean, percent: number) {
+  setVolume(person, stream, percent).done();
+  const entry = entryFor(saved, person).orInsertWith(() => new Saved());
+  entry[stream ? "stream" : "user"] = percent === normal(stream) ? undefined : percent;
+  if (equal(entry, new Saved())) {
+    delete saved[person];
   }
+  applied[key(person, stream)] = percent;
+  putStored(host, "saved", saved);
+}
 
-  nameOf(person: string) {
-    const call = requestAnswer(Request.create("voice.state", null).call());
-    return (
-      h.and_then(
-        h.and_then(
-          h.and_then(call, (nextCall) => h.as_array(nextCall?.people)),
-          (people) => h.find(h.iter(people), (p) => h.equal(h.map(h.as_str(p?.id), bare), person)),
-        ),
-        (p) => h.as_str(p?.name),
-      ) ?? "This person"
-    );
-  }
-
-  draw() {
-    const nextDialog = this.dialog;
-    if (nextDialog == null) return;
-    const title = nextDialog.stream ? "Stream Volume" : "User Volume";
-    const rows = [
-      uiLib.row([uiLib.title(title)]),
-      uiLib.row([
-        uiLib.muted(
-          `${nextDialog.name}: type a number from 0 to 400, ${normal(nextDialog.stream)} is as they come.`,
-        ),
-      ]),
-      uiLib.row([
-        uiLib.number(
-          "percent",
-          "Volume (%)",
-          Number(nextDialog.percent),
-          0.0,
-          Number(voiceLib.MAX_PERCENT),
-          1.0,
-        ),
-      ]),
-      uiLib.row([uiLib.at_end(uiLib.button("reset", "Reset")), uiLib.at_end(uiLib.primary("done", "Done"))]),
-    ];
-    uiLib.dialog_about(nextDialog.person, uiLib.tree(rows));
-  }
-
-  /** Sets it now and keeps it (the default is nothing to keep). */
-  apply(person: string, stream: boolean, percent: number) {
-    voiceLib.set_volume(person, stream, percent).done();
-    const entry = h.entry(this.saved, person).orInsertWith(() => new Saved());
-    entry[stream ? "stream" : "user"] = percent === normal(stream) ? undefined : percent;
-    if (h.equal(entry, new Saved())) {
-      h.remove(this.saved, person);
-    }
-    h.insert(this.applied, key(person, stream), percent);
-    putStored(this.host, "saved", this.saved);
-  }
-
-  dialogInput(id: string, value: string) {
-    const cloneResult = h.clone(this.dialog);
-    if (cloneResult == null) return;
-    const dialog = cloneResult;
-    if (id === "percent") {
-      const percent = parse(value);
-      if (percent != null) {
-        this.apply(dialog.person, dialog.stream, percent);
-        const open = this.dialog;
-        if (open != null) {
-          open.percent = percent;
-        }
-      }
-    } else if (id === "reset") {
-      const nextNormal = normal(dialog.stream);
-      this.apply(dialog.person, dialog.stream, nextNormal);
-      const open = this.dialog;
+function dialogInput(id: string, value: string) {
+  const dialog = currentDialog;
+  if (dialog == null) return;
+  if (id === "percent") {
+    const percent = parse(value);
+    if (percent != null) {
+      apply(dialog.person, dialog.stream, percent);
+      const open = currentDialog;
       if (open != null) {
-        open.percent = nextNormal;
-      }
-      this.draw();
-    } else if (id === "done") {
-      this.dialog = undefined;
-      uiLib.clear_slot("dialog");
-    }
-  }
-
-  /** The call changed: set saved volumes again for whoever is newly there. */
-  call(call: Json) {
-    try {
-      const room = h.as_str(h.get(call, "room"));
-      if (!h.equal(room, this.room)) {
-        this.applied = h.clear(this.applied);
-      }
-      this.room = room;
-      if (this.room == null || !this.host.boolean("reapply")) return;
-      const people = h.collect(
-        h.filter_map(
-          h.filter(h.iter(h.as_array(h.get(call, "people"))), (p) => !(h.as_bool(p?.own) ?? false)),
-          (p) => {
-            try {
-              return [bare(h.requireValue(h.as_str(p?.id))), h.as_bool(p?.streaming) ?? false];
-            } catch (error) {
-              return h.propagate(error);
-            }
-          },
-        ),
-      );
-      h.retain(this.applied, (k, item) =>
-        people.some((nextItem) => {
-          const id = nextItem[0];
-          return h.equal(bare(h.split(k, "/").next() ?? k), id);
-        }),
-      );
-      for (const item of people) {
-        const [id, streaming] = item;
-        for (const nextItem of [false, true]) {
-          const stream = nextItem;
-          if (stream && !streaming) continue;
-          const k = key(id, stream);
-          const getResult = h.get(this.saved, id);
-          if (getResult == null) break;
-          const nextEntry = stream ? getResult.stream : getResult.user;
-          if (nextEntry == null) continue;
-          const percent = nextEntry;
-          if (h.contains_key(this.applied, k)) continue;
-          const now = h.map(voiceLib.volume(id, stream), (v) => v.percent);
-          if (h.is_some_and(now, (nextNow) => !same(nextNow, normal(stream)) && !same(nextNow, percent))) {
-            this.forget(id, stream);
-            continue;
-          }
-          voiceLib.set_volume(id, stream, percent).done();
-          h.insert(this.applied, k, percent);
-        }
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  /** Drops a saved number. */
-  forget(person: string, stream: boolean) {
-    const entry = h.get_mut(this.saved, person);
-    if (entry != null) {
-      if (stream) {
-        entry.stream = undefined;
-      } else {
-        entry.user = undefined;
-      }
-      if (h.equal(entry, new Saved())) {
-        h.remove(this.saved, person);
+        open.percent = percent;
       }
     }
-    putStored(this.host, "saved", this.saved);
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.saved = getStored(this.host, "saved") ?? Object.create(null);
-  }
-
-  handleResults(ctx: Batch) {
-    this.host.absorb(ctx);
-  }
-
-  handleEvent(event: Event) {
-    if (event.kind === "voice_state") {
-      this.call(event.payload);
+  } else if (id === "reset") {
+    const nextNormal = normal(dialog.stream);
+    apply(dialog.person, dialog.stream, nextNormal);
+    const open = currentDialog;
+    if (open != null) {
+      open.percent = nextNormal;
     }
+    draw();
+  } else if (id === "done") {
+    currentDialog = undefined;
+    ui.clear_slot("dialog");
   }
-
-  handleInput(input: Input) {
-    if (input.kind === "menu" && (input.action === "user" || input.action === "stream")) {
-      const action = input.action;
-      const target = input.target;
-      this.open(target, action === "stream");
-    } else if (input.kind === "widget" && input.slot === "dialog") {
-      const id = input.id;
-      const value = input.value;
-      this.dialogInput(id, value);
-    } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.dialog = undefined;
+}
+/** The call changed: set saved volumes again for whoever is newly there. */
+function onCall(call: Json) {
+  const room = asString(getField(call, "room"));
+  if (room !== currentRoom) {
+    applied = Object.create(null);
+  }
+  currentRoom = room;
+  if (currentRoom == null || !host.boolean("reapply")) return;
+  const people = (asArray(getField(call, "people")) ?? [])
+    .filter((p) => !(p?.own === true))
+    .map((p) => {
+      const id = asString(p?.id);
+      if (id == null) return;
+      return [bare(id), asBoolean(p?.streaming) ?? false];
+    })
+    .filter((value) => value != null);
+  retain(applied, (k, item) =>
+    people.some((nextItem) => {
+      const id = nextItem[0];
+      return equal(bare(splitText(k, "/").next() ?? k), id);
+    }),
+  );
+  for (const [id, streaming] of people) {
+    for (const stream of [false, true]) {
+      if (stream && !streaming) continue;
+      const k = key(id, stream);
+      const item = getField(saved, id);
+      if (item == null) break;
+      const nextEntry = stream ? item.stream : item.user;
+      if (nextEntry == null) continue;
+      const percent = nextEntry;
+      if (Object.hasOwn(applied, k)) continue;
+      const now = voiceVolume(id, stream)?.percent;
+      if (matchesValue(now, (nextNow) => !same(nextNow, normal(stream)) && !same(nextNow, percent))) {
+        forget(id, stream);
+        continue;
+      }
+      setVolume(id, stream, percent).done();
+      applied[k] = percent;
     }
   }
 }
+/** Drops a saved number. */
+function forget(person: string, stream: boolean) {
+  const entry = getField(saved, person);
+  if (entry != null) {
+    if (stream) {
+      entry.stream = undefined;
+    } else {
+      entry.user = undefined;
+    }
+    if (equal(entry, new Saved())) {
+      delete saved[person];
+    }
+  }
+  putStored(host, "saved", saved);
+}
 
-const plugin = new BetterVolume();
+function handleResults(batch: Batch) {
+  host.absorb(batch);
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "voice_state") {
+    onCall(event.payload);
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    saved = getStored(host, "saved") ?? Object.create(null);
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "menu" && (input.action === "user" || input.action === "stream")) {
+      const { action, target } = input;
+      onOpen(target, action === "stream");
+    } else if (input.kind === "widget" && input.slot === "dialog") {
+      const { id, value } = input;
+      dialogInput(id, value);
+    } else if (input.kind === "dismissed" && input.slot === "dialog") {
+      currentDialog = undefined;
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

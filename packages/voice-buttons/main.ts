@@ -1,86 +1,87 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_str as asString,
+  clone,
+  eq_ignore_ascii_case as eqIgnoreAsciiCase,
+  extended,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  iter as sequence,
+  map as mapValue,
+  ok as success,
+  otherwise,
+  parse as parseInteger,
+  position,
+  reason as answerReason,
+  starts_with as startsWith,
+  take,
+} from "../../kit/helpers";
 import { Host, integerSetting, post } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
-
 export function people(call: Json) {
-  try {
-    return h.collect(
-      h.filter_map(h.iter(h.as_array(h.get(call, "people"))), (person) => {
-        try {
-          return Object.assign(new Person(), {
-            id: h.requireValue(h.as_str(person?.id)),
-            name: h.as_str(person?.name) ?? "",
-            own: h.as_bool(person?.own) ?? false,
-          });
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-  } catch (error) {
-    return h.propagate(error);
-  }
+  return (asArray(getField(call, "people")) ?? [])
+    .map((person) => {
+      const id = asString(person?.id);
+      if (id == null) return;
+      return Object.assign(new Person(), {
+        id,
+        name: asString(person?.name) ?? "",
+        own: person?.own === true,
+      });
+    })
+    .filter((item) => item != null);
 }
 
 /** How a person is named: `both`, `global` or `username`. */
 export function shownName(person: Person, known: Known | undefined, style: string) {
   const name =
     person.name.trim().length === 0
-      ? h.otherwise(
-          h.map(known, (nextKnown) => nextKnown.name),
+      ? otherwise(
+          mapValue(known, (nextKnown) => nextKnown.name),
           () => "Someone",
         )
       : person.name.trim();
-  const username = h.map(
-    h.filter(
-      h.and_then(known, (nextKnown) => h.clone(nextKnown.username)),
-      (u) => !h.is_empty(u),
+  const username = mapValue(
+    filterValue(
+      andThen(known, (nextKnown) => nextKnown.username),
+      (u) => u.length !== 0,
     ),
     (u) => `@${u}`,
   );
   const entry = [style, username] as const;
   if (entry[0] === "username" && entry[1] != null) {
-    const nextUsername = entry[1];
-    return nextUsername;
-  } else if (
-    entry[0] === "both" &&
-    entry[1] != null &&
-    !h.eq_ignore_ascii_case(String(entry[1]).slice(1), name)
-  ) {
+    return entry[1];
+  }
+  if (entry[0] === "both" && entry[1] != null && !eqIgnoreAsciiCase(String(entry[1]).slice(1), name)) {
     const nextUsername = entry[1];
     return `${name} / ${nextUsername}`;
-  } else {
-    return name;
+  }
+  return name;
+}
+export function dmFor(rooms: Json[], names: string[]) {
+  const wanted = names.map((n) => n.trim().toLowerCase()).filter((n) => n.length !== 0);
+  if (wanted.length === 0) return;
+  for (const room of rooms) {
+    if (!room || typeof room !== "object" || Array.isArray(room)) continue;
+    if (
+      room.dm === true &&
+      typeof room.name === "string" &&
+      wanted.includes(room.name.trim().toLowerCase())
+    ) {
+      return typeof room.id === "string" ? room.id : undefined;
+    }
   }
 }
-
-export function dmFor(rooms: Json[], names: string[]) {
-  const wanted = h.collect(
-    h.filter(
-      h.map(h.iter(names), (n) => n.trim().toLowerCase()),
-      (n) => n.length !== 0,
-    ),
-  );
-  if (wanted.length === 0) return;
-  return h.and_then(
-    h.find(
-      h.filter(h.iter(rooms), (room) => h.get(room, "dm") === true),
-      (room) =>
-        h.is_some_and(h.as_str(h.get(room, "name")), (name) => h.contains(wanted, name.trim().toLowerCase())),
-    ),
-    (room) => h.as_str(room?.id),
-  );
-}
-
 export class Person {
   id = "";
   name = "";
   own = false;
 }
-
 export class Known {
   name = "";
   username: string | undefined = undefined;
@@ -88,257 +89,226 @@ export class Known {
   /** Their avatar's CDN address, when Discord gave one. */
   avatar = "";
 }
-
-export class Buttons {
-  host = new Host();
-  call: Person[] = [];
-  room: string | undefined = undefined;
-  friends: Record<string, Known> = Object.create(null);
-  dialog = false;
-
-  /** Who a Message click is for, while the sidebar's list is read. */
-  wanted: string | undefined = undefined;
-
-  style() {
-    return this.host.string("names");
+const host = new Host();
+let currentCall: Person[] = [];
+let currentRoom: string | undefined = undefined;
+const knownFriends: Record<string, Known> = Object.create(null);
+let dialog = false;
+/** Who a Message click is for, while the sidebar's list is read. */
+let currentWanted: string | undefined = undefined;
+function getStyle() {
+  return host.string("names");
+}
+function visible() {
+  const hideSelf = host.string("self") === "hide";
+  return currentCall.filter((person) => !(hideSelf && person.own));
+}
+/** One person's row, as the original's buttons sit on a voice user's row: their avatar and name, and a small chat button whose tooltip names them as the names setting says. */
+function row(person: Person, index: number) {
+  const known = getField(knownFriends, person.id);
+  const name = shownName(person, known, getStyle());
+  const shown = shownName(person, known, "global");
+  const avatar = mapValue(known, (nextKnown) => asString(nextKnown.avatar)) ?? "";
+  const actions = [];
+  if (!person.own && host.boolean("show_chat_button")) {
+    const chat = uiLib.icon_button(`dm.${index}`, "message", `Open DMs with ${name}`);
+    chat.variant = "secondary";
+    actions.push(uiLib.small(chat));
   }
-
-  visible() {
-    const hideSelf = this.host.string("self") === "hide";
-    return this.call.filter((person) => !(hideSelf && person.own));
+  const item = uiLib.list_row(avatar, shown, "", true, actions);
+  item.width = 20;
+  item.small = true;
+  return uiLib.row([item]);
+}
+function draw() {
+  const inCall = currentRoom != null;
+  const shown = visible();
+  if (inCall && host.boolean("list") && shown.length !== 0) {
+    const most = Math.trunc(Math.min(14, Math.max(1, integerSetting(host, "most"))));
+    const rows = shown.slice(0, most).map((person) => {
+      const index = position(sequence(currentCall), (p) => p.id === person.id) ?? 0;
+      return row(person, index);
+    });
+    if (shown.length > most) {
+      rows.push(uiLib.row([uiLib.small(uiLib.link_button("more", `${shown.length - most} more…`))]));
+    }
+    uiLib.set_slot("account.panel", uiLib.tree(rows));
+  } else {
+    uiLib.clear_slot("account.panel");
   }
-
-  /** One person's row, as the original's buttons sit on a voice user's row: their avatar and name, and a small chat button whose tooltip names them as the names setting says. */
-  row(person: Person, index: number) {
-    const known = h.get(this.friends, person.id);
-    const name = shownName(person, known, this.style());
-    const shown = shownName(person, known, "global");
-    const avatar = h.map(known, (nextKnown) => h.as_str(nextKnown.avatar)) ?? "";
-    let actions = [];
-    if (!person.own && this.host.boolean("show_chat_button")) {
-      const chat = uiLib.icon_button(`dm.${index}`, "message", `Open DMs with ${name}`);
-      chat.variant = "secondary";
-      actions.push(uiLib.small(chat));
-    }
-    const item = uiLib.list_row(avatar, shown, "", true, actions);
-    item.width = 20;
-    item.small = true;
-    return uiLib.row([item]);
+  const button = uiLib.tree([uiLib.row([uiLib.icon_button("people", "users", "People in this call")])]);
+  const textValue = host.string("button");
+  if (textValue === "panel") {
+    uiLib.set_slot("voice.panel", button);
+    uiLib.clear_slot("call.actions");
+  } else if (textValue === "call") {
+    uiLib.set_slot("call.actions", button);
+    uiLib.clear_slot("voice.panel");
+  } else {
+    uiLib.clear_slot("voice.panel");
+    uiLib.clear_slot("call.actions");
   }
-
-  draw() {
-    const inCall = this.room != null;
-    const shown = this.visible();
-    if (inCall && this.host.boolean("list") && shown.length !== 0) {
-      const most = Math.trunc(h.clamp(integerSetting(this.host, "most"), 1, 14));
-      let rows = h.collect(
-        h.map(h.iter(shown).take(most), (person) => {
-          const index = h.position(h.iter(this.call), (p) => p.id === person.id) ?? 0;
-          return this.row(person, index);
-        }),
-      );
-      if (shown.length > most) {
-        rows = h.append(
-          rows,
-          uiLib.row([uiLib.small(uiLib.link_button("more", `${shown.length - most} more…`))]),
-        );
-      }
-      uiLib.set_slot("account.panel", uiLib.tree(rows));
-    } else {
-      uiLib.clear_slot("account.panel");
-    }
-    const button = uiLib.tree([uiLib.row([uiLib.icon_button("people", "users", "People in this call")])]);
-    const asStrResult = this.host.string("button");
-    if (asStrResult === "panel") {
-      uiLib.set_slot("voice.panel", button);
-      uiLib.clear_slot("call.actions");
-    } else if (asStrResult === "call") {
-      uiLib.set_slot("call.actions", button);
-      uiLib.clear_slot("voice.panel");
-    } else {
-      uiLib.clear_slot("voice.panel");
-      uiLib.clear_slot("call.actions");
-    }
-    if (this.dialog) {
-      this.drawDialog();
-    }
+  if (dialog) {
+    drawDialog();
   }
-
-  drawDialog() {
-    let rows = [uiLib.row([uiLib.title("In the call")])];
-    if (this.room == null) {
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.empty_state("users", "You're not in a call", "Join a voice channel to see who's in it."),
-        ]),
-      );
-    } else {
-      const count = this.call.length;
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.muted(
-            `${count} ${count === 1 ? "person" : "people"}. To mute or deafen someone, right-click them in the call.`,
-          ),
-        ]),
-      );
-    }
-    for (const person of h.items(h.iter(this.visible()).take(40))) {
-      const index = h.position(h.iter(this.call), (p) => p.id === person.id) ?? 0;
-      rows = h.append(rows, this.row(person, index));
-    }
-    uiLib.dialog(uiLib.tree(rows));
-  }
-
-  /** The settings page: the original's settings under Buttons, then the port's own in two groups. */
-  drawPage() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = uiLib.group("Buttons", [form(["show_chat_button", "self", "names"])]);
-    rows = h.extended(rows, uiLib.group("Over your account", [form(["list", "most"])]));
-    rows = h.extended(rows, uiLib.group("People dialog", [form(["button", "close"])]));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  takeCall(call: Json) {
-    this.room = h.as_str(h.get(call, "room"));
-    this.call = people(call);
-    if (this.room == null) {
-      this.call = h.clear(this.call);
-    }
-  }
-
-  readFriends() {
-    const answer = this.host.ask("people.friends", {}, "friends");
-    if (answer != null) {
-      this.handleReply("friends", answer);
-    }
-  }
-
-  withMessage(index: number) {
-    const cloneResult = h.clone(h.get(this.call, index));
-    if (cloneResult == null) return;
-    const person = cloneResult;
-    this.wanted = person.id;
-    const answer = this.host.ask(
-      "rooms.list",
-      {
-        limit: 200,
-      },
-      "rooms",
+}
+function drawDialog() {
+  const rows = [uiLib.row([uiLib.title("In the call")])];
+  if (currentRoom == null) {
+    rows.push(
+      uiLib.row([
+        uiLib.empty_state("users", "You're not in a call", "Join a voice channel to see who's in it."),
+      ]),
     );
-    if (answer != null) {
-      this.handleReply("rooms", answer);
-    }
+  } else {
+    const count = currentCall.length;
+    rows.push(
+      uiLib.row([
+        uiLib.muted(
+          `${count} ${count === 1 ? "person" : "people"}. To mute or deafen someone, right-click them in the call.`,
+        ),
+      ]),
+    );
   }
-
-  handleReply(tag: string, answer: Answer) {
-    const entry = [tag, answer] as const;
-    if (entry[0] === "call" && h.has(entry[1], "ok")) {
-      const call = entry[1].ok;
-      this.takeCall(call);
-      this.draw();
-    } else if (entry[0] === "friends" && h.has(entry[1], "ok") && Array.isArray(entry[1].ok)) {
-      const friends = entry[1].ok;
-      for (const friend of h.items(friends)) {
-        const asStrResult = h.as_str(friend?.id);
-        if (asStrResult != null) {
-          const id = asStrResult;
-          h.insert(
-            this.friends,
-            id,
-            Object.assign(Object.create(null), {
-              name: h.as_str(friend?.name) ?? "",
-              username: h.as_str(friend?.username),
-              avatar: h.filter(h.as_str(friend?.avatar), (a) => h.starts_with(a, "https://")) ?? "",
-            }),
-          );
-        }
-      }
-      this.draw();
-    } else if (entry[0] === "rooms" && h.has(entry[1], "ok") && Array.isArray(entry[1].ok)) {
-      const rooms = entry[1].ok;
-      const takeResult = h.take(this.wanted, (v) => (this.wanted = undefined));
-      if (takeResult == null) return;
-      const id = takeResult;
-      const cloneResult = h.clone(this.call.find((p) => p.id === id));
-      if (cloneResult == null) return;
-      const person = cloneResult;
-      let names = [h.clone(person.name)];
-      const known = h.get(this.friends, id);
-      if (known != null) {
-        names = h.append(names, h.clone(known.name));
-        names = h.extended(names, h.clone(known.username));
-      }
-      const shown = shownName(person, h.get(this.friends, id), "global");
-      const dmForResult = dmFor(rooms, names);
-      if (dmForResult != null) {
-        const room = dmForResult;
-        post("discord.open_room", {
-          room,
+  for (const person of visible().slice(0, 40)) {
+    const index = position(sequence(currentCall), (p) => p.id === person.id) ?? 0;
+    rows.push(row(person, index));
+  }
+  uiLib.dialog(uiLib.tree(rows));
+}
+/** The settings page: the original's settings under Buttons, then the port's own in two groups. */
+function drawPage() {
+  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const rows = uiLib.group("Buttons", [form(["show_chat_button", "self", "names"])]);
+  rows.push(...uiLib.group("Over your account", [form(["list", "most"])]));
+  rows.push(...uiLib.group("People dialog", [form(["button", "close"])]));
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
+}
+function takeCall(call: Json) {
+  currentRoom = asString(getField(call, "room"));
+  currentCall = people(call);
+  if (currentRoom == null) {
+    currentCall = [];
+  }
+}
+function readFriends() {
+  const answer = host.ask("people.friends", {}, "friends");
+  if (answer != null) {
+    handleReply("friends", answer);
+  }
+}
+function withMessage(index: number) {
+  const copy = clone(currentCall[index]);
+  if (copy == null) return;
+  currentWanted = copy.id;
+  const answer = host.ask(
+    "rooms.list",
+    {
+      limit: 200,
+    },
+    "rooms",
+  );
+  if (answer != null) {
+    handleReply("rooms", answer);
+  }
+}
+function handleReply(tag: string, answer: Answer) {
+  const entry = [tag, answer] as const;
+  if (entry[0] === "call" && hasField(entry[1], "ok")) {
+    const call = entry[1].ok;
+    takeCall(call);
+    draw();
+  } else if (entry[0] === "friends" && hasField(entry[1], "ok") && Array.isArray(entry[1].ok)) {
+    const friends = entry[1].ok;
+    for (const friend of friends) {
+      if (!friend || typeof friend !== "object" || Array.isArray(friend)) continue;
+      const id = asString(friend?.id);
+      if (id != null) {
+        knownFriends[id] = Object.assign(Object.create(null), {
+          name: asString(friend?.name) ?? "",
+          username: asString(friend?.username),
+          avatar: filterValue(asString(friend?.avatar), (a) => startsWith(a, "https://")) ?? "",
         });
-        if (this.dialog && this.host.boolean("close")) {
-          this.dialog = false;
-          uiLib.clear_slot("dialog");
-        }
-      } else {
-        uiLib.toast(
-          `Couldn't open a DM with ${shown}: there isn't one yet, so right-click them and pick Message`,
-        );
       }
-    } else if (entry[0] === "rooms" && (h.has(entry[1], "denied") || h.has(entry[1], "error"))) {
-      const reason = h.reason(entry[1]);
-      this.wanted = undefined;
-      uiLib.toast(`Couldn't read your DMs: ${reason}`);
     }
-  }
-
-  widget(id: string) {
-    if (id === "people" || id === "more") {
-      this.dialog = true;
-      this.drawDialog();
+    draw();
+  } else if (entry[0] === "rooms" && hasField(entry[1], "ok") && Array.isArray(entry[1].ok)) {
+    const rooms = entry[1].ok;
+    const pending = take(currentWanted, (v) => (currentWanted = undefined));
+    if (pending == null) return;
+    const cloneResult = clone(currentCall.find((p) => p.id === pending));
+    if (cloneResult == null) return;
+    let names = [clone(cloneResult.name)];
+    const known = getField(knownFriends, pending);
+    if (known != null) {
+      names.push(clone(known.name));
+      names = extended(names, clone(known.username));
+    }
+    const shown = shownName(cloneResult, getField(knownFriends, pending), "global");
+    const room = dmFor(rooms, names);
+    if (room != null) {
+      post("discord.open_room", {
+        room,
+      });
+      if (dialog && host.boolean("close")) {
+        dialog = false;
+        uiLib.clear_slot("dialog");
+      }
     } else {
-      const index = h.and_then(h.strip_prefix(id, "dm."), (n) => h.ok(h.parse(n)));
-      if (index != null) {
-        this.withMessage(index);
-      }
+      uiLib.toast(
+        `Couldn't open a DM with ${shown}: there isn't one yet, so right-click them and pick Message`,
+      );
+    }
+  } else if (entry[0] === "rooms" && (hasField(entry[1], "denied") || hasField(entry[1], "error"))) {
+    const reason = answerReason(entry[1]);
+    currentWanted = undefined;
+    uiLib.toast(`Couldn't read your DMs: ${reason}`);
+  }
+}
+function widget(id: string) {
+  if (id === "people" || id === "more") {
+    dialog = true;
+    drawDialog();
+  } else {
+    const index = andThen(id.startsWith("dm.") ? id.slice("dm.".length) : undefined, (n) =>
+      success(parseInteger(n)),
+    );
+    if (index != null) {
+      withMessage(index);
     }
   }
-
+}
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  const touched = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+  if (touched) {
+    draw();
+  }
+}
+function handleEvent(event: Event) {
+  if (event.kind === "voice_state") {
+    const joined = currentRoom == null;
+    takeCall(event.payload);
+    if (joined && currentRoom != null) {
+      readFriends();
+    }
+    draw();
+  }
+}
+register({
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.readFriends();
-    const answer = this.host.ask("voice.state", {}, "call");
+    host.load(manifest);
+    host.read_all();
+    readFriends();
+    const answer = host.ask("voice.state", {}, "call");
     if (answer != null) {
-      this.handleReply("call", answer);
+      handleReply("call", answer);
     }
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    const touched = answers.touched();
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-    if (touched) {
-      this.draw();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event.kind === "voice_state") {
-      const joined = this.room == null;
-      this.takeCall(event.payload);
-      if (joined && this.room != null) {
-        this.readFriends();
-      }
-      this.draw();
-    }
-  }
-
-  handleInput(input: Input) {
+  },
+  input(input: Input) {
     if (
       input.kind === "widget" &&
       (() => {
@@ -349,27 +319,15 @@ export class Buttons {
       })()
     ) {
       const id = input.id;
-      this.widget(id);
+      widget(id);
     } else if (input.kind === "widget" && input.slot === "settings.page" && input.id === "#opened") {
-      this.drawPage();
+      drawPage();
     } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.dialog = false;
+      dialog = false;
     }
-  }
-}
-
-const plugin = new Buttons();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

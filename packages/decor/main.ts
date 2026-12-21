@@ -1,110 +1,86 @@
-import { register, type Batch, type Event, type Person } from "@yapfast/sdk";
+import { register, log, type Answer } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import { failed, json } from "../../kit/helpers";
 import { Host, appNowMs, getStored, httpBodyText, integerSetting, putStored } from "../../kit/host";
-import { refresh_identity } from "../../kit/index";
-import { discord_id, url_encode } from "../../kit/text";
+import { refresh_identity as refreshIdentity } from "../../kit/index";
+import { discord_id as discordId, url_encode as urlEncode } from "../../kit/text";
 
-export const API = "https://decor.fieryflames.dev/api/users?ids=";
-export const CDN = "https://ugc.decor.fieryflames.dev/";
+const API = "https://decor.fieryflames.dev/api/users?ids=";
+const CDN = "https://ugc.decor.fieryflames.dev/";
 
-/** The picture address for an asset. */
-export function picture(asset: string, animate: boolean) {
-  const nextAsset = animate ? asset : (h.strip_prefix(asset, "a_") ?? asset);
-  return `${CDN}${nextAsset}.png`;
+const host = new Host();
+const pending = new Set<string>();
+let now = 0;
+
+type Cache = Record<string, [string, number]>;
+
+function readCache(): Cache {
+  return getStored(host, "known") ?? Object.create(null);
 }
 
-export class Decor {
-  host = new Host();
-  now = 0;
-  asked: string[] = [];
-
-  identity(request: Person) {
-    try {
-      if (this.now === 0) {
-        this.now = appNowMs();
-      }
-      if (request.own && !this.host.boolean("own")) return;
-      const id = h.requireValue(discord_id(request.person));
-      const known = getStored(this.host, "known") ?? Object.create(null);
-      const stale = Math.trunc(Math.max(integerSetting(this.host, "hours"), 1)) * 3_600_000;
-      const getResult = h.get(known, id);
-      if (getResult != null) {
-        const [asset, at] = getResult;
-        if (this.now === 0 || h.saturating_sub(this.now, at) < stale)
-          return !h.is_empty(asset)
-            ? {
-                decoration: picture(asset, this.host.boolean("animate")),
-              }
-            : undefined;
-      }
-      if (!h.contains(this.asked, id)) {
-        this.asked.push(h.clone(id));
-        const ids = h.to_string([id]);
-        const url = `${API}${url_encode(ids)}`;
-        this.host.ask("http.fetch", h.http_HttpRequest_get(url), `users:${id}`);
-      }
-      return;
-    } catch (error) {
-      return h.propagate(error);
-    }
+function receive(id: string, answer: Answer, known: Cache) {
+  pending.delete(id);
+  const response = httpBodyText(answer);
+  if (failed(response)) {
+    log(`Decor: ${response.failure}`, "warn");
+    return false;
   }
-
-  activate() {
-    this.host.load(manifest);
+  const [status, body] = response;
+  if (status !== 200) {
+    log(`Decor answered ${status}`, "warn");
+    return false;
   }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    this.now = appNowMs();
-    const known = getStored(this.host, "known") ?? Object.create(null);
-    let changed = false;
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      const stripPrefixResult = h.strip_prefix(tag, "users:");
-      if (stripPrefixResult == null) continue;
-      const id = stripPrefixResult;
-      h.retain(this.asked, (asked) => asked !== id);
-      const bodyTextResult = httpBodyText(answer);
-      if (!h.failed(bodyTextResult) && bodyTextResult[0] === 200) {
-        const body = bodyTextResult[1];
-        const found = h.json(body) ?? Object.create(null);
-        const asset = h.clone(h.get(found, id)) ?? "";
-        if (!h.is_empty(asset)) {
-          refresh_identity(undefined);
-        }
-        h.insert(known, id, [asset, this.now]);
-        changed = true;
-      } else if (!h.failed(bodyTextResult)) {
-        const status = bodyTextResult[0];
-        h.log_warn(`Decor answered ${status}`);
-      } else if (h.failed(bodyTextResult)) {
-        const why = bodyTextResult.failure;
-        h.log_warn(`Decor: ${why}`);
-      }
-    }
-    if (changed) {
-      putStored(this.host, "known", known);
-    }
-  }
-
-  handleEvent(event: Event) {
-    this.now = event.at;
-  }
+  const asset = json(body)?.[id] ?? "";
+  if (asset) refreshIdentity(undefined);
+  known[id] = [asset, now];
+  return true;
 }
 
-const plugin = new Decor();
 register({
-  identity(request) {
-    return plugin.identity(request);
-  },
-
   activate() {
-    plugin.activate();
+    host.load(manifest);
   },
-
+  identity({ own, person }) {
+    now ||= appNowMs();
+    if (own && !host.boolean("own")) return;
+    const id = discordId(person);
+    if (!id) return;
+    const known = readCache();
+    const saved = known[id];
+    const ttl = Math.max(integerSetting(host, "hours"), 1) * 3600000;
+    if (saved && (!now || now - saved[1] < ttl)) {
+      const [asset] = saved;
+      if (!asset) return;
+      const file = host.boolean("animate") ? asset : asset.replace(/^a_/, "");
+      return {
+        decoration: `${CDN}${file}.png`,
+      };
+    }
+    if (pending.has(id)) return;
+    pending.add(id);
+    const url = API + urlEncode(JSON.stringify([id]));
+    const answer = host.ask(
+      "http.fetch",
+      {
+        method: "GET",
+        url,
+        headers: [],
+      },
+      `users:${id}`,
+    );
+    if (answer && receive(id, answer, known)) putStored(host, "known", known);
+  },
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) {
+      const { replies } = host.absorb(batch);
+      now = appNowMs();
+      const known = readCache();
+      let changed = false;
+      for (const [tag, answer] of replies) {
+        if (tag.startsWith("users:") && receive(tag.slice(6), answer, known)) changed = true;
+      }
+      if (changed) putStored(host, "known", known);
+    }
+    now = batch.events.at(-1)?.at ?? now;
   },
 });

@@ -1,26 +1,38 @@
 import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  chars as characters,
+  from_u32 as fromU32,
+  has as hasField,
+  integer as integerValue,
+  is_alphabetic as isAlphabetic,
+  is_alphanumeric as isAlphanumeric,
+  is_some_and as matchesValue,
+  last,
+  position as findPosition,
+  retain,
+  rsplit,
+  trim_matches as trimMatches,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, putStored } from "../../kit/host";
 import { Request } from "../../kit/request";
-import * as rowsLib from "../../kit/rows";
-import * as scopeLib from "../../kit/scope";
-import * as uiLib from "../../kit/ui";
+import { RowMark, clear } from "../../kit/rows";
+import { Labels, Named, Picker } from "../../kit/scope";
+import * as ui from "../../kit/ui";
 
 export const SECTIONS = [["What to clean", ["emoji", "bars", "small_caps", "categories", "direct"]]];
 export const SMALL_CAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 
 /** A letter or digit written in a fancy style, as plain ASCII (what NFKC does to them), else `undefined`. */
 export function plain(c: string) {
-  const n = h.integer(c);
-  const positionResult = h.position(h.chars(SMALL_CAPS), (small) => h.equal(small, c));
-  if (positionResult != null) {
-    const at = positionResult;
+  const n = integerValue(c);
+  const at = findPosition(characters(SMALL_CAPS), (small) => small === c);
+  if (at != null) {
     return String.fromCodePoint("a".charCodeAt(0) + Math.trunc(at));
   }
-  if (n >= 0xff01 && n <= 0xff5e) return h.from_u32(n - 0xff01 + 0x21);
+  if (n >= 0xff01 && n <= 0xff5e) return fromU32(n - 0xff01 + 0x21);
   if (n >= 0x1d400 && n <= 0x1d6a3) {
     const at = (n - 0x1d400) % 52;
     return at < 26
@@ -39,24 +51,24 @@ export function plain(c: string) {
 
 /** Emoji and pictures (an approximation of Unicode's Extended_Pictographic). */
 export function pictographic(c: string) {
-  const integerResult = h.integer(c);
+  const codePoint = integerValue(c);
   return (
-    integerResult === 0xa9 ||
-    integerResult === 0xae ||
-    integerResult === 0x203c ||
-    integerResult === 0x2049 ||
-    integerResult === 0x2122 ||
-    integerResult === 0x2139 ||
-    (integerResult >= 0x2194 && integerResult <= 0x21aa) ||
-    (integerResult >= 0x231a && integerResult <= 0x23ff) ||
-    integerResult === 0x24c2 ||
-    (integerResult >= 0x25a0 && integerResult <= 0x27bf) ||
-    (integerResult >= 0x2900 && integerResult <= 0x2bff) ||
-    integerResult === 0x3030 ||
-    integerResult === 0x303d ||
-    integerResult === 0x3297 ||
-    integerResult === 0x3299 ||
-    (integerResult >= 0x1f000 && integerResult <= 0x1faff)
+    codePoint === 0xa9 ||
+    codePoint === 0xae ||
+    codePoint === 0x203c ||
+    codePoint === 0x2049 ||
+    codePoint === 0x2122 ||
+    codePoint === 0x2139 ||
+    (codePoint >= 0x2194 && codePoint <= 0x21aa) ||
+    (codePoint >= 0x231a && codePoint <= 0x23ff) ||
+    codePoint === 0x24c2 ||
+    (codePoint >= 0x25a0 && codePoint <= 0x27bf) ||
+    (codePoint >= 0x2900 && codePoint <= 0x2bff) ||
+    codePoint === 0x3030 ||
+    codePoint === 0x303d ||
+    codePoint === 0x3297 ||
+    codePoint === 0x3299 ||
+    (codePoint >= 0x1f000 && codePoint <= 0x1faff)
   );
 }
 
@@ -67,29 +79,21 @@ export function asciiPrintable(c: string) {
 /** The name with its decoration taken off, or the name itself when nothing would be left of it. */
 export function clean(name: string, voice: boolean, rules: Rules) {
   const separator = voice ? " " : "-";
-  let chars = h.collect(
-    h.map(h.chars(name), (c) => {
-      if (rules.small_caps) return plain(c) ?? c;
-      return c;
-    }),
-  );
+  let chars = Array.from(name).map((c) => {
+    if (rules.small_caps) return plain(c) ?? c;
+    return c;
+  });
   if (rules.emoji) {
-    let kept = [];
+    const kept: string[] = [];
     let at = 0;
     while (at < chars.length) {
-      const entry: [string, string | undefined] = [chars[at], h.last(kept)];
-      const [c, previous] = entry;
+      const [c, previous] = [chars[at], last(kept)];
       if (pictographic(c)) {
-        if (h.is_some_and(previous, (p) => !asciiPrintable(p) && !h.is_alphanumeric(p))) {
+        if (matchesValue(previous, (p) => !asciiPrintable(p) && !isAlphanumeric(p))) {
           kept.pop();
         }
         at += 1;
-        if (
-          h.is_some_and(
-            h.get(chars, at),
-            (n) => !asciiPrintable(n) && !h.is_alphanumeric(n) && !pictographic(n),
-          )
-        ) {
+        if (matchesValue(chars[at], (n) => !asciiPrintable(n) && !isAlphanumeric(n) && !pictographic(n))) {
           at += 1;
         }
         continue;
@@ -103,14 +107,13 @@ export function clean(name: string, voice: boolean, rules: Rules) {
   let at = 0;
   while (at < chars.length) {
     const c = chars[at];
-    const mark =
-      rules.bars && (c === "|" || (!h.is_alphabetic(c) && !asciiPrintable(c) && !h.is_alphanumeric(c)));
+    const mark = rules.bars && (c === "|" || (!isAlphabetic(c) && !asciiPrintable(c) && !isAlphanumeric(c)));
     if (mark) {
       if (out.endsWith("-")) {
         out = out.slice(0, -1);
       }
       out += separator;
-      if (h.get(chars, at + 1) === "-") {
+      if (chars[at + 1] === "-") {
         at += 1;
       }
     } else {
@@ -119,203 +122,143 @@ export function clean(name: string, voice: boolean, rules: Rules) {
     at += 1;
   }
   let collapsed = "";
-  for (const item of h.items(h.chars(out))) {
-    const c = item;
+  for (const c of Array.from(out)) {
     if (c === "-" && collapsed.endsWith("-")) continue;
     collapsed += c;
   }
-  const cleaned = h.trim_matches(collapsed, "-").trim();
-  if (h.is_empty(cleaned)) return name;
+  const cleaned = trimMatches(collapsed, "-").trim();
+  if (!cleaned?.length) return name;
   return cleaned;
 }
 
-export class Rules {
-  emoji = false;
-  bars = false;
-  small_caps = false;
+export type Rules = {
+  emoji: boolean;
+  bars: boolean;
+  small_caps: boolean;
+};
+
+const host = new Host();
+const scope = Picker.defaults().withLabels(
+  Object.assign(Labels.defaults(), {
+    mode: "Where names are cleaned",
+    except: "Everywhere except these",
+    only: "Only in these",
+  }),
+);
+/** The rows renamed now (a room id or a category id). */
+let marked: string[] = [];
+
+function readRules(): Rules {
+  return {
+    emoji: host.boolean("emoji"),
+    bars: host.boolean("bars"),
+    small_caps: host.boolean("small_caps"),
+  };
 }
 
-export class Clean {
-  host = new Host();
-  scope = scopeLib.Picker.defaults();
-
-  /** The rows renamed now (a room id or a category id). */
-  marked: string[] = [];
-
-  static defaults() {
-    return Object.assign(new Clean(), {
-      host: new Host(),
-      scope: scopeLib.Picker.defaults().withLabels(
-        Object.assign(scopeLib.Labels.defaults(), {
-          mode: "Where names are cleaned",
-          except: "Everywhere except these",
-          only: "Only in these",
-        }),
-      ),
-      marked: [],
-    });
+function page(): undefined {
+  const rows = formSections(SECTIONS);
+  rows.push(
+    ...scope.rows(
+      "A channel on the second list keeps its name as it is. Right-click a channel and choose Keep original name to add it.",
+    ),
+  );
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+/** Renames every channel and category of the sidebar whose cleaned name differs, and puts back the rest. */
+function apply() {
+  const reply = Request.create("rooms.list", {}).call();
+  if (!(hasField(reply, "ok") && Array.isArray(reply.ok))) return;
+  const list = reply.ok;
+  const rules = readRules();
+  const [categories, direct] = [host.boolean("categories"), host.boolean("direct")] as const;
+  const wanted = new Map<string, string>();
+  for (const room of list) {
+    if (!room || typeof room !== "object" || Array.isArray(room)) continue;
+    const { id, name, dm, group, voice, category_id, category_name } = room;
+    if (typeof id !== "string" || typeof name !== "string") continue;
+    if ((dm === true && (group !== true || !direct)) || !scope.scope.covers(id)) continue;
+    const cleaned = clean(name, voice === true, rules);
+    if (cleaned !== name) wanted.set(id, cleaned);
+    if (
+      !categories ||
+      typeof category_id !== "string" ||
+      typeof category_name !== "string" ||
+      wanted.has(category_id)
+    )
+      continue;
+    const label = clean(category_name, false, rules);
+    if (label !== category_name) wanted.set(category_id, label);
   }
-
-  rules() {
-    return Object.assign(new Rules(), {
-      emoji: this.host.boolean("emoji"),
-      bars: this.host.boolean("bars"),
-      small_caps: this.host.boolean("small_caps"),
-    });
-  }
-
-  page() {
-    let rows = formSections(SECTIONS);
-    rows = h.extended(
-      rows,
-      this.scope.rows(
-        "A channel on the second list keeps its name as it is. Right-click a channel and choose Keep original name to add it.",
-      ),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  /** Renames every channel and category of the sidebar whose cleaned name differs, and puts back the rest. */
-  apply() {
-    const callResult = Request.create("rooms.list", {}).call();
-    if (!(h.has(callResult, "ok") && Array.isArray(callResult.ok))) return;
-    const list = callResult.ok;
-    const rules = this.rules();
-    const entry = [this.host.boolean("categories"), this.host.boolean("direct")] as const;
-    const [categories, direct] = entry;
-    let wanted = [];
-    for (const item of h.items(list)) {
-      const room = item;
-      const nextEntry = [h.as_str(room?.id), h.as_str(room?.name)] as const;
-      if (!(nextEntry[0] != null && nextEntry[1] != null)) continue;
-      const [id, name] = nextEntry;
-      const oneToOne = (h.as_bool(room?.dm) ?? false) && !(h.as_bool(room?.group) ?? false);
-      if (oneToOne || ((h.as_bool(room?.dm) ?? false) && !direct) || !this.scope.scope.covers(id)) continue;
-      const cleaned = clean(name, h.as_bool(room?.voice) ?? false, rules);
-      if (!h.equal(cleaned, name)) {
-        wanted.push([id, cleaned]);
-      }
-      let value11;
-      let category: string | undefined;
-      let label;
-      if (
-        categories &&
-        ((value11 = [h.as_str(room?.category_id), h.as_str(room?.category_name)]),
-        value11[0] != null && value11[1] != null) &&
-        ((category = value11[0]), true) &&
-        ((label = value11[1]), true)
-      ) {
-        const nextCleaned = clean(label, false, rules);
-        if (
-          !h.equal(nextCleaned, label) &&
-          !wanted.some((nextItem) => {
-            const nextId = nextItem[0];
-            return h.equal(nextId, category);
-          })
-        ) {
-          wanted.push([category, nextCleaned]);
-        }
-      }
-    }
-    const keep = h.unique(
-      h.map(h.iter(wanted), (item) => {
-        const id = item[0];
-        return h.as_str(id);
+  for (const id of marked) if (!wanted.has(id)) clear(id).done();
+  for (const [id, name] of wanted) RowMark.room(id).withName(name).send();
+  marked = [...wanted.keys()];
+}
+/** Keeps `room`'s name as it is, or cleans it again. */
+function toggle(room: string) {
+  const cleaned = scope.scope.covers(room);
+  const allow = scope.scope.allow;
+  const channels = scope.scope.channels;
+  const listed = channels.some((channel) => channel.id === room);
+  if (cleaned === allow) {
+    retain(channels, (channel) => channel.id !== room);
+  } else if (!listed) {
+    channels.push(
+      Object.assign(new Named(), {
+        id: room,
+        name: rsplit(room, ":").next() ?? room,
+        icon: "",
       }),
     );
-    for (const item of h.items(h.take(this.marked, (next) => (this.marked = next)))) {
-      const id = item;
-      if (!h.contains(keep, h.as_str(id))) {
-        rowsLib.clear(id).done();
-      }
-    }
-    for (const item of h.items(wanted)) {
-      const [id, name] = item;
-      rowsLib.RowMark.room(id).withName(name).send();
-      h.insert(this.marked, h.clone(id));
-    }
   }
+  putStored(host, scope.withName(), scope.scope);
+  ui.toast(cleaned ? "Keeping this channel's name as it is" : "Cleaning this channel's name again");
+  apply();
+  page();
+}
 
-  /** Keeps `room`'s name as it is, or cleans it again. */
-  toggle(room: string) {
-    const cleaned = this.scope.scope.covers(room);
-    const allow = this.scope.scope.allow;
-    let channels = this.scope.scope.channels;
-    const listed = channels.some((channel) => h.equal(channel.id, room));
-    if (cleaned === allow) {
-      h.retain(channels, (channel) => !h.equal(channel.id, room));
-    } else if (!listed) {
-      channels = h.append(
-        channels,
-        Object.assign(new scopeLib.Named(), {
-          id: room,
-          name: h.rsplit(room, ":").next() ?? room,
-          icon: "",
-        }),
-      );
-    }
-    putStored(this.host, this.scope.withName(), this.scope.scope);
-    uiLib.toast(cleaned ? "Keeping this channel's name as it is" : "Cleaning this channel's name again");
-    this.apply();
-    this.page();
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  let redraw = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    redraw = scope.handleResults(tag, answer) || redraw;
   }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.scope.load(this.host);
-    this.apply();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = answers.touched();
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      redraw = this.scope.handleResults(tag, answer) || redraw;
-    }
-    if (redraw) {
-      this.apply();
-      this.page();
-    }
-  }
-
-  handleEvent() {
-    this.apply();
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "menu" && input.action === "keep") {
-      const target = input.target;
-      this.toggle(target);
-    } else if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      const value = input.value;
-      if (id === "#opened") {
-        this.scope.refresh(this.host);
-        return this.page();
-      }
-      if ([this.scope.handleInput(this.host, id, value), this.scope.takeRedraw()].some(Boolean)) {
-        this.apply();
-        this.page();
-      }
-    }
+  if (redraw) {
+    apply();
+    page();
   }
 }
 
-const plugin = Clean.defaults();
+function handleEvent() {
+  apply();
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    scope.load(host);
+    apply();
+    page();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "menu" && input.action === "keep") {
+      const target = input.target;
+      toggle(target);
+    } else if (input.kind === "widget" && input.slot === "settings.page") {
+      const { id, value } = input;
+      if (id === "#opened") {
+        scope.refresh(host);
+        return page();
+      }
+      if ([scope.handleInput(host, id, value), scope.takeRedraw()].some(Boolean)) {
+        apply();
+        page();
+      }
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const _event of batch.events) plugin.handleEvent();
+    if (batch.results.length) handleResults(batch);
+    for (const _event of batch.events) handleEvent();
   },
 });

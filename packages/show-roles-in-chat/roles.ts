@@ -1,27 +1,21 @@
 import type { Json } from "@yapfast/sdk";
-import * as h from "../../kit/helpers";
-import { discord_id } from "../../kit/text";
+import { as_array as asArray, get as getField, parse as parseInteger } from "../../kit/helpers";
+import { discord_id as discordId } from "../../kit/text";
 
 /** The bare Discord id in a Yapfast id, or the id as it is. */
 export function bare(id: string) {
-  return discord_id(id) ?? id;
+  return discordId(id) ?? id;
 }
 
 /** The roles of a `servers.details` answer, highest first; any it can't read are left out. */
 export function rolesOf(details: Json) {
-  const roles = h.collect(
-    h.filter(
-      h.filter_map(h.iter(h.as_array(h.get(details, "roles"))), (role) => h.ok(h.clone(role))),
-      (role) => !h.is_empty(role.id),
-    ),
-  );
-  h.sort_by(roles, (a, b) => h.cmp(b.position, a.position));
-  return roles;
+  const roles = asArray(getField(details, "roles")) ?? [];
+  return roles.filter((role: Role) => role?.id).sort((a: Role, b: Role) => b.position - a.position);
 }
 
 /** `#rrggbb`. */
 export function hex(colour: number) {
-  return `#${h.format(colour & 0xff_ffff, "06x")}`;
+  return `#${(colour & 0xff_ffff).toString(16).padStart(6, "0")}`;
 }
 export const PERMISSIONS: [number, string][] = [
   [3, "Administrator"],
@@ -77,15 +71,7 @@ export const PERMISSIONS: [number, string][] = [
 
 /** The names of the permissions a bit field grants, most powerful first. */
 export function permissionNames(bits: number) {
-  return h.collect(
-    h.map(
-      h.filter(h.iter(PERMISSIONS), (item) => {
-        const bit = item[0];
-        return (bits & (1 << bit)) !== 0;
-      }),
-      (item) => item[1],
-    ),
-  );
+  return PERMISSIONS.filter(([bit]) => (bits & (1 << bit)) !== 0).map(([, name]) => name);
 }
 
 export class Role {
@@ -109,8 +95,7 @@ export class Role {
       name: "@everyone",
     });
   }
-
   bits() {
-    return h.parse(this.permissions.trim()) ?? 0;
+    return parseInteger(this.permissions.trim()) ?? 0;
   }
 }

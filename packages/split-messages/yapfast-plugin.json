@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.split-messages",
   "name": "Split Large Messages",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Sends a message that is over Discord's length limit as several, split at lines, then words, keeping code blocks fenced in every part, paced so Discord's rate limit isn't hit. A port of Equicord's and BetterDiscord's SplitLargeMessages.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

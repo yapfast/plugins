@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.review-db",
   "name": "ReviewDB",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Review other users: see what people wrote about someone on ReviewDB, from a User Reviews card on their profile or View reviews in their menu, and a server's from its menu. A port of Vencord's ReviewDB (reading).",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

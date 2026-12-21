@@ -1,29 +1,15 @@
 import * as h from "./helpers";
 import { post } from "./host";
-export function answer(answer1) {
-  const value2 = answer1;
-  if (h.has(value2, "ok")) {
-    let value = value2.ok;
-    return h.ok(h.clone(value));
-  } else {
-    return undefined;
-  }
+export function answer(reply) {
+  return h.has(reply, "ok") ? h.ok(h.clone(reply.ok)) : undefined;
 }
-export function refusal(answer3) {
-  const value4 = answer3;
-  if (h.has(value4, "ok")) {
-    return undefined;
-  } else if (h.has(value4, "error")) {
-    let message = value4.error?.message ?? value4.denied?.reason;
-    return h.clone(message);
-  } else if (h.has(value4, "denied")) {
-    let reason = value4.error?.message ?? value4.denied?.reason;
-    return h.clone(reason);
-  } else {
-    let other = value4;
-    return `${h.format(other, "?")}`;
-  }
+
+export function refusal(reply) {
+  if (h.has(reply, "ok")) return;
+  if (h.has(reply, "error") || h.has(reply, "denied")) return h.reason(reply);
+  return String(JSON.stringify(reply));
 }
+
 export class Request {
   method = "";
   payload = undefined;
@@ -39,21 +25,8 @@ export class Request {
     }));
   }
   done() {
-    return (() => {
-      const value5 = this.call();
-      if (
-        h.has(value5, "ok") &&
-        (() => {
-          let value = value5.ok;
-          return !h.equal(value, false);
-        })()
-      ) {
-        let value = value5.ok;
-        return true;
-      } else {
-        return false;
-      }
-    })();
+    const reply = this.call();
+    return h.has(reply, "ok") && reply.ok !== false;
   }
   post() {
     post(this.method, this.payload);

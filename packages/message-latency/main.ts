@@ -1,6 +1,5 @@
-import { register, type Batch, type Event, type Message } from "@yapfast/sdk";
+import { register, type MessageView, type Message } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
 import { Host, appNowMs, numericSetting } from "../../kit/host";
 import { AuthorBadge, Decoration, redecorate } from "../../kit/index";
 import { Annotation } from "../../kit/look";
@@ -10,8 +9,8 @@ export const DISCORD_EPOCH = 1_420_070_400_000;
 
 /** When Discord made the message with this id, in Unix milliseconds. */
 export function madeAt(id: string) {
-  const nextId = h.rsplit(id, [":", "/"]).next() ?? id;
-  return h.map(h.ok(h.parse(nextId)), (snowflake) => Math.floor(snowflake / 4194304) + DISCORD_EPOCH);
+  const snowflake = bare(id);
+  if (/^[+-]?\d+$/.test(snowflake)) return Math.floor(Number(snowflake) / 4194304) + DISCORD_EPOCH;
 }
 
 /** The gap in words. */
@@ -32,87 +31,60 @@ export function tone(gapMs: number, thresholdS: number) {
 }
 
 export function bare(id: string) {
-  return h.rsplit(id, [":", "/"]).next() ?? id;
+  return id.slice(Math.max(id.lastIndexOf("/"), id.lastIndexOf(":")) + 1);
 }
 
-export class Latency {
-  host = new Host();
-  gaps: Record<string, number> = Object.create(null);
-  order: string[] = [];
+const host = new Host();
+const gaps = new Map<string, number>();
 
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
+function remember(message: MessageView) {
+  if (message.author.own && !host.boolean("own")) return;
+  const sent = madeAt(message.id);
+  if (sent == null) return;
+  const now = appNowMs();
+  if (!now || now < sent) return;
+  const gap = now - sent;
+  if (gap < numericSetting(host, "threshold") * 1000) return;
+  gaps.set(bare(message.id), gap);
+  if (gaps.size > REMEMBERED) {
+    const oldest = gaps.keys().next().value;
+    if (oldest != null) gaps.delete(oldest);
   }
-
-  handleResults(ctx: Batch) {
-    if (this.host.absorb(ctx).touched()) {
-      redecorate();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind !== "message_create") return;
-    const messageResult = h.message(event);
-    if (messageResult == null) return;
-    const message = messageResult;
-    if (message.author.own && !this.host.boolean("own")) return;
-    const entry = [madeAt(message.id), appNowMs()] as const;
-    if (entry[0] == null) return;
-    const [made, now] = entry;
-    if (now === 0 || now < made) return;
-    const gap = now - made;
-    if (gap / 1000.0 < numericSetting(this.host, "threshold")) return;
-    const id = bare(message.id);
-    if (h.insert(this.gaps, h.clone(id), gap) == null) {
-      this.order.push(id);
-      if (this.order.length > REMEMBERED) {
-        const old = h.remove(this.order, 0);
-        h.remove(this.gaps, old);
-      }
-    }
-    redecorate();
-  }
-
-  decorate(request: Message) {
-    try {
-      const gap = h.requireValue(h.get(this.gaps, bare(request.message)));
-      const said = words(gap, this.host.boolean("millis"));
-      const nextTone = tone(gap, numericSetting(this.host, "threshold"));
-      const show = this.host.string("show");
-      const decoration = new Decoration();
-      if (show !== "line") {
-        const badge = AuthorBadge.create(said, nextTone)
-          .withIcon("clock")
-          .tip(`This message was sent with a delay of ${said}.`);
-        decoration.author.push(badge);
-      }
-      if (show === "line" || show === "both") {
-        const line = Annotation.create(
-          `Reached you ${said} after it was sent`,
-          nextTone === "danger" ? "warning" : nextTone,
-        );
-        decoration.annotation = line.intoValue();
-      }
-      return decoration.intoAnswer();
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
+  redecorate();
 }
 
-const plugin = new Latency();
+function decorate(request: Message) {
+  const gap = gaps.get(bare(request.message));
+  if (gap == null) return;
+  const said = words(gap, host.boolean("millis"));
+  const nextTone = tone(gap, numericSetting(host, "threshold"));
+  const show = host.string("show");
+  const decoration = new Decoration();
+  if (show !== "line") {
+    const badge = AuthorBadge.create(said, nextTone)
+      .withIcon("clock")
+      .tip(`This message was sent with a delay of ${said}.`);
+    decoration.author.push(badge);
+  }
+  if (show === "line" || show === "both") {
+    const line = Annotation.create(
+      `Reached you ${said} after it was sent`,
+      nextTone === "danger" ? "warning" : nextTone,
+    );
+    decoration.annotation = line.intoValue();
+  }
+  return decoration.intoAnswer();
+}
+
 register({
-  decorate(request) {
-    return plugin.decorate(request);
-  },
-
+  decorate,
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length && host.absorb(batch).touched()) redecorate();
+    for (const { kind, payload } of batch.events)
+      if (kind === "message_create" && "author" in payload) remember(payload);
   },
 });

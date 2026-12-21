@@ -1,42 +1,61 @@
-import { register, type Answer, type Batch, type Event, type Json, type MessageView } from "@yapfast/sdk";
+import {
+  register,
+  type Answer,
+  type Batch,
+  type Event,
+  type Json,
+  type MessageView,
+  post,
+} from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  clamp,
+  div_euclid as floorDivide,
+  failed,
+  filter as filterValue,
+  format,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert,
+  isMessage,
+  map as mapValue,
+  map_or_else as mapOrElse,
+  rem_euclid as modulo,
+  strip_prefix as stripPrefix,
+  trim_start_matches as trimStartMatches,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
-import { Host, integerSetting, post } from "../../kit/host";
+import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import * as peopleLib from "../../kit/people";
-import * as scopeLib from "../../kit/scope";
+import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
+import { Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
 import { is_snowflake, message_id, person_id, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const HELD = 2000;
 
 /** A message link: the Yapfast room and the message. */
 export function links(body: string) {
-  let out = [];
-  for (const word of h.items(
-    h.split(body, (c: string) => h.is_whitespace(c) || c === "<" || c === ">" || c === "(" || c === ")"),
-  )) {
-    const findMapResult = h.find_map(
-      h.iter([
-        "https://discord.com/channels/",
-        "https://canary.discord.com/channels/",
-        "https://ptb.discord.com/channels/",
-        "https://discordapp.com/channels/",
-      ]),
-      (prefix) => h.strip_prefix(word, prefix),
+  const out: [string, string][] = [];
+  for (const word of body.split(/[\s<>()]+/)) {
+    const match = /^https:\/\/(?:(?:canary\.|ptb\.)?discord\.com|discordapp\.com)\/channels\/(.*)$/.exec(
+      word,
     );
-    if (findMapResult == null) continue;
-    const rest = findMapResult;
-    const parts = h.collect(h.split(rest, ["/", "?", "#"]));
-    if (parts.length >= 3 && is_snowflake(parts[1]) && is_snowflake(parts[2])) {
-      out = h.append(out, [`discord:${parts[0]}:${parts[1]}`, parts[2]]);
-    }
+    if (!match) continue;
+    const [server, channel, message] = match[1].split(/[/?#]/);
+    if (!message || !is_snowflake(channel) || !is_snowflake(message)) continue;
+    const room = "discord:" + server + ":" + channel;
+    const last = out.at(-1);
+    if (last?.[0] !== room || last[1] !== message) out.push([room, message]);
   }
-  h.dedup(out);
   return out;
 }
+
 export const SECTIONS = [["Previews", ["automod_embeds", "most", "length", "author", "jump", "own"]]];
 export const LIST_MODES = [
   ["blacklist", "Blacklist"],
@@ -45,12 +64,11 @@ export const LIST_MODES = [
 
 /** `at` (ms since 1970) as local "28 Nov 2026, 18:02", for the linked message's header. */
 export function stamp(at: number, offsetMinutes: number) {
-  const seconds = Math.trunc(Math.trunc(at / 1000)) + offsetMinutes * 60;
-  const entry = [h.div_euclid(seconds, 86_400), h.rem_euclid(seconds, 86_400)] as const;
-  const [days, day] = entry;
+  const seconds = Math.trunc(at / 1000) + offsetMinutes * 60;
+  const [days, day] = [floorDivide(seconds, 86_400), modulo(seconds, 86_400)] as const;
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
-  const doe = h.rem_euclid(z, 146_097);
+  const era = floorDivide(z, 146_097);
+  const doe = modulo(z, 146_097);
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
   );
@@ -62,502 +80,398 @@ export function stamp(at: number, offsetMinutes: number) {
   const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
     Math.trunc(month - 1)
   ];
-  return `${date} ${name} ${year}, ${h.format(Math.trunc(day / 3600), "02")}:${h.format(Math.trunc((day % 3600) / 60), "02")}`;
+  return `${date} ${name} ${year}, ${format(Math.trunc(day / 3600), "02")}:${format(Math.trunc((day % 3600) / 60), "02")}`;
 }
 
 export function readable(text: string, names: Record<string, string>, time: (value: number) => string) {
-  let out = "";
-  let rest = text;
-  let entry;
-  let open;
-  while (((entry = h.find(rest, "<")), entry != null) && ((open = entry), true)) {
-    out += rest.slice(0, open);
-    const after = rest.slice(open + 1);
-    const filterResult = h.filter(h.find(after, ">"), (close) => close <= 64);
-    if (filterResult == null) {
-      out += "<";
-      rest = after;
-      continue;
-    }
-    const close = filterResult;
-    const inside = after.slice(0, close);
-    const digits = (s: string) => s.length !== 0 && /^[0-9]*$/.test(s);
-    let replaced;
-    const nextFilterResult = h.filter(h.strip_prefix(inside, "@&"), (id) => digits(id));
-    if (nextFilterResult != null) {
-      replaced = "@role";
-    } else {
-      const value9 = h.filter(
-        h.map(h.strip_prefix(inside, "@"), (id) => h.strip_prefix(id, "!") ?? id),
-        (id) => digits(id),
-      );
-      if (value9 != null) {
-        const id = value9;
-        replaced = h.map_or_else(
-          h.get(names, id),
-          () => "@user",
-          (name) => `@${name}`,
-        );
-      } else if (h.is_some_and(h.strip_prefix(inside, "#"), digits)) {
-        replaced = "#channel";
-      } else {
-        const emoji = h.otherwise(h.strip_prefix(inside, "a:"), () => h.strip_prefix(inside, ":"));
-        if (emoji != null) {
-          replaced = h.map(
-            h.filter(h.split_once(emoji, ":"), (item) => {
-              const [name, id] = item;
-              return !h.is_empty(name) && digits(id);
-            }),
-            (item) => {
-              const name = item[0];
-              return `:${name}:`;
-            },
-          );
-        } else {
-          const nextStamp = h.strip_prefix(inside, "t:");
-          if (nextStamp != null) {
-            replaced = h.map(
-              h.and_then(h.split(nextStamp, ":").next(), (unix) => h.ok(h.parse(unix))),
-              time,
-            );
-          } else {
-            replaced = undefined;
-          }
-        }
-      }
-    }
-    const words = replaced;
-    if (words != null) {
-      out += words;
-    } else {
-      out += "<";
-      out += inside;
-      out += ">";
-    }
-    rest = after.slice(close + 1);
-  }
-  out += rest;
-  return out;
+  return text.replace(/<([^>]{0,64})>/g, (original, token: string) => {
+    if (/^@&\d+$/.test(token)) return "@role";
+    const user = /^@!?(\d+)$/.exec(token);
+    if (user) return "@" + (names[user[1]] ?? "user");
+    if (/^#\d+$/.test(token)) return "#channel";
+    const emoji = /^a?:([^:]+):\d+$/.exec(token);
+    if (emoji) return ":" + emoji[1] + ":";
+    const clock = /^t:([+-]?\d+)(?::|$)/.exec(token);
+    if (clock) return time(Number(clock[1]));
+    return original;
+  });
 }
 
 export function placeLabels() {
-  return Object.assign(scopeLib.Labels.defaults(), {
+  return Object.assign(ScopeLabels.defaults(), {
     servers: "Servers",
     channels: "Channels and DMs",
   });
 }
 
 export function peopleLabels() {
-  return Object.assign(peopleLib.Labels.defaults(), {
+  return Object.assign(PeopleLabels.defaults(), {
     list: "Users",
     add: "Add a user",
     search: "Search for a user",
   });
 }
 
-export class Embeds {
-  host = new Host();
+const host = new Host();
 
-  /** The original's ID list, as pickers: the linked message's server or channel, and who posted the link. */
-  places = scopeLib.Picker.defaults();
-  people = peopleLib.Picker.defaults();
-  held: Record<string, any> = Object.create(null);
-  order: string[] = [];
+/** The original's ID list, as pickers: the linked message's server or channel, and who posted the link. */
+let places = ScopePicker.defaults();
+let people = PeoplePicker.defaults();
+let held: Record<string, MessageView> = Object.create(null);
+let order: string[] = [];
 
-  /** Which link each decorated message's Jump button goes to. */
-  jumps: Record<string, [string, string]> = Object.create(null);
-  asked: string[] = [];
+/** Which link each decorated message's Jump button goes to. */
+let jumps: Record<string, [string, string]> = Object.create(null);
+let asked: string[] = [];
 
-  /** Channel names by room id, from `rooms.list`, for the embed's top line. */
-  channels: Record<string, string> = Object.create(null);
+/** Channel names by room id, from `rooms.list`, for the embed's top line. */
+const channels: Record<string, string> = Object.create(null);
 
-  /** Server icons by id, from `servers.list`. */
-  icons: Record<string, string> = Object.create(null);
+/** Server icons by id, from `servers.list`. */
+const icons: Record<string, string> = Object.create(null);
 
-  /** Minutes the local clock is ahead of UTC, for the message's time. */
-  offset = 0;
+/** Minutes the local clock is ahead of UTC, for the message's time. */
+let currentOffset = 0;
 
-  /** Names of authors seen, by snowflake, to read a mention of them. */
-  names: Record<string, string> = Object.create(null);
+/** Names of authors seen, by snowflake, to read a mention of them. */
+const currentNames: Record<string, string> = Object.create(null);
 
-  hold(message: MessageView) {
-    const messageIdResult = message_id(message.id);
-    if (messageIdResult == null) return;
-    const id = messageIdResult;
-    const author = person_id(message.author.id);
-    if (author.length !== 0) {
-      const name =
-        h.filter(h.clone(message.author.display_name), (name) => !h.is_empty(name.trim())) ??
-        h.clone(message.author.name);
-      if (!h.is_empty(name) && h.len(this.names) < 4000) {
-        h.insert(this.names, author, name);
-      }
+function hold(message: MessageView) {
+  const messageId = message_id(message.id);
+  if (messageId == null) return;
+  const id = messageId;
+  const author = person_id(message.author.id);
+  if (author.length !== 0) {
+    const name =
+      filterValue(message.author.display_name, (name) => (name.trim()?.length ?? 0) > 0) ??
+      message.author.name;
+    if ((name?.length ?? 0) > 0 && Object.keys(currentNames).length < 4000) {
+      currentNames[author] = name;
     }
-    if (h.insert(this.held, id, message) == null) {
-      h.push_back(this.order, id);
-      while (this.order.length > HELD) {
-        const old = h.pop_front(this.order);
-        if (old != null) {
-          h.remove(this.held, old);
-        }
+  }
+  if (insert(held, id, message) == null) {
+    order.push(id);
+    while (order.length > HELD) {
+      const old = order.shift();
+      if (old != null) {
+        delete held[old];
       }
     }
   }
+}
 
-  decorate(request: DecorateRequest) {
-    if (request.own && !this.host.boolean("own")) return;
-    const found = links(request.body);
-    if (h.is_empty(found)) return;
-    const most = Math.trunc(h.clamp(integerSetting(this.host, "most"), 1, 5));
-    const length = Math.trunc(h.clamp(integerSetting(this.host, "length"), 40, 2000));
-    const automod = this.host.string("automod_embeds") !== "never";
-    const whitelist = this.host.string("list_mode") === "whitelist";
-    const posterListed = this.people.people.listed(request.author);
-    let rows = [];
-    const nextFound = h.collect(
-      h
-        .filter(h.iter(found), (item) => {
-          const room = item[0];
-          return (posterListed || this.places.scope.covers(room)) === whitelist;
-        })
-        .take(most),
-    );
-    for (const item of nextFound) {
-      const [room, message] = item;
-      if (!h.contains_key(this.held, message) && !h.contains(this.asked, message)) {
-        this.asked.push(h.clone(message));
-        this.ask(
-          "messages.get",
-          {
-            room,
-            message,
-          },
-          `get:${message}`,
-        );
+function decorate(request: DecorateRequest) {
+  if (request.own && !host.boolean("own")) return;
+  const found = links(request.body);
+  if (!found?.length) return;
+  const most = Math.trunc(clamp(integerSetting(host, "most"), 1, 5));
+  const length = Math.trunc(clamp(integerSetting(host, "length"), 40, 2000));
+  const automod = host.string("automod_embeds") !== "never";
+  const whitelist = host.string("list_mode") === "whitelist";
+  const posterListed = people.people.listed(request.author);
+  const rows = [];
+  const nextFound = found
+    .filter((item) => {
+      const room = item[0];
+      return (posterListed || places.scope.covers(room)) === whitelist;
+    })
+    .slice(0, most);
+  for (const [room, message] of nextFound) {
+    if (!Object.hasOwn(held, message) && !asked.includes(message)) {
+      asked.push(message);
+      ask(
+        "messages.get",
+        {
+          room,
+          message,
+        },
+        `get:${message}`,
+      );
+    }
+    const linked = held[message];
+    if (linked != null) {
+      if ((rows?.length ?? 0) > 0) {
+        rows.push(ui.row([ui.divider()]));
       }
-      const linked = h.get(this.held, message);
-      if (linked != null) {
-        if (!h.is_empty(rows)) {
-          rows = h.append(rows, uiLib.row([uiLib.divider()]));
+      const [label, icon] = place(room);
+      rows.push(
+        !icon?.length
+          ? ui.row([ui.muted(label)])
+          : ui.row([
+              {
+                kind: "image",
+                src: icon,
+                text: label,
+                width: 16,
+                height: 16,
+                round: true,
+              },
+              ui.muted(label),
+            ]),
+      );
+      const actions = [];
+      if (host.boolean("jump")) {
+        jumps[request.message] = [room, message];
+        actions.push(ui.ghost("jump", "Jump to message"));
+      }
+      const name = linked.author.display_name ?? linked.author.name;
+      const when = linked.at > 0 ? stamp(linked.at, currentOffset) : "";
+      if (host.boolean("author") && !automod) {
+        const avatar = filterValue(linked.author.avatar, (src) => src.startsWith("https://")) ?? "";
+        const author = ui.small(ui.list_row(avatar, name, when, true, actions));
+        if ((avatar?.length ?? 0) > 0) {
+          author.width = 24;
         }
-        const placeResult = this.place(room);
-        const [label, icon] = placeResult;
-        rows = h.append(
-          rows,
-          h.is_empty(icon)
-            ? uiLib.row([uiLib.muted(label)])
-            : uiLib.row([
-                {
-                  kind: "image",
-                  src: icon,
-                  text: label,
-                  width: 16,
-                  height: 16,
-                  round: true,
-                },
-                uiLib.muted(label),
-              ]),
-        );
-        let actions = [];
-        if (this.host.boolean("jump")) {
-          h.insert(this.jumps, request.message, [h.clone(room), h.clone(message)]);
-          actions.push(uiLib.ghost("jump", "Jump to message"));
-        }
-        const name = h.clone(linked.author.display_name) ?? h.clone(linked.author.name);
-        const when = linked.at > 0 ? stamp(linked.at, this.offset) : "";
-        if (this.host.boolean("author") && !automod) {
-          const avatar =
-            h.filter(h.clone(linked.author.avatar), (src) => h.starts_with(src, "https://")) ?? "";
-          const author = uiLib.small(uiLib.list_row(avatar, name, when, true, actions));
-          if (!h.is_empty(avatar)) {
-            author.width = 24;
-          }
-          rows = h.append(rows, uiLib.row([author]));
-        } else if (actions.length !== 0) {
-          rows = h.append(rows, uiLib.end_buttons(actions));
-        }
-        const offset = this.offset;
-        const nextReadable = readable(linked.body, this.names, (unix) =>
-          stamp(Math.trunc(Math.max(unix, 0)) * 1000, offset),
-        );
-        const words = uiLib.clip(nextReadable, length);
-        const nextWords = automod && this.host.boolean("author") ? `**${name}**: ${words}` : words;
-        rows = h.append(rows, uiLib.row([uiLib.text(nextWords)]));
+        rows.push(ui.row([author]));
+      } else if (actions.length !== 0) {
+        rows.push(ui.end_buttons(actions));
+      }
+      const offset = currentOffset;
+      const nextReadable = readable(linked.body, currentNames, (unix) =>
+        stamp(Math.trunc(Math.max(unix, 0)) * 1000, offset),
+      );
+      const words = ui.clip(nextReadable, length);
+      const nextWords = automod && host.boolean("author") ? `**${name}**: ${words}` : words;
+      rows.push(ui.row([ui.text(nextWords)]));
+    }
+  }
+  if (!rows?.length) return;
+  return Decoration.card(ui.tree(rows)).intoAnswer();
+}
+
+/** The embed's top line, as Vencord's `getChannelLabelAndIconUrl` names it: "Server - #channel" with the server's icon, or "Direct Message". */
+function place(room: string) {
+  const channel = mapValue(channels[room], (name) => `#${name}`);
+  const parts = room_parts(room);
+  if (parts != null && parts[0] === "@me")
+    return [
+      mapOrElse(
+        channel,
+        () => "Direct Message",
+        (name) => `Direct Message - ${trimStartMatches(name, "#")}`,
+      ),
+      "",
+    ];
+  if (parts != null) {
+    const server = parts[0];
+    const icon = icons[server] ?? "";
+    return [
+      mapOrElse(
+        channel,
+        () => "Server",
+        (name) => `Server - ${name}`,
+      ),
+      icon,
+    ];
+  } else return ["Server", ""];
+}
+
+function ask(method: string, payload: Json | object, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (!hasField(answer, "ok")) return;
+  const value = answer.ok;
+  if (tag === "rooms") {
+    for (const room of asArray(value) ?? []) {
+      const entry = [asString(room?.id), asString(room?.name)] as const;
+      if (entry[0] != null && entry[1] != null) {
+        const [id, name] = entry;
+        channels[id] = name;
       }
     }
-    if (h.is_empty(rows)) return;
-    return Decoration.card(uiLib.tree(rows)).intoAnswer();
+  } else if (tag === "locale") {
+    currentOffset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
+  } else if (tag === "servers") {
+    for (const server of asArray(value) ?? []) {
+      const entry = [
+        asString(server?.id),
+        filterValue(asString(server?.icon), (icon) => icon.startsWith("https://")),
+      ] as const;
+      if (entry[0] != null && entry[1] != null) {
+        const [id, icon] = entry;
+        icons[id] = icon;
+      }
+    }
+  } else if (tag === "history") {
+    for (const message of asArray(value) ?? []) {
+      if (!failed(message)) {
+        hold(message);
+      }
+    }
+  } else if (tag.startsWith("get:") && isMessage(value)) {
+    hold(value);
   }
+}
 
-  /** The embed's top line, as Vencord's `getChannelLabelAndIconUrl` names it: "Server - #channel" with the server's icon, or "Direct Message". */
-  place(room: string) {
-    const channel = h.map(h.get(this.channels, room), (name) => `#${name}`);
-    const roomPartsResult = room_parts(room);
-    if (roomPartsResult != null && roomPartsResult[0] === "@me")
-      return [
-        h.map_or_else(
-          channel,
-          () => "Direct Message",
-          (name) => `Direct Message - ${h.trim_start_matches(name, "#")}`,
+/** The settings page: the manifest's form in sections, then the lists and the cache. */
+function page() {
+  const empty =
+    host.string("list_mode") === "whitelist"
+      ? "None yet. With a whitelist, links are previewed only when something here is listed."
+      : "None yet, so no links are left out.";
+  places.labels.empty_only = empty;
+  people.labels.empty_only = empty;
+  const rows = formSections(SECTIONS);
+  const words = LIST_MODES.map((item) => item[1]);
+  const mode = host.string("list_mode");
+  const chosen = (LIST_MODES.find((item) => {
+    const value = item[0];
+    return value === mode;
+  }) ?? LIST_MODES[0])[1];
+  rows.push(
+    ...ui.group("Lists", [
+      ui.row([ui.setting("List mode", "", ui.segmented("seg.list_mode", words, chosen))]),
+    ]),
+  );
+  rows.push(...places.rows(""));
+  rows.push(...people.rows("Who posted the link."));
+  rows.push(
+    ...ui.group("Cache", [
+      ui.row([
+        ui.setting(
+          "Clear the linked message cache",
+          "Linked messages are kept while Yapfast runs; cleared, each is read again.",
+          ui.small(ui.secondary("clear", "Clear")),
         ),
-        "",
-      ];
-    if (roomPartsResult != null) {
-      const server = roomPartsResult[0];
-      const icon = h.clone(h.get(this.icons, server)) ?? "";
-      return [
-        h.map_or_else(
-          channel,
-          () => "Server",
-          (name) => `Server - ${name}`,
-        ),
-        icon,
-      ];
-    } else return ["Server", ""];
-  }
+      ]),
+    ]),
+  );
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  ask(method: string, payload: Json | object, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
+function refreshPage() {
+  places.refresh(host);
+  people.refresh(host);
+  page();
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  const late = answers.replies.some(
+    ([tag, answer]) =>
+      tag.startsWith("get:") ||
+      ((tag === "rooms" || tag === "servers") &&
+        hasField(answer, "ok") &&
+        Array.isArray(answer.ok) &&
+        answer.ok.length > 0),
+  );
+  let redraw = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    redraw = [places.handleResults(tag, answer), people.handleResults(tag, answer)].some(Boolean) || redraw;
+  }
+  if (answers.touched()) {
+    redecorate();
+  }
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+  if (redraw) {
+    page();
+  }
+  if (late) {
+    redecorate();
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    const room = event.room ?? "";
+    ask(
+      "messages.history",
+      {
+        room,
+        limit: 200,
+      },
+      "history",
+    );
+  } else if (event.kind === "message_create") {
+    const message = "author" in event.payload ? event.payload : undefined;
+    if (message != null) {
+      const author = message.author;
+      const name = author.display_name ?? author.name;
+      people.seen(author.id, name, author.avatar ?? "");
+      hold(message);
     }
   }
+}
 
-  handleReply(tag: string, answer: Answer) {
-    if (!h.has(answer, "ok")) return;
-    const value = answer.ok;
-    if (tag === "rooms") {
-      for (const room of h.items(h.iter(h.as_array(value)))) {
-        const entry = [h.as_str(room?.id), h.as_str(room?.name)] as const;
-        if (entry[0] != null && entry[1] != null) {
-          const [id, name] = entry;
-          h.insert(this.channels, id, name);
+function handleInput(input: Input) {
+  if (input.kind === "widget") {
+    const slot = input.slot;
+    const id = input.id;
+    const value = input.value;
+    if (slot === "settings.page") {
+      if (id === "#opened") {
+        refreshPage();
+      } else if (id === "seg.list_mode") {
+        const match = LIST_MODES.find((item) => {
+          const words = item[1];
+          return words === value;
+        });
+        if (match != null) {
+          const mode = match[0];
+          host.set("list_mode", mode);
+          redecorate();
+        }
+        page();
+      } else if (id === "clear") {
+        held = Object.create(null);
+        order = [];
+        asked = [];
+        jumps = Object.create(null);
+        redecorate();
+        ui.toast("Cleared the linked message cache");
+      } else {
+        const changed = places.handleInput(host, id, value) || people.handleInput(host, id, value);
+        if (changed) {
+          redecorate();
+        }
+        if ([changed, places.takeRedraw(), people.takeRedraw()].some(Boolean)) {
+          page();
         }
       }
-    } else if (tag === "locale") {
-      this.offset = h.as_i64(h.get(value, "utc_offset_minutes")) ?? 0;
-    } else if (tag === "servers") {
-      for (const server of h.items(h.iter(h.as_array(value)))) {
-        const entry = [
-          h.as_str(server?.id),
-          h.filter(h.as_str(server?.icon), (icon) => h.starts_with(icon, "https://")),
-        ] as const;
-        if (entry[0] != null && entry[1] != null) {
-          const [id, icon] = entry;
-          h.insert(this.icons, id, icon);
-        }
-      }
-    } else if (tag === "history") {
-      for (const item of h.items(h.clone(h.as_array(value)) ?? [])) {
-        const message = item;
-        if (!h.failed(message)) {
-          this.hold(message);
-        }
-      }
-    } else if (tag.startsWith("get:") && h.isMessage(value)) {
-      this.hold(value);
+      return;
     }
   }
-
-  /** The settings page: the manifest's form in sections, then the lists and the cache. */
-  page() {
-    const empty =
-      this.host.string("list_mode") === "whitelist"
-        ? "None yet. With a whitelist, links are previewed only when something here is listed."
-        : "None yet, so no links are left out.";
-    this.places.labels.empty_only = empty;
-    this.people.labels.empty_only = empty;
-    let rows = formSections(SECTIONS);
-    const words = LIST_MODES.map((item) => item[1]);
-    const mode = this.host.string("list_mode");
-    const chosen = (LIST_MODES.find((item) => {
-      const value = item[0];
-      return value === mode;
-    }) ?? LIST_MODES[0])[1];
-    rows = h.extended(
-      rows,
-      uiLib.group("Lists", [
-        uiLib.row([uiLib.setting("List mode", "", uiLib.segmented("seg.list_mode", words, chosen))]),
-      ]),
-    );
-    rows = h.extended(rows, this.places.rows(""));
-    rows = h.extended(rows, this.people.rows("Who posted the link."));
-    rows = h.extended(
-      rows,
-      uiLib.group("Cache", [
-        uiLib.row([
-          uiLib.setting(
-            "Clear the linked message cache",
-            "Linked messages are kept while Yapfast runs; cleared, each is read again.",
-            uiLib.small(uiLib.secondary("clear", "Clear")),
-          ),
-        ]),
-      ]),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+  if (input.kind !== "widget" || input.id !== "jump") return;
+  const jump = jumps[stripPrefix(input.subject, "e:") ?? input.subject];
+  if (jump) {
+    const [room, message] = jump;
+    post("messages.jump_to", { room, message });
   }
+}
 
-  refreshPage() {
-    this.places.refresh(this.host);
-    this.people.refresh(this.host);
-    this.page();
-  }
-
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
   activate() {
-    this.host.load(manifest);
-    this.places = scopeLib.Picker.defaults().withLabels(placeLabels()).withFixed(true);
-    this.people = peopleLib.Picker.defaults().withLabels(peopleLabels()).withFixed(true);
-    this.places.load(this.host);
-    this.people.load(this.host);
-    this.refreshPage();
-    this.ask(
+    host.load(manifest);
+    places = ScopePicker.defaults().withLabels(placeLabels()).withFixed(true);
+    people = PeoplePicker.defaults().withLabels(peopleLabels()).withFixed(true);
+    places.load(host);
+    people.load(host);
+    refreshPage();
+    ask(
       "rooms.list",
       {
         limit: 1000,
       },
       "rooms",
     );
-    this.ask("servers.list", {}, "servers");
-    this.ask("app.locale", {}, "locale");
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    const late = answers.replies.some((item) => {
-      const [tag, answer] = item;
-      return (
-        tag.startsWith("get:") ||
-        ((tag === "rooms" || tag === "servers") &&
-          (() => {
-            if (h.has(answer, "ok") && Array.isArray(answer.ok) && answer.ok.length !== 0) {
-              return true;
-            } else {
-              return false;
-            }
-          })())
-      );
-    });
-    let redraw = answers.touched();
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      redraw =
-        [this.places.handleResults(tag, answer), this.people.handleResults(tag, answer)].some(Boolean) ||
-        redraw;
-    }
-    if (answers.touched()) {
-      redecorate();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-    if (redraw) {
-      this.page();
-    }
-    if (late) {
-      redecorate();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      const room = event.room ?? "";
-      this.ask(
-        "messages.history",
-        {
-          room,
-          limit: 200,
-        },
-        "history",
-      );
-    } else if (event?.kind === "message_create") {
-      const messageResult = h.message(event);
-      if (messageResult != null) {
-        const message = messageResult;
-        const author = message.author;
-        const name = h.otherwise(h.clone(author.display_name), () => h.clone(author.name));
-        this.people.seen(author.id, name, author.avatar ?? "");
-        this.hold(message);
-      }
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      const value = input.value;
-      if (slot === "settings.page") {
-        if (id === "#opened") {
-          this.refreshPage();
-        } else if (id === "seg.list_mode") {
-          const findResult = LIST_MODES.find((item) => {
-            const words = item[1];
-            return words === value;
-          });
-          if (findResult != null) {
-            const mode = findResult[0];
-            this.host.set("list_mode", mode);
-            redecorate();
-          }
-          this.page();
-        } else if (id === "clear") {
-          this.held = h.clear(this.held);
-          this.order = h.clear(this.order);
-          this.asked = h.clear(this.asked);
-          this.jumps = h.clear(this.jumps);
-          redecorate();
-          uiLib.toast("Cleared the linked message cache");
-        } else {
-          const changed =
-            this.places.handleInput(this.host, id, value) || this.people.handleInput(this.host, id, value);
-          if (changed) {
-            redecorate();
-          }
-          if ([changed, this.places.takeRedraw(), this.people.takeRedraw()].some(Boolean)) {
-            this.page();
-          }
-        }
-        return;
-      }
-    }
-    let entry;
-    let room;
-    let message;
-    if (input.kind === "widget") {
-      const id = input.id;
-      const subject = input.subject;
-      if (
-        id === "jump" &&
-        ((entry = h.get(this.jumps, h.strip_prefix(subject, "e:") ?? subject)), entry != null) &&
-        ((room = entry[0]), true) &&
-        ((message = entry[1]), true)
-      ) {
-        post("messages.jump_to", {
-          room,
-          message,
-        });
-      }
-    }
-  }
-}
-
-const plugin = new Embeds();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
+    ask("servers.list", {}, "servers");
+    ask("app.locale", {}, "locale");
   },
-
-  activate() {
-    plugin.activate();
-  },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    handleInput(input);
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

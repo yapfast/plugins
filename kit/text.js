@@ -17,80 +17,34 @@ export function url_encode(text) {
   );
 }
 export function fill(template, values) {
+  let start = 0;
   let out = "";
-  let rest = template;
-  {
-    let value3;
-    let open;
-    while (((value3 = h.find(rest, "{")), value3 != null) && ((open = value3), true)) {
-      out += rest.slice(0, open);
-      let after = rest.slice(open + 1, undefined);
-      {
-        const value4 = h.find(after, "}");
-        if (value4 != null) {
-          let close = value4;
-          {
-            let name = after.slice(0, close);
-            {
-              const value5 = h.find(h.iter(values), (arg6) => {
-                let key = arg6[0];
-                return h.equal(key, name);
-              });
-              if (value5 != null) {
-                let value = value5[1];
-                out += value;
-              } else if (value5 == null) {
-                out = h.append(out, "{");
-                out += name;
-                out = h.append(out, "}");
-              }
-            }
-            rest = after.slice(close + 1, undefined);
-          }
-        } else if (value4 == null) {
-          out += rest.slice(open, undefined);
-          rest = "";
-        }
-      }
-    }
+  while (start < template.length) {
+    const open = template.indexOf("{", start);
+    if (open < 0) break;
+    const close = template.indexOf("}", open + 1);
+    if (close < 0) break;
+    const name = template.slice(open + 1, close);
+    const match = values.find(([key]) => key === name);
+    out += template.slice(start, open) + (match ? match[1] : template.slice(open, close + 1));
+    start = close + 1;
   }
-  out += rest;
-  return out;
+  return out + template.slice(start);
 }
+
 export function colour(text) {
-  try {
-    let hex = h.requireValue(h.strip_prefix(text.trim(), "#"));
-    let full7;
-    {
-      const value8 = h.len(hex);
-      if (value8 === 3) {
-        full7 = h.joinText(h.flat_map(h.chars(hex), (c) => [c, c]));
-      } else if (value8 === 6) {
-        full7 = hex;
-      } else {
-        return undefined;
-      }
-    }
-    return h.ok(h.from_str_radix(full7, 16));
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim())?.[1];
+  if (!hex) return;
+  return parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16);
 }
+
 export function is_snowflake(text) {
-  return h.contains(h.range(15, 21 + 1), h.len(text)) && !/[^0-9]/.test(text);
+  return /^[0-9]{15,21}$/.test(text);
 }
+
 export function discord_id(id) {
-  try {
-    let tail = h.requireValue(
-      h.find(
-        h.rsplit(id, (c) => !h.is_ascii_digit(c)),
-        (part) => !h.is_empty(part),
-      ),
-    );
-    return is_snowflake(tail) ? tail : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const last = /([0-9]+)[^0-9]*$/.exec(id)?.[1];
+  if (last && is_snowflake(last)) return last;
 }
 export const room_parts = h.discord_room_parts,
   person_id = h.discord_person_id,

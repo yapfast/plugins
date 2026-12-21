@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.collapse-embeds",
   "name": "Collapse Embeds",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A button under a message that folds its link previews and bots' embeds, and its pictures and files, into one muted line, and opens them again. Remembers what you folded. A port of BetterDiscord's CollapseEmbeds.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

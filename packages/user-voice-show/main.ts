@@ -9,7 +9,32 @@ import {
 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_str as asString,
+  clone,
+  equal,
+  filter as filterValue,
+  format,
+  get as getField,
+  has as hasField,
+  hydrate,
+  is_empty as isEmpty,
+  is_some_and as matchesValue,
+  items,
+  iter as sequence,
+  map as mapValue,
+  otherwise,
+  parse as parseInteger,
+  position,
+  remove,
+  replace as replaceText,
+  retain,
+  split_once as splitOnce,
+  timers_cancel as timersCancel,
+  timers_every as timersEvery,
+} from "../../kit/helpers";
 import { Clock, Host, integerSetting, post, putStored } from "../../kit/host";
 import {
   AuthorBadge,
@@ -24,50 +49,41 @@ import { BadgeLook, MemberBadge } from "../../kit/look";
 import * as scopeLib from "../../kit/scope";
 import { discord_id, person_id } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const OPENED = 16;
 
 /** Reads who is in which voice channel from `rooms.list`'s answer. */
 export function readRooms(rooms: Json) {
   const sidebar = new Sidebar();
-  for (const item of h.items(h.iter(h.as_array(rooms)))) {
-    const room = item;
-    const people = h.filter(h.as_array(room?.voice), (people) => people.length !== 0);
-    const entry = [people, h.as_str(room?.id)] as const;
+  for (const room of asArray(rooms) ?? []) {
+    const people = filterValue(asArray(room?.voice), (people) => people.length !== 0);
+    const entry = [people, asString(room?.id)] as const;
     if (!(entry[0] != null && entry[1] != null)) continue;
     const [nextPeople, id] = entry;
     const dm = room?.dm === true;
-    const channel = h.as_str(room?.name) ?? "";
-    const server = h.filter(h.as_str(room?.server), (server) => !h.is_empty(server) && !dm);
+    const channel = asString(room?.name) ?? "";
+    const server = filterValue(asString(room?.server), (server) => !isEmpty(server) && !dm);
     for (const person of nextPeople) {
-      const mapResult = h.map(h.as_str(person?.id), (who) => discord_id(who) ?? who);
+      const mapResult = mapValue(asString(person?.id), (who) => discord_id(who) ?? who);
       if (mapResult == null) continue;
-      const who = mapResult;
       if (person?.own === true) {
         sidebar.mine = id;
       }
-      const others = h.collect(
-        h.filter_map(
-          h.filter(h.iter(nextPeople), (other) => !h.equal(other?.id, person?.id)),
-          (other) => h.filter(h.as_str(other?.name), (name) => !h.is_empty(name)),
-        ),
-      );
-      h.insert(
-        sidebar.voices,
-        who,
-        Object.assign(new Voice(), {
-          room: id,
-          channel: h.clone(channel),
-          server: h.clone(server),
-          dm,
-          muted: person?.muted === true,
-          deafened: person?.deafened === true,
-          by_server: person?.server_muted === true,
-          streaming: person?.streaming === true,
-          video: person?.video === true,
-          others,
-        }),
-      );
+      const others = nextPeople
+        .filter((other) => !equal(other?.id, person?.id))
+        .map((other) => filterValue(asString(other?.name), (name) => !isEmpty(name)))
+        .filter((item) => item != null);
+      sidebar.voices[mapResult] = Object.assign(new Voice(), {
+        room: id,
+        channel: clone(channel),
+        server: clone(server),
+        dm,
+        muted: person?.muted === true,
+        deafened: person?.deafened === true,
+        by_server: person?.server_muted === true,
+        streaming: person?.streaming === true,
+        video: person?.video === true,
+        others,
+      });
     }
   }
   return sidebar;
@@ -90,14 +106,17 @@ export function lasted(ms: number, style: string) {
     if (nextEntry[0] === 0 && nextEntry[1] === 0) {
       const m = nextEntry[2];
       return plural(m, "minute");
-    } else if (nextEntry[0] === 0 && nextEntry[2] === 0) {
+    }
+    if (nextEntry[0] === 0 && nextEntry[2] === 0) {
       const h10 = nextEntry[1];
       return plural(h10, "hour");
-    } else if (nextEntry[0] === 0) {
+    }
+    if (nextEntry[0] === 0) {
       const h11 = nextEntry[1];
       const m = nextEntry[2];
       return `${plural(h11, "hour")} ${plural(m, "minute")}`;
-    } else if (nextEntry[1] === 0) {
+    }
+    if (nextEntry[1] === 0) {
       const d = nextEntry[0];
       return plural(d, "day");
     } else {
@@ -105,18 +124,19 @@ export function lasted(ms: number, style: string) {
       return `${plural(d, "day")} ${plural(h12, "hour")}`;
     }
   } else if (style === "clock") {
-    if (days === 0) return `${hours}:${h.format(nextMinutes, "02")}`;
-    return `${days}d ${hours}:${h.format(nextMinutes, "02")}`;
+    if (days === 0) return `${hours}:${format(nextMinutes, "02")}`;
+    return `${days}d ${hours}:${format(nextMinutes, "02")}`;
   } else {
     const nextEntry = [days, hours, nextMinutes] as const;
     if (nextEntry[0] === 0 && nextEntry[1] === 0 && nextEntry[2] === 0) return "<1m";
     if (nextEntry[0] === 0 && nextEntry[1] === 0) {
       const m = nextEntry[2];
       return `${m}m`;
-    } else if (nextEntry[0] === 0) {
+    }
+    if (nextEntry[0] === 0) {
       const h15 = nextEntry[1];
       const m = nextEntry[2];
-      return `${h15}h ${h.format(m, "02")}m`;
+      return `${h15}h ${format(m, "02")}m`;
     } else {
       const [d, h16] = nextEntry;
       return `${d}d ${h16}h`;
@@ -131,7 +151,7 @@ export function inVoice(ms: number, approx: boolean, style: string) {
 
 /** The state words, as the profile and the tooltip say them. */
 export function states(voice: Voice) {
-  let words = [];
+  const words = [];
   if (voice.deafened) {
     words.push(voice.by_server ? "Deafened by the server" : "Deafened");
   } else if (voice.muted) {
@@ -155,36 +175,33 @@ export function place(voice: Voice, server: string) {
 
 /** A button's id for opening a room: widget ids can't hold `@`, so a DM's `discord:@me:5` is `view.me:5`. */
 export function viewId(room: string) {
-  return `view.${h.replace(h.strip_prefix(room, "discord:") ?? room, "@", "")}`;
+  return `view.${replaceText((room.startsWith("discord:") ? room.slice("discord:".length) : undefined) ?? room, "@", "")}`;
 }
 
 /** The room a [`view_id`] names. */
 export function viewRoom(id: string) {
-  try {
-    const rest = h.requireValue(h.strip_prefix(id, "view."));
-    const requireValueResult = h.requireValue(h.split_once(rest, ":"));
-    const [server, channel] = requireValueResult;
-    const nextServer = server === "me" ? "@me" : server;
-    return !h.is_empty(channel) ? `discord:${nextServer}:${channel}` : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const rest = id.startsWith("view.") ? id.slice("view.".length) : undefined;
+  if (rest == null) return;
+  const parts = splitOnce(rest, ":");
+  if (parts == null) return;
+  const [server, channel] = parts;
+  const nextServer = server === "me" ? "@me" : server;
+  return !isEmpty(channel) ? `discord:${nextServer}:${channel}` : undefined;
 }
 
 /** `Ann, Bo and 3 more`, the first `most` of them. */
 export function naming(names: string[], most: number) {
   if (most === 0 || names.length === 0) return "";
-  const shown = h.collect(h.map(h.iter(names).take(most), h.as_str));
-  const rest = h.saturating_sub(names.length, shown.length);
+  const shown = names.slice(0, most).map((item) => item);
+  const rest = Math.max(0, names.length - shown.length);
   const entry = [shown, rest] as const;
   if (entry[0].length === 1 && entry[1] === 0) {
-    const only = entry[0][0];
-    return only;
-  } else if (entry[1] === 0) {
-    return `${shown.slice(0, shown.length - 1).join(", ")} and ${shown[shown.length - 1]}`;
-  } else {
-    return `${shown.join(", ")} and ${rest} more`;
+    return entry[0][0];
   }
+  if (entry[1] === 0) {
+    return `${shown.slice(0, shown.length - 1).join(", ")} and ${shown[shown.length - 1]}`;
+  }
+  return `${shown.join(", ")} and ${rest} more`;
 }
 
 /** The icon for what someone is doing: the speaker, a muted microphone, a silenced speaker, or the eye for a camera (Yapfast has no camera icon). */
@@ -207,10 +224,10 @@ export function mark(voice: Voice, here: boolean, server: string, look: Look, ti
   if (streaming) {
     text = "LIVE";
   } else {
-    const asStrResult = look.words;
-    if (asStrResult === "channel") {
+    const textValue = look.words;
+    if (textValue === "channel") {
       text = voice.channel;
-    } else if (asStrResult === "server") {
+    } else if (textValue === "server") {
       text = place(voice, server);
     } else {
       text = "";
@@ -227,7 +244,7 @@ export function mark(voice: Voice, here: boolean, server: string, look: Look, ti
     tooltip += ` (${state.join(", ").toLowerCase()})`;
   }
   const with_ = naming(voice.others, 4);
-  if (!h.is_empty(with_)) {
+  if (!isEmpty(with_)) {
     tooltip += `. With ${with_}`;
   }
   if (time != null) {
@@ -241,7 +258,6 @@ export function mark(voice: Voice, here: boolean, server: string, look: Look, ti
     tooltip,
   });
 }
-
 export class Voice {
   room = "";
 
@@ -260,7 +276,6 @@ export class Voice {
   /** The names of the others in the same channel. */
   others: string[] = [];
 }
-
 export class Sidebar {
   /** Who is in a voice channel, by Discord user id. */
   voices: Record<string, Voice> = Object.create(null);
@@ -268,7 +283,6 @@ export class Sidebar {
   /** The channel the account itself is in, when the sidebar says so. */
   mine: string | undefined = undefined;
 }
-
 export class Seen {
   room = "";
 
@@ -278,21 +292,19 @@ export class Seen {
   /** When they were first seen there at all. */
   met = 0;
 }
-
 export class Joins {
   seen: Record<string, Seen> = Object.create(null);
 
   /** The first look is done: whoever shows up later has joined. */
   based = false;
   reads = 0;
-
   update(side: Sidebar, now: number) {
     if (!this.based) {
       this.reads += 1;
-      if (h.is_empty(side.voices) && this.reads < 3) return;
+      if (Object.keys(side.voices).length === 0 && this.reads < 3) return;
       this.based = true;
-      this.seen = h.dictionary(
-        h.map(h.iter(side.voices), (item) => {
+      this.seen = Object.fromEntries(
+        Object.entries(side.voices).map((item) => {
           const [id, voice] = item;
           return [
             id,
@@ -306,36 +318,28 @@ export class Joins {
       );
       return;
     }
-    h.retain(this.seen, (id, item) => h.contains_key(side.voices, id));
-    for (const item of h.items(side.voices)) {
-      const [id, voice] = item;
-      if (h.is_some_and(h.get(this.seen, id), (seen) => h.equal(seen.room, voice.room))) continue;
-      h.insert(
-        this.seen,
-        h.clone(id),
-        Object.assign(new Seen(), {
-          room: h.clone(voice.room),
-          since: now,
-          met: now,
-        }),
-      );
+    retain(this.seen, (id, item) => Object.hasOwn(side.voices, id));
+    for (const [id, voice] of Object.entries(side.voices)) {
+      if (matchesValue(getField(this.seen, id), (seen) => seen.room === voice.room)) continue;
+      this.seen[id] = Object.assign(new Seen(), {
+        room: voice.room,
+        since: now,
+        met: now,
+      });
     }
   }
 
   /** How long `person` has been in their channel at `now`, and whether that is only "at least" (counted from the first look). */
-  elapsed(person: string, now: number, countExisting: boolean) {
-    try {
-      const seen = h.requireValue(h.get(this.seen, person));
-      const nextSince = seen.since;
-      if (nextSince != null) {
-        return [h.saturating_sub(now, nextSince), false];
-      } else return countExisting ? [h.saturating_sub(now, seen.met), true] : undefined;
-    } catch (error) {
-      return h.propagate(error);
+  elapsed(person: string, now: number, countExisting: boolean): [number, boolean] | undefined {
+    const seen = getField(this.seen, person);
+    if (seen == null) return;
+    const nextSince = seen.since;
+    if (nextSince != null) {
+      return [Math.max(0, now - nextSince), false];
     }
+    return countExisting ? [Math.max(0, now - seen.met), true] : undefined;
   }
 }
-
 export class Look {
   words = "";
   status_icons = false;
@@ -345,7 +349,6 @@ export class Look {
   tone_here = "";
   style = "";
 }
-
 export class Mark {
   icon = "";
   text = "";
@@ -353,434 +356,386 @@ export class Mark {
   look: any = undefined;
   tooltip = "";
 }
-
-export class Show {
-  host = new Host();
-  picker = scopeLib.Picker.defaults();
-  side = new Sidebar();
-
-  /** A `voice_state` event's call, which is the freshest word on your own. */
-  call: string | undefined | undefined = undefined;
-
-  /** Server names by id, from `servers.list`. */
-  servers: Record<string, string> = Object.create(null);
-
-  /** Every channel the sidebar listed, by room id: its name. */
-  rooms: Record<string, string> = Object.create(null);
-  rooms_out = false;
-
-  /** Profiles whose section is drawn, named as `profile_open` named them. */
-  opened: string[] = [];
-  started = false;
-  armed = "";
-  joins = new Joins();
-  clock = new Clock();
-
-  /** The minute the surfaces were last drawn again for a time. */
-  minute = 0;
-
-  withLook() {
-    return Object.assign(new Look(), {
-      words: this.host.string("words"),
-      status_icons: this.host.boolean("status_icons"),
-      live: this.host.boolean("live"),
-      tone: this.host.string("tone"),
-      here_colour: this.host.boolean("current_channel_colour"),
-      tone_here: this.host.string("tone_here"),
-      style: this.host.string("badge_look"),
-    });
+const host = new Host();
+const picker = scopeLib.Picker.defaults();
+let currentSide = new Sidebar();
+/** A `voice_state` event's call, which is the freshest word on your own. */
+let call: string | undefined | undefined = undefined;
+/** Server names by id, from `servers.list`. */
+const servers: Record<string, string> = Object.create(null);
+/** Every channel the sidebar listed, by room id: its name. */
+let currentRooms: Record<string, string> = Object.create(null);
+let roomsOut = false;
+/** Profiles whose section is drawn, named as `profile_open` named them. */
+const currentOpened: string[] = [];
+let started = false;
+let armed = "";
+const joins = new Joins();
+const clock = new Clock();
+/** The minute the surfaces were last drawn again for a time. */
+let currentMinute = 0;
+function withLook() {
+  return Object.assign(new Look(), {
+    words: host.string("words"),
+    status_icons: host.boolean("status_icons"),
+    live: host.boolean("live"),
+    tone: host.string("tone"),
+    here_colour: host.boolean("current_channel_colour"),
+    tone_here: host.string("tone_here"),
+    style: host.string("badge_look"),
+  });
+}
+/** How long they have been there, worded, when the settings and what is known allow. */
+function timeFor(person: string, now: number) {
+  if (!host.boolean("show_time")) return;
+  const value = joins.elapsed(person, now, host.boolean("time_unknown"));
+  if (value == null) return;
+  const [ms, approx] = value;
+  return [lasted(ms, host.string("time_format")), approx] as const;
+}
+function timeSentence(person: string, now: number) {
+  const value = filterValue(joins.elapsed(person, now, host.boolean("time_unknown")), (item) =>
+    host.boolean("show_time"),
+  );
+  if (value == null) return;
+  const [ms, approx] = value;
+  return inVoice(ms, approx, host.string("time_format"));
+}
+function timed() {
+  return (
+    host.boolean("show_time") &&
+    (host.boolean("time_profile") || host.boolean("time_messages") || host.boolean("time_members"))
+  );
+}
+function mine() {
+  const nextCall = call;
+  if (nextCall != null) {
+    return nextCall;
   }
-
-  /** How long they have been there, worded, when the settings and what is known allow. */
-  timeFor(person: string, now: number) {
-    try {
-      if (!this.host.boolean("show_time")) return;
-      const requireValueResult = h.requireValue(
-        this.joins.elapsed(person, now, this.host.boolean("time_unknown")),
-      );
-      const [ms, approx] = requireValueResult;
-      return [lasted(ms, this.host.string("time_format")), approx];
-    } catch (error) {
-      return h.propagate(error);
+  return currentSide.mine;
+}
+function serverName(voice: Voice) {
+  return clone(andThen(voice.server, (server) => getField(servers, server))) ?? "";
+}
+/** Who may be shown: the original's checks, in its order. */
+function withShown(person: string, own: boolean) {
+  const voice = getField(currentSide.voices, person);
+  if (voice == null) return;
+  if (
+    (own && !host.boolean("own")) ||
+    (voice.dm && !host.boolean("private_calls")) ||
+    !picker.scope.covers(voice.room)
+  )
+    return;
+  return voice;
+}
+function start() {
+  if (started) return;
+  started = true;
+  host.load(manifest);
+  host.read_all();
+  picker.load(host);
+  uiLib.clear_slot("profile.section");
+  const answer = host.ask("servers.list", {}, "servers");
+  if (answer != null) {
+    handleReply("servers", answer);
+  }
+  arm();
+  lookAgain();
+  drawPage();
+}
+function arm() {
+  const every = host.string("refresh");
+  if (every === armed) return;
+  const seconds = Math.min(600, Math.max(5, parseInteger(every) ?? 20));
+  timersCancel("poll");
+  timersEvery(seconds * 1000, "poll");
+  armed = every;
+}
+/** Reads the sidebar's voice lists again. */
+function lookAgain() {
+  if (roomsOut) return;
+  const answer = host.ask("rooms.list", {}, "rooms");
+  if (answer != null) {
+    handleReply("rooms", answer);
+  } else {
+    roomsOut = true;
+  }
+}
+function handleReply(tag: string, answer: Answer) {
+  if (!hasField(answer, "ok")) {
+    if (tag === "rooms") {
+      roomsOut = false;
     }
+    return;
   }
-
-  timeSentence(person: string, now: number) {
-    try {
-      const requireValueResult = h.requireValue(
-        h.filter(this.joins.elapsed(person, now, this.host.boolean("time_unknown")), (item) =>
-          this.host.boolean("show_time"),
-        ),
-      );
-      const [ms, approx] = requireValueResult;
-      return inVoice(ms, approx, this.host.string("time_format"));
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  timed() {
-    return (
-      this.host.boolean("show_time") &&
-      (this.host.boolean("time_profile") ||
-        this.host.boolean("time_messages") ||
-        this.host.boolean("time_members"))
+  const value = answer.ok;
+  if (tag === "rooms") {
+    roomsOut = false;
+    currentRooms = Object.fromEntries(
+      (asArray(value) ?? [])
+        .map((room) => {
+          const id = asString(room?.id);
+          if (id == null) return;
+          const name = asString(room?.name);
+          if (name == null) return;
+          return [id, name];
+        })
+        .filter((item) => item != null),
     );
+    const side = readRooms(value);
+    const now = clock.read();
+    joins.update(side, now);
+    const minute = Math.trunc(now / 60_000);
+    const turned = timed() && minute !== currentMinute && Object.keys(joins.seen).length !== 0;
+    const changed = !equal(side, currentSide);
+    currentSide = side;
+    if (changed || turned) {
+      currentMinute = minute;
+      redrawAll();
+    }
+  } else if (tag === "servers") {
+    for (const server of asArray(value) ?? []) {
+      const entry = [asString(server?.id), asString(server?.name)] as const;
+      if (entry[0] != null && entry[1] != null) {
+        const [id, name] = entry;
+        servers[id] = name;
+      }
+    }
+    redrawAll();
   }
-
-  mine() {
-    const nextCall = this.call;
-    if (nextCall != null) {
-      return nextCall;
-    } else return this.side.mine;
+}
+/** Everything drawn is asked for again. */
+function redrawAll() {
+  if (host.boolean("members")) {
+    redecorate_members();
   }
-
-  serverName(voice: Voice) {
-    return h.clone(h.and_then(voice.server, (server) => h.get(this.servers, server))) ?? "";
+  if (host.boolean("messages")) {
+    redecorate();
   }
-
-  /** Who may be shown: the original's checks, in its order. */
-  withShown(person: string, own: boolean) {
-    try {
-      const voice = h.requireValue(h.get(this.side.voices, person));
-      if (
-        (own && !this.host.boolean("own")) ||
-        (voice.dm && !this.host.boolean("private_calls")) ||
-        !this.picker.scope.covers(voice.room)
-      )
-        return;
-      return voice;
-    } catch (error) {
-      return h.propagate(error);
+  for (const person of items(clone(currentOpened))) {
+    profile(person);
+  }
+}
+/** A profile's section: the channel, the server, what they are doing and who else is there, with a button that opens the channel. */
+function profile(person: string) {
+  const id = discord_id(person) ?? person;
+  const drawn = host.boolean("profile") ? clone(withShown(id, false)) : undefined;
+  if (drawn == null) {
+    uiLib.clear_slot_for("profile.section", person);
+    return;
+  }
+  const look = withLook();
+  const server = serverName(drawn);
+  const here = equal(mine(), asString(drawn.room));
+  const header = drawn.server != null ? "In a Voice Channel" : "In a Call";
+  const tone = here && look.here_colour ? look.tone_here : "normal";
+  const rows = [uiLib.row([uiLib.heading(header)])];
+  rows.push(
+    uiLib.row([uiLib.toned(uiLib.icon_text(iconFor(drawn, look.status_icons), drawn.channel), tone)]),
+  );
+  if (drawn.server != null && !isEmpty(server)) {
+    rows.push(uiLib.row([uiLib.muted(server)]));
+  }
+  const state = states(drawn);
+  if (look.status_icons && state.length !== 0) {
+    rows.push(uiLib.row([uiLib.muted(state.join(" \u{b7} "))]));
+  }
+  if (host.boolean("time_profile")) {
+    const now = clock.read();
+    const sentence = timeSentence(id, now);
+    if (sentence != null) {
+      rows.push(uiLib.row([uiLib.toned(uiLib.icon_text("clock", sentence), "muted")]));
     }
   }
-
-  start() {
-    if (this.started) return;
-    this.started = true;
-    this.host.load(manifest);
-    this.host.read_all();
-    this.picker.load(this.host);
-    uiLib.clear_slot("profile.section");
-    const answer = this.host.ask("servers.list", {}, "servers");
-    if (answer != null) {
-      this.handleReply("servers", answer);
+  const with_ = naming(
+    drawn.others,
+    Math.trunc(Math.min(20, Math.max(0, integerSetting(host, "profile_people")))),
+  );
+  if (!isEmpty(with_)) {
+    rows.push(uiLib.row([uiLib.muted(`With ${with_}`)]));
+  }
+  const label = drawn.server != null ? "View Channel" : "View Call";
+  rows.push(uiLib.row([uiLib.small(uiLib.secondary(viewId(drawn.room), label))]));
+  uiLib.set_slot_for("profile.section", person, uiLib.tree(rows));
+  if (!currentOpened.some((known) => known === person)) {
+    if (currentOpened.length >= OPENED) {
+      remove(currentOpened, 0);
     }
-    this.arm();
-    this.lookAgain();
-    this.page();
+    currentOpened.push(person);
   }
-
-  arm() {
-    const every = this.host.string("refresh");
-    if (every === this.armed) return;
-    const seconds = h.clamp(h.parse(every) ?? 20, 5, 600);
-    h.timers_cancel("poll");
-    h.timers_every(seconds * 1000, "poll");
-    this.armed = every;
-  }
-
-  /** Reads the sidebar's voice lists again. */
-  lookAgain() {
-    if (this.rooms_out) return;
-    const answer = this.host.ask("rooms.list", {}, "rooms");
-    if (answer != null) {
-      this.handleReply("rooms", answer);
+}
+function drawPage() {
+  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const rows: Row[] = [];
+  rows.push(
+    ...uiLib.group("Where to show it", [form(["profile", "members", "messages", "private_calls", "own"])]),
+  );
+  rows.push(
+    ...uiLib.group("How it looks", [
+      form(["words", "status_icons", "live", "tone", "current_channel_colour", "tone_here", "badge_look"]),
+    ]),
+  );
+  rows.push(
+    ...uiLib.group("Time in voice", [
+      form(["show_time", "time_profile", "time_messages", "time_members", "time_format", "time_unknown"]),
+    ]),
+  );
+  rows.push(...uiLib.group("Profile", [form(["profile_people"])]));
+  rows.push(...uiLib.group("Looking", [form(["ignore_menus", "refresh"])]));
+  rows.push(...picker.rows("Show the voice icon"));
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
+}
+function refreshPage() {
+  picker.refresh(host);
+  drawPage();
+}
+/** Adds a channel or a server to the scope's list, or takes it off. */
+function ignore(what: string, target: string) {
+  const [id, name] = (() => {
+    if (what === "server") {
+      const id = discord_id(target) ?? target;
+      const name = otherwise(clone(getField(servers, id)), () => `Server ${id}`);
+      return [id, name];
     } else {
-      this.rooms_out = true;
-    }
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    try {
-      if (!h.has(answer, "ok")) {
-        if (tag === "rooms") {
-          this.rooms_out = false;
-        }
-        return;
-      }
-      const value = answer.ok;
-      if (tag === "rooms") {
-        this.rooms_out = false;
-        this.rooms = h.dictionary(
-          h.filter_map(h.iter(h.as_array(value)), (room) => {
-            try {
-              return [h.requireValue(h.as_str(room?.id)), h.requireValue(h.as_str(room?.name))];
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
-        const side = readRooms(value);
-        const now = this.clock.read();
-        this.joins.update(side, now);
-        const minute = Math.trunc(now / 60_000);
-        const turned = this.timed() && minute !== this.minute && !h.is_empty(this.joins.seen);
-        const changed = !h.equal(side, this.side);
-        this.side = side;
-        if (changed || turned) {
-          this.minute = minute;
-          this.redrawAll();
-        }
-      } else if (tag === "servers") {
-        for (const server of h.items(h.iter(h.as_array(value)))) {
-          const entry = [h.as_str(server?.id), h.as_str(server?.name)] as const;
-          if (entry[0] != null && entry[1] != null) {
-            const [id, name] = entry;
-            h.insert(this.servers, id, name);
-          }
-        }
-        this.redrawAll();
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  /** Everything drawn is asked for again. */
-  redrawAll() {
-    if (this.host.boolean("members")) {
-      redecorate_members();
-    }
-    if (this.host.boolean("messages")) {
-      redecorate();
-    }
-    for (const person of h.items(h.clone(this.opened))) {
-      this.profile(person);
-    }
-  }
-
-  /** A profile's section: the channel, the server, what they are doing and who else is there, with a button that opens the channel. */
-  profile(person: string) {
-    const id = discord_id(person) ?? person;
-    const drawn = this.host.boolean("profile") ? h.clone(this.withShown(id, false)) : undefined;
-    if (drawn == null) {
-      uiLib.clear_slot_for("profile.section", person);
-      return;
-    }
-    const look = this.withLook();
-    const server = this.serverName(drawn);
-    const here = h.equal(this.mine(), h.as_str(drawn.room));
-    const header = drawn.server != null ? "In a Voice Channel" : "In a Call";
-    const tone = here && look.here_colour ? look.tone_here : "normal";
-    let rows = [uiLib.row([uiLib.heading(header)])];
-    rows.push(
-      uiLib.row([uiLib.toned(uiLib.icon_text(iconFor(drawn, look.status_icons), drawn.channel), tone)]),
-    );
-    if (drawn.server != null && !h.is_empty(server)) {
-      rows.push(uiLib.row([uiLib.muted(server)]));
-    }
-    const state = states(drawn);
-    if (look.status_icons && state.length !== 0) {
-      rows.push(uiLib.row([uiLib.muted(state.join(" \u{b7} "))]));
-    }
-    if (this.host.boolean("time_profile")) {
-      const now = this.clock.read();
-      const sentence = this.timeSentence(id, now);
-      if (sentence != null) {
-        rows.push(uiLib.row([uiLib.toned(uiLib.icon_text("clock", sentence), "muted")]));
-      }
-    }
-    const with_ = naming(
-      drawn.others,
-      Math.trunc(h.clamp(integerSetting(this.host, "profile_people"), 0, 20)),
-    );
-    if (!h.is_empty(with_)) {
-      rows.push(uiLib.row([uiLib.muted(`With ${with_}`)]));
-    }
-    const label = drawn.server != null ? "View Channel" : "View Call";
-    rows.push(uiLib.row([uiLib.small(uiLib.secondary(viewId(drawn.room), label))]));
-    uiLib.set_slot_for("profile.section", person, uiLib.tree(rows));
-    if (!this.opened.some((known) => known === person)) {
-      if (this.opened.length >= OPENED) {
-        h.remove(this.opened, 0);
-      }
-      this.opened.push(person);
-    }
-  }
-
-  page() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows: Row[] = [];
-    rows = h.extended(
-      rows,
-      uiLib.group("Where to show it", [form(["profile", "members", "messages", "private_calls", "own"])]),
-    );
-    rows = h.extended(
-      rows,
-      uiLib.group("How it looks", [
-        form(["words", "status_icons", "live", "tone", "current_channel_colour", "tone_here", "badge_look"]),
-      ]),
-    );
-    rows = h.extended(
-      rows,
-      uiLib.group("Time in voice", [
-        form(["show_time", "time_profile", "time_messages", "time_members", "time_format", "time_unknown"]),
-      ]),
-    );
-    rows = h.extended(rows, uiLib.group("Profile", [form(["profile_people"])]));
-    rows = h.extended(rows, uiLib.group("Looking", [form(["ignore_menus", "refresh"])]));
-    rows = h.extended(rows, this.picker.rows("Show the voice icon"));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  refreshPage() {
-    this.picker.refresh(this.host);
-    this.page();
-  }
-
-  /** Adds a channel or a server to the scope's list, or takes it off. */
-  ignore(what: string, target: string) {
-    const result = (() => {
-      if (what === "server") {
-        const id = discord_id(target) ?? target;
-        const name = h.otherwise(h.clone(h.get(this.servers, id)), () => `Server ${id}`);
-        return [id, name];
-      } else {
-        const name = h.otherwise(
-          h.map(h.get(this.rooms, target), (channel) => `#${channel}`),
-          () => target,
-        );
-        return [target, name];
-      }
-    })();
-    const [id, name] = result;
-    const scope = this.picker.scope;
-    let list = what === "server" ? scope.servers : scope.channels;
-    const at = h.position(h.iter(list), (named) => h.equal(named.id, id));
-    if (at != null) {
-      h.remove(list, at);
-    } else {
-      list.push(
-        Object.assign(new scopeLib.Named(), {
-          id,
-          name,
-          icon: "",
-        }),
+      const name = otherwise(
+        mapValue(getField(currentRooms, target), (channel) => `#${channel}`),
+        () => target,
       );
+      return [target, name];
     }
-    const kept = h.clone(this.picker.scope);
-    putStored(this.host, this.picker.withName(), kept);
-    const room = what === "server" ? `discord:${discord_id(target) ?? target}:` : target;
-    const shown = what === "server" ? this.picker.scope.covers(`${room}x`) : this.picker.scope.covers(room);
-    const where_ = what === "server" ? "this server" : "this channel";
-    uiLib.toast_icon(
-      shown ? `The voice icon shows for ${where_}` : `The voice icon is ignored for ${where_}`,
-      shown ? "eye" : "eye-off",
+  })();
+  const scope = picker.scope;
+  const list = what === "server" ? scope.servers : scope.channels;
+  const at = position(sequence(list), (named) => named.id === id);
+  if (at != null) {
+    remove(list, at);
+  } else {
+    list.push(
+      Object.assign(new scopeLib.Named(), {
+        id,
+        name,
+        icon: "",
+      }),
     );
-    this.redrawAll();
-    this.page();
   }
-
-  member(request: MemberRequest) {
-    try {
-      if (!this.host.boolean("members")) return;
-      const id = discord_id(request.member) ?? request.member;
-      const voice = h.clone(h.requireValue(this.withShown(id, request.own)));
-      const look = this.withLook();
-      const here = h.equal(this.mine(), h.as_str(voice.room));
-      const nextMark = mark(voice, here, this.serverName(voice), look, undefined);
-      let text = h.clone(nextMark.text);
-      if (this.host.boolean("time_members") && text !== "LIVE") {
-        const now = this.clock.last();
-        const timeForResult = this.timeFor(id, now);
-        if (timeForResult != null) {
-          const [time, approx] = timeForResult;
-          const nextTime = approx ? `${time}+` : time;
-          text = h.is_empty(text) ? nextTime : `${text} · ${nextTime}`;
-        }
-      }
-      let badge = MemberBadge.create(text, nextMark.tone).withIcon(nextMark.icon);
-      const style = nextMark.look;
-      if (style != null) {
-        badge = badge.withLook(style);
-      }
-      return badge.intoAnswer();
-    } catch (error) {
-      return h.propagate(error);
+  const kept = clone(picker.scope);
+  putStored(host, picker.withName(), kept);
+  const room = what === "server" ? `discord:${discord_id(target) ?? target}:` : target;
+  const shown = what === "server" ? picker.scope.covers(`${room}x`) : picker.scope.covers(room);
+  const where_ = what === "server" ? "this server" : "this channel";
+  uiLib.toast_icon(
+    shown ? `The voice icon shows for ${where_}` : `The voice icon is ignored for ${where_}`,
+    shown ? "eye" : "eye-off",
+  );
+  redrawAll();
+  drawPage();
+}
+function member(request: MemberRequest) {
+  if (!host.boolean("members")) return;
+  const id = discord_id(request.member) ?? request.member;
+  const shown = withShown(id, request.own);
+  if (shown == null) return;
+  const voice = clone(shown);
+  const look = withLook();
+  const here = equal(mine(), asString(voice.room));
+  const nextMark = mark(voice, here, serverName(voice), look, undefined);
+  let text = nextMark.text;
+  if (host.boolean("time_members") && text !== "LIVE") {
+    const now = clock.last();
+    const timeForResult = timeFor(id, now);
+    if (timeForResult != null) {
+      const [time, approx] = timeForResult;
+      const nextTime = approx ? `${time}+` : time;
+      text = text.length === 0 ? nextTime : `${text} · ${nextTime}`;
     }
   }
-
-  decorate(row: Message) {
-    try {
-      if (!this.host.boolean("messages")) return;
-      const id = person_id(row.author);
-      const voice = h.clone(h.requireValue(this.withShown(id, row.own === true)));
-      const look = this.withLook();
-      const here = h.equal(this.mine(), h.as_str(voice.room));
-      const time = this.host.boolean("time_messages") ? this.timeSentence(id, this.clock.last()) : undefined;
-      const nextMark = mark(voice, here, this.serverName(voice), look, time);
-      let badge = AuthorBadge.create(nextMark.text, nextMark.tone === "danger" ? "accent" : nextMark.tone)
-        .withIcon(nextMark.icon)
-        .tip(nextMark.tooltip);
-      const style = nextMark.look;
-      if (style != null) {
-        badge = badge.withLook(style);
-      }
-      return Decoration.author([badge]).intoAnswer();
-    } catch (error) {
-      return h.propagate(error);
-    }
+  let badge = MemberBadge.create(text, nextMark.tone).withIcon(nextMark.icon);
+  const style = nextMark.look;
+  if (style != null) {
+    badge = badge.withLook(style);
   }
-
-  activate() {
-    this.start();
+  return badge.intoAnswer();
+}
+function decorate(row: Message) {
+  if (!host.boolean("messages")) return;
+  const id = person_id(row.author);
+  const shown = withShown(id, row.own === true);
+  if (shown == null) return;
+  const voice = clone(shown);
+  const look = withLook();
+  const here = equal(mine(), asString(voice.room));
+  const time = host.boolean("time_messages") ? timeSentence(id, clock.last()) : undefined;
+  const nextMark = mark(voice, here, serverName(voice), look, time);
+  let badge = AuthorBadge.create(nextMark.text, nextMark.tone === "danger" ? "accent" : nextMark.tone)
+    .withIcon(nextMark.icon)
+    .tip(nextMark.tooltip);
+  const style = nextMark.look;
+  if (style != null) {
+    badge = badge.withLook(style);
   }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let page = false;
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (this.picker.handleResults(tag, answer)) {
-        page = true;
-      }
-      this.handleReply(tag, answer);
-    }
-    if (answers.settings.some((key) => key === "refresh")) {
-      this.arm();
-    }
-    if (answers.settings.length !== 0) {
-      this.redrawAll();
+  return Decoration.author([badge]).intoAnswer();
+}
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  let page = false;
+  for (const [tag, answer] of answers.replies) {
+    if (picker.handleResults(tag, answer)) {
       page = true;
     }
-    if (page) {
-      this.page();
+    handleReply(tag, answer);
+  }
+  if (answers.settings.some((key) => key === "refresh")) {
+    arm();
+  }
+  if (answers.settings.length !== 0) {
+    redrawAll();
+    page = true;
+  }
+  if (page) {
+    drawPage();
+  }
+}
+function handleTimer(tag: string) {
+  if (tag === "poll") {
+    lookAgain();
+  }
+}
+function handleEvent(event: Event) {
+  const kind = event.kind;
+  if (kind === "voice_state") {
+    const before = call;
+    call = asString(getField(event.payload, "room"));
+    lookAgain();
+    if (!equal(call, before)) {
+      redrawAll();
+    }
+  } else if (kind === "room_selected") {
+    lookAgain();
+  } else {
+    const opened = ProfileOpen.of(event);
+    if (opened != null) {
+      profile(opened.person);
     }
   }
-
-  handleTimer(tag: string) {
-    if (tag === "poll") {
-      this.lookAgain();
-    }
-  }
-
-  handleEvent(event: Event) {
-    const kind = event.kind;
-    if (kind === "voice_state") {
-      const before = h.clone(this.call);
-      this.call = h.as_str(h.get(event.payload, "room"));
-      this.lookAgain();
-      if (!h.equal(this.call, before)) {
-        this.redrawAll();
-      }
-    } else if (kind === "room_selected") {
-      this.lookAgain();
-    } else {
-      const opened = ProfileOpen.of(event);
-      if (opened != null) {
-        this.profile(opened.person);
-      }
-    }
-  }
-
-  handleInput(input: Input) {
+}
+register({
+  member_decorate(request) {
+    return member(hydrate(new MemberRequest(), request));
+  },
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
+  activate() {
+    start();
+  },
+  input(input: Input) {
     if (input.kind === "menu") {
       const action = input.action;
       const target = input.target;
       if (action === "goto") {
         const id = discord_id(target) ?? target;
-        const voice = h.get(this.side.voices, id);
+        const voice = getField(currentSide.voices, id);
         if (voice != null) {
           post("discord.open_room", {
             room: voice.room,
@@ -789,20 +744,20 @@ export class Show {
           uiLib.toast_icon("They aren't in a voice channel", "volume-off");
         }
       } else if (action === "ignore_channel") {
-        this.ignore("channel", target);
+        ignore("channel", target);
       } else if (action === "ignore_server") {
-        this.ignore("server", target);
+        ignore("server", target);
       }
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;
       const value = input.value;
       if (id === "#opened") {
-        this.refreshPage();
-      } else if (this.picker.handleInput(this.host, id, value)) {
-        this.redrawAll();
-        this.page();
-      } else if (this.picker.takeRedraw()) {
-        this.page();
+        refreshPage();
+      } else if (picker.handleInput(host, id, value)) {
+        redrawAll();
+        drawPage();
+      } else if (picker.takeRedraw()) {
+        drawPage();
       }
     } else if (input.kind === "widget" && input.slot === "profile.section") {
       const id = input.id;
@@ -813,30 +768,10 @@ export class Show {
         });
       }
     }
-  }
-}
-
-const plugin = new Show();
-register({
-  member_decorate(request) {
-    return plugin.member(h.hydrate(new MemberRequest(), request));
   },
-
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
-  },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

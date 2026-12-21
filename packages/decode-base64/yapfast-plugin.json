@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.decode-base64",
   "name": "Decode Base64",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A hover bar button and a menu row that find the Base64 in a message and show what it says, or copy it. Only text that decodes to readable text is shown. A port of Equicord's DecodeBase64 (BaseDecoder).",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

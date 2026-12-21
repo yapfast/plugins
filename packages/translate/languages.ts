@@ -1,4 +1,10 @@
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  map_or_else as mapOrElse,
+  otherwise,
+  split as splitText,
+  to_owned as toOwned,
+} from "../../kit/helpers";
 
 /** The language's name for a code (`fr`, `pt-BR`, `EN-US`), or the code itself. */
 export function name(nextCode: string) {
@@ -139,20 +145,20 @@ export function name(nextCode: string) {
       if (code2 === "yo") return "Yoruba";
       if (code2 === "zu") return "Zulu";
     })();
-  return h.map_or_else(
-    h.otherwise(known(lower), () => h.and_then(h.split(lower, "-").next(), known)),
+  return mapOrElse(
+    otherwise(known(lower), () => andThen(splitText(lower, "-").next(), known)),
     () => nextCode,
-    h.to_owned,
+    toOwned,
   );
 }
 
 /** A code as the language list writes it (`zh-cn` -> `zh-CN`), so a typed one from before the list matches its entry. */
 export function code(nextCode: string) {
   const trimmed = nextCode.trim();
-  const asStrResult = trimmed.toLowerCase();
-  if (asStrResult === "zh-cn") return "zh-CN";
-  if (asStrResult === "zh-tw") return "zh-TW";
-  if (asStrResult === "") return "";
+  const textValue = trimmed.toLowerCase();
+  if (textValue === "zh-cn") return "zh-CN";
+  if (textValue === "zh-tw") return "zh-TW";
+  if (textValue === "") return "";
   return trimmed;
 }
 export const LANGUAGES = [

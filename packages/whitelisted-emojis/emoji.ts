@@ -1,24 +1,19 @@
-import * as h from "../../kit/helpers";
-
 export const VS16 = "\u{FE0F}";
 export const ZWJ = "\u{200D}";
 export const KEYCAP = "\u{20E3}";
-
 export function regional(c: string) {
   return c >= "\u{1F1E6}" && c <= "\u{1F1FF}";
 }
-
 export function modifier(c: string) {
   return c >= "\u{1F3FB}" && c <= "\u{1F3FF}";
 }
-
 export function tag(c: string) {
   return c >= "\u{E0020}" && c <= "\u{E007F}";
 }
 
 /** Pictures Discord draws whether or not a variation selector follows. */
 export function pictographic(c: string) {
-  const n = h.integer(c);
+  const n = c.codePointAt(0)!;
   return !!(
     (n >= 0x231a && n <= 0x231b) ||
     n === 0x2328 ||
@@ -110,7 +105,7 @@ export function pictographic(c: string) {
 
 /** Symbols that are text unless a variation selector asks for the picture. */
 export function textDefault(c: string) {
-  const n = h.integer(c);
+  const n = c.codePointAt(0)!;
   return !!(
     n === 0x00a9 ||
     n === 0x00ae ||
@@ -134,132 +129,67 @@ export function textDefault(c: string) {
   );
 }
 
-/** The length in bytes of a custom emoji at the start of `text`, with its id and name. */
+// Custom emoji names and IDs are ASCII, so the matched length also counts code points.
 export function customAt(text: string) {
-  try {
-    const rest = h.requireValue(h.strip_prefix(text, "<"));
-    const nextRest = h.requireValue(h.otherwise(h.strip_prefix(rest, "a:"), () => h.strip_prefix(rest, ":")));
-    const nameEnd = h.requireValue(h.find(nextRest, ":"));
-    const name = nextRest.slice(0, nameEnd);
-    if (
-      h.is_empty(name) ||
-      h.len(name) > 64 ||
-      !h.all(
-        h.bytes(name),
-        (b) => h.is_ascii_alphanumeric(b) || b === "_".charCodeAt(0) || b === "~".charCodeAt(0),
-      )
-    )
-      return;
-    const after = nextRest.slice(nameEnd + 1);
-    const idEnd = h.requireValue(h.find(after, ">"));
-    const id = after.slice(0, idEnd);
-    if (h.is_empty(id) || h.len(id) > 21 || !/^[0-9]*$/.test(id)) return;
-    const length = text.length - h.len(after) + idEnd + 1;
-    return [length, id, h.split(name, "~").next() ?? name];
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const match = /^<a?:([A-Za-z0-9_~]{1,64}):([0-9]{1,21})>/.exec(text);
+  if (!match) return;
+  return { length: match[0].length, id: match[2], name: match[1].split("~", 1)[0] };
 }
 
-/** The Unicode emoji starting at `chars[at]`, as how many chars it takes. */
 export function unicodeAt(chars: string[], at: number) {
   const c = chars[at];
-  const next = h.get(chars, at + 1);
-  if (regional(c)) return h.is_some_and(next, regional) ? 2 : 0;
-  if (h.is_ascii_digit(c) || c === "#" || c === "*")
-    return (() => {
-      const entry = [next, h.get(chars, at + 2)] as const;
-      if (entry[0] != null && entry[0] === KEYCAP) return 2;
-      if (entry[0] != null && entry[0] === VS16 && entry[1] != null && entry[1] === KEYCAP) return 3;
-      return 0;
-    })();
-  if (!(pictographic(c) || (textDefault(c) && h.equal(next, VS16)))) return 0;
+  const next = chars[at + 1];
+  if (regional(c)) return next && regional(next) ? 2 : 0;
+  if (/[0-9#*]/.test(c)) {
+    if (next === KEYCAP) return 2;
+    return next === VS16 && chars[at + 2] === KEYCAP ? 3 : 0;
+  }
+  if (!pictographic(c) && !(textDefault(c) && next === VS16)) return 0;
   let end = at + 1;
-  while (true) {
-    const getResult = h.get(chars, end);
-    if (getResult != null && (h.equal(getResult, VS16) || modifier(getResult) || tag(getResult))) {
-      end += 1;
-    } else if (
-      getResult != null &&
-      getResult === ZWJ &&
-      h.is_some_and(h.get(chars, end + 1), (item) => {
-        const c8 = item;
-        return pictographic(c8) || textDefault(c8);
-      })
-    ) {
-      end += 2;
-    } else {
-      break;
+  while (end < chars.length) {
+    const part = chars[end];
+    if (part === VS16 || modifier(part) || tag(part)) {
+      end++;
+      continue;
     }
+    const joined = chars[end + 1];
+    if (part !== ZWJ || !joined || !(pictographic(joined) || textDefault(joined))) break;
+    end += 2;
   }
   return end - at;
 }
 
-/** Every emoji `text` says, in order, each as often as it appears. */
+type Emoji = { variant: "Custom"; id: string; name: string } | { variant: "Unicode"; data: string };
+
 export function scan(text: string) {
-  let found = [];
-  const chars = h.collect(h.char_indices(text));
-  const only = chars.map((item) => item[1]);
-  let index = 0;
-  while (index < chars.length) {
-    const nextIndex = chars[index];
-    const [byte, c] = nextIndex;
-    let entry;
-    let length;
-    let id;
-    let name;
-    if (
-      c === "<" &&
-      ((entry = customAt(text.slice(byte))), entry != null) &&
-      ((length = entry[0]), true) &&
-      ((id = entry[1]), true) &&
-      ((name = entry[2]), true)
-    ) {
-      found = h.append(found, {
-        variant: "Custom",
-        id,
-        name,
-      });
-      const end = byte + length;
-      while (index < chars.length && chars[index][0] < end) {
-        index += 1;
-      }
+  const found: Emoji[] = [];
+  const chars = Array.from(text);
+  for (let i = 0; i < chars.length; ) {
+    // Limit lookahead to the longest possible custom emoji.
+    const custom = chars[i] === "<" && customAt(chars.slice(i, i + 91).join(""));
+    if (custom) {
+      const { id, name, length } = custom;
+      found.push({ variant: "Custom", id, name });
+      i += length;
       continue;
     }
-    const taken = unicodeAt(only, index);
-    if (taken > 0) {
-      found = h.append(found, {
-        variant: "Unicode",
-        data: h.joinText(h.iter(only.slice(index, index + taken))),
-      });
-      index += taken;
-    } else {
-      index += 1;
-    }
+    const length = unicodeAt(chars, i);
+    if (length) found.push({ variant: "Unicode", data: chars.slice(i, i + length).join("") });
+    i += length || 1;
   }
   return found;
 }
 
-/** A Unicode emoji without its variation selectors and skin tones, which is how two spellings of one emoji compare. */
 export function base(emoji: string) {
-  return h.joinText(
-    h.filter(h.chars(emoji), (item) => {
-      const c = item;
-      return !h.equal(c, VS16) && !modifier(c);
-    }),
-  );
+  return Array.from(emoji)
+    .filter((c) => c !== VS16 && !modifier(c))
+    .join("");
 }
 
-/** The Unicode emoji `text` says, each once, as typed. */
 export function unicodeIn(text: string) {
-  let out = [];
-  for (const found of h.items(scan(text))) {
-    if (found?.variant === "Unicode") {
-      const emoji = found.data;
-      if (!h.contains(out, emoji)) {
-        out.push(emoji);
-      }
-    }
+  const seen = new Set<string>();
+  for (const emoji of scan(text)) {
+    if (emoji.variant === "Unicode") seen.add(emoji.data);
   }
-  return out;
+  return [...seen];
 }

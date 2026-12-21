@@ -36,3 +36,31 @@ test("move all uses the selected channel when it differs from the first choice",
   );
   fake.assert_clean();
 });
+
+test("throttles moderation across menu actions and reports each result separately", async () => {
+  const room = "discord:1:2";
+  const fake = await new Builder("voice-chat-utilities")
+    .setting("wait_after", 1)
+    .answer("account.me", () => ok({ id: "7" }))
+    .answer("rooms.get", () => ok({ server: "discord:1", voice: [{ id: "7" }, { id: "8" }, { id: "9" }] }))
+    .answer("discord.moderate", () => ok(true))
+    .start();
+  await fake.menu("voice-tools-mute-all", room);
+  await fake.menu("voice-tools-unmute-all", room);
+  assert.equal(fake.called_with("discord.moderate").length, 1);
+  await fake.tick("next");
+  assert.deepEqual(fake.toasts, ["Muted 2 people"]);
+  await fake.tick("next");
+  await fake.tick("next");
+  assert.deepEqual(
+    fake.called_with("discord.moderate").map(({ action, person }) => [action, person]),
+    [
+      ["mute", "8"],
+      ["mute", "9"],
+      ["unmute", "8"],
+      ["unmute", "9"],
+    ],
+  );
+  assert.deepEqual(fake.toasts, ["Muted 2 people", "Unmuted 2 people"]);
+  fake.assert_clean();
+});

@@ -1,9 +1,5 @@
-import { register, type Batch, type Command } from "@yapfast/sdk";
-import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, post } from "../../kit/host";
-import { url_encode } from "../../kit/text";
-
+import { post, register, setting } from "@yapfast/sdk";
+import { url_encode as urlEncode } from "../../kit/text";
 /** The address of a search for `query` on a named engine. */
 export function engineAddress(name: string) {
   if (name === "Bing") return "https://www.bing.com/search?q=";
@@ -20,66 +16,31 @@ export function engineAddress(name: string) {
 
 /** The message for a query. */
 export function message(query: string, engine: string, custom: string, hyperlink: boolean, embed: boolean) {
-  const base = custom.trim().length === 0 ? engineAddress(engine) : custom.trim();
-  const url = `${base}${url_encode(query)}`;
-  const entry = [hyperlink, embed] as const;
-  if (entry[0] === true && entry[1] === true) return `[${query}](${url})`;
-  if (entry[0] === true && entry[1] === false) return `[${query}](<${url}>)`;
-  if (entry[0] === false && entry[1] === true) return url;
-  if (entry[0] === false && entry[1] === false) return `<${url}>`;
+  const url = (custom.trim() || engineAddress(engine)) + urlEncode(query);
+  const link = embed ? url : "<" + url + ">";
+  return hyperlink ? "[" + query + "](" + link + ")" : link;
 }
 
-export class GoogleThat {
-  host = new Host();
-
-  activate() {
-    this.host.load(manifest);
-  }
-
-  handleResults(ctx: Batch) {
-    this.host.absorb(ctx);
-  }
-
-  handleCommand(command: Command) {
-    try {
-      const query = h.requireValue(command.options.input).trim();
-      const cloneResult = h.clone(command.room);
-      if (cloneResult == null)
-        return {
-          failed: {
-            message: "Open a conversation first.",
-          },
-        };
-      const room = cloneResult;
-      const body = message(
-        query,
-        this.host.string("engine"),
-        this.host.string("custom"),
-        this.host.boolean("hyperlink"),
-        this.host.boolean("embed"),
-      );
-      post("messages.send", {
-        room,
-        body: body ?? "",
-      });
-      return "none";
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-}
-
-const plugin = new GoogleThat();
 register({
-  activate() {
-    plugin.activate();
-  },
-
-  command(command) {
-    return plugin.handleCommand(command);
-  },
-
-  event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+  command({ room, options }) {
+    if (!room)
+      return {
+        failed: {
+          message: "Open a conversation first.",
+        },
+      };
+    const query = typeof options.input === "string" ? options.input.trim() : "";
+    const body = message(
+      query,
+      setting("engine", "Google"),
+      setting("custom", ""),
+      setting("hyperlink", false),
+      setting("embed", true),
+    );
+    post("messages.send", {
+      room,
+      body,
+    });
+    return "none";
   },
 });

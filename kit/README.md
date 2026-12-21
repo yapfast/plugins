@@ -2,6 +2,7 @@
 
 The API 2 worker loads one script per plugin. Bun includes the imported parts of this kit and @yapfast/sdk in each bundle. Keep module state local to the plugin and use the SDK host for network requests, settings, storage, timers and UI.
 
+- [Voice Rejoin](../packages/voice-rejoin/main.ts) uses the SDK directly. Use [value](replies.ts) when only a successful answer matters. For calls that may finish later, pass the answer and a callback to `replies().receive`. Keep one tracker per plugin and pass each batch to its `event` handler. Use `settingsChanges()` for a subscription that stays active after the first result.
 - [Host](host.ts) reads the manifest defaults, receives live setting changes, correlates pending calls with their tags and keeps a local view of storage. Process the results of a batch before handling its timers and events. Treat a refusal or unsupported method as a possible answer.
 - [Requests](request.js) and [UI](ui.js) build API payloads. [Decorations](index.js) and [row marks](rows.js) implement the message and sidebar contracts.
 - [Helpers](helpers.js) contains collection, byte, string and result operations shared by the TypeScript plugins. Keep serialized field names stable when changing local types. Restore stored records into the expected shape before using their methods.
@@ -13,9 +14,9 @@ Prefer named imports for distinct symbols such as `MediaOptions` and `Host`. Kee
 
 ## Optional operations
 
-Bun can omit unused module exports, but it keeps every method of a class that a plugin instantiates. Add optional operations as named exports. Pass the sequence or host as the first argument. For example, `h.filter_map(h.iter(rows), readRow)` takes a snapshot from the current cursor. Moving the cursor in the callback leaves that snapshot intact.
+Bun can omit unused module exports, but it keeps every method of a class that a plugin instantiates. Add optional operations as named exports. Prefer array methods, loops and optional chaining for ordinary collections. Use the sequence helpers only when a caller depends on their cursor or snapshot behavior.
 
-Use `getStored(host, key)`, `putStored(host, key, value)` and `removeStored(host, key)` for storage. Each host allocates its cache on first use. Reads return a copy so a plugin can edit a value without changing the saved copy. The `numericSetting`, `integerSetting` and `settingRows` setting readers also take the host first.
+For plugins that use the Host cache, use `getStored(host, key)`, `putStored(host, key, value)` and `removeStored(host, key)` for storage. Each host allocates its cache on first use. Reads return a copy so a plugin can edit a value without changing the saved copy. The `numericSetting`, `integerSetting` and `settingRows` setting readers also take the host first.
 
 ## Text and binary data
 

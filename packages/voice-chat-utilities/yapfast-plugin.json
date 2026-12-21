@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-chat-utilities",
   "name": "Voice Chat Utilities",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Voice Tools for a whole voice channel: mention everyone in it, or mute, unmute, deafen, undeafen, disconnect or move all of them, a few at a time so Discord's rate limit isn't hit. A port of Equicord's VoiceChatUtilities.",
   "authors": [
     "6gah"

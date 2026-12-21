@@ -1,10 +1,30 @@
-import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
+import { register, type RailEntry, type Answer, type Batch, type Event, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import * as foldersLib from "../../kit/folders";
-import { Host, post } from "../../kit/host";
-import { own_colour } from "../../kit/look";
+import {
+  filter as filterValue,
+  equal,
+  has as hasField,
+  clone,
+  truncate,
+  wrapping_add as wrappingAdd,
+  contains,
+  take,
+  and_then as andThen,
+  strip_prefix as stripPrefix,
+  ok as success,
+  parse as parseInteger,
+} from "../../kit/helpers";
+import {
+  folders,
+  read as foldersRead,
+  arrange,
+  folder_of_target as foldersFolderOfTarget,
+  find,
+  changed as foldersChanged,
+} from "../../kit/folders";
+import { Host } from "../../kit/host";
+import { own_colour as ownColour } from "../../kit/look";
 import * as uiLib from "../../kit/ui";
 
 export const UNDO_MS = 6000;
@@ -33,105 +53,73 @@ export const COLOURS = [
 ];
 
 /** The same servers, however arranged. */
-export function sameServers(a: any[], b: any[]) {
-  const a1 = foldersLib.servers(a);
-  const b2 = foldersLib.servers(b);
-  h.sort_unstable(a1);
-  h.sort_unstable(b2);
-  return h.equal(a1, b2);
+export function sameServers(a: RailEntry[], b: RailEntry[]) {
+  const servers = (list: RailEntry[]) => list.flatMap((entry) => entry.servers).sort();
+  const left = servers(a),
+    right = servers(b);
+  return left.length === right.length && left.every((server, i) => server === right[i]);
 }
 
-export function folderIds(list: any[]) {
-  try {
-    return h.collect(
-      h.filter_map(h.iter(list), (e) => {
-        try {
-          return h.requireValue(e.folder).id;
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-  } catch (error) {
-    return h.propagate(error);
-  }
+export function folderIds(list: RailEntry[]) {
+  return list.map((entry) => entry.folder?.id).filter((id) => id != null);
 }
 
 /** The colour as a swatch index: the default (or none) is 0. */
 export function swatchOf(colour: string | undefined) {
   if (colour == null) return 0;
-  return h.position(h.iter(COLOURS), (item) => {
-    const hex = item[0];
-    return h.eq_ignore_ascii_case(hex, colour);
-  });
+  const index = COLOURS.findIndex(([hex]) => hex === colour.toLowerCase());
+  return index < 0 ? undefined : index;
 }
 
 /** A colour to send: none for Discord's default. */
 export function sentColour(colour: string | undefined) {
-  return h.filter(h.and_then(colour, own_colour), (c) => !h.equal(c, COLOURS[0][0]));
+  const hex = colour == null ? undefined : ownColour(colour);
+  return hex === COLOURS[0][0] ? undefined : hex;
 }
 
 /** The list with one folder's name and colour set; none when there is no such folder or nothing changes (a blank name is none, the default colour is none). */
-export function withSettings(list: any[], folder: string, name: string, colour: string | undefined) {
-  try {
-    const nextName = h.filter(name.trim(), (n) => n.length !== 0);
-    const nextColour = sentColour(colour);
-    const nextList = h.clone(list);
-    const found = h.requireValue(
-      h.find(
-        h.filter_map(h.iter(nextList), (e) => e.folder),
-        (f) => h.equal(f.id, folder),
-      ),
-    );
-    const now = [
-      h.clone(found.name),
-      h.filter(h.and_then(found.colour, own_colour), (c) => !h.equal(c, COLOURS[0][0])),
-    ];
-    if (h.equal(now, [h.clone(nextName), h.clone(nextColour)])) return;
-    found.name = nextName;
-    found.colour = nextColour;
-    return nextList;
-  } catch (error) {
-    return h.propagate(error);
-  }
+export function withSettings(list: RailEntry[], folder: string, name: string, colour: string | undefined) {
+  const index = list.findIndex((entry) => entry.folder?.id === folder);
+  const entry = list[index];
+  if (!entry?.folder) return;
+  const nextName = name.trim() || undefined;
+  const nextColour = sentColour(colour);
+  if (entry.folder.name === nextName && sentColour(entry.folder.colour) === nextColour) return;
+  const next = list.slice();
+  next[index] = {
+    ...entry,
+    folder: {
+      ...entry.folder,
+      name: nextName,
+      colour: nextColour,
+    },
+  };
+  return next;
 }
 
 /** Folders this change made: ids that weren't there, with no colour. */
-export function newPlainFolders(before: any[], after: any[]) {
-  const old = folderIds(before);
-  return h.collect(
-    h.filter(
-      h.filter_map(
-        h.filter(
-          h.filter_map(h.iter(after), (e) => e.folder),
-          (f) => f.colour == null,
-        ),
-        (f) => h.clone(f.id),
-      ),
-      (id) => !h.contains(old, h.as_str(id)),
-    ),
+export function newPlainFolders(before: RailEntry[], after: RailEntry[]) {
+  const old = new Set(folderIds(before));
+  return after.flatMap(({ folder }) =>
+    folder?.id != null && folder.colour == null && !old.has(folder.id) ? [folder.id] : [],
   );
 }
 
 /** Folder settings, as Discord's: the folder's name (blank names it by its servers) and one of its colours, the first its default; Done sends both. */
 export function dialog(draft: Draft) {
-  const chosen = h.filter(swatchOf(draft.colour), (item) => draft.own == null);
-  const tiles = h.collect(
-    h.map(h.enumerate(h.iter(COLOURS)), (item) => {
-      const i = item[0];
-      const name = item[1][1];
-      return {
-        kind: "tile",
-        id: `c.${i}`,
-        text: "",
-        src: `asset:assets/swatch-${h.format(i, "02")}.png`,
-        width: 40,
-        selected: h.equal(chosen, i),
-        tooltip: name,
-      };
-    }),
-  );
-  let rows = [
+  const chosen = filterValue(swatchOf(draft.colour), (item) => draft.own == null);
+  const tiles = COLOURS.map(([, name], i) => {
+    return {
+      kind: "tile",
+      id: `c.${i}`,
+      text: "",
+      src: `asset:assets/swatch-${String(i).padStart(2, "0")}.png`,
+      width: 40,
+      selected: equal(chosen, i),
+      tooltip: name,
+    };
+  });
+  const rows = [
     uiLib.row([uiLib.title("Folder settings")]),
     uiLib.row([uiLib.caption("Folder name")]),
     uiLib.row([uiLib.input("name", "", draft.name)]),
@@ -156,282 +144,245 @@ export class Draft {
   /** The colour the folder had when it is none of the swatches (another client picked it): kept until a swatch is chosen. */
   own: string | undefined = undefined;
 }
+const host = new Host();
+let currentKnown: RailEntry[] | undefined;
 
-export class ListUndo {
-  host = new Host();
-  known: any[] | undefined = undefined;
+/** The list before the last change, while the line offers it. */
+let undo: RailEntry[] | undefined;
 
-  /** The list before the last change, while the line offers it. */
-  undo: any[] | undefined = undefined;
+/** What this plugin wrote and has not yet heard back as a change. */
+let expect: RailEntry[][] = [];
 
-  /** What this plugin wrote and has not yet heard back as a change. */
-  expect: any[][] = [];
+/** Which drawing of the line the six-second timer belongs to. */
+let shown = 0;
+let currentDraft: Draft | undefined;
 
-  /** Which drawing of the line the six-second timer belongs to. */
-  shown = 0;
-  draft: Draft | undefined = undefined;
-
-  read() {
-    const r = foldersLib.folders().call();
-    if (h.has(r, "ok")) {
-      return foldersLib.read(r);
-    } else {
-      return;
-    }
+function read() {
+  const r = folders().call();
+  if (hasField(r, "ok")) {
+    return foldersRead(r);
+  } else {
+    return;
   }
+}
 
-  write(list: any[], tag: string) {
-    this.expect.push(h.clone(list));
-    h.truncate(this.expect, 4);
-    const answer = foldersLib.arrange(list).ask(this.host, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
+function write(list: RailEntry[], tag: string) {
+  expect.push(clone(list));
+  truncate(expect, 4);
+  const answer = arrange(list).ask(host, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
   }
+}
 
-  handleReply(tag: string, answer: Answer) {
-    if (!!h.has(answer, "ok")) return;
-    this.expect = h.clear(this.expect);
-    uiLib.toast(tag === "undo" ? "Couldn't put your server list back" : "Couldn't change the server list");
+function handleReply(tag: string, answer: Answer) {
+  if (!!(answer !== "unsupported" && "ok" in answer)) return;
+  expect = [];
+  uiLib.toast(tag === "undo" ? "Couldn't put your server list back" : "Couldn't change the server list");
+}
+
+function banner() {
+  return uiLib.tree([
+    uiLib.row([
+      uiLib.icon_text("folder", "Your server list changed."),
+      uiLib.at_end(uiLib.small(uiLib.ghost("undo", "Undo"))),
+      uiLib.small(uiLib.ghost("dismiss", "Dismiss")),
+    ]),
+  ]);
+}
+
+/** Draws the line over the conversation for six seconds (a later drawing restarts the time; the earlier timer is ignored). */
+function showUndo() {
+  shown = wrappingAdd(shown, 1);
+  uiLib.set_slot("banner", banner());
+  post("timers.after", {
+    interval_ms: UNDO_MS,
+    tag: `undo_gone.${shown}`,
+  });
+}
+
+/** The list changed here or on another client. */
+function changed(list: RailEntry[]) {
+  const at = expect.findIndex((expected) => equal(expected, list));
+  if (at >= 0) {
+    expect.splice(0, at + 1);
+    currentKnown = list;
+    return;
   }
-
-  banner() {
-    return uiLib.tree([
-      uiLib.row([
-        uiLib.icon_text("folder", "Your server list changed."),
-        uiLib.at_end(uiLib.small(uiLib.ghost("undo", "Undo"))),
-        uiLib.small(uiLib.ghost("dismiss", "Dismiss")),
-      ]),
-    ]);
+  const known = currentKnown;
+  currentKnown = clone(list);
+  if (known == null) return;
+  if (equal(known, list)) return;
+  if (!sameServers(known, list)) {
+    dropUndo();
+    return;
   }
-
-  /** Draws the line over the conversation for six seconds (a later drawing restarts the time; the earlier timer is ignored). */
-  showUndo() {
-    this.shown = h.wrapping_add(this.shown, 1);
-    uiLib.set_slot("banner", this.banner());
-    post("timers.after", {
-      interval_ms: UNDO_MS,
-      tag: `undo_gone.${this.shown}`,
-    });
+  if (host.boolean("undo")) {
+    if (undo == null) {
+      undo = clone(known);
+    }
+    showUndo();
   }
-
-  /** The list changed here or on another client. */
-  changed(list: any[]) {
-    const at = h.position(h.iter(this.expect), (w) => h.equal(w, list));
-    if (at != null) {
-      h.drain(this.expect, h.range(0, at + 1));
-      this.known = list;
-      return;
-    }
-    const known = this.known;
-    this.known = h.clone(list);
-    if (known == null) return;
-    if (h.equal(known, list)) return;
-    if (!sameServers(known, list)) {
-      this.dropUndo();
-      return;
-    }
-    if (this.host.boolean("undo")) {
-      if (this.undo == null) {
-        this.undo = h.clone(known);
-      }
-      this.showUndo();
-    }
-    let entry;
-    let colour;
-    if (
-      this.host.boolean("colour_new") &&
-      ((entry = own_colour(this.host.string("new_colour"))), entry != null) &&
-      ((colour = entry), true)
-    ) {
-      const fresh = newPlainFolders(known, list);
-      if (fresh.length !== 0) {
-        const readResult = this.read();
-        if (readResult == null) return;
-        const coloured = readResult;
-        const current = h.clone(coloured);
-        for (const item of h.items(
-          h.filter_map(
-            h.filter(h.iter(coloured), (e) => h.is_some_and(e.folder, (f) => f.colour == null)),
-            (e) => e.folder,
-          ),
-        )) {
-          const folder = item;
-          if (h.is_some_and(folder.id, (id) => h.contains(fresh, id))) {
-            folder.colour = sentColour(colour);
-          }
-        }
-        if (!h.equal(coloured, current)) {
-          this.write(coloured, "colour");
+  const colour = host.boolean("colour_new") ? ownColour(host.string("new_colour")) : undefined;
+  if (colour != null) {
+    const fresh = newPlainFolders(known, list);
+    if (fresh.length !== 0) {
+      const coloured = read();
+      if (coloured == null) return;
+      const current = clone(coloured);
+      for (const { folder } of coloured) {
+        if (folder?.id != null && folder.colour == null && fresh.includes(folder.id)) {
+          folder.colour = sentColour(colour);
         }
       }
-    }
-  }
-
-  dropUndo() {
-    if (h.take(this.undo, (v) => (this.undo = undefined)) != null) {
-      uiLib.clear_slot("banner");
-    }
-  }
-
-  undoNow() {
-    const takeResult = h.take(this.undo, (v) => (this.undo = undefined));
-    if (takeResult == null) return;
-    const list = takeResult;
-    uiLib.clear_slot("banner");
-    const readResult = this.read();
-    if (readResult == null) {
-      uiLib.toast("Couldn't put your server list back");
-      return;
-    }
-    const now = readResult;
-    if (!sameServers(now, list)) {
-      uiLib.toast("Couldn't undo: a server was joined or left since");
-      return;
-    }
-    const remembered = h.equal(this.known, now) || h.contains(this.expect, now);
-    if (!remembered) {
-      uiLib.toast("Couldn't undo: your server list changed again");
-      return;
-    }
-    this.write(list, "undo");
-  }
-
-  openSettings(target: string) {
-    const folderOfTargetResult = foldersLib.folder_of_target(target);
-    if (folderOfTargetResult == null) return;
-    const id = folderOfTargetResult;
-    const readResult = this.read();
-    if (readResult == null) return;
-    const list = readResult;
-    this.known = h.clone(list);
-    const andThenResult = h.and_then(foldersLib.find(list, id), (e) => h.clone(e.folder));
-    if (andThenResult == null) return;
-    const folder = andThenResult;
-    const colour = h.and_then(folder.colour, own_colour);
-    const own = h.filter(h.clone(colour), (c) => swatchOf(c) == null);
-    this.draft = Object.assign(new Draft(), {
-      folder: id,
-      name: folder.name ?? "",
-      colour: h.filter(colour, (c) => !h.equal(c, COLOURS[0][0])),
-      own,
-    });
-    this.show();
-  }
-
-  show() {
-    const nextDraft = this.draft;
-    if (nextDraft != null) {
-      uiLib.dialog(dialog(nextDraft));
-    }
-  }
-
-  widget(id: string, value: string) {
-    const nextDraft = this.draft;
-    if (nextDraft == null) return;
-    if (id === "name") {
-      nextDraft.name = value;
-    } else if (id === "cancel") {
-      this.draft = undefined;
-      uiLib.clear_slot("dialog");
-    } else if (id === "save") {
-      this.save();
-    } else {
-      const index = h.filter(
-        h.and_then(h.strip_prefix(id, "c."), (n) => h.ok(h.parse(n))),
-        (n) => n < COLOURS.length,
-      );
-      if (index != null) {
-        nextDraft.colour = index > 0 ? COLOURS[index][0] : undefined;
-        nextDraft.own = undefined;
-        this.show();
+      if (!equal(coloured, current)) {
+        write(coloured, "colour");
       }
-    }
-  }
-
-  save() {
-    const takeResult = h.take(this.draft, (v) => (this.draft = undefined));
-    if (takeResult == null) return;
-    const draft = takeResult;
-    uiLib.clear_slot("dialog");
-    const readResult = this.read();
-    if (readResult == null) return;
-    const list = readResult;
-    const colour = h.clone(draft.colour) ?? h.clone(draft.own);
-    const entries = withSettings(list, draft.folder, draft.name, colour);
-    if (entries != null) {
-      this.write(entries, "settings");
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.known = this.read();
-  }
-
-  handleTimer(tag: string) {
-    if (
-      h.equal(
-        h.and_then(h.strip_prefix(tag, "undo_gone."), (n) => h.ok(h.parse(n))),
-        this.shown,
-      )
-    ) {
-      this.dropUndo();
-    }
-  }
-
-  handleResults(ctx: Batch) {
-    for (const item of this.host.absorb(ctx).replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleEvent(event: Event) {
-    let entry;
-    let list;
-    if (
-      event.kind === "folders_change" &&
-      ((entry = foldersLib.changed(event.payload)), entry != null) &&
-      ((list = entry), true)
-    ) {
-      this.changed(list);
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "menu" && input.action === "settings") {
-      const target = input.target;
-      this.openSettings(target);
-    } else if (input.kind === "widget" && input.slot === "banner" && input.id === "undo") {
-      this.undoNow();
-    } else if (input.kind === "widget" && input.slot === "banner" && input.id === "dismiss") {
-      this.dropUndo();
-    } else if (input.kind === "widget" && input.slot === "dialog") {
-      const id = input.id;
-      const value = input.value;
-      this.widget(id, value);
-    } else if (input.kind === "dismissed" && input.slot === "banner") {
-      this.undo = undefined;
-    } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.draft = undefined;
     }
   }
 }
 
-const plugin = new ListUndo();
+function dropUndo() {
+  if (take(undo, (v) => (undo = undefined)) != null) {
+    uiLib.clear_slot("banner");
+  }
+}
+
+function undoNow() {
+  const previous = undo;
+  undo = undefined;
+  if (previous == null) return;
+  const list = previous;
+  uiLib.clear_slot("banner");
+  const snapshot = read();
+  if (snapshot == null) {
+    uiLib.toast("Couldn't put your server list back");
+    return;
+  }
+  const now = snapshot;
+  if (!sameServers(now, list)) {
+    uiLib.toast("Couldn't undo: a server was joined or left since");
+    return;
+  }
+  const remembered = equal(currentKnown, now) || contains(expect, now);
+  if (!remembered) {
+    uiLib.toast("Couldn't undo: your server list changed again");
+    return;
+  }
+  write(list, "undo");
+}
+
+function openSettings(target: string) {
+  const folderOfTarget = foldersFolderOfTarget(target);
+  if (folderOfTarget == null) return;
+  const id = folderOfTarget;
+  const list = read();
+  if (list == null) return;
+  currentKnown = clone(list);
+  const match = find(list, id)?.folder;
+  if (match == null) return;
+  const folder = match;
+  const colour = andThen(folder.colour, ownColour);
+  const own = filterValue(clone(colour), (c) => swatchOf(c) == null);
+  currentDraft = Object.assign(new Draft(), {
+    folder: id,
+    name: folder.name ?? "",
+    colour: filterValue(colour, (c) => !equal(c, COLOURS[0][0])),
+    own,
+  });
+  show();
+}
+
+function show() {
+  const nextDraft = currentDraft;
+  if (nextDraft != null) {
+    uiLib.dialog(dialog(nextDraft));
+  }
+}
+
+function widget(id: string, value: string) {
+  const nextDraft = currentDraft;
+  if (nextDraft == null) return;
+  if (id === "name") {
+    nextDraft.name = value;
+  } else if (id === "cancel") {
+    currentDraft = undefined;
+    uiLib.clear_slot("dialog");
+  } else if (id === "save") {
+    save();
+  } else {
+    const index = filterValue(
+      andThen(stripPrefix(id, "c."), (n) => success(parseInteger(n))),
+      (n) => n < COLOURS.length,
+    );
+    if (index != null) {
+      nextDraft.colour = index > 0 ? COLOURS[index][0] : undefined;
+      nextDraft.own = undefined;
+      show();
+    }
+  }
+}
+
+function save() {
+  const previous = currentDraft;
+  currentDraft = undefined;
+  if (previous == null) return;
+  const draft = previous;
+  uiLib.clear_slot("dialog");
+  const list = read();
+  if (list == null) return;
+  const colour = clone(draft.colour) ?? clone(draft.own);
+  const entries = withSettings(list, draft.folder, draft.name, colour);
+  if (entries != null) {
+    write(entries, "settings");
+  }
+}
+
+function handleTimer(tag: string) {
+  if (andThen(stripPrefix(tag, "undo_gone."), (n) => success(parseInteger(n))) === shown) {
+    dropUndo();
+  }
+}
+
+function handleResults(ctx: Batch) {
+  for (const [tag, answer] of host.absorb(ctx).replies) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleEvent(event: Event) {
+  const list = event.kind === "folders_change" ? foldersChanged(event.payload) : undefined;
+  if (list != null) {
+    changed(list);
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    currentKnown = read();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "menu" && input.action === "settings") {
+      const target = input.target;
+      openSettings(target);
+    } else if (input.kind === "widget" && input.slot === "banner" && input.id === "undo") {
+      undoNow();
+    } else if (input.kind === "widget" && input.slot === "banner" && input.id === "dismiss") {
+      dropUndo();
+    } else if (input.kind === "widget" && input.slot === "dialog") {
+      const id = input.id;
+      const value = input.value;
+      widget(id, value);
+    } else if (input.kind === "dismissed" && input.slot === "banner") {
+      undo = undefined;
+    } else if (input.kind === "dismissed" && input.slot === "dialog") {
+      currentDraft = undefined;
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

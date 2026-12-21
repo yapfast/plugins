@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.i-remember-you",
   "name": "I Remember You",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Locally saves everyone you've been communicating with (including servers), in case of loss: who wrote to you, where, how often and when you last saw them. Search it on the plugin's page, export it to a file, or clear it. Everything stays on this computer. A port of Equicord's IRememberYou. Similar: Implicit Relationships.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -1,11 +1,27 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_str as asString,
+  clone,
+  equal,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert,
+  is_some_and as matchesValue,
+  is_whitespace as isWhitespace,
+  map as mapOptional,
+  parse as parseInteger,
+  remove,
+  split as splitText,
+} from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { DecorateRequest, Decoration, Picture, redecorate } from "../../kit/index";
 import { is_snowflake, person_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const KNOWN = 4000;
 
@@ -14,40 +30,25 @@ export function small(url: string) {
   const lower = url.toLowerCase();
   if (!(lower.startsWith("https://cdn.discordapp.com/") || lower.startsWith("https://media.discordapp.net/")))
     return;
-  if (h.any(h.chars(url), h.is_whitespace) || url.length > 2000) return;
-  const bare = h.split(url, ["?", "#"]).next() ?? url;
+  if ([...url].some(isWhitespace) || url.length > 2000) return;
+  const bare = splitText(url, ["?", "#"]).next() ?? url;
   return `${bare}?size=32`;
 }
 
 /** Discord's default avatar for an account with no picture of its own, as Discord picks it for the new usernames: `(id >> 22) % 6`. */
 export function defaultAvatar(id: string) {
-  try {
-    const number = h.requireValue(h.ok(h.parse(id)));
-    return `https://cdn.discordapp.com/embed/avatars/${Math.floor(number / 4194304) % 6}.png`;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const number = parseInteger(id);
+  if (number == null) return;
+  return `https://cdn.discordapp.com/embed/avatars/${Math.floor(number / 4194304) % 6}.png`;
 }
 
 /** The ids of the people a message mentions, `<@id>` or `<@!id>` in its raw text, in order and once each; role (`<@&id>`) and channel mentions aren't people. */
 export function mentioned(raw: string) {
-  const found: string[] = [];
-  let rest = raw;
-  let entry;
-  let at;
-  while (((entry = h.find(rest, "<@")), entry != null) && ((at = entry), true)) {
-    rest = rest.slice(at + 2);
-    const findResult = h.find(rest, ">");
-    if (findResult == null) break;
-    const end = findResult;
-    const id = h.strip_prefix(rest.slice(0, end), "!") ?? rest.slice(0, end);
-    if (is_snowflake(id) && !found.some((known) => h.equal(known, id))) {
-      found.push(id);
-    }
-    rest = rest.slice(end);
-  }
-  return found;
+  const ids = new Set<string>();
+  for (const [, id] of raw.matchAll(/<@!?(\d+)>/g)) if (is_snowflake(id)) ids.add(id);
+  return [...ids];
 }
+
 export const SEGMENTED: [string, string, string, [string, string][]][] = [
   [
     "position",
@@ -78,261 +79,212 @@ export class Person {
   bot = false;
 }
 
-export class Avatars {
-  host = new Host();
-  people: Record<string, Person> = Object.create(null);
+const host = new Host();
+const people: Record<string, Person> = Object.create(null);
 
-  /** Who each message mentions, by message id, once it has been read. */
-  mentions: Record<string, string[]> = Object.create(null);
+/** Who each message mentions, by message id, once it has been read. */
+const mentions: Record<string, string[]> = Object.create(null);
 
-  /** Messages and people already asked about, so each is asked once. */
-  asked: string[] = [];
-  me: string | undefined = undefined;
+/** Messages and people already asked about, so each is asked once. */
+const asked: string[] = [];
+let me: string | undefined = undefined;
 
-  forgetSome() {
-    if (h.len(this.mentions) >= KNOWN) {
-      const drop = h.collect(h.clone(h.keys(this.mentions).take(Math.trunc(KNOWN / 4))));
-      for (const item of h.items(drop)) {
-        const id = item;
-        h.remove(this.mentions, id);
-      }
-    }
-    if (h.len(this.people) >= KNOWN) {
-      const drop = h.collect(h.clone(h.keys(this.people).take(Math.trunc(KNOWN / 4))));
-      for (const item of h.items(drop)) {
-        const id = item;
-        h.remove(this.people, id);
-        h.remove(this.asked, `person:${id}`);
-      }
+function forgetSome() {
+  if (Object.keys(mentions).length >= KNOWN) {
+    const drop = Object.keys(mentions).slice(0, Math.trunc(KNOWN / 4));
+    for (const id of drop) {
+      delete mentions[id];
     }
   }
-
-  learnView(view: Json) {
-    const filterResult = h.filter(h.map(h.as_str(h.get(view, "id")), person_id), (id) => is_snowflake(id));
-    if (filterResult == null) return false;
-    const id = filterResult;
-    this.forgetSome();
-    const person = h.entry(this.people, id).orInsertWith(() => new Person());
-    const before = h.clone(person);
-    const findMapResult = h.find_map(h.iter(["display_name", "name", "username"]), (key) =>
-      h.filter(h.as_str(h.get(view, key)), (name) => !h.is_empty(name.trim())),
-    );
-    if (findMapResult != null) {
-      const name = findMapResult;
-      person.name = name.trim();
-    }
-    if (h.get(view, "bot") === true) {
-      person.bot = true;
-    }
-    const andThenResult = h.and_then(h.as_str(h.get(view, "avatar")), small);
-    if (andThenResult != null) {
-      const avatar = andThenResult;
-      person.avatar = avatar;
-    }
-    return !h.equal(person, before);
-  }
-
-  /** Reads who a message mentions from its raw text, and asks for the people it hasn't a picture of; whether the row's answer may change. */
-  learnMessage(message: string, raw: string) {
-    const ids = mentioned(raw);
-    if (h.equal(h.get(this.mentions, message), ids)) return false;
-    this.forgetSome();
-    for (const id of h.items(ids)) {
-      this.want(id);
-    }
-    h.insert(this.mentions, message, ids);
-    return true;
-  }
-
-  /** Asks `people.get` for someone not asked about yet. */
-  want(id: string) {
-    if (
-      h.is_some_and(h.get(this.people, id), (person) => person.avatar != null) ||
-      !h.insert(this.asked, `person:${id}`)
-    )
-      return;
-    this.ask(
-      "people.get",
-      {
-        person: id,
-      },
-      `person:${id}`,
-    );
-  }
-
-  ask(method: string, payload: Json, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
+  if (Object.keys(people).length >= KNOWN) {
+    const drop = Object.keys(people).slice(0, Math.trunc(KNOWN / 4));
+    for (const id of drop) {
+      delete people[id];
+      remove(asked, `person:${id}`);
     }
   }
+}
 
-  /** An answer, at once or later; whether it taught anything new. */
-  handleReply(tag: string, answer: Answer) {
-    if (!h.has(answer, "ok")) return false;
-    const value = answer.ok;
-    if (tag === "me") {
-      const filterResult = h.filter(h.as_str(h.get(value, "id")), (id) => is_snowflake(id));
-      if (filterResult != null) {
-        const id = filterResult;
-        this.me = id;
-      }
-      return this.learnView(value);
-    }
-    if (tag.startsWith("person:")) return this.learnView(value);
-    return false;
-  }
-
-  decorate(request: DecorateRequest) {
-    try {
-      if (request.own && !this.host.boolean("own_messages")) return;
-      if (!h.contains(request.body, "@")) return;
-      if (!h.contains_key(this.mentions, request.message) && request.body_raw.length !== 0) {
-        this.learnMessage(request.message, request.body_raw);
-      }
-      const ids = h.clone(h.requireValue(h.get(this.mentions, request.message)));
-      const after = this.host.string("position") === "after";
-      const fallback = this.host.string("fallback") === "default";
-      const own = this.host.boolean("own");
-      const bots = this.host.boolean("bots");
-      const tooltip = this.host.boolean("tooltip");
-      let pictures = [];
-      for (const id of h.items(ids)) {
-        if (h.equal(pictures.length, Picture.MAX)) break;
-        const person = h.clone(h.get(this.people, id)) ?? "";
-        if ((!own && h.equal(this.me, h.as_str(id))) || (!bots && person.bot)) continue;
-        const otherwiseResult = h.otherwise(h.clone(person.avatar), () =>
-          fallback ? defaultAvatar(id) : undefined,
-        );
-        if (otherwiseResult == null) continue;
-        const src = otherwiseResult;
-        let picture = Picture.at_mention(src, id).withRound(true).withAfter(after);
-        if (tooltip && !h.is_empty(person.name)) {
-          picture = picture.tip(uiLib.clip(person.name, 64));
-        }
-        pictures.push(picture);
-      }
-      return Object.assign(new Decoration(), {
-        pictures,
-      }).intoAnswer();
-    } catch (error) {
-      return h.propagate(error);
+function learnView(view: Json) {
+  const match = filterValue(mapOptional(asString(getField(view, "id")), person_id), (id) => is_snowflake(id));
+  if (match == null) return false;
+  const id = match;
+  forgetSome();
+  const person = (people[id] ??= new Person());
+  const before = clone(person);
+  for (const key of ["display_name", "name", "username"]) {
+    const name = asString(getField(view, key))?.trim();
+    if (name) {
+      person.name = name;
+      break;
     }
   }
-
-  /** The settings page: the two choices as segmented controls and the manifest's form, in two groups. */
-  page() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let avatar = SEGMENTED.map((item) => {
-      const key = item[0];
-      const label = item[1];
-      const description = item[2];
-      const options = item[3];
-      const words = options.map((nextItem) => nextItem[1]);
-      const now = this.host.string(key);
-      const chosen = (options.find((nextItem) => {
-        const value = nextItem[0];
-        return value === now;
-      }) ?? options[0])[1];
-      return uiLib.row([uiLib.setting(label, description, uiLib.segmented(`seg.${key}`, words, chosen))]);
-    });
-    avatar = h.append(avatar, form(["tooltip"]));
-    let rows = uiLib.group("The avatar", avatar);
-    rows = h.extended(rows, uiLib.group("Whose mentions", [form(["own", "bots", "own_messages"])]));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+  if (getField(view, "bot") === true) {
+    person.bot = true;
   }
+  const resolved = andThen(asString(getField(view, "avatar")), small);
+  if (resolved != null) {
+    const avatar = resolved;
+    person.avatar = avatar;
+  }
+  return !equal(person, before);
+}
 
+/** Reads who a message mentions from its raw text, and asks for the people it hasn't a picture of; whether the row's answer may change. */
+function learnMessage(message: string, raw: string) {
+  const ids = mentioned(raw);
+  if (equal(mentions[message], ids)) return false;
+  forgetSome();
+  for (const id of ids) {
+    want(id);
+  }
+  mentions[message] = ids;
+  return true;
+}
+
+/** Asks `people.get` for someone not asked about yet. */
+function want(id: string) {
+  if (matchesValue(people[id], (person) => person.avatar != null) || !insert(asked, `person:${id}`)) return;
+  ask(
+    "people.get",
+    {
+      person: id,
+    },
+    `person:${id}`,
+  );
+}
+
+function ask(method: string, payload: Json, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+/** An answer, at once or later; whether it taught anything new. */
+function handleReply(tag: string, answer: Answer) {
+  if (!hasField(answer, "ok")) return false;
+  const value = answer.ok;
+  if (tag === "me") {
+    const match = filterValue(asString(getField(value, "id")), (id) => is_snowflake(id));
+    if (match != null) {
+      const id = match;
+      me = id;
+    }
+    return learnView(value);
+  }
+  if (tag.startsWith("person:")) return learnView(value);
+  return false;
+}
+
+function decorate(request: DecorateRequest) {
+  if (request.own && !host.boolean("own_messages")) return;
+  if (!request.body.includes("@")) return;
+  if (!Object.hasOwn(mentions, request.message) && request.body_raw.length !== 0) {
+    learnMessage(request.message, request.body_raw);
+  }
+  const ids = mentions[request.message];
+  if (!ids) return;
+  const after = host.string("position") === "after";
+  const fallback = host.string("fallback") === "default";
+  const own = host.boolean("own");
+  const bots = host.boolean("bots");
+  const tooltip = host.boolean("tooltip");
+  const pictures = [];
+  for (const id of ids) {
+    if (pictures.length === Picture.MAX) break;
+    const person = people[id] ?? "";
+    if ((!own && me === asString(id)) || (!bots && person.bot)) continue;
+    const src = person.avatar ?? (fallback ? defaultAvatar(id) : undefined);
+    if (src == null) continue;
+    let picture = Picture.at_mention(src, id).withRound(true).withAfter(after);
+    if (tooltip && (person.name?.length ?? 0) > 0) {
+      picture = picture.tip(ui.clip(person.name, 64));
+    }
+    pictures.push(picture);
+  }
+  return Object.assign(new Decoration(), {
+    pictures,
+  }).intoAnswer();
+}
+
+/** The settings page: the two choices as segmented controls and the manifest's form, in two groups. */
+function page() {
+  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const avatar = SEGMENTED.map((item) => {
+    const key = item[0];
+    const label = item[1];
+    const description = item[2];
+    const options = item[3];
+    const words = options.map((nextItem) => nextItem[1]);
+    const now = host.string(key);
+    const chosen = (options.find((nextItem) => {
+      const value = nextItem[0];
+      return value === now;
+    }) ?? options[0])[1];
+    return ui.row([ui.setting(label, description, ui.segmented(`seg.${key}`, words, chosen))]);
+  });
+  avatar.push(form(["tooltip"]));
+  const rows = ui.group("The avatar", avatar);
+  rows.push(...ui.group("Whose mentions", [form(["own", "bots", "own_messages"])]));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  const touched = answers.touched();
+  let changed = touched;
+  for (const [tag, answer] of answers.replies) {
+    changed = handleReply(tag, answer) || changed;
+  }
+  if (touched) {
+    page();
+  }
+  if (changed) {
+    redecorate();
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind !== "message_create" && event.kind !== "message_update") return;
+  const message = event.payload;
+  if (!("author" in message)) return;
+  learnView(message.author);
+  if (learnMessage(message.id, message.body_raw || message.body) && event.kind === "message_update")
+    redecorate();
+}
+
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.page();
-    this.ask("account.me", {}, "me");
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    const touched = answers.touched();
-    let changed = touched;
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      changed = this.handleReply(tag, answer) || changed;
-    }
-    if (touched) {
-      this.page();
-    }
-    if (changed) {
-      redecorate();
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    host.read_all();
+    page();
+    ask("account.me", {}, "me");
+  },
+  input(input: Input) {
     if (input.kind === "widget") {
       const slot = input.slot;
       const id = input.id;
       const value = input.value;
       if (slot === "settings.page") {
-        const findResult = SEGMENTED.find((item) => {
-          const key = item[0];
-          return h.equal(h.strip_prefix(id, "seg."), key);
-        });
-        let entry;
-        let chosen;
-        if (findResult != null) {
-          const key = findResult[0];
-          const options = findResult[3];
-          if (
-            ((entry = h.find(h.iter(options), (item) => {
-              const words = item[1];
-              return h.equal(words, value);
-            })),
-            entry != null) &&
-            ((chosen = entry[0]), true)
-          ) {
-            this.host.set(key, chosen);
+        const match = SEGMENTED.find(([key]) => id === "seg." + key);
+        if (match) {
+          const [key, , , options] = match;
+          const chosen = options.find(([, label]) => label === value)?.[0];
+          if (chosen != null) {
+            host.set(key, chosen);
             redecorate();
           }
         }
-        this.page();
+        page();
       }
     }
-  }
-
-  handleEvent(event: Event) {
-    let entry;
-    let message;
-    if (
-      !!(event?.kind === "message_create" || event?.kind === "message_update") &&
-      ((entry = h.message(event)), entry != null) &&
-      ((message = entry), true)
-    ) {
-      const nextAuthor = message.author;
-      if (!h.failed(nextAuthor)) {
-        this.learnView(nextAuthor);
-      }
-      const raw = h.is_empty(message.body_raw) ? message.body : message.body_raw;
-      if (this.learnMessage(message.id, raw) && event?.kind === "message_update") {
-        redecorate();
-      }
-    }
-  }
-}
-
-const plugin = new Avatars();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
   },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

@@ -1,110 +1,121 @@
-import * as fileBytes from "../../kit/markers";
-import * as h from "../../kit/helpers";
-import * as exifLib from "./exif";
-import * as filterLib from "./filter";
-import * as xmpLib from "./xmp";
+import {
+  EXIF_PREFIX,
+  XMP_NAMESPACE,
+  XMP_EXTENSION as fileBytesXMP_EXTENSION,
+  ICC_PROFILE,
+  PHOTOSHOP as fileBytesPHOTOSHOP,
+  JFIF,
+  JFXX,
+  Adobe,
+} from "../../kit/markers";
+import {
+  to_be_bytes as toBeBytes,
+  extend_from_slice as appendBytes,
+  starts_with as startsWith,
+  otherwise,
+  filter as filterValue,
+  contains,
+  range,
+  clone,
+  failed,
+  equal,
+  error as failure,
+  integer,
+  from_be_bytes as fromBeBytes,
+  is_ascii_whitespace as isAsciiWhitespace,
+} from "../../kit/helpers";
+import { inspect, unreadable, rotationOnly, removeGps } from "./exif";
+import { Options, Found } from "./filter";
+import { blankPart, blank, isLocation, blankIptcPlaces } from "./xmp";
 
-export const EXIF = fileBytes.EXIF_PREFIX;
-export const XMP = fileBytes.XMP_NAMESPACE;
-export const XMP_EXTENSION = fileBytes.XMP_EXTENSION;
-export const ICC = fileBytes.ICC_PROFILE;
-export const PHOTOSHOP = fileBytes.PHOTOSHOP;
+export const EXIF = EXIF_PREFIX;
+export const XMP = XMP_NAMESPACE;
+export const XMP_EXTENSION = fileBytesXMP_EXTENSION;
+export const ICC = ICC_PROFILE;
+export const PHOTOSHOP = fileBytesPHOTOSHOP;
 export const TRAILING_WORTH = 16;
 
 export function build(segments: [number, number[]][], scan: number[], trailing: number[]) {
   const out = [0xff, 0xd8];
-  for (const item of segments) {
-    const [code, body] = item;
-    h.extend_from_slice(out, [0xff, code]);
-    h.extend_from_slice(out, h.to_be_bytes(h.len(body) + 2, 2));
-    h.extend_from_slice(out, body);
+  for (const [code, body] of segments) {
+    out.push(0xff, code);
+    out.push(...toBeBytes(body.length + 2, 2));
+    appendBytes(out, body);
   }
-  h.extend_from_slice(out, [0xff, 0xda, 0, 4, 1, 2]);
-  h.extend_from_slice(out, scan);
-  h.extend_from_slice(out, [0xff, 0xd9]);
-  h.extend_from_slice(out, trailing);
+  out.push(0xff, 0xda, 0, 4, 1, 2);
+  appendBytes(out, scan);
+  out.push(0xff, 0xd9);
+  appendBytes(out, trailing);
   return out;
 }
 
 export class Jpeg {
-  options = new filterLib.Options();
+  options = new Options();
   state = "Start";
   head: number[] = [];
   body: number[] = [];
   code = 0;
   need = 0;
-  found = new filterLib.Found();
+  found = new Found();
   trailing = 0;
   trailing_loud = false;
-
-  static create(options: any) {
+  static create(options: Options) {
     return Object.assign(new Jpeg(), {
       options,
-      state: "Start",
-      head: [],
-      body: [],
-      code: 0,
-      need: 0,
-      found: new filterLib.Found(),
-      trailing: 0,
-      trailing_loud: false,
     });
   }
-
   all() {
     return this.options.mode === "All";
   }
-
   put(out: number[], body: number[]) {
     out.push(0xff);
     out.push(this.code);
-    h.extend_from_slice(out, h.to_be_bytes(body.length + 2, 2));
-    h.extend_from_slice(out, body);
+    out.push(...toBeBytes(body.length + 2, 2));
+    appendBytes(out, body);
   }
 
   /** A whole segment: kept, dropped or changed. */
   segment(out: number[]) {
-    const body = h.take(this.body, (next) => (this.body = next));
+    const body = this.body;
+    this.body = [];
     const code = this.code;
     const all = this.all();
-    if (code === 0xe0 && h.starts_with(body, fileBytes.JFIF)) {
+    if (code === 0xe0 && startsWith(body, JFIF)) {
       this.put(out, body);
     } else if (code === 0xe0 && all) {
-      if (h.starts_with(body, fileBytes.JFXX)) {
+      if (startsWith(body, JFXX)) {
         this.found.thumbnail = true;
       } else {
         this.found.other = true;
       }
-    } else if (code === 0xe1 && h.starts_with(body, EXIF)) {
+    } else if (code === 0xe1 && startsWith(body, EXIF)) {
       this.exif(out, body);
-    } else if (code === 0xe1 && (h.starts_with(body, XMP) || h.starts_with(body, XMP_EXTENSION))) {
+    } else if (code === 0xe1 && (startsWith(body, XMP) || startsWith(body, XMP_EXTENSION))) {
       if (all) {
         this.found.xmp = true;
       } else {
-        const skip = h.starts_with(body, XMP) ? XMP.length : XMP_EXTENSION.length;
-        if (
-          xmpLib.blankPart(body, skip, undefined, (part: number[]) => xmpLib.blank(part, xmpLib.isLocation))
-        ) {
+        const skip = startsWith(body, XMP) ? XMP.length : XMP_EXTENSION.length;
+        if (blankPart(body, skip, undefined, (part: number[]) => blank(part, isLocation))) {
           this.found.location = true;
         }
         this.put(out, body);
       }
-    } else if (code === 0xe2 && h.starts_with(body, ICC)) {
+    } else if (code === 0xe2 && startsWith(body, ICC)) {
       if (this.options.keep_icc || !all) {
         this.put(out, body);
       } else {
         this.found.other = true;
       }
-    } else if (code === 0xed && h.starts_with(body, PHOTOSHOP)) {
+    } else if (code === 0xed && startsWith(body, PHOTOSHOP)) {
       if (all) {
         this.found.iptc = true;
       } else {
-        if (xmpLib.blankPart(body, PHOTOSHOP.length, undefined, xmpLib.blankIptcPlaces)) {
+        if (blankPart(body, PHOTOSHOP.length, undefined, blankIptcPlaces)) {
           this.found.location = true;
         }
         this.put(out, body);
       }
-    } else if (code === 0xee && h.starts_with(body, fileBytes.Adobe)) {
+    } else if (code === 0xee && startsWith(body, Adobe)) {
       this.put(out, body);
     } else if (code === 0xfe && all) {
       this.found.text = true;
@@ -114,40 +125,37 @@ export class Jpeg {
       this.put(out, body);
     }
   }
-
   exif(out: number[], body: number[]) {
     const tiff = body.slice(EXIF.length, undefined);
     if (this.all()) {
-      const report = h.otherwise(exifLib.inspect(tiff), (item: unknown) => exifLib.unreadable());
+      const report = otherwise(inspect(tiff), (item: unknown) => unreadable());
       this.found.location ||= report.gps;
       this.found.camera ||= report.camera;
       this.found.thumbnail ||= report.thumbnail;
-      const filterResult = h.filter(
+      const turn = filterValue(
         report.orientation,
-        (turn) => this.options.keep_orientation && h.contains(h.range(2, 8 + 1), turn),
+        (turn) => this.options.keep_orientation && contains(range(2, 8 + 1), turn),
       );
-      if (filterResult != null) {
-        const turn = filterResult;
-        const kept = h.clone(EXIF);
-        h.extend_from_slice(kept, exifLib.rotationOnly(turn));
+      if (turn != null) {
+        const kept = clone(EXIF);
+        appendBytes(kept, rotationOnly(turn));
         this.put(out, kept);
       }
       return;
     }
     {
       const tiff = body.slice(EXIF.length);
-      const had = exifLib.removeGps(tiff);
-      if (!h.failed(had)) {
+      const had = removeGps(tiff);
+      if (!failed(had)) {
         if (had) for (let i = 0; i < tiff.length; ++i) body[EXIF.length + i] = tiff[i];
         this.found.location ||= had;
         this.put(out, body);
-      } else if (h.failed(had)) {
+      } else if (failed(had)) {
         this.found.location = true;
         this.found.camera = true;
       }
     }
   }
-
   feed(input: number[], out: number[]) {
     let at = 0;
     while (at < input.length) {
@@ -156,13 +164,13 @@ export class Jpeg {
         this.head.push(input[at]);
         at += 1;
         if (this.head.length === 2) {
-          if (!h.equal(this.head, [0xff, 0xd8])) return h.error("not a JPEG");
-          h.extend_from_slice(out, this.head);
-          this.head = h.clear(this.head);
+          if (!equal(this.head, [0xff, 0xd8])) return failure("not a JPEG");
+          appendBytes(out, this.head);
+          this.head = [];
           this.state = "Marker";
         }
       } else if (state === "Marker") {
-        if (input[at] !== 0xff) return h.error("a JPEG segment doesn't start with 0xFF");
+        if (input[at] !== 0xff) return failure("a JPEG segment doesn't start with 0xFF");
         at += 1;
         this.state = "Code";
       } else if (state === "Code") {
@@ -170,27 +178,27 @@ export class Jpeg {
         at += 1;
         if (code !== 0xff)
           if (code === 0x00) {
-            return h.error("a JPEG marker has code 0");
+            return failure("a JPEG marker has code 0");
           } else if (code === 0x01 || (code >= 0xd0 && code <= 0xd8)) {
-            h.extend_from_slice(out, [0xff, code]);
+            out.push(0xff, code);
             this.state = "Marker";
           } else if (code === 0xd9) {
-            h.extend_from_slice(out, [0xff, 0xd9]);
+            out.push(0xff, 0xd9);
             this.state = "After";
           } else {
             this.code = code;
-            this.head = h.clear(this.head);
+            this.head = [];
             this.state = "Length";
           }
       } else if (state === "Length") {
         this.head.push(input[at]);
         at += 1;
         if (this.head.length === 2) {
-          const length = h.integer(h.from_be_bytes([this.head[0], this.head[1]]));
-          if (length < 2) return h.error("a JPEG segment is shorter than its length");
-          this.head = h.clear(this.head);
+          const length = integer(fromBeBytes([this.head[0], this.head[1]]));
+          if (length < 2) return failure("a JPEG segment is shorter than its length");
+          this.head = [];
           this.need = length - 2;
-          this.body = h.clear(this.body);
+          this.body = [];
           this.state = "Body";
           if (this.need === 0) {
             this.finishSegment(out);
@@ -198,26 +206,22 @@ export class Jpeg {
         }
       } else if (state === "Body") {
         const take = Math.min(this.need, input.length - at);
-        h.extend_from_slice(this.body, input.slice(at, at + take));
+        for (let i = at; i < at + take; i++) this.body.push(input[i]);
         at += take;
         this.need -= take;
         if (this.need === 0) {
           this.finishSegment(out);
         }
       } else if (state === "Scan") {
-        const run = h.position(h.iter(input.slice(at)), (byte) => byte === 0xff);
-        if (run != null) {
-          h.extend_from_slice(out, input.slice(at, at + run));
-          at += run + 1;
+        while (at < input.length && input[at] !== 0xff) out.push(input[at++]);
+        if (at < input.length) {
+          at++;
           this.state = "ScanFf";
-        } else {
-          h.extend_from_slice(out, input.slice(at));
-          at = input.length;
         }
       } else if (state === "ScanFf") {
         const next = input[at];
         if (next === 0x00 || (next >= 0xd0 && next <= 0xd7)) {
-          h.extend_from_slice(out, [0xff, next]);
+          out.push(0xff, next);
           at += 1;
           this.state = "Scan";
         } else if (next === 0xff) {
@@ -229,28 +233,25 @@ export class Jpeg {
       } else if (state === "After") {
         const rest = input.slice(at);
         this.trailing += rest.length;
-        this.trailing_loud ||= rest.some((byte) => byte !== 0 && !h.is_ascii_whitespace(byte));
+        this.trailing_loud ||= rest.some((byte) => byte !== 0 && !isAsciiWhitespace(byte));
         if (!(this.all() && this.options.trailing)) {
-          h.extend_from_slice(out, rest);
+          appendBytes(out, rest);
         }
         at = input.length;
       }
     }
   }
-
   finish(Out: number[]) {
     if (this.all() && this.options.trailing && this.trailing > TRAILING_WORTH && this.trailing_loud) {
       this.found.trailing = true;
     }
     const state = this.state;
-    if (state === "Marker" || state === "Scan" || state === "ScanFf" || state === "After") return;
-    return h.error("the JPEG stops in the middle of a segment");
+    if (["Marker", "Scan", "ScanFf"].includes(state) || state === "After") return;
+    return failure("the JPEG stops in the middle of a segment");
   }
-
   withFound() {
     return this.found;
   }
-
   finishSegment(out: number[]) {
     this.segment(out);
     this.state = this.code === 0xda ? "Scan" : "Marker";

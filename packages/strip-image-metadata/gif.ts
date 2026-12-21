@@ -1,7 +1,16 @@
-import * as fileBytes from "../../kit/markers";
-import * as h from "../../kit/helpers";
-import * as filterLib from "./filter";
-import * as xmpLib from "./xmp";
+import { NETSCAPE, ANIMEXTS, XMP_DATA, GIF } from "../../kit/markers";
+import {
+  extend_from_slice as appendBytes,
+  chunks,
+  integer,
+  len as lengthOf,
+  get as getField,
+  range,
+  equal,
+  error as failure,
+} from "../../kit/helpers";
+import { Options, Found } from "./filter";
+import { hasLocation } from "./xmp";
 
 export const READ_MOST = 1 << 20;
 
@@ -13,24 +22,24 @@ export function payload(nextBlocks: number[]) {
     const size = Math.trunc(nextBlocks[at]);
     if (size === 0) break;
     const end = Math.min(at + 1 + size, nextBlocks.length);
-    h.extend_from_slice(out, nextBlocks.slice(at + 1, end));
+    appendBytes(out, nextBlocks.slice(at + 1, end));
     at = end;
   }
   return out;
 }
 
 export function blocks(data: number[]) {
-  let out = [];
-  for (const part of h.items(h.chunks(data, 255))) {
-    out.push(h.integer(h.len(part)));
-    h.extend_from_slice(out, part);
+  const out = [];
+  for (const part of chunks(data, 255)) {
+    out.push(integer(lengthOf(part)));
+    appendBytes(out, part);
   }
   out.push(0);
   return out;
 }
 
 export class Gif {
-  options = new filterLib.Options();
+  options = new Options();
   state:
     | "Header"
     | "Screen"
@@ -51,34 +60,27 @@ export class Gif {
       } = "Header";
   head: number[] = [];
   chunk: number[] = [];
-  found = new filterLib.Found();
+  found = new Found();
   trailing = 0;
   overflow = false;
-
-  static create(options: any) {
+  static create(options: Options) {
     return Object.assign(new Gif(), {
       options,
-      state: "Header",
-      head: [],
-      chunk: [],
-      found: new filterLib.Found(),
-      trailing: 0,
-      overflow: false,
     });
   }
-
   all() {
     return this.options.mode === "All";
   }
 
   /** An application extension, whole (its introducer, label and every sub-block up to the terminator). */
   app(out: number[]) {
-    const ext = h.take(this.chunk, (next) => (this.chunk = next));
-    const id = h.get(ext, h.range(3, 14)) ?? "";
-    const plays = h.equal(id, fileBytes.NETSCAPE) || h.equal(id, fileBytes.ANIMEXTS);
-    const isXmp = h.equal(id, fileBytes.XMP_DATA);
+    const ext = this.chunk;
+    this.chunk = [];
+    const id = getField(ext, range(3, 14)) ?? "";
+    const plays = equal(id, NETSCAPE) || equal(id, ANIMEXTS);
+    const isXmp = equal(id, XMP_DATA);
     if (plays) {
-      h.extend_from_slice(out, ext);
+      appendBytes(out, ext);
     } else if (this.all()) {
       if (isXmp) {
         this.found.xmp = true;
@@ -87,14 +89,13 @@ export class Gif {
       }
     } else if (isXmp && this.overflow) {
       this.found.location = true;
-    } else if (isXmp && xmpLib.hasLocation(payload(ext.slice(14)))) {
+    } else if (isXmp && hasLocation(payload(ext.slice(14)))) {
       this.found.location = true;
     } else {
-      h.extend_from_slice(out, ext);
+      appendBytes(out, ext);
     }
     this.overflow = false;
   }
-
   feed(input: number[], out: number[]) {
     let at = 0;
     while (at < input.length) {
@@ -102,11 +103,11 @@ export class Gif {
       if (state === "Header" || state === "Screen") {
         const want = this.state === "Header" ? 6 : 7;
         const take = Math.min(want - this.head.length, input.length - at);
-        h.extend_from_slice(this.head, input.slice(at, at + take));
+        for (let i = at; i < at + take; i++) this.head.push(input[i]);
         at += take;
-        if (h.equal(this.head.length, want)) {
+        if (this.head.length === want) {
           if (this.state === "Header") {
-            if (!h.equal(this.head.slice(0, 3), fileBytes.GIF)) return h.error("not a GIF");
+            if (!equal(this.head.slice(0, 3), GIF)) return failure("not a GIF");
             this.state = "Screen";
           } else {
             const packed = this.head[4];
@@ -118,8 +119,8 @@ export class Gif {
                   }
                 : "Block";
           }
-          h.extend_from_slice(out, this.head);
-          this.head = h.clear(this.head);
+          appendBytes(out, this.head);
+          this.head = [];
         }
       } else if (
         (typeof state !== "string" && state?.variant === "GlobalTable") ||
@@ -127,7 +128,7 @@ export class Gif {
       ) {
         const left = state.data;
         const take = Math.min(left, input.length - at);
-        h.extend_from_slice(out, input.slice(at, at + take));
+        for (let i = at; i < at + take; i++) out.push(input[i]);
         at += take;
         const remaining = left - take;
         this.state =
@@ -146,13 +147,13 @@ export class Gif {
           this.state = "Label";
         } else if (byte === 0x2c) {
           out.push(byte);
-          this.head = h.clear(this.head);
+          this.head = [];
           this.state = "ImageDescriptor";
         } else if (byte === 0x3b) {
           out.push(byte);
           this.state = "After";
         } else {
-          return h.error("a GIF block has an unknown kind");
+          return failure("a GIF block has an unknown kind");
         }
       } else if (state === "Label") {
         const label = input[at];
@@ -165,12 +166,12 @@ export class Gif {
             left: 0,
           };
         } else if (label === 0xff) {
-          this.chunk = h.clear(this.chunk);
-          h.extend_from_slice(this.chunk, [0x21, label]);
-          this.head = h.clear(this.head);
+          this.chunk = [];
+          this.chunk.push(0x21, label);
+          this.head = [];
           this.state = "App";
         } else {
-          h.extend_from_slice(out, [0x21, label]);
+          out.push(0x21, label);
           this.state = {
             variant: "Sub",
             drop: false,
@@ -179,12 +180,12 @@ export class Gif {
         }
       } else if (state === "ImageDescriptor") {
         const take = Math.min(9 - this.head.length, input.length - at);
-        h.extend_from_slice(this.head, input.slice(at, at + take));
-        h.extend_from_slice(out, input.slice(at, at + take));
+        for (let i = at; i < at + take; i++) this.head.push(input[i]);
+        for (let i = at; i < at + take; i++) out.push(input[i]);
         at += take;
         if (this.head.length === 9) {
           const packed = this.head[8];
-          this.head = h.clear(this.head);
+          this.head = [];
           this.state =
             (packed & 0x80) !== 0
               ? {
@@ -221,15 +222,13 @@ export class Gif {
         } else {
           const take = Math.min(left, input.length - at);
           if (!drop) {
-            h.extend_from_slice(out, input.slice(at, at + take));
+            for (let i = at; i < at + take; i++) out.push(input[i]);
           }
           at += take;
           this.state = {
             variant: "Sub",
-            ...{
-              drop,
-              left: left - take,
-            },
+            drop,
+            left: left - take,
           };
         }
       } else if (state === "App") {
@@ -241,15 +240,15 @@ export class Gif {
           this.overflow = true;
         }
         if (Gif.ends(this.head, byte)) {
-          this.head = h.clear(this.head);
+          this.head = [];
           if (!this.overflow) {
             this.app(out);
           } else if (this.all()) {
             this.found.other = true;
           } else {
-            return h.error("an extension of the GIF is too large to read");
+            return failure("an extension of the GIF is too large to read");
           }
-          this.chunk = h.clear(this.chunk);
+          this.chunk = [];
           this.overflow = false;
           this.state = "Block";
         }
@@ -257,20 +256,18 @@ export class Gif {
         const rest = input.slice(at);
         this.trailing += rest.length;
         if (!(this.all() && this.options.trailing)) {
-          h.extend_from_slice(out, rest);
+          appendBytes(out, rest);
         }
         at = input.length;
       }
     }
   }
-
   finish(Out: number[]) {
-    if (this.state !== "After") return h.error("the GIF stops before its end");
+    if (this.state !== "After") return failure("the GIF stops before its end");
     if (this.all() && this.options.trailing && this.trailing > 16) {
       this.found.trailing = true;
     }
   }
-
   withFound() {
     return this.found;
   }
@@ -278,7 +275,7 @@ export class Gif {
   /** Walks an extension's sub-blocks as their bytes come, `walk` holding [bytes left in the block, whether a size byte is due]; whether this byte was the terminator. */
   static ends(walk: number[], byte: number) {
     if (walk.length === 0) {
-      h.extend_from_slice(walk, [0, 1]);
+      walk.push(0, 1);
     }
     if (walk[1] === 1) {
       if (byte === 0) return true;

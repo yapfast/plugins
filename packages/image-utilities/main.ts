@@ -1,14 +1,41 @@
 import type { Input } from "../../kit/input";
-import * as fileBytes from "../../kit/markers";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  MAX,
+  and_then as andThen,
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  base64_decode as base64Decode,
+  checked_add_signed as checkedAddSigned,
+  decimal,
+  discord_Emoji_parse as parseEmoji,
+  discord_emoji_url as discordEmojiUrl,
+  emojiMarkup,
+  equal,
+  filter as filterValue,
+  format as formatNumber,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert,
+  is_empty as isEmpty,
+  is_none_or as missingOrMatches,
+  is_some_and as matchesValue,
+  map_or as mapOr,
+  parse as parseInteger,
+  reason as answerReason,
+  rsplit_once as rsplitOnce,
+  sort_by_key as sortByKey,
+  split_once as splitOnce,
+} from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting, numericSetting } from "../../kit/host";
 import { DecorateRequest, redecorate } from "../../kit/index";
-import { discord_id, is_dm, is_snowflake } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
-
+import { discord_id as discordId, is_dm as isDm, is_snowflake as isSnowflake } from "../../kit/text";
+import * as ui from "../../kit/ui";
 export const IMAGE_TYPES = ["jpeg", "jpg", "png", "gif", "webp", "svg"];
 export const SECTIONS = [
   ["General", ["nsfw_mode", "toast"]],
@@ -26,53 +53,23 @@ export const SECTIONS = [
 
 /** The address with the size and format Discord's media proxy was asked for taken off (`width`, `height`, `size`, `format`), as the original's Copy link does; any other part, such as a CDN link's signature, stays. */
 export function cleanLink(url: string) {
-  const result = (() => {
-    const splitOnceResult = h.split_once(url, "#");
-    if (splitOnceResult != null) {
-      const [rest, fragment] = splitOnceResult;
-      return [rest, fragment];
-    } else return [url, undefined];
-  })();
-  const [rest, fragment] = result;
-  const entry = h.split_once(rest, "?") ?? [rest, ""];
-  const [path, query] = entry;
-  const kept = h.collect(
-    h.filter(
-      h.filter(h.split(query, "&"), (part) => !h.is_empty(part)),
-      (part) => {
-        const key = h.split(part, "=").next() ?? "";
-        return !!!(key === "width" || key === "height" || key === "size" || key === "format");
-      },
-    ),
-  );
-  let out = path;
-  if (kept.length !== 0) {
-    out = h.append(out, "?");
-    out += kept.join("&");
-  }
-  if (fragment != null) {
-    out = h.append(out, "#");
-    out += fragment;
-  }
-  return out;
+  const hash = url.indexOf("#");
+  const fragment = hash < 0 ? "" : url.slice(hash);
+  const base = hash < 0 ? url : url.slice(0, hash);
+  const query = base.indexOf("?");
+  if (query < 0) return url;
+  const kept = base
+    .slice(query + 1)
+    .split("&")
+    .filter((part) => part && !["width", "height", "size", "format"].includes(part.split("=")[0]));
+  return base.slice(0, query) + (kept.length ? "?" + kept.join("&") : "") + fragment;
 }
 
-/** The extension an address or a file name ends in, lowercase. */
 export function extensionOf(name: string) {
-  try {
-    const bare = h.split(name, ["?", "#"]).next() ?? name;
-    const last = h.rsplit(bare, "/").next() ?? bare;
-    const requireValueResult = h.requireValue(h.rsplit_once(last, "."));
-    const [stem, ext] = requireValueResult;
-    return !h.is_empty(stem) &&
-      !h.is_empty(ext) &&
-      h.len(ext) <= 8 &&
-      h.all(h.bytes(ext), (b) => h.is_ascii_alphanumeric(b))
-      ? ext.toLowerCase()
-      : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const file = name.split(/[?#]/, 1)[0].split("/").at(-1) ?? "";
+  const dot = file.lastIndexOf(".");
+  const ext = file.slice(dot + 1);
+  if (dot > 0 && /^[a-z0-9]{1,8}$/i.test(ext)) return ext.toLowerCase();
 }
 export const SIGNS: [string, (number | undefined)[][]][] = [
   ["3gp", [[undefined, undefined, undefined, undefined, 0x66, 0x74, 0x79, 0x70, 0x33, 0x67]]],
@@ -121,792 +118,641 @@ export const SIGNS: [string, (number | undefined)[][]][] = [
 
 /** What a file is by its first bytes, as the original names a saved file. */
 export function sniff(bytes: Uint8Array | number[]) {
-  return h.find_map(h.iter(SIGNS), (item) => {
-    const [name, signs] = item;
-    return signs.some(
-      (sign) =>
-        sign.length <= h.len(bytes) &&
-        h.all(h.zip(h.iter(sign), bytes), (nextItem) => {
-          const [want, got] = nextItem;
-          return h.is_none_or(want, (nextWant) => nextWant === got);
-        }),
-    )
-      ? name
-      : undefined;
-  });
+  return SIGNS.find(([, patterns]) =>
+    patterns.some(
+      (pattern) =>
+        pattern.length <= bytes.length &&
+        pattern.every((byte, index) => byte == null || byte === bytes[index]),
+    ),
+  )?.[0];
 }
 
-export function be16(bytes: number[], at: number) {
-  try {
-    return Number(h.from_be_bytes([h.requireValue(h.get(bytes, at)), h.requireValue(h.get(bytes, at + 1))]));
-  } catch (error) {
-    return h.propagate(error);
+function read(bytes: number[], at: number, count: number, little = false) {
+  if (at < 0 || at + count > bytes.length) return;
+  let result = 0;
+  for (let i = 0; i < count; i++) result = result * 256 + bytes[at + (little ? count - 1 - i : i)];
+  return result;
+}
+
+function jpegSize(bytes: number[]) {
+  let at = 2;
+  while (at < bytes.length) {
+    while (at < bytes.length && bytes[at] !== 255) at++;
+    while (bytes[at] === 255) at++;
+    const marker = bytes[at++];
+    if (marker >= 192 && marker <= 207 && ![196, 200, 204].includes(marker))
+      return [read(bytes, at + 5, 2), read(bytes, at + 3, 2)];
+    if (marker === 216 || marker === 1 || (marker >= 208 && marker <= 215)) continue;
+    const length = read(bytes, at, 2);
+    if (!length || length < 2) return;
+    at += length;
   }
 }
 
-export function le16(bytes: number[], at: number) {
-  try {
-    return Number(h.from_le_bytes([h.requireValue(h.get(bytes, at)), h.requireValue(h.get(bytes, at + 1))]));
-  } catch (error) {
-    return h.propagate(error);
-  }
-}
-
-/** A picture's width and height in pixels from its header: PNG, GIF, JPEG and WebP. SVG and anything else has none. */
-export function dimensions(bytes: number[]) {
-  try {
-    let found;
-    const requireValueResult = h.requireValue(sniff(bytes));
-    if (requireValueResult === "png") {
-      const word = (at: number) => {
-        try {
-          return h.from_be_bytes([
-            h.requireValue(h.get(bytes, at)),
-            h.requireValue(h.get(bytes, at + 1)),
-            h.requireValue(h.get(bytes, at + 2)),
-            h.requireValue(h.get(bytes, at + 3)),
-          ]);
-        } catch (error) {
-          return h.propagate(error);
-        }
-      };
-      found = [h.requireValue(word(16)), h.requireValue(word(20))];
-    } else if (requireValueResult === "gif") {
-      found = [h.requireValue(le16(bytes, 6)), h.requireValue(le16(bytes, 8))];
-    } else if (requireValueResult === "jpg" || requireValueResult === "jpeg") {
-      let at = 2;
-      while (true) {
-        while (h.requireValue(h.get(bytes, at)) !== 0xff) {
-          at += 1;
-        }
-        while (h.requireValue(h.get(bytes, at)) === 0xff) {
-          at += 1;
-        }
-        const marker = h.requireValue(h.get(bytes, at));
-        at += 1;
-        if (
-          !!(marker >= 0xc0 && marker <= 0xcf) &&
-          !!!(marker === 0xc4 || marker === 0xc8 || marker === 0xcc)
-        ) {
-          found = [h.requireValue(be16(bytes, at + 5)), h.requireValue(be16(bytes, at + 3))];
-          break;
-        }
-        if (marker === 0xd8 || marker === 0x01 || !!(marker >= 0xd0 && marker <= 0xd7)) continue;
-        const length = h.requireValue(be16(bytes, at));
-        if (length < 2) return;
-        at += length;
+function imageSize(bytes: number[]) {
+  switch (sniff(bytes)) {
+    case "gif":
+      return [read(bytes, 6, 2, true), read(bytes, 8, 2, true)];
+    case "png":
+      return [read(bytes, 16, 4), read(bytes, 20, 4)];
+    case "jpeg":
+    case "jpg":
+      return jpegSize(bytes);
+    case "webp": {
+      const format = String.fromCharCode(...bytes.slice(12, 16));
+      if (format === "VP8 " && bytes.length >= 30)
+        return [read(bytes, 26, 2, true)! & 0x3fff, read(bytes, 28, 2, true)! & 0x3fff];
+      if (format === "VP8L") {
+        const bits = read(bytes, 21, 4, true);
+        if (bits != null) return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
       }
-    } else if (requireValueResult === "webp") {
-      const nextRequireValueResult = h.requireValue(h.get(bytes, h.range(12, 16)));
-      if (h.equal(nextRequireValueResult, fileBytes.VP8)) {
-        found = [h.requireValue(le16(bytes, 26)) & 0x3fff, h.requireValue(le16(bytes, 28)) & 0x3fff];
-      } else if (h.equal(nextRequireValueResult, fileBytes.VP8L)) {
-        const bits = h.from_le_bytes([
-          h.requireValue(h.get(bytes, 21)),
-          h.requireValue(h.get(bytes, 22)),
-          h.requireValue(h.get(bytes, 23)),
-          h.requireValue(h.get(bytes, 24)),
-        ]);
-        found = [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
-      } else if (h.equal(nextRequireValueResult, fileBytes.VP8X)) {
-        const three = (at: number) => {
-          try {
-            return h.from_le_bytes([
-              h.requireValue(h.get(bytes, at)),
-              h.requireValue(h.get(bytes, at + 1)),
-              h.requireValue(h.get(bytes, at + 2)),
-              0,
-            ]);
-          } catch (error) {
-            return h.propagate(error);
-          }
-        };
-        found = [h.requireValue(three(24)) + 1, h.requireValue(three(27)) + 1];
-      } else {
-        return;
-      }
-    } else {
-      return;
+      if (format === "VP8X" && bytes.length >= 30)
+        return [read(bytes, 24, 3, true)! + 1, read(bytes, 27, 3, true)! + 1];
     }
-    return found[0] > 0 && found[1] > 0 ? found : undefined;
-  } catch (error) {
-    return h.propagate(error);
   }
 }
-export const LARGEST = 512.0;
-export const SMALL = [240.0, 135.0];
+
+export function dimensions(bytes: number[]): [number, number] | undefined {
+  const [width, height] = imageSize(bytes) ?? [];
+  if (width && height) return [width, height];
+}
+export const LARGEST = 512;
+export const SMALL = [240, 135];
 
 export function boxSize(dims: [number, number] | undefined, resize: string, zoom: number) {
-  const mapOrResult = h.map_or(dims, [16.0, 9.0], (item) => {
-    const [w, h18] = item;
-    return [Number(w), Number(h18)];
-  });
-  const [w, h20] = mapOrResult;
-  const contain = (limit: number[]) => [
-    w * Math.min(limit[0] / w, limit[1] / h20),
-    h20 * Math.min(limit[0] / w, limit[1] / h20),
-  ];
-  let base;
-  const entry = [resize, dims] as const;
-  if (entry[0] === "original" && entry[1] != null) {
-    base = [w, h20];
-  } else if (entry[0] === "window") {
-    base = contain([LARGEST, LARGEST]);
-  } else {
-    base = contain(SMALL);
-  }
-  const nextZoom = h.is_finite(zoom) ? Math.max(zoom, 1.0) : 1.0;
-  const nextEntry = [base[0] * nextZoom, base[1] * nextZoom] as const;
-  let [width, height] = nextEntry;
-  const over = Math.max(width / LARGEST, height / LARGEST);
-  if (over > 1.0) {
-    width /= over;
-    height /= over;
-  }
-  return [
-    Math.trunc(h.clamp(Math.round(width), 8.0, LARGEST)),
-    Math.trunc(h.clamp(Math.round(height), 8.0, LARGEST)),
-  ];
+  const [width, height] = dims ?? [16, 9];
+  const [maxWidth, maxHeight] = resize === "window" ? [LARGEST, LARGEST] : SMALL;
+  const scale = resize === "original" && dims ? 1 : Math.min(maxWidth / width, maxHeight / height);
+  const magnification = Number.isFinite(zoom) ? Math.max(1, zoom) : 1;
+  const factor = Math.min(scale * magnification, LARGEST / Math.max(width, height));
+  return [width, height].map((size) => Math.max(8, Math.min(LARGEST, Math.round(size * factor))));
 }
-
 /** 1.4 MB style sizes. */
 export function sized(bytes: number) {
   if (bytes >= 0 && bytes <= 1023) return `${bytes} B`;
-  if (bytes >= 1024 && bytes <= 1_048_575) return `${h.format(bytes / 1024.0, ".1")} KB`;
-  return `${h.format(bytes / 1_048_576.0, ".1")} MB`;
+  if (bytes >= 1024 && bytes <= 1_048_575) return `${formatNumber(bytes / 1024.0, ".1")} KB`;
+  return `${formatNumber(bytes / 1_048_576.0, ".1")} MB`;
 }
 
 /** The name a file is saved under: the original's name cut to `most` characters before its extension, with the extension `ext` gives (the file's own when `ext` is empty), and nothing a save dialog's name refuses. */
 export function savedName(name: string, most: number, ext: string) {
-  const result = (() => {
-    const rsplitOnceResult = h.rsplit_once(name, ".");
-    if (
-      rsplitOnceResult != null &&
-      (() => {
-        const [stem, own] = rsplitOnceResult;
-        return !h.is_empty(stem) && h.len(own) <= 8;
-      })()
-    ) {
-      const [stem, own] = rsplitOnceResult;
-      return [stem, own];
-    } else {
-      return [name, ""];
-    }
-  })();
-  const [stem, own] = result;
-  const nextExt = ext.length === 0 ? own : ext;
-  const clean = h.joinText(
-    h
-      .skip_while(
-        h.map(h.chars(stem), (c) => {
-          if (h.is_control(c) || !!(c === "/" || c === "\\" || c === ":")) return "_";
-          return c;
-        }),
-        (c) => c === ".",
-      )
-      .take(h.clamp(most, 1, 100)),
-  );
-  const nextClean = clean.trim().length === 0 ? "unknown" : clean;
-  if (h.is_empty(nextExt)) return nextClean;
-  return `${nextClean}.${nextExt}`;
+  const dot = name.lastIndexOf(".");
+  const hasExtension = dot > 0 && name.length - dot <= 9;
+  const stem = hasExtension ? name.slice(0, dot) : name;
+  const extension = ext || (hasExtension ? name.slice(dot + 1) : "");
+  const clean = Array.from(stem.replace(/[\p{Cc}/\\:]/gu, "_").replace(/^\.+/, ""))
+    .slice(0, Math.min(100, Math.max(1, most)))
+    .join("");
+  const base = clean.trim() ? clean : "unknown";
+  return extension ? base + "." + extension : base;
 }
 
 /** A custom emoji's picture from its reaction key (`name:id`, `a:name:id`), its name for a saved file, and none for a standard emoji. */
 export function emojiPic(key: string) {
-  try {
-    const emoji = h.requireValue(h.discord_Emoji_parse(key));
-    const id = h.requireValue(emoji.id);
-    const ext = emoji.animated ? "gif" : "png";
-    const name = h.filter(h.as_str(emoji.name), (n) => !h.is_empty(n) && !h.equal(n, id)) ?? "emoji";
-    return Object.assign(new Pic(), {
-      id: `emoji:${id}`,
-      name: `${name}.${ext}`,
-      bytes: 0,
-      url: h.discord_emoji_url(id, emoji.animated),
-    });
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const emoji = parseEmoji(key);
+  if (!emoji || !("id" in emoji)) return;
+  const id = emoji.id;
+  if (id == null) return;
+  const ext = emoji.animated ? "gif" : "png";
+  const name = filterValue(asString(emoji.name), (n) => !isEmpty(n) && n !== id) ?? "emoji";
+  return {
+    id: `emoji:${id}`,
+    name: `${name}.${ext}`,
+    bytes: 0,
+    url: discordEmojiUrl(id, emoji.animated),
+  };
 }
 
 /** A sticker's picture, as Discord's media proxy serves it. */
 export function stickerPic(id: string) {
-  const nextId = discord_id(id) ?? id;
-  return is_snowflake(nextId)
-    ? Object.assign(new Pic(), {
+  const nextId = discordId(id) ?? id;
+  return isSnowflake(nextId)
+    ? {
         id: `sticker:${nextId}`,
         name: `sticker-${nextId}.png`,
         bytes: 0,
         url: `https://media.discordapp.net/stickers/${nextId}.png?size=320`,
-      })
+      }
     : undefined;
 }
 
 /** An attachment's subject, `d:<id>:<index>`, as the message and the index. */
 export function attachmentSubject(subject: string) {
-  try {
-    const requireValueResult = h.requireValue(h.rsplit_once(subject, ":"));
-    const [message, index] = requireValueResult;
-    const nextIndex = h.requireValue(h.ok(h.parse(index)));
-    return !h.is_empty(message) ? [message, nextIndex] : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const details = rsplitOnce(subject, ":");
+  if (details == null) return;
+  const [message, index] = details;
+  const nextIndex = parseInteger(index);
+  if (nextIndex == null) return;
+  return !isEmpty(message) ? [message, nextIndex] : undefined;
 }
 
 /** The picture one attachment of a message answer is, when it has an address. */
 export function picOf(file: Json) {
-  try {
-    const url = h.requireValue(
-      h.filter(h.as_str(h.get(file, "media")), (url) => h.starts_with(url, "https://")),
-    );
-    return Object.assign(new Pic(), {
-      id: h.as_str(h.get(file, "id")) ?? url,
-      name: h.filter(h.as_str(h.get(file, "name")), (name) => !h.is_empty(name)) ?? "image",
-      bytes: h.as_u64(h.get(file, "bytes")) ?? 0,
-      url,
-    });
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const url = filterValue(asString(getField(file, "media")), (url) => url.startsWith("https://"));
+  if (url == null) return;
+  return {
+    id: asString(getField(file, "id")) ?? url,
+    name: (asString(getField(file, "name")) || undefined) ?? "image",
+    bytes: asUnsigned(getField(file, "bytes")) ?? 0,
+    url,
+  };
 }
 
 /** The gallery of a conversation's messages: every picture of a type the filter keeps, oldest first. */
 export function galleryOf(messages: Json, keeps: (value: string) => boolean) {
-  const rows = h.collect(
-    h.map(h.iter(h.as_array(messages)), (message) => {
-      const pics = h.collect(
-        h.filter(h.filter_map(h.iter(h.as_array(message?.attachments)), picOf), (pic) =>
-          h.is_some_and(extensionOf(pic.name), (ext) => keeps(ext)),
-        ),
-      );
-      return [h.as_u64(message?.at) ?? 0, pics];
-    }),
+  const rows = (asArray(messages) ?? []).map((message) => {
+    const pics = (asArray(message?.attachments) ?? [])
+      .map(picOf)
+      .filter((value) => value != null)
+      .filter((pic) => matchesValue(extensionOf(pic.name), (ext) => keeps(ext)));
+    return [asUnsigned(message?.at) ?? 0, pics];
+  });
+  sortByKey(rows, (item) => item[0]);
+  return rows.flatMap((item) => item[1]);
+}
+
+export type Pic = {
+  id: string;
+  name: string;
+  bytes: number;
+  url: string;
+};
+
+export type Viewer = {
+  gallery: Pic[];
+  index: number;
+  dims: [number, number] | undefined;
+  zoom: number;
+};
+
+const host = new Host();
+let currentRoom = "";
+const currentNsfw: Record<string, boolean> = Object.create(null);
+let currentViewer: Viewer | undefined;
+/** The picture a save is reading the bytes of. */
+let saving: Pic | undefined;
+/** A file ready to be handed over, for when the click that asked for it is too old by the time its bytes are here. */
+let currentHeld: [string, string] | undefined;
+
+function say(text: string) {
+  if (host.boolean("toast")) {
+    ui.toast(text);
+  }
+}
+
+function sayDone(text: string) {
+  if (host.boolean("toast")) {
+    ui.toast_icon(text, "check");
+  }
+}
+
+function ask(method: string, payload: Json, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+function openRoom() {
+  return currentRoom;
+}
+
+function isNsfw(room: string) {
+  if (isDm(room)) return false;
+  const known = getField(currentNsfw, room);
+  if (known != null) return known;
+  let answer;
+  const reply = host.ask(
+    "rooms.get",
+    {
+      room,
+    },
+    "room",
   );
-  h.sort_by_key(rows, (item) => item[0]);
-  return h.collect(h.flat_map(h.iter(rows), (item) => item[1]));
-}
-
-export class Pic {
-  id = "";
-  name = "";
-  bytes = 0;
-  url = "";
-}
-
-export class Viewer {
-  gallery: Pic[] = [];
-  index = 0;
-  dims: [number, number] | undefined = undefined;
-  zoom = 0;
-}
-
-export class ImageUtilities {
-  host = new Host();
-  room = "";
-  nsfw: Record<string, boolean> = Object.create(null);
-  viewer: Viewer | undefined = undefined;
-
-  /** The picture a save is reading the bytes of. */
-  saving: Pic | undefined = undefined;
-
-  /** A file ready to be handed over, for when the click that asked for it is too old by the time its bytes are here. */
-  held: [string, string] | undefined = undefined;
-
-  say(text: string) {
-    if (this.host.boolean("toast")) {
-      uiLib.toast(text);
+  if (reply != null && hasField(reply, "ok")) {
+    const nextRoom = reply.ok;
+    answer = asBoolean(getField(nextRoom, "nsfw"));
+  } else {
+    answer = undefined;
+  }
+  {
+    const nsfw = answer;
+    if (nsfw != null) {
+      insert(currentNsfw, room, nsfw);
     }
   }
+  return answer ?? false;
+}
 
-  sayDone(text: string) {
-    if (this.host.boolean("toast")) {
-      uiLib.toast_icon(text, "check");
-    }
-  }
-
-  ask(method: string, payload: Json, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
-  }
-
-  openRoom() {
-    return this.room;
-  }
-
-  isNsfw(room: string) {
-    if (is_dm(room)) return false;
-    const known = h.get(this.nsfw, room);
-    if (known != null) return known;
-    let answer;
-    const askResult = this.host.ask(
-      "rooms.get",
+function start(action: string, target: string) {
+  const parts = splitOnce(action, ".");
+  if (parts == null) return;
+  const [kind, verb] = parts;
+  let pic;
+  if (kind === "sticker") {
+    pic = stickerPic(target);
+  } else if (kind === "emoji") {
+    pic = emojiPic(target);
+  } else if (kind === "image") {
+    const attachmentSubjectResult = attachmentSubject(target);
+    if (attachmentSubjectResult == null) return say("That isn't a picture this plugin can read");
+    const message = attachmentSubjectResult[0];
+    const room = openRoom();
+    return ask(
+      "messages.get",
       {
         room,
+        message,
       },
-      "room",
+      `get|${verb}|${target}`,
     );
-    if (askResult != null && h.has(askResult, "ok")) {
-      const nextRoom = askResult.ok;
-      answer = h.as_bool(h.get(nextRoom, "nsfw"));
-    } else {
-      answer = undefined;
-    }
+  } else {
+    return;
+  }
+  const nextPic = pic;
+  if (nextPic != null) {
+    run(verb, nextPic, false);
+  } else {
+    say("That one has no picture");
+  }
+}
+
+function run(verb: string, pic: Pic, gallery: boolean) {
+  if (verb === "copy_link") {
+    const link = cleanLink(pic.url);
+    copy(link);
+  } else if (verb === "open_link") {
+    open(cleanLink(pic.url));
+  } else if (verb === "view") {
+    view(pic, gallery);
+  } else if (verb === "save") {
+    save(pic);
+  }
+}
+
+function copy(text: string) {
+  const reply = host.ask(
+    "clipboard.write",
     {
-      const nsfw = answer;
-      if (nsfw != null) {
-        h.insert(this.nsfw, room, nsfw);
-      }
-    }
-    return answer ?? false;
+      text,
+    },
+    "copy",
+  );
+  if (reply != null && (hasField(reply, "denied") || hasField(reply, "error"))) {
+    say("Yapfast couldn't copy the link");
+  } else {
+    sayDone("Link copied");
   }
+}
 
-  start(action: string, target: string) {
-    const splitOnceResult = h.split_once(action, ".");
-    if (splitOnceResult == null) return;
-    const [kind, verb] = splitOnceResult;
-    let pic;
-    if (kind === "sticker") {
-      pic = stickerPic(target);
-    } else if (kind === "emoji") {
-      pic = emojiPic(target);
-    } else if (kind === "image") {
-      const attachmentSubjectResult = attachmentSubject(target);
-      if (attachmentSubjectResult == null) return this.say("That isn't a picture this plugin can read");
-      const message = attachmentSubjectResult[0];
-      const room = this.openRoom();
-      return this.ask(
-        "messages.get",
-        {
-          room,
-          message,
-        },
-        `get|${verb}|${target}`,
-      );
-    } else {
-      return;
-    }
-    const nextPic = pic;
-    if (nextPic != null) {
-      this.run(verb, nextPic, false);
-    } else {
-      this.say("That one has no picture");
-    }
+function open(url: string) {
+  const reply = host.ask(
+    "open.url",
+    {
+      url,
+    },
+    "opened",
+  );
+  if (reply != null && (hasField(reply, "denied") || hasField(reply, "error"))) {
+    say("Yapfast couldn't open the link; use Copy link");
   }
+}
 
-  run(verb: string, pic: Pic, gallery: boolean) {
-    if (verb === "copy_link") {
-      const link = cleanLink(pic.url);
-      this.copy(link);
-    } else if (verb === "open_link") {
-      this.open(cleanLink(pic.url));
-    } else if (verb === "view") {
-      this.view(pic, gallery);
-    } else if (verb === "save") {
-      this.save(pic);
-    }
-  }
-
-  copy(text: string) {
-    const askResult = this.host.ask(
-      "clipboard.write",
+function view(pic: Pic, gallery: boolean) {
+  currentViewer = {
+    gallery: [pic],
+    index: 0,
+    dims: undefined,
+    zoom: 1.0,
+  };
+  draw();
+  readDims(pic);
+  if (gallery && host.boolean("gallery_mode")) {
+    const room = openRoom();
+    const range = parseInteger(host.string("gallery_range")) ?? 100;
+    ask(
+      "messages.history",
       {
-        text,
+        room,
+        limit: Math.min(500, Math.max(1, range)),
       },
-      "copy",
-    );
-    if (askResult != null && (h.has(askResult, "denied") || h.has(askResult, "error"))) {
-      this.say("Yapfast couldn't copy the link");
-    } else {
-      this.sayDone("Link copied");
-    }
-  }
-
-  open(url: string) {
-    const askResult = this.host.ask(
-      "open.url",
-      {
-        url,
-      },
-      "opened",
-    );
-    if (askResult != null && (h.has(askResult, "denied") || h.has(askResult, "error"))) {
-      this.say("Yapfast couldn't open the link; use Copy link");
-    }
-  }
-
-  view(pic: Pic, gallery: boolean) {
-    this.viewer = Object.assign(new Viewer(), {
-      gallery: [h.clone(pic)],
-      index: 0,
-      dims: undefined,
-      zoom: 1.0,
-    });
-    this.draw();
-    this.readDims(pic);
-    if (gallery && this.host.boolean("gallery_mode")) {
-      const room = this.openRoom();
-      const range = h.parse(this.host.string("gallery_range")) ?? 100;
-      this.ask(
-        "messages.history",
-        {
-          room,
-          limit: h.clamp(range, 1, 500),
-        },
-        `history|${pic.id}`,
-      );
-    }
-  }
-
-  /** The picture's size in pixels, from its first bytes, when Yapfast holds it. */
-  readDims(pic: Pic) {
-    this.ask(
-      "media.get",
-      {
-        url: pic.url,
-      },
-      `dims|${pic.id}`,
+      `history|${pic.id}`,
     );
   }
+}
+/** The picture's size in pixels, from its first bytes, when Yapfast holds it. */
+function readDims(pic: Pic) {
+  ask(
+    "media.get",
+    {
+      url: pic.url,
+    },
+    `dims|${pic.id}`,
+  );
+}
 
-  current() {
-    try {
-      const viewer = h.requireValue(this.viewer);
-      return h.clone(h.get(viewer.gallery, viewer.index));
-    } catch (error) {
-      return h.propagate(error);
+function onCurrent() {
+  const viewer = currentViewer;
+  if (viewer == null) return;
+  return getField(viewer.gallery, viewer.index);
+}
+
+function draw() {
+  const entry = [currentViewer, onCurrent()] as const;
+  if (!(entry[0] != null && entry[1] != null)) return;
+  const [viewer, pic] = entry;
+  const rows = [ui.row([ui.title(pic.name)])];
+  const [width, height] = boxSize(viewer.dims, host.string("viewer_resize"), viewer.zoom);
+  const picture = ui.image(pic.url, pic.name);
+  picture.width = width;
+  picture.height = height;
+  if (host.boolean("pixel_mode")) {
+    picture.pixelated = true;
+  }
+  rows.push(ui.row([picture]));
+  const many = viewer.gallery.length > 1;
+  if (many && host.boolean("gallery_mode")) {
+    const cells = [
+      ui.enabled(ui.icon_button("prev", "chevron-left", "Previous image"), viewer.index > 0),
+      ui.enabled(
+        ui.icon_button("next", "chevron-right", "Next image"),
+        viewer.index + 1 < viewer.gallery.length,
+      ),
+    ];
+    if (host.boolean("details")) {
+      cells.push(ui.muted(`Image ${viewer.index + 1} of ${viewer.gallery.length}`));
+    }
+    rows.push(ui.row(cells));
+  }
+  const most = numericSetting(host, "zoom_level");
+  if (host.boolean("zoom_mode") && most > 1.0) {
+    rows.push(ui.row([ui.fill(ui.slider("zoom", "Zoom", viewer.zoom, 1.0, most))]));
+  }
+  if (host.boolean("details")) {
+    let size;
+    const nextEntry = [viewer.dims, pic.bytes] as const;
+    if (nextEntry[0] != null && nextEntry[1] === 0) {
+      const w = nextEntry[0][0];
+      const h56 = nextEntry[0][1];
+      size = `${w} × ${h56} px`;
+    } else if (nextEntry[0] != null) {
+      const w = nextEntry[0][0];
+      const h57 = nextEntry[0][1];
+      const bytes = nextEntry[1];
+      size = `${w} × ${h57} px · ${sized(bytes)}`;
+    } else if (nextEntry[0] == null && nextEntry[1] === 0) {
+      size = "not known";
+    } else if (nextEntry[0] == null) {
+      const bytes = nextEntry[1];
+      size = sized(bytes);
+    }
+    rows.push(ui.row([ui.muted(`**Source:** ${ui.clip(cleanLink(pic.url), 110)}`)]));
+    rows.push(ui.row([ui.muted(`**Size:** ${size}`)]));
+  }
+  rows.push(
+    ui.end_buttons([
+      ui.with_icon(ui.secondary("copy", "Copy link"), "chain"),
+      ui.with_icon(ui.secondary("open", "Open link"), "external"),
+      ui.with_icon(ui.primary("save", "Save as"), "download"),
+    ]),
+  );
+  ui.dialog(ui.tree(rows));
+}
+
+function step(offset: number) {
+  const nextViewer = currentViewer;
+  if (nextViewer == null) return;
+  const next = filterValue(
+    checkedAddSigned(nextViewer.index, offset),
+    (next) => next < nextViewer.gallery.length,
+  );
+  if (next == null) return;
+  nextViewer.index = next;
+  nextViewer.dims = undefined;
+  const pic = nextViewer.gallery[next];
+  draw();
+  readDims(pic);
+}
+
+function save(pic: Pic) {
+  saving = pic;
+  ask(
+    "media.get",
+    {
+      url: pic.url,
+    },
+    "bytes",
+  );
+}
+/** Hands the file to Yapfast's save dialog. A click that is too old by now (the bytes came late) keeps the file and asks for a new one. */
+function handOver(name: string, encoded: string) {
+  const payload = {
+    name,
+    bytes_base64: encoded,
+  };
+  const reply = host.ask("files.save", payload, `saved|${name}`);
+  if (reply != null && hasField(reply, "denied")) {
+    offerHeld();
+  } else if (reply != null && hasField(reply, "error")) {
+    const message = answerReason(reply);
+    currentHeld = undefined;
+    say(`Couldn't save the image: ${message}`);
+  }
+}
+
+function handleReply(tag: string, answer: Answer) {
+  const [kind, rest] = splitOnce(tag, "|") ?? [tag, ""];
+  let nextEntry;
+  if (answer !== "unsupported" && "ok" in answer) {
+    const value = answer.ok;
+    nextEntry = value;
+  } else if (hasField(answer, "denied") && kind === "saved" && currentHeld != null) {
+    return offerHeld();
+  } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+    const reason = answerReason(answer);
+    if (kind === "bytes") {
+      saving = undefined;
+      say(`Couldn't save the image: ${reason}`);
+    } else if (kind === "saved") {
+      currentHeld = undefined;
+      say(`Couldn't save the image: ${reason}`);
+    } else if (kind === "get" || kind === "history") {
+      say(`Couldn't read the picture: ${reason}`);
+    }
+    return;
+  } else {
+    return;
+  }
+  if (kind === "get") {
+    const parts = splitOnce(rest, "|") ?? [rest, ""];
+    const [verb, target] = parts;
+    const files: Json[] = asArray(getField(nextEntry, "attachments")) ?? [];
+    const index = mapOr(attachmentSubject(target), MAX, (item) => item[1]);
+    const file = files.find((file) => equal(asString(getField(file, "id")), target)) ?? files[index];
+    const match = andThen(file, picOf);
+    if (match != null) {
+      const pic = match;
+      run(verb, pic, true);
+    } else {
+      say("That picture has no address to work with");
+    }
+  } else if (kind === "dims") {
+    if (missingOrMatches(onCurrent(), (pic) => pic.id !== rest)) return;
+    const bytes = andThen(asString(getField(nextEntry, "bytes_base64")), base64Decode) ?? "";
+    const nextViewer = currentViewer;
+    if (nextViewer != null) {
+      nextViewer.dims = dimensions(bytes);
+    }
+    draw();
+  } else if (kind === "history") {
+    const current = filterValue(onCurrent(), (pic) => pic.id === rest);
+    if (current == null) return;
+    const keeps = (ext: string) => {
+      const key = `filter_${ext}`;
+      return IMAGE_TYPES.includes(ext) && host.boolean(key);
+    };
+    const gallery = galleryOf(nextEntry, keeps);
+    const nextViewer = currentViewer;
+    if (nextViewer != null) {
+      const index = gallery.findIndex((pic) => pic.id === current.id);
+      if (index >= 0) {
+        nextViewer.gallery = gallery;
+        nextViewer.index = index;
+      }
+    }
+    draw();
+  } else if (kind === "bytes") {
+    const pic = saving;
+    saving = undefined;
+    if (pic == null) return;
+    const encoded = asString(getField(nextEntry, "bytes_base64")) ?? "";
+    const bytes = base64Decode(encoded) ?? new Uint8Array();
+    const ext = host.boolean("fix_extension") ? (sniff(bytes) ?? "") : "";
+    const name = savedName(pic.name, Math.trunc(Math.max(integerSetting(host, "save_name_length"), 1)), ext);
+    currentHeld = [name, encoded];
+    handOver(name, encoded);
+  } else if (kind === "saved") {
+    currentHeld = undefined;
+    if (asBoolean(getField(nextEntry, "saved")) === true) {
+      const name = asString(getField(nextEntry, "name")) ?? rest;
+      sayDone(`Image saved as ${name}`);
     }
   }
+}
 
-  draw() {
-    const entry = [this.viewer, this.current()] as const;
-    if (!(entry[0] != null && entry[1] != null)) return;
-    const [viewer, pic] = entry;
-    let rows = [uiLib.row([uiLib.title(pic.name)])];
-    const boxSizeResult = boxSize(viewer.dims, this.host.string("viewer_resize"), viewer.zoom);
-    const [width, height] = boxSizeResult;
-    const picture = uiLib.image(pic.url, pic.name);
-    picture.width = width;
-    picture.height = height;
-    if (this.host.boolean("pixel_mode")) {
-      picture.pixelated = true;
-    }
-    rows.push(uiLib.row([picture]));
-    const many = viewer.gallery.length > 1;
-    if (many && this.host.boolean("gallery_mode")) {
-      let cells = [
-        uiLib.enabled(uiLib.icon_button("prev", "chevron-left", "Previous image"), viewer.index > 0),
-        uiLib.enabled(
-          uiLib.icon_button("next", "chevron-right", "Next image"),
-          viewer.index + 1 < viewer.gallery.length,
-        ),
-      ];
-      if (this.host.boolean("details")) {
-        cells.push(uiLib.muted(`Image ${viewer.index + 1} of ${viewer.gallery.length}`));
-      }
-      rows.push(uiLib.row(cells));
-    }
-    const most = numericSetting(this.host, "zoom_level");
-    if (this.host.boolean("zoom_mode") && most > 1.0) {
-      rows.push(uiLib.row([uiLib.fill(uiLib.slider("zoom", "Zoom", viewer.zoom, 1.0, most))]));
-    }
-    if (this.host.boolean("details")) {
-      let size;
-      const nextEntry = [viewer.dims, pic.bytes] as const;
-      if (nextEntry[0] != null && nextEntry[1] === 0) {
-        const w = nextEntry[0][0];
-        const h56 = nextEntry[0][1];
-        size = `${w} × ${h56} px`;
-      } else if (nextEntry[0] != null) {
-        const w = nextEntry[0][0];
-        const h57 = nextEntry[0][1];
-        const bytes = nextEntry[1];
-        size = `${w} × ${h57} px · ${sized(bytes)}`;
-      } else if (nextEntry[0] == null && nextEntry[1] === 0) {
-        size = "not known";
-      } else if (nextEntry[0] == null) {
-        const bytes = nextEntry[1];
-        size = sized(bytes);
-      }
-      rows.push(uiLib.row([uiLib.muted(`**Source:** ${uiLib.clip(cleanLink(pic.url), 110)}`)]));
-      rows.push(uiLib.row([uiLib.muted(`**Size:** ${size}`)]));
-    }
-    rows.push(
-      uiLib.end_buttons([
-        uiLib.with_icon(uiLib.secondary("copy", "Copy link"), "chain"),
-        uiLib.with_icon(uiLib.secondary("open", "Open link"), "external"),
-        uiLib.with_icon(uiLib.primary("save", "Save as"), "download"),
+function offerHeld() {
+  const held = currentHeld;
+  if (held != null) {
+    const name = held[0];
+    ui.dialog(
+      ui.tree([
+        ui.row([ui.title("Save Image As")]),
+        ui.row([ui.muted(`${name} is ready: Yapfast wants a fresh click before it asks where to put it.`)]),
+        ui.end_buttons([ui.with_icon(ui.primary("save_held", "Save as"), "download")]),
       ]),
     );
-    uiLib.dialog(uiLib.tree(rows));
   }
+}
 
-  step(offset: number) {
-    const nextViewer = this.viewer;
-    if (nextViewer == null) return;
-    const next = h.filter(
-      h.checked_add_signed(nextViewer.index, offset),
-      (next) => next < nextViewer.gallery.length,
-    );
-    if (next == null) return;
-    nextViewer.index = next;
-    nextViewer.dims = undefined;
-    const pic = h.clone(nextViewer.gallery[next]);
-    this.draw();
-    this.readDims(pic);
+function decorate(request: DecorateRequest) {
+  return host.boolean("nsfw_mode") && isNsfw(request.room)
+    ? {
+        blur_media: true,
+      }
+    : undefined;
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
   }
-
-  save(pic: Pic) {
-    this.saving = h.clone(pic);
-    this.ask(
-      "media.get",
-      {
-        url: pic.url,
-      },
-      "bytes",
-    );
+  if (answers.settings.some((key) => key === "nsfw_mode")) {
+    redecorate();
   }
+  if (answers.touched() && currentViewer != null) {
+    draw();
+  }
+}
 
-  /** Hands the file to Yapfast's save dialog. A click that is too old by now (the bytes came late) keeps the file and asks for a new one. */
-  handOver(name: string, encoded: string) {
-    const payload = {
-      name,
-      bytes_base64: encoded,
-    };
-    const askResult = this.host.ask("files.save", payload, `saved|${name}`);
-    if (askResult != null && h.has(askResult, "denied")) {
-      this.offerHeld();
-    } else if (askResult != null && h.has(askResult, "error")) {
-      const message = h.reason(askResult);
-      this.held = undefined;
-      this.say(`Couldn't save the image: ${message}`);
+function handleEvent(event: Event) {
+  if (event?.kind === "room_selected") {
+    const room = event.room ?? "";
+    const asBool = asBoolean(getField(event.payload, "nsfw"));
+    if (asBool != null) {
+      const nsfw = asBool;
+      insert(currentNsfw, room, nsfw);
     }
+    currentRoom = room;
   }
+}
 
-  handleReply(tag: string, answer: Answer) {
-    const entry = h.split_once(tag, "|") ?? [tag, ""];
-    const [kind, rest] = entry;
-    let nextEntry;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      nextEntry = value;
-    } else if (h.has(answer, "denied") && kind === "saved" && this.held != null) {
-      return this.offerHeld();
-    } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-      const reason = h.reason(answer);
-      if (kind === "bytes") {
-        this.saving = undefined;
-        this.say(`Couldn't save the image: ${reason}`);
-      } else if (kind === "saved") {
-        this.held = undefined;
-        this.say(`Couldn't save the image: ${reason}`);
-      } else if (kind === "get" || kind === "history") {
-        this.say(`Couldn't read the picture: ${reason}`);
-      }
-      return;
-    } else {
-      return;
-    }
-    if (kind === "get") {
-      const value67 = h.split_once(rest, "|") ?? [rest, ""];
-      const [verb, target] = value67;
-      const files = h.clone(h.as_array(h.get(nextEntry, "attachments"))) ?? [];
-      const index = h.map_or(attachmentSubject(target), h.MAX, (item) => item[1]);
-      const file = h.otherwise(
-        h.find(h.iter(files), (file) => h.equal(h.as_str(file?.id), target)),
-        () => h.get(files, index),
-      );
-      const andThenResult = h.and_then(file, picOf);
-      if (andThenResult != null) {
-        const pic = andThenResult;
-        this.run(verb, pic, true);
-      } else {
-        this.say("That picture has no address to work with");
-      }
-    } else if (kind === "dims") {
-      if (h.is_none_or(this.current(), (pic) => !h.equal(pic.id, rest))) return;
-      const bytes = h.and_then(h.as_str(h.get(nextEntry, "bytes_base64")), h.base64_decode) ?? "";
-      const nextViewer = this.viewer;
-      if (nextViewer != null) {
-        nextViewer.dims = dimensions(bytes);
-      }
-      this.draw();
-    } else if (kind === "history") {
-      const filterResult = h.filter(this.current(), (pic) => h.equal(pic.id, rest));
-      if (filterResult == null) return;
-      const current = filterResult;
-      const keeps = (ext: string) => {
-        const key = `filter_${ext}`;
-        return h.contains(IMAGE_TYPES, ext) && this.host.boolean(key);
-      };
-      const gallery = galleryOf(nextEntry, keeps);
-      const nextViewer = this.viewer;
-      let value73;
-      let index;
-      if (nextViewer != null) {
-        if (
-          ((value73 = h.position(h.iter(gallery), (pic) => h.equal(pic.id, current.id))), value73 != null) &&
-          ((index = value73), true)
-        ) {
-          nextViewer.gallery = gallery;
-          nextViewer.index = index;
-        }
-      }
-      this.draw();
-    } else if (kind === "bytes") {
-      const takeResult = h.take(this.saving, (v) => (this.saving = undefined));
-      if (takeResult == null) return;
-      const pic = takeResult;
-      const encoded = h.as_str(h.get(nextEntry, "bytes_base64")) ?? "";
-      const bytes = h.base64_decode(encoded) ?? new Uint8Array();
-      const ext = this.host.boolean("fix_extension") ? (sniff(bytes) ?? "") : "";
-      const name = savedName(
-        pic.name,
-        Math.trunc(Math.max(integerSetting(this.host, "save_name_length"), 1)),
-        ext,
-      );
-      this.held = [name, h.clone(encoded)];
-      this.handOver(name, encoded);
-    } else if (kind === "saved") {
-      this.held = undefined;
-      if (h.as_bool(h.get(nextEntry, "saved")) === true) {
-        const name = h.as_str(h.get(nextEntry, "name")) ?? rest;
-        this.sayDone(`Image saved as ${name}`);
-      }
-    }
-  }
-
-  offerHeld() {
-    const held = this.held;
-    if (held != null) {
-      const name = held[0];
-      uiLib.dialog(
-        uiLib.tree([
-          uiLib.row([uiLib.title("Save Image As")]),
-          uiLib.row([
-            uiLib.muted(`${name} is ready: Yapfast wants a fresh click before it asks where to put it.`),
-          ]),
-          uiLib.end_buttons([uiLib.with_icon(uiLib.primary("save_held", "Save as"), "download")]),
-        ]),
-      );
-    }
-  }
-
-  decorate(request: DecorateRequest) {
-    return this.host.boolean("nsfw_mode") && this.isNsfw(request.room)
-      ? {
-          blur_media: true,
-        }
-      : undefined;
-  }
-
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
+    host.load(manifest);
+    host.read_all();
     showForm(
       "Details and a gallery for a picture, View sticker for a sticker, and Copy link, Open link, View and Save as for a custom emoji. Yapfast's own picture menu already copies, opens and saves a picture. Reverse image search is the Reverse Image Search plugin's Search row, and an avatar or a server icon is View Icons'.",
       SECTIONS,
     );
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, h.clone(answer));
-    }
-    if (answers.settings.some((key) => key === "nsfw_mode")) {
-      redecorate();
-    }
-    if (answers.touched() && this.viewer != null) {
-      this.draw();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      const room = event.room ?? "";
-      const asBoolResult = h.as_bool(h.get(event.payload, "nsfw"));
-      if (asBoolResult != null) {
-        const nsfw = asBoolResult;
-        h.insert(this.nsfw, room, nsfw);
-      }
-      this.room = room;
-    }
-  }
-
-  handleInput(ctx: Input, input: Input) {
+  },
+  input(input: Input) {
     if (input.kind === "menu") {
       const action = input.action;
       const target = input.target;
       let nextTarget;
-      const nextEmoji = ctx.emoji;
+      const nextEmoji = input.emoji;
       if (nextEmoji != null && action.startsWith("emoji.")) {
-        nextTarget = h.emojiMarkup(nextEmoji);
+        nextTarget = emojiMarkup(nextEmoji);
       } else {
         nextTarget = target;
       }
-      this.start(action, nextTarget);
+      start(action, nextTarget);
     } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.viewer = undefined;
-      this.held = undefined;
+      currentViewer = undefined;
+      currentHeld = undefined;
     } else if (input.kind === "widget" && input.slot === "dialog") {
       const id = input.id;
       const value = input.value;
       if (id === "prev") {
-        this.step(-1);
+        step(-1);
       } else if (id === "next") {
-        this.step(1);
+        step(1);
       } else if (id === "zoom") {
-        const nextViewer = this.viewer;
+        const nextViewer = currentViewer;
         if (nextViewer != null) {
-          nextViewer.zoom = h.decimal(value) ?? 1.0;
+          nextViewer.zoom = decimal(value) ?? 1.0;
         }
-        this.draw();
+        draw();
       } else if (id === "copy") {
-        const pic = this.current();
+        const pic = onCurrent();
         if (pic != null) {
-          this.copy(cleanLink(pic.url));
+          copy(cleanLink(pic.url));
         }
       } else if (id === "open") {
-        const pic = this.current();
+        const pic = onCurrent();
         if (pic != null) {
-          this.open(cleanLink(pic.url));
+          open(cleanLink(pic.url));
         }
       } else if (id === "save") {
-        const pic = this.current();
+        const pic = onCurrent();
         if (pic != null) {
-          this.save(pic);
+          save(pic);
         }
       } else if (id === "save_held") {
-        const cloneResult = h.clone(this.held);
-        if (cloneResult != null) {
-          const [name, encoded] = cloneResult;
-          this.handOver(name, encoded);
+        const snapshot = currentHeld;
+        if (snapshot != null) {
+          const [name, encoded] = snapshot;
+          handOver(name, encoded);
         }
       }
     }
-  }
-}
-
-const plugin = new ImageUtilities();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
   },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input, input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

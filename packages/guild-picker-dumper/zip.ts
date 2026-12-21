@@ -1,11 +1,11 @@
-import * as h from "../../kit/helpers";
+import { encodeUtf8 } from "@yapfast/sdk";
 import { crc32 } from "../../kit/crc32";
 
-function u16(out: any, n: any) {
+function u16(out: number[], n: number) {
   out.push(n & 255, (n >>> 8) & 255);
 }
 
-function u32(out: any, n: any) {
+function u32(out: number[], n: number) {
   u16(out, n);
 
   u16(out, n >>> 16);
@@ -14,11 +14,11 @@ function u32(out: any, n: any) {
 /** A DOS date and time for a Unix time in milliseconds (UTC). */
 export function dosTime(ms: number) {
   const secs = Math.trunc(ms / 1000);
-  const days = Math.trunc(Math.trunc(secs / 86_400));
+  const days = Math.trunc(secs / 86400);
   const rest = secs % 86_400;
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
-  const doe = h.rem_euclid(z, 146_097);
+  const era = Math.floor(z / 146097);
+  const doe = z - era * 146097;
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
   );
@@ -37,19 +37,14 @@ export function dosTime(ms: number) {
 }
 
 export class Zip {
-  bytes: number[] | Uint8Array = [];
+  bytes: number[] = [];
   central: number[] = [];
   count = 0;
   date = 0;
   time = 0;
 
-  static create(ms: any) {
-    const dosTimeResult = dosTime(ms);
-    const [date, time] = dosTimeResult;
-    return Object.assign(new Zip(), {
-      date,
-      time,
-    });
+  constructor(ms: number) {
+    [this.date, this.time] = dosTime(ms);
   }
 
   isEmpty() {
@@ -62,12 +57,12 @@ export class Zip {
 
   /** What the finished zip would weigh with one more file of `data` bytes named `name`. */
   sizeWith(name: string, data: number) {
-    return h.len(this.bytes) + this.central.length + 30 + 46 + 2 * h.as_bytes(name).length + data + 22;
+    return this.bytes.length + this.central.length + 30 + 46 + 2 * encodeUtf8(name).length + data + 22;
   }
 
-  add(name: string, data: number[]) {
+  add(name: string, data: number[] | Uint8Array) {
     const offset = this.bytes.length;
-    const filename = h.as_bytes(name);
+    const filename = encodeUtf8(name);
     const crc = crc32(data);
     u32(this.bytes, 0x04034b50);
     u32(this.central, 0x02014b50);
@@ -89,9 +84,9 @@ export class Zip {
     u16(this.central, 0); // internal attributes
     u32(this.central, 0); // external attributes
     u32(this.central, offset);
-    h.extend_from_slice(this.central, filename);
-    h.extend_from_slice(this.bytes, filename);
-    h.extend_from_slice(this.bytes, data);
+    for (const byte of filename) this.central.push(byte);
+    for (const byte of filename) this.bytes.push(byte);
+    for (const byte of data) this.bytes.push(byte);
     this.count++;
   }
 
@@ -99,7 +94,7 @@ export class Zip {
   finish() {
     const out = this.bytes;
     const offset = out.length;
-    h.extend_from_slice(out, this.central);
+    for (const byte of this.central) out.push(byte);
     u32(out, 0x06054b50);
     u32(out, 0);
     u16(out, this.count);

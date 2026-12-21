@@ -1,13 +1,39 @@
-import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
+import {
+  type InviteView,
+  post,
+  register,
+  type Answer,
+  type Batch,
+  type Event,
+  type Json,
+} from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, integerSetting, post } from "../../kit/host";
+import {
+  all,
+  and_then as andThen,
+  as_str as asString,
+  bytes,
+  contains,
+  get as getField,
+  hydrate,
+  insert,
+  is_ascii_alphanumeric as isAsciiAlphanumeric,
+  is_empty as isEmpty,
+  is_whitespace as isWhitespace,
+  items,
+  remove,
+  retain,
+  split as splitText,
+  strip_prefix as stripPrefix,
+  truncate,
+  values_mut as valuesMut,
+} from "../../kit/helpers";
+import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import * as inviteLib from "../../kit/invite";
+import { answer as inviteAnswer, lookup, open } from "../../kit/invite";
 import { Request } from "../../kit/request";
-import * as uiLib from "../../kit/ui";
-
+import * as ui from "../../kit/ui";
 export const MESSAGE_CARDS = 10;
 export const BUDGET = 60;
 export const RETRY_MS = 60_000;
@@ -16,13 +42,13 @@ export const INVALID_WORDS = "invalid or has expired";
 
 /** The invite codes in a message's text: each once, in order, as a link that ends at a space or at the brackets and quotes Markdown puts round it. */
 export function messageCodes(content: string) {
-  let codes: string[] = [];
-  if (!h.contains(content, "discord")) return codes;
-  const ends = (c: string) => h.is_whitespace(c) || h.contains("<>()[]\"'`|*,!", c);
-  for (const word of h.items(h.split(content, ends))) {
+  const codes: string[] = [];
+  if (!content.includes("discord")) return codes;
+  const ends = (c: string) => isWhitespace(c) || "<>()[]\"'`|*,!".includes(c);
+  for (const word of items(splitText(content, ends))) {
     const code = linkCode(word);
     if (code != null) {
-      if (!h.contains(codes, code)) {
+      if (!contains(codes, code)) {
         codes.push(code);
       }
     }
@@ -40,27 +66,16 @@ export const INVITE_HOSTS = [
 
 /** The code of one link: `discord.gg/x`, or `/invite/x` on discord.com and discordapp.com (also canary./ptb.), over http or https, with or without `www.`; a query or `#` is left off (the PR's `link_code`). */
 export function linkCode(link: string) {
-  try {
-    const rest = h.requireValue(
-      h.otherwise(h.strip_prefix(link, "https://"), () => h.strip_prefix(link, "http://")),
-    );
-    const nextRest = h.strip_prefix(rest, "www.") ?? rest;
-    const requireValueResult = h.requireValue(h.split_once(nextRest, "/"));
-    const [host, path] = requireValueResult;
-    let nextPath;
-    if (h.eq_ignore_ascii_case(host, "discord.gg")) {
-      nextPath = path;
-    } else if (INVITE_HOSTS.some((known) => h.eq_ignore_ascii_case(host, known))) {
-      nextPath = h.requireValue(h.strip_prefix(path, "invite/"));
-    } else {
-      return;
-    }
-    const code = h.requireValue(h.split(nextPath, ["?", "#"]).next());
-    const nextCode = h.otherwise(h.strip_suffix(code, "/"), () => h.strip_suffix(code, ".")) ?? code;
-    return valid(nextCode) ? nextCode : undefined;
-  } catch (error) {
-    return h.propagate(error);
+  const match = /^https?:\/\/(?:www\.)?([^/]+)\/([^?#]*)/.exec(link);
+  if (!match) return;
+  const host = match[1].toLowerCase();
+  let path = match[2];
+  if (host !== "discord.gg") {
+    if (!INVITE_HOSTS.includes(host) || !path.startsWith("invite/")) return;
+    path = path.slice(7);
   }
+  const code = path.replace(/[/.]$/, "");
+  if (valid(code)) return code;
 }
 
 /** Discord's invite codes and vanity codes: letters, digits and `-`, 1 to 64. */
@@ -68,98 +83,74 @@ export function valid(code: string) {
   return (
     code.length !== 0 &&
     code.length <= 64 &&
-    h.all(h.bytes(code), (byte) => h.is_ascii_alphanumeric(byte) || byte === "-".charCodeAt(0))
+    all(bytes(code), (byte) => isAsciiAlphanumeric(byte) || byte === "-".charCodeAt(0))
   );
 }
 
 /** Words with the counts, as the card's second line: `1,234 Online · 56,789 Members`. */
-export function countsLine(invite: any, online: boolean, members: boolean) {
-  let parts = [];
-  {
-    let entry;
-    let count;
-    if (online && ((entry = invite.online), entry != null) && ((count = entry), true)) {
-      parts.push(`${grouped(count)} Online`);
-    }
-  }
-  {
-    let entry;
-    let count;
-    if (members && ((entry = invite.members), entry != null) && ((count = entry), true)) {
-      parts.push(`${grouped(count)} ${count === 1 ? "Member" : "Members"}`);
-    }
-  }
+type CardState = "Looking" | "Invalid" | { variant: "Server"; data: InviteView };
+
+export function countsLine(invite: InviteView, online: boolean, members: boolean) {
+  const parts = [];
+  if (online && invite.online != null) parts.push(`${grouped(invite.online)} Online`);
+  if (members && invite.members != null)
+    parts.push(`${grouped(invite.members)} ${invite.members === 1 ? "Member" : "Members"}`);
   return parts.join(" \u{b7} ");
 }
 
 /** A number with its thousands separated by commas, as Discord writes counts. */
 export function grouped(count: number) {
-  const digits = h.to_string(count);
-  let out = "";
-  for (const item of h.items(h.enumerate(h.chars(digits)))) {
-    const [index, digit] = item;
-    if (index > 0 && (digits.length - index) % 3 === 0) {
-      out += ",";
-    }
-    out += digit;
-  }
-  return out;
+  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 /** How many rows and cells a part of a tree takes. */
-export function nodes(value: Json): number {
-  if (h.object(value)) {
-    const map = value;
-    return (
-      Number(h.contains_key(map, "kind") || h.contains_key(map, "cells")) +
-      h.sum(
-        h.map(
-          h.filter_map(h.iter(["cells", "rows"]), (key) => h.get(map, key)),
-          nodes,
-        ),
-      )
-    );
-  } else if (Array.isArray(value)) {
-    const values = value;
-    return h.sum(h.map(h.iter(values), nodes));
-  } else {
-    return 0;
-  }
+export function nodes(value: Json | undefined): number {
+  if (!value || typeof value !== "object") return 0;
+  if (Array.isArray(value)) return value.reduce<number>((sum, child) => sum + nodes(child), 0);
+  const own = Number("kind" in value || "cells" in value);
+  return own + nodes(value.cells) + nodes(value.rows);
 }
 
 /** One card, as Yapfast draws an embed: the line saying why it's there, the server's icon, name and counts, and the buttons at the row's end. */
-export function card(code: string, state: any, own: boolean, sender: string, look: Look, copied: boolean) {
-  const header = (sent: string, got: string) => uiLib.muted(own ? sent : got);
-  let cells = [];
+export function card(
+  code: string,
+  state: CardState,
+  own: boolean,
+  sender: string,
+  look: Look,
+  copied: boolean,
+) {
+  const header = (sent: string, got: string) => ui.muted(own ? sent : got);
+  const cells = [];
   if (state === "Looking") {
     if (look.header) {
-      cells.push(uiLib.muted("Resolving invite"));
+      cells.push(ui.muted("Resolving invite"));
     }
-    cells.push(uiLib.spinner("Looking up the invite\u{2026}"));
+    cells.push(ui.spinner("Looking up the invite\u{2026}"));
   } else if (state === "Invalid") {
     if (look.header) {
       cells.push(header("You sent an invite, but", "You received an invite, but"));
     }
-    cells.push(uiLib.toned(uiLib.heading("Invalid Invite"), "danger"));
-    cells.push(uiLib.muted(invalidDetail(own, sender)));
+    cells.push(ui.toned(ui.heading("Invalid Invite"), "danger"));
+    cells.push(ui.muted(invalidDetail(own, sender)));
   } else if (state?.variant === "Server") {
     const invite = state.data;
     if (look.header) {
       cells.push(header("You sent an invite to join a server", "You've been invited to join a server"));
     }
-    let buttons = [];
+    const buttons = [];
     if (look.copy) {
       buttons.push(
-        uiLib.icon_button(`copy.${code}`, copied ? "check" : "copy", copied ? "Copied" : "Copy link"),
+        ui.icon_button(`copy.${code}`, copied ? "check" : "copy", copied ? "Copied" : "Copy link"),
       );
     }
     const label = invite.member ? "Joined" : "Join";
-    let join = uiLib.button_kind(`join.${code}`, label, invite.member ? "secondary" : "primary");
+    let join = ui.button_kind(`join.${code}`, label, invite.member ? "secondary" : "primary");
     if (invite.member) {
-      join = uiLib.tip(join, "Open the server");
+      join = ui.tip(join, "Open the server");
     }
     buttons.push(join);
-    const row = uiLib.list_row(
+    const row = ui.list_row(
       invite.icon ?? "",
       invite.name,
       countsLine(invite, look.online, look.members),
@@ -169,7 +160,7 @@ export function card(code: string, state: any, own: boolean, sender: string, loo
     row.width = 50;
     cells.push(row);
   }
-  return uiLib.embed("", cells);
+  return ui.embed("", cells);
 }
 
 /** The invalid card's detail line: who to ask for a new invite. */
@@ -181,200 +172,190 @@ export function invalidDetail(own: boolean, sender: string) {
 
 /** The drawing for a message's invites, or none while none has anything to show. */
 export function drawing(cards: Json[]) {
-  let rows = [];
+  const rows = [];
   let used = 0;
   for (const nextCard of cards) {
     const cost = nodes(nextCard);
     if (used + cost > BUDGET) break;
     used += cost;
-    rows = h.append(rows, nextCard);
+    rows.push(nextCard);
   }
-  return !h.is_empty(rows) ? uiLib.tree(rows) : undefined;
+  return !isEmpty(rows) ? ui.tree(rows) : undefined;
 }
 
-export class Look {
-  header = false;
-  online = false;
-  members = false;
-  copy = false;
+export type Look = {
+  header: boolean;
+  online: boolean;
+  members: boolean;
+  copy: boolean;
+};
+
+const host = new Host();
+const currentCards: Record<string, CardState> = Object.create(null);
+/** Oldest first, for the memory cap. */
+const order: string[] = [];
+/** Invites that couldn't be looked up (Discord out of reach): drawn as nothing, and asked again after [`RETRY_MS`]. */
+let currentFailed: string[] = [];
+/** The code whose Copy link was just pressed. */
+let currentCopied: string | undefined;
+
+function withLook() {
+  return {
+    header: host.boolean("show_header"),
+    online: host.boolean("show_online"),
+    members: host.boolean("show_members"),
+    copy: host.boolean("copy_button"),
+  };
 }
 
-export class InviteCards {
-  host = new Host();
-  cards: Record<string, any> = Object.create(null);
-
-  /** Oldest first, for the memory cap. */
-  order: string[] = [];
-
-  /** Invites that couldn't be looked up (Discord out of reach): drawn as nothing, and asked again after [`RETRY_MS`]. */
-  failed: string[] = [];
-
-  /** The code whose Copy link was just pressed. */
-  copied: string | undefined = undefined;
-
-  withLook() {
-    return Object.assign(new Look(), {
-      header: this.host.boolean("show_header"),
-      online: this.host.boolean("show_online"),
-      members: this.host.boolean("show_members"),
-      copy: this.host.boolean("copy_button"),
-    });
-  }
-
-  remember(code: string, nextCard: any) {
-    if (h.insert(this.cards, code, nextCard) == null) {
-      this.order.push(code);
-      if (this.order.length > KEPT) {
-        const oldest = h.remove(this.order, 0);
-        h.remove(this.cards, oldest);
-      }
+function remember(code: string, nextCard: CardState) {
+  if (insert(currentCards, code, nextCard) == null) {
+    order.push(code);
+    if (order.length > KEPT) {
+      const oldest = remove(order, 0);
+      remove(currentCards, oldest);
     }
   }
+}
 
-  forget(code: string) {
-    h.remove(this.cards, code);
-    h.retain(this.order, (kept) => kept !== code);
-  }
-
-  /** A lookup's answer: the card, Discord's invalid one, or nothing kept when Discord was out of reach. */
-  lookedUp(code: string, answer: Answer) {
-    if (
-      h.has(answer, "error") &&
-      (() => {
-        const message = h.reason(answer);
-        return h.contains(message, INVALID_WORDS);
-      })()
-    ) {
-      this.remember(code, "Invalid");
+function forget(code: string) {
+  remove(currentCards, code);
+  retain(order, (kept) => kept !== code);
+}
+/** A lookup's answer: the card, Discord's invalid one, or nothing kept when Discord was out of reach. */
+function lookedUp(code: string, answer: Answer) {
+  if (answer !== "unsupported" && "error" in answer && answer.error.message.includes(INVALID_WORDS)) {
+    remember(code, "Invalid");
+  } else {
+    const invite = inviteAnswer(answer);
+    if (invite != null) {
+      remember(code, {
+        variant: "Server",
+        data: invite,
+      });
     } else {
-      const invite = inviteLib.answer(answer);
-      if (invite != null) {
-        this.remember(code, {
-          variant: "Server",
-          data: invite,
+      forget(code);
+      if (currentFailed.length === 0) {
+        post("timers.after", {
+          interval_ms: RETRY_MS,
+          tag: "retry",
         });
-      } else {
-        this.forget(code);
-        if (this.failed.length === 0) {
-          post("timers.after", {
-            interval_ms: RETRY_MS,
-            tag: "retry",
-          });
-        }
-        if (!this.failed.some((failed) => failed === code)) {
-          this.failed.push(code);
-        }
+      }
+      if (!currentFailed.some((failed) => failed === code)) {
+        currentFailed.push(code);
       }
     }
+  }
+  redecorate();
+}
+
+function page() {
+  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const rows = ui.group("Cards", [form(["max_cards", "invalid_card", "own_messages"])]);
+  rows.push(
+    ...ui.group("What a card shows", [form(["show_header", "show_online", "show_members", "copy_button"])]),
+  );
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+
+function ask(code: string) {
+  remember(code, "Looking");
+  const answer = lookup(code).ask(host, `invite:${code}`);
+  if (answer != null) {
+    lookedUp(code, answer);
+  }
+}
+
+function decorate(request: DecorateRequest) {
+  const text = request.body_raw.length === 0 ? request.body : request.body_raw;
+  if (text.length === 0 || (request.own && !host.boolean("own_messages"))) return;
+  const max = Math.trunc(Math.min(Math.trunc(MESSAGE_CARDS), Math.max(1, integerSetting(host, "max_cards"))));
+  const codes = messageCodes(text);
+  truncate(codes, max);
+  const [look, invalid] = [withLook(), host.boolean("invalid_card")];
+  const cards = [];
+  for (const code of codes) {
+    if (currentFailed.includes(code)) continue;
+    if (!Object.hasOwn(currentCards, code)) {
+      ask(code);
+    }
+    const state = currentCards[code];
+    if (state != null && (state !== "Invalid" || invalid)) {
+      const copied = currentCopied === code;
+      cards.push(card(code, state, request.own, request.author_name, look, copied));
+    }
+  }
+  return andThen(drawing(cards), (tree) => Decoration.card(tree).intoAnswer());
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  if (answers.touched()) {
+    page();
     redecorate();
   }
-
-  page() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = uiLib.group("Cards", [form(["max_cards", "invalid_card", "own_messages"])]);
-    rows = h.extended(
-      rows,
-      uiLib.group("What a card shows", [form(["show_header", "show_online", "show_members", "copy_button"])]),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  ask(code: string) {
-    this.remember(code, "Looking");
-    const answer = inviteLib.lookup(code).ask(this.host, `invite:${code}`);
-    if (answer != null) {
-      this.lookedUp(code, answer);
+  for (const [tag, answer] of answers.replies) {
+    const code = stripPrefix(tag, "invite:");
+    if (code != null) {
+      lookedUp(code, answer);
     }
   }
+}
 
-  decorate(request: DecorateRequest) {
-    const text = request.body_raw.length === 0 ? request.body : request.body_raw;
-    if (text.length === 0 || (request.own && !this.host.boolean("own_messages"))) return;
-    const max = Math.trunc(h.clamp(integerSetting(this.host, "max_cards"), 1, Math.trunc(MESSAGE_CARDS)));
-    const codes = messageCodes(text);
-    h.truncate(codes, max);
-    const entry = [this.withLook(), this.host.boolean("invalid_card")] as const;
-    const [look, invalid] = entry;
-    let cards = [];
-    for (const code of codes) {
-      if (h.contains(this.failed, code)) continue;
-      if (!h.contains_key(this.cards, code)) {
-        this.ask(code);
-      }
-      const state = h.get(this.cards, code);
-      if (!(state != null && state === "Invalid" && !invalid) && state != null) {
-        const copied = h.equal(this.copied, h.as_str(code));
-        cards.push(card(code, state, request.own, request.author_name, look, copied));
+function handleEvent(event: Event) {
+  const kind = event.kind;
+  if (kind !== "server_join" && kind !== "server_remove") return;
+  const server = asString(getField(event.payload, "server")) ?? "";
+  let changed = false;
+  for (const nextCard of items(valuesMut(currentCards))) {
+    if (nextCard?.variant === "Server") {
+      const invite = nextCard.data;
+      if (invite.server === server) {
+        invite.member = kind === "server_join";
+        changed = true;
       }
     }
-    return h.and_then(drawing(cards), (tree) => Decoration.card(tree).intoAnswer());
   }
+  if (changed) {
+    redecorate();
+  }
+}
 
+function handleTimer(tag: string) {
+  if (tag === "uncopy" && currentCopied != null) {
+    currentCopied = undefined;
+    redecorate();
+  }
+  if (tag === "retry" && currentFailed.length !== 0) {
+    currentFailed = [];
+    redecorate();
+  }
+}
+
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.page();
-      redecorate();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      const code = h.strip_prefix(tag, "invite:");
-      if (code != null) {
-        this.lookedUp(code, answer);
-      }
-    }
-  }
-
-  handleEvent(event: Event) {
-    const kind = event.kind;
-    if (kind !== "server_join" && kind !== "server_remove") return;
-    const server = h.as_str(h.get(event.payload, "server")) ?? "";
-    let changed = false;
-    for (const nextCard of h.items(h.values_mut(this.cards))) {
-      if (nextCard?.variant === "Server") {
-        const invite = nextCard.data;
-        if (h.equal(invite.server, server)) {
-          invite.member = kind === "server_join";
-          changed = true;
-        }
-      }
-    }
-    if (changed) {
-      redecorate();
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag === "uncopy" && h.take(this.copied, (v) => (this.copied = undefined)) != null) {
-      redecorate();
-    }
-    if (tag === "retry" && this.failed.length !== 0) {
-      this.failed = h.clear(this.failed);
-      redecorate();
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    host.read_all();
+    page();
+  },
+  input(input: Input) {
     if (input.kind === "widget" && input.slot === "message") {
       const id = input.id;
-      const code = h.strip_prefix(id, "join.");
+      const code = stripPrefix(id, "join.");
       if (code != null) {
-        inviteLib.open(code).done();
+        open(code).done();
       } else {
-        const code = h.strip_prefix(id, "copy.");
+        const code = stripPrefix(id, "copy.");
         if (code != null) {
           if (
             Request.create("clipboard.write", {
               text: `https://discord.gg/${code}`,
             }).done()
           ) {
-            this.copied = code;
+            currentCopied = code;
             post("timers.after", {
               interval_ms: 2000,
               tag: "uncopy",
@@ -388,26 +369,10 @@ export class InviteCards {
       const value = input.value;
       [id, value];
     }
-  }
-}
-
-const plugin = new InviteCards();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
   },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

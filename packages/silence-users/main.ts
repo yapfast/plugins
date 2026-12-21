@@ -1,166 +1,118 @@
 import { register, type Batch, type Hook, type NotificationPending } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import { discord_person_id as personId, equal, is_empty as isEmpty } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
-import * as hooksLib from "../../kit/hooks";
+import { notification as hooksNotification } from "../../kit/hooks";
 import { Host } from "../../kit/host";
-import * as peopleLib from "../../kit/people";
-import * as scopeLib from "../../kit/scope";
+import { Picker, Labels } from "../../kit/people";
+import { Picker as scopePicker, Labels as scopeLabels } from "../../kit/scope";
 import { discord_id } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
 export const SECTIONS = [["What stays quiet", ["what", "in_dms"]]];
 
 /** Whether a notification of a silenced person is to be kept back. */
-export function silences(rules: Rules, n: NotificationPending) {
-  if (n.direct && !rules.dms) return false;
-  return !rules.only_mentions || n.mention;
+function silences(n: NotificationPending) {
+  if (n.direct && !host.boolean("in_dms")) return false;
+  return host.string("what") !== "mentions" || n.mention;
+}
+const host = new Host();
+const silenced = Picker.named("silenced")
+  .withFixed(true)
+  .withLabels(
+    Object.assign(Labels.defaults(), {
+      list: "Silenced people",
+      empty_only: "Nobody yet. Add someone here or from their menu's Silence or unsilence this person.",
+    }),
+  );
+const scope = scopePicker.defaults().withLabels(
+  Object.assign(scopeLabels.defaults(), {
+    mode: "Where they are silenced",
+  }),
+);
+
+function page() {
+  const rows = formSections(SECTIONS);
+  rows.push(
+    ...silenced.rows(
+      "People whose notifications are kept back. They are not blocked: you still see their messages.",
+    ),
+  );
+  rows.push(...scope.rows("Where their notifications are kept back."));
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
 }
 
-export class Silence {
-  host = new Host();
-  silenced = peopleLib.Picker.defaults();
-  scope = scopeLib.Picker.defaults();
+function notification(n: NotificationPending) {
+  if (!n.show || !silenced.listed(personId(n.author)) || !scope.scope.covers(n.room)) return "unchanged";
+  if (silences(n)) return hooksNotification(n).keepBack();
+  return "unchanged";
+}
 
-  static defaults() {
-    return Object.assign(new Silence(), {
-      host: new Host(),
-      silenced: peopleLib.Picker.named("silenced")
-        .withFixed(true)
-        .withLabels(
-          Object.assign(peopleLib.Labels.defaults(), {
-            list: "Silenced people",
-            empty_only: "Nobody yet. Add someone here or from their menu's Silence or unsilence this person.",
-          }),
-        ),
-      scope: scopeLib.Picker.defaults().withLabels(
-        Object.assign(scopeLib.Labels.defaults(), {
-          mode: "Where they are silenced",
-        }),
-      ),
-    });
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  let redraw = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    if (silenced.handleResults(tag, answer) || scope.handleResults(tag, answer)) {
+      redraw = true;
+    }
   }
-
-  rules() {
-    return Object.assign(new Rules(), {
-      only_mentions: this.host.string("what") === "mentions",
-      dms: this.host.boolean("in_dms"),
-    });
+  if (redraw) {
+    page();
   }
+}
 
-  page() {
-    let rows = formSections(SECTIONS);
-    rows = h.extended(
-      rows,
-      this.silenced.rows(
-        "People whose notifications are kept back. They are not blocked: you still see their messages.",
-      ),
-    );
-    rows = h.extended(rows, this.scope.rows("Where their notifications are kept back."));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
+function handleHook(hook: Hook) {
+  const n = hook.hook === "notification_pre_show" ? hook.subject.notification : undefined;
+  if (n != null) {
+    return notification(n);
+  } else return "unchanged";
+}
 
-  notification(n: NotificationPending) {
-    if (!n.show || !this.silenced.listed(h.discord_person_id(n.author)) || !this.scope.scope.covers(n.room))
-      return "unchanged";
-    if (silences(this.rules(), n)) return hooksLib.notification(n).keepBack();
-    return "unchanged";
-  }
-
+register({
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.silenced.load(this.host);
-    this.scope.load(this.host);
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = answers.touched();
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (this.silenced.handleResults(tag, answer) || this.scope.handleResults(tag, answer)) {
-        redraw = true;
-      }
-    }
-    if (redraw) {
-      this.page();
-    }
-  }
-
-  handleHook(hook: Hook) {
-    const n = hook.hook === "notification_pre_show" ? hook.subject.notification : undefined;
-    if (n != null) {
-      return this.notification(n);
-    } else return "unchanged";
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    host.read_all();
+    silenced.load(host);
+    scope.load(host);
+    page();
+  },
+  hook: handleHook,
+  input(input: Input) {
     if (input.kind === "menu" && input.action === "toggle") {
       const target = input.target;
-      const discordIdResult = discord_id(target);
-      if (discordIdResult == null) return;
-      const id = discordIdResult;
-      const before = h.map(
-        this.silenced.people.people.find((p) => h.equal(p.id, id) && !h.is_empty(p.name)),
-        (p) => h.clone(p.name),
-      );
-      const silence = !this.silenced.listed(id);
-      const changed = silence
-        ? this.silenced.addFromMenu(this.host, id, "")
-        : this.silenced.remove(this.host, id);
+      const id = discord_id(target);
+      if (!id) return;
+      const before = silenced.people.people.find((p) => equal(p.id, id) && !isEmpty(p.name))?.name;
+      const silence = !silenced.listed(id);
+      const changed = silence ? silenced.addFromMenu(host, id, "") : silenced.remove(host, id);
       if (changed) {
-        const name = h.otherwise(
-          h.map(
-            this.silenced.people.people.find((p) => h.equal(p.id, id) && !h.is_empty(p.name)),
-            (p) => h.clone(p.name),
-          ) ?? before,
-          () => `User ${id}`,
-        );
+        const name =
+          silenced.people.people.find((p) => equal(p.id, id) && !isEmpty(p.name))?.name ??
+          before ??
+          `User ${id}`;
         uiLib.toast(silence ? `${name} is silenced now` : `${name} can notify you again`);
-        this.page();
+        page();
       }
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;
       const value = input.value;
       if (id === "#opened") {
-        this.silenced.refresh(this.host);
-        this.scope.refresh(this.host);
-        return this.page();
+        silenced.refresh(host);
+        scope.refresh(host);
+        page();
+        return;
       }
       const changed =
-        this.silenced.handleInput(this.host, id, value) ||
-        this.scope.handleInput(this.host, id, value) ||
-        this.silenced.takeRedraw() | this.scope.takeRedraw();
+        silenced.handleInput(host, id, value) ||
+        scope.handleInput(host, id, value) ||
+        silenced.takeRedraw() | scope.takeRedraw();
       if (changed) {
-        this.page();
+        page();
       }
     }
-  }
-}
-
-export class Rules {
-  only_mentions = false;
-  dms = false;
-}
-
-const plugin = Silence.defaults();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  hook(hook) {
-    return plugin.handleHook(hook);
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

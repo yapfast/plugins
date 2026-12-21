@@ -1,34 +1,16 @@
-import * as h from "../../kit/helpers";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const MOST = 700;
 
 /** `text` as the characters the diff compares: a custom emoji `<:a:1>`, `<a:a:1>` or a mention `<@1>`, `<@!1>`, `<@&1>`, `<#1>` is one. */
 export function tokens(text: string) {
-  let out = [];
-  let at = 0;
-  while (at < text.length) {
-    const rest = text.slice(at);
-    const special =
-      rest.startsWith("<:") || rest.startsWith("<a:") || rest.startsWith("<@") || rest.startsWith("<#");
-    let entry;
-    let end;
-    if (special && ((entry = h.find(rest, ">")), entry != null) && ((end = entry), true)) {
-      out.push(rest.slice(0, end + 1));
-      at += end + 1;
-      continue;
-    }
-    const len = h.map_or(h.chars(rest).next(), 1, h.len_utf8);
-    out.push(rest.slice(0, len));
-    at += len;
-  }
-  return out;
+  return text.match(/<(?:a?:|@|#)[^>]*>|[\s\S]/gu) ?? [];
 }
 
 export function push(parts: Part[], kind: string, text: string) {
   if (text.length === 0) return;
-  const last = h.last_mut(parts);
-  if (last != null && h.equal(last.kind, kind)) {
+  const last = parts.at(-1);
+  if (last != null && last.kind === kind) {
     last.text += text;
   } else {
     parts.push(
@@ -41,49 +23,30 @@ export function push(parts: Part[], kind: string, text: string) {
 }
 
 /** The parts from `old` to `new`, runs of one kind joined. */
-export function diff(old: string, new_: any) {
-  const entry = [tokens(old), tokens(new_)] as const;
-  const [nextOld, nextNew_] = entry;
+export function diff(previous: string, updated: string) {
+  const before = tokens(previous),
+    after = tokens(updated);
   const parts: Part[] = [];
-  const prefix = h
-    .take_while(h.zip(h.iter(nextOld), nextNew_), (item) => {
-      const [a, b] = item;
-      return a === b;
-    })
-    .count();
-  const suffix = h
-    .take_while(
-      h.zip(h.rev(h.iter(nextOld.slice(prefix))), h.rev(h.iter(nextNew_.slice(prefix)))),
-      (item) => {
-        const [a, b] = item;
-        return h.equal(a, b);
-      },
-    )
-    .count();
-  const nextEntry = [
-    nextOld.slice(prefix, nextOld.length - suffix),
-    nextNew_.slice(prefix, nextNew_.length - suffix),
+  const shorter = Math.min(before.length, after.length);
+  let prefix = 0;
+  while (prefix < shorter && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < shorter - prefix && before.at(-1 - suffix) === after.at(-1 - suffix)) suffix++;
+  const [oldMid, newMid] = [
+    before.slice(prefix, before.length - suffix),
+    after.slice(prefix, after.length - suffix),
   ] as const;
-  const [oldMid, newMid] = nextEntry;
-
-  push(parts, "Same", h.concat(nextOld.slice(0, prefix)));
+  push(parts, "Same", before.slice(0, prefix).join(""));
   if (oldMid.length > MOST || newMid.length > MOST) {
-    push(parts, "Removed", h.concat(oldMid));
-    push(parts, "Added", h.concat(newMid));
+    push(parts, "Removed", oldMid.join(""));
+    push(parts, "Added", newMid.join(""));
   } else {
-    const value9 = [oldMid.length, newMid.length];
-    const [n, m] = value9;
-    const table = Array.from(
-      {
-        length: (n + 1) * (m + 1),
-      },
-      () => 0,
-    );
+    const [n, m] = [oldMid.length, newMid.length];
+    // Every subsequence is bounded by MOST.
+    const table = new Uint16Array((n + 1) * (m + 1));
     const at = (i: number, j: number) => i * (m + 1) + j;
-    for (const item of h.items(h.range(1, n + 1))) {
-      const i = item;
-      for (const nextItem of h.items(h.range(1, m + 1))) {
-        const j = nextItem;
+    for (let i = 1; i < n + 1; i++) {
+      for (let j = 1; j < m + 1; j++) {
         table[at(i, j)] =
           oldMid[i - 1] === newMid[j - 1]
             ? table[at(i - 1, j - 1)] + 1
@@ -91,7 +54,7 @@ export function diff(old: string, new_: any) {
       }
     }
     let [i, j] = [n, m];
-    let back = [];
+    const back = [];
     while (i > 0 || j > 0) {
       if (i > 0 && j > 0 && oldMid[i - 1] === newMid[j - 1]) {
         back.push(["Same", oldMid[i - 1]]);
@@ -105,15 +68,14 @@ export function diff(old: string, new_: any) {
         i -= 1;
       }
     }
-    for (const item of h.items(h.rev(h.iter(back)))) {
-      const [kind, token] = item;
+    for (const [kind, token] of back.reverse()) {
       push(parts, kind, token);
     }
   }
-
-  push(parts, "Same", h.concat(nextOld.slice(nextOld.length - suffix, undefined)));
+  push(parts, "Same", before.slice(before.length - suffix).join(""));
   return parts;
 }
+
 export const CELLS = 40;
 
 /** One row of cells for `parts` as `view` shows them: unchanged words in the normal ink, removals struck in the danger tone, additions in the success tone. Too many runs draw as plain text. */
@@ -123,15 +85,15 @@ export function row(parts: Part[], view: string) {
       !(view === "Original" && part.kind === "Added") && !(view === "Updated" && part.kind === "Removed"),
   );
   if (shown.length > CELLS) {
-    const plain = h.joinText(h.map(h.iter(shown), (part) => h.as_str(part.text)));
-    return uiLib.row([uiLib.text(plain)]);
+    const plain = shown.map((part) => part.text).join("");
+    return ui.row([ui.text(plain)]);
   }
-  return uiLib.row(
-    h.map(h.iter(shown), (part) => {
+  return ui.row(
+    shown.map((part) => {
       const kind = part.kind;
-      if (kind === "Same") return uiLib.text(part.text);
-      if (kind === "Added") return uiLib.toned(uiLib.text(part.text), "success");
-      if (kind === "Removed") return uiLib.toned(uiLib.text(`~~${part.text.trimEnd()}~~`), "danger");
+      if (kind === "Same") return ui.text(part.text);
+      if (kind === "Added") return ui.toned(ui.text(part.text), "success");
+      if (kind === "Removed") return ui.toned(ui.text(`~~${part.text.trimEnd()}~~`), "danger");
     }),
   );
 }

@@ -1,20 +1,44 @@
 import { register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  MAX,
+  and_then as andThen,
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  clamp,
+  entry as entryFor,
+  equal,
+  error as failure,
+  failed,
+  filter as filterValue,
+  format,
+  get as getField,
+  has as hasField,
+  integer as integerValue,
+  pop_front as popFront,
+  reason as answerReason,
+  rsplit_once as rsplitOnce,
+  saturating_add_signed as saturatingAddSigned,
+  sort_by_key as sortByKey,
+  split as splitText,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting } from "../../kit/host";
-import { discord_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import { discord_id as discordId } from "../../kit/text";
+import * as ui from "../../kit/ui";
 
 export const PAGE = 18;
 
 /** `3 Mar 2024` for Unix milliseconds, shifted by `offset_minutes`. */
 export function date(ms: number, offsetMinutes: number) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const days = h.div_euclid(Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60, 86_400);
+  const days = Math.floor((Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60) / 86_400);
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
+  const era = Math.floor(z / 146_097);
   const doe = z - era * 146_097;
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
@@ -35,63 +59,62 @@ export function iconSrc(address: string) {
     address.length > 2000
   )
     return;
-  const bare = h.split(address, ["?", "#"]).next() ?? address;
+  const bare = splitText(address, ["?", "#"]).next() ?? address;
   return `${bare}?size=64`;
 }
 
 export function serverRows(shared: Shared, options: Options, colours: Record<string, number> | undefined) {
-  const icon = options.icons ? (h.and_then(shared.icon, iconSrc) ?? "") : "";
-  const server = uiLib.list_row(icon, shared.name, "", false, []);
+  const icon = options.icons ? (andThen(shared.icon, iconSrc) ?? "") : "";
+  const server = ui.list_row(icon, shared.name, "", false, []);
   if (options.icons) {
     server.width = 32;
   }
-  let rows = [uiLib.row([server])];
-  let line = [];
-  let roleLine = [];
+  const rows = [ui.row([server])];
+  const line = [];
+  const roleLine = [];
   const member = shared.member;
   if (member != null)
-    if (member != null && h.failed(member)) {
+    if (member != null && failed(member)) {
       const why = member.failure;
-      line.push(uiLib.tip(uiLib.muted("Couldn't be read"), why));
-    } else if (member != null && !h.failed(member)) {
+      line.push(ui.tip(ui.muted("Couldn't be read"), why));
+    } else if (member != null && !failed(member)) {
       const [joined, roles] = member;
-      let entry;
-      let nextJoined;
-      if (options.joined && ((entry = joined), entry != null) && ((nextJoined = entry), true)) {
-        line.push(uiLib.muted(`Joined ${date(nextJoined, options.offset_minutes)}`));
-      }
-      const shown = Math.min(h.len(roles), options.max_roles);
+      if (options.joined && joined != null)
+        line.push(ui.muted(`Joined ${date(joined, options.offset_minutes)}`));
+      const shown = Math.min(roles.length, options.max_roles);
       const hidden = roles.slice(shown);
-      for (const item of h.items(h.enumerate(h.iter(roles).take(shown)))) {
-        const [index, role] = item;
-        const colour = h.filter(
-          h.and_then(colours, (nextColours) => h.get(nextColours, role)),
+      for (const [index, role] of roles.slice(0, shown).entries()) {
+        const colour = filterValue(
+          andThen(colours, (nextColours) => getField(nextColours, role)),
           (colour) => colour !== 0,
         );
-        const last = h.equal(index + 1, shown) && !h.is_empty(hidden);
-        const label = last ? `${role} +${h.len(hidden)}` : h.clone(role);
+        const last = index + 1 === shown && !!hidden?.length;
+        const label = last ? `${role} +${hidden.length}` : role;
         const cell = options.dots
-          ? uiLib.swatch(h.map(colour, (nextColour) => `#${h.format(nextColour, "06x")}`) ?? "", label)
-          : uiLib.muted(label);
-        roleLine.push(last ? uiLib.tip(cell, hidden.join(", ")) : cell);
+          ? ui.swatch(
+              andThen(colour, (nextColour) => `#${nextColour.toString(16).padStart(6, "0")}`) ?? "",
+              label,
+            )
+          : ui.muted(label);
+        roleLine.push(last ? ui.tip(cell, hidden.join(", ")) : cell);
       }
-      if (shown === 0 && !h.is_empty(hidden)) {
-        roleLine.push(uiLib.tip(uiLib.muted(`+${h.len(hidden)}`), hidden.join(", ")));
+      if (shown === 0 && !!hidden?.length) {
+        roleLine.push(ui.tip(ui.muted(`+${hidden.length}`), hidden.join(", ")));
       }
     }
   let lines;
   if (roleLine.length >= 2) {
     lines = [line, roleLine];
   } else {
-    line = h.extended(line, roleLine);
+    line.push(...roleLine);
     lines = [line];
   }
-  for (const item of h.items(h.filter(h.iter(lines), (nextLine) => !h.is_empty(nextLine)))) {
-    const line15 = uiLib.row(item);
+  for (const item of lines.filter((nextLine) => !!nextLine?.length)) {
+    const roleRow = ui.row(item);
     if (options.icons) {
-      line15.indent = 3;
+      roleRow.indent = 3;
     }
-    rows = h.append(rows, line15);
+    rows.push(roleRow);
   }
   return rows;
 }
@@ -99,25 +122,25 @@ export function serverRows(shared: Shared, options: Options, colours: Record<str
 /** Orders the servers as asked: Discord's order, by name, by join date (the earliest first, the unknown last), or by how many roles. */
 export function order(servers: Shared[], how: string) {
   if (how === "name") {
-    h.sort_by_key(servers, (shared) => shared.name.toLowerCase());
+    sortByKey(servers, (shared) => shared.name.toLowerCase());
   } else if (how === "joined") {
-    h.sort_by_key(servers, (shared) => {
+    sortByKey(servers, (shared) => {
       const member = shared.member;
-      if (member != null && !h.failed(member) && member[0] != null) {
+      if (member != null && !failed(member) && member[0] != null) {
         const joined = member[0];
         return joined;
       } else {
-        return h.MAX;
+        return MAX;
       }
     });
   } else if (how === "roles") {
-    h.sort_by_key(servers, (shared) => {
+    sortByKey(servers, (shared) => {
       const member = shared.member;
-      if (member != null && !h.failed(member)) {
+      if (member != null && !failed(member)) {
         const roles = member[1];
-        return h.MAX - h.len(roles);
+        return MAX - roles.length;
       } else {
-        return h.MAX;
+        return MAX;
       }
     });
   }
@@ -131,442 +154,389 @@ export function drawPage() {
   showForm(undefined, SECTIONS);
 }
 
-export class Shared {
-  id = "";
-  name = "";
+export type Shared = {
+  id: string;
+  name: string /** Its icon's address on Discord's CDN, when it has one. */;
+  icon: string | undefined /** `undefined` until asked; then the join date and roles, or why not. */;
+  member: [number | undefined, string[]] | { failure: string } | undefined;
+};
 
-  /** Its icon's address on Discord's CDN, when it has one. */
-  icon: string | undefined = undefined;
+export type Options = {
+  max_roles: number;
+  joined: boolean;
+  dots: boolean;
+  icons: boolean;
+  offset_minutes: number;
+};
 
-  /** `undefined` until asked; then the join date and roles, or why not. */
-  member: any = undefined;
+export type Look = {
+  person: string;
+  name: string;
+  problem: string | undefined;
+  servers: Shared[] | undefined;
+  page: number /** Servers still to ask about, by id; one is asked at a time. */;
+  queue: string[];
+  asking: boolean;
+};
+
+const host = new Host();
+let started = false;
+let currentLook: Look | undefined;
+const serverNames: Record<string, string> = Object.create(null);
+const serverIcons: Record<string, string> = Object.create(null);
+/** Each server's roles' colours, by role name. */
+const currentColours: Record<string, Record<string, number>> = Object.create(null);
+let currentOffsetMinutes = 0;
+
+function readOptions(): Options {
+  return {
+    max_roles: Math.trunc(clamp(integerSetting(host, "max_roles"), 0, 250)),
+    joined: host.boolean("joined"),
+    dots: host.boolean("dots"),
+    icons: host.boolean("icons"),
+    offset_minutes: currentOffsetMinutes,
+  };
 }
 
-export class Options {
-  max_roles = 0;
-  joined = false;
-  dots = false;
-  icons = false;
-  offset_minutes = 0;
-}
-
-export class Look {
-  person = "";
-  name = "";
-  problem: string | undefined = undefined;
-  servers: Shared[] | undefined = undefined;
-  page = 0;
-
-  /** Servers still to ask about, by id; one is asked at a time. */
-  queue: string[] = [];
-  asking = false;
-}
-
-export class MutualServers {
-  host = new Host();
-  started = false;
-  look: Look | undefined = undefined;
-  server_names: Record<string, string> = Object.create(null);
-  server_icons: Record<string, string> = Object.create(null);
-
-  /** Each server's roles' colours, by role name. */
-  colours: Record<string, Record<string, number>> = Object.create(null);
-  offset_minutes = 0;
-
-  options() {
-    return Object.assign(new Options(), {
-      max_roles: Math.trunc(h.clamp(integerSetting(this.host, "max_roles"), 0, 250)),
-      joined: this.host.boolean("joined"),
-      dots: this.host.boolean("dots"),
-      icons: this.host.boolean("icons"),
-      offset_minutes: this.offset_minutes,
-    });
+function start() {
+  if (started) return;
+  started = true;
+  host.load(manifest);
+  const reply = host.ask("app.locale", {}, "locale");
+  if (reply != null && hasField(reply, "ok")) {
+    const locale = reply.ok;
+    currentOffsetMinutes = asInteger(getField(locale, "utc_offset_minutes")) ?? 0;
   }
+  drawPage();
+}
 
-  start() {
-    if (this.started) return;
-    this.started = true;
-    this.host.load(manifest);
-    const askResult = this.host.ask("app.locale", {}, "locale");
-    if (askResult != null && h.has(askResult, "ok")) {
-      const locale = askResult.ok;
-      this.offset_minutes = h.as_i64(h.get(locale, "utc_offset_minutes")) ?? 0;
+function show(person: string) {
+  let name;
+  const reply = host.ask(
+    "people.get",
+    {
+      person,
+    },
+    "name",
+  );
+  if (reply != null && hasField(reply, "ok")) {
+    const found = reply.ok;
+    name = asString(getField(found, "display_name")) ?? asString(getField(found, "name")) ?? "them";
+  } else {
+    name = "them";
+  }
+  currentLook = {
+    problem: undefined,
+    servers: undefined,
+    page: 0,
+    queue: [],
+    asking: false,
+    person,
+    name,
+  };
+  {
+    const answer = host.ask("servers.list", {}, "servers");
+    if (answer != null) {
+      handleReply("servers", answer);
     }
-    drawPage();
   }
-
-  show(person: string) {
-    let name;
-    const askResult = this.host.ask(
-      "people.get",
+  draw();
+  const tag = `profile:${person}`;
+  {
+    const answer = host.ask(
+      "people.profile",
       {
         person,
       },
-      "name",
+      tag,
     );
-    if (askResult != null && h.has(askResult, "ok")) {
-      const found = askResult.ok;
-      name = h.as_str(h.get(found, "display_name")) ?? h.as_str(h.get(found, "name")) ?? "them";
+    if (answer != null) {
+      handleReply(tag, answer);
+    }
+  }
+}
+/** Asks about the next server of the page shown, one at a time. */
+function next() {
+  const nextLook = currentLook;
+  if (nextLook == null) return;
+  if (nextLook.asking) return;
+  const server = popFront(nextLook.queue);
+  if (server == null) return;
+  nextLook.asking = true;
+  const tag = `member:${nextLook.person}:${server}`;
+  const payload = {
+    person: nextLook.person,
+    server,
+  };
+  if (host.boolean("dots") && !Object.hasOwn(currentColours, server)) {
+    const details = `details:${server}`;
+    const answer = host.ask(
+      "servers.details",
+      {
+        server,
+      },
+      details,
+    );
+    if (answer != null) {
+      handleReply(details, answer);
+    }
+  }
+  {
+    const answer = host.ask("people.profile", payload, tag);
+    if (answer != null) {
+      handleReply(tag, answer);
+    }
+  }
+}
+/** Queues the servers of the page shown that weren't asked about yet. */
+function queuePage() {
+  const orderBy = host.string("sort");
+  const nextLook = currentLook;
+  if (nextLook == null) return;
+  const nextServers = nextLook.servers;
+  if (nextServers == null) return;
+  order(nextServers, orderBy);
+  const start = nextLook.page * PAGE;
+  nextLook.queue = nextServers
+    .slice(start, start + PAGE)
+    .filter((shared) => shared.member == null)
+    .map((shared) => shared.id);
+  next();
+}
+
+function handleReply(tag: string, answer: Answer) {
+  const words = (nextAnswer: Answer) => {
+    if (nextAnswer === "unsupported") return "This Yapfast can't read profiles yet (people.profile).";
+    if (hasField(nextAnswer, "error")) {
+      const message = answerReason(nextAnswer);
+      return message;
+    } else if (hasField(nextAnswer, "denied")) {
+      const reason = answerReason(nextAnswer);
+      return reason;
     } else {
-      name = "them";
+      return `${format(nextAnswer, "?")}`;
     }
-    this.look = Object.assign(new Look(), {
-      person,
-      name,
-    });
-    {
-      const answer = this.host.ask("servers.list", {}, "servers");
-      if (answer != null) {
-        this.handleReply("servers", answer);
+  };
+  if (tag === "servers") {
+    if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
+      const servers = answer.ok;
+      for (const server of servers) {
+        if (!server || typeof server !== "object" || Array.isArray(server)) continue;
+        const entry = [asString(server?.id), asString(server?.name)] as const;
+        if (entry[0] != null && entry[1] != null) {
+          const [id, name] = entry;
+          serverNames[id] = name;
+          const match = asString(server?.icon) || undefined;
+          if (match != null) {
+            serverIcons[id] = match;
+          }
+        }
       }
     }
-    this.draw();
-    const tag = `profile:${person}`;
-    {
-      const answer = this.host.ask(
-        "people.profile",
-        {
-          person,
-        },
-        tag,
-      );
-      if (answer != null) {
-        this.handleReply(tag, answer);
+    let renamed = false;
+    const match = currentLook?.servers;
+    if (match != null) {
+      for (const shared of match) {
+        const name = serverNames[shared.id];
+        if (name != null) {
+          if (!equal(name, shared.name)) {
+            shared.name = name;
+            renamed = true;
+          }
+        }
+        if (shared.icon == null && Object.hasOwn(serverIcons, shared.id)) {
+          shared.icon = serverIcons[shared.id];
+          renamed = true;
+        }
       }
+    }
+    if (renamed) {
+      draw();
+    }
+    return;
+  }
+  {
+    const server = stripPrefix(tag, "details:");
+    if (server != null) {
+      const colours = Object.create(null);
+      if (answer !== "unsupported" && "ok" in answer) {
+        const details = answer.ok;
+        for (const role of asArray(getField(details, "roles")) ?? []) {
+          const entry = [asString(role?.name), asUnsigned(role?.colour)] as const;
+          if (entry[0] != null && entry[1] != null) {
+            const [name, colour] = entry;
+            entryFor(colours, name).orInsert(integerValue(colour));
+          }
+        }
+      }
+      currentColours[server] = colours;
+      draw();
+      return;
     }
   }
-
-  /** Asks about the next server of the page shown, one at a time. */
-  next() {
-    const nextLook = this.look;
-    if (nextLook == null) return;
-    if (nextLook.asking) return;
-    const popFrontResult = h.pop_front(nextLook.queue);
-    if (popFrontResult == null) return;
-    const server = popFrontResult;
-    nextLook.asking = true;
-    const tag = `member:${nextLook.person}:${server}`;
-    const payload = {
-      person: nextLook.person,
-      server,
-    };
-    if (this.host.boolean("dots") && !h.contains_key(this.colours, server)) {
-      const details = `details:${server}`;
-      const answer = this.host.ask(
-        "servers.details",
-        {
-          server,
-        },
-        details,
-      );
-      if (answer != null) {
-        this.handleReply(details, answer);
+  const nextLook = currentLook;
+  if (nextLook == null) return;
+  {
+    const person = stripPrefix(tag, "profile:");
+    if (person != null) {
+      if (person !== nextLook.person) return;
+      if (answer !== "unsupported" && "ok" in answer) {
+        const profile = answer.ok;
+        const servers = (asArray(getField(profile, "mutual_servers")) ?? [])
+          .map((server) => {
+            const id = asString(server?.id);
+            if (id == null) return;
+            return {
+              name: serverNames[id] ?? `Server ${id}`,
+              icon: serverIcons[id],
+              id,
+              member: undefined,
+            };
+          })
+          .filter((value) => value != null);
+        nextLook.servers = servers;
+        queuePage();
+      } else {
+        nextLook.problem = words(answer);
       }
-    }
-    {
-      const answer = this.host.ask("people.profile", payload, tag);
-      if (answer != null) {
-        this.handleReply(tag, answer);
-      }
+      draw();
+      return;
     }
   }
-
-  /** Queues the servers of the page shown that weren't asked about yet. */
-  queuePage() {
-    const orderBy = this.host.string("sort");
-    const nextLook = this.look;
-    if (nextLook == null) return;
-    const nextServers = nextLook.servers;
-    if (nextServers == null) return;
-    order(nextServers, orderBy);
-    nextLook.queue = h.collect(
-      h.map(
-        h.filter(
-          h.skip(h.iter(nextServers), nextLook.page * PAGE).take(PAGE),
-          (shared) => shared.member == null,
-        ),
-        (shared) => h.clone(shared.id),
-      ),
-    );
-    this.next();
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    try {
-      const words = (nextAnswer: Answer) => {
-        if (nextAnswer === "unsupported") return "This Yapfast can't read profiles yet (people.profile).";
-        if (h.has(nextAnswer, "error")) {
-          const message = h.reason(nextAnswer);
-          return h.clone(message);
-        } else if (h.has(nextAnswer, "denied")) {
-          const reason = h.reason(nextAnswer);
-          return h.clone(reason);
+  {
+    const rest = stripPrefix(tag, "member:");
+    if (rest != null) {
+      const target = rsplitOnce(rest, ":");
+      if (target) {
+        const [person, server] = target;
+        if (person !== nextLook.person) return;
+        nextLook.asking = false;
+        let member: Shared["member"];
+        if (answer !== "unsupported" && "ok" in answer) {
+          const profile = answer.ok;
+          member = [
+            asUnsigned(getField(profile, "joined_ms")),
+            (asArray(getField(profile, "role_names")) ?? [])
+              .map((role) => asString(role))
+              .filter((value) => value != null),
+          ];
         } else {
-          return `${h.format(nextAnswer, "?")}`;
+          member = failure(words(answer));
         }
-      };
-      if (tag === "servers") {
-        if (h.has(answer, "ok") && Array.isArray(answer.ok)) {
-          const servers = answer.ok;
-          for (const item of h.items(servers)) {
-            const server = item;
-            const entry = [h.as_str(server?.id), h.as_str(server?.name)] as const;
-            if (entry[0] != null && entry[1] != null) {
-              const [id, name] = entry;
-              h.insert(this.server_names, id, name);
-              const filterResult = h.filter(h.as_str(server?.icon), (icon) => !h.is_empty(icon));
-              if (filterResult != null) {
-                const icon = filterResult;
-                h.insert(this.server_icons, id, icon);
-              }
-            }
-          }
+        const match = nextLook.servers?.find((shared) => shared.id === server);
+        if (match != null) {
+          match.member = member;
         }
-        let renamed = false;
-        const andThenResult = h.and_then(this.look, (look) => look.servers);
-        if (andThenResult != null) {
-          const servers = andThenResult;
-          for (const item of h.items(h.iter(servers))) {
-            const shared = item;
-            const getResult = h.get(this.server_names, shared.id);
-            if (getResult != null) {
-              const name = getResult;
-              if (!h.equal(name, shared.name)) {
-                shared.name = h.clone(name);
-                renamed = true;
-              }
-            }
-            if (shared.icon == null && h.contains_key(this.server_icons, shared.id)) {
-              shared.icon = h.clone(h.get(this.server_icons, shared.id));
-              renamed = true;
-            }
-          }
-        }
-        if (renamed) {
-          this.draw();
-        }
-        return;
+        next();
+        draw();
       }
-      {
-        const server = h.strip_prefix(tag, "details:");
-        if (server != null) {
-          const colours = Object.create(null);
-          if (h.has(answer, "ok")) {
-            const details = answer.ok;
-            for (const item of h.items(h.iter(h.as_array(h.get(details, "roles"))))) {
-              const role = item;
-              const entry = [h.as_str(role?.name), h.as_u64(role?.colour)] as const;
-              if (entry[0] != null && entry[1] != null) {
-                const [name, colour] = entry;
-                h.entry(colours, name).orInsert(h.integer(colour));
-              }
-            }
-          }
-          h.insert(this.colours, server, colours);
-          this.draw();
-          return;
-        }
-      }
-      const nextLook = this.look;
-      if (nextLook == null) return;
-      {
-        const person = h.strip_prefix(tag, "profile:");
-        if (person != null) {
-          if (!h.equal(person, nextLook.person)) return;
-          if (h.has(answer, "ok")) {
-            const profile = answer.ok;
-            const servers = h.collect(
-              h.filter_map(h.iter(h.as_array(h.get(profile, "mutual_servers"))), (server) => {
-                try {
-                  const id = h.requireValue(h.as_str(server?.id));
-                  return Object.assign(new Shared(), {
-                    name: h.otherwise(h.clone(h.get(this.server_names, id)), () => `Server ${id}`),
-                    icon: h.clone(h.get(this.server_icons, id)),
-                    id,
-                    member: undefined,
-                  });
-                } catch (error) {
-                  return h.propagate(error);
-                }
-              }),
-            );
-            nextLook.servers = servers;
-            this.queuePage();
-          } else {
-            nextLook.problem = words(answer);
-          }
-          this.draw();
-          return;
-        }
-      }
-      {
-        const rest = h.strip_prefix(tag, "member:");
-        let entry;
-        let person;
-        let server: string | undefined;
-        if (rest != null) {
-          if (
-            ((entry = h.rsplit_once(rest, ":")), entry != null) &&
-            ((person = entry[0]), true) &&
-            ((server = entry[1]), true)
-          ) {
-            if (!h.equal(person, nextLook.person)) return;
-            nextLook.asking = false;
-            let member;
-            if (h.has(answer, "ok")) {
-              const profile = answer.ok;
-              member = [
-                h.as_u64(h.get(profile, "joined_ms")),
-                h.collect(
-                  h.filter_map(h.iter(h.as_array(h.get(profile, "role_names"))), (role) => h.as_str(role)),
-                ),
-              ];
-            } else {
-              member = h.error(words(answer));
-            }
-            const findResult = h.find(h.flatten(h.iter(nextLook.servers)), (shared) =>
-              h.equal(shared.id, server),
-            );
-            if (findResult != null) {
-              const shared = findResult;
-              shared.member = member;
-            }
-            this.next();
-            this.draw();
-          }
-        }
-      }
-    } catch (error) {
-      return h.propagate(error);
     }
   }
+}
 
-  draw() {
-    const nextLook = this.look;
-    if (nextLook == null) return;
-    const options = this.options();
-    let rows = [uiLib.row([uiLib.title(`Mutual Servers with ${nextLook.name}`)])];
-    const nextProblem = nextLook.problem;
-    if (nextProblem != null) {
-      rows = h.append(rows, uiLib.row([uiLib.muted(nextProblem)]));
-    } else {
-      const nextServers = nextLook.servers;
-      if (nextServers == null) {
-        rows = h.append(
-          rows,
-          uiLib.row([
-            {
-              kind: "spinner",
-              text: "Reading their profile",
-            },
-          ]),
-        );
-      } else if (nextServers != null && nextServers.length === 0) {
-        rows = h.append(
-          rows,
-          uiLib.row([
-            uiLib.empty_state(
-              "users",
-              "No servers in common",
-              "You and they aren't in any of the same servers.",
-            ),
-          ]),
-        );
-      } else if (nextServers != null) {
-        const servers54 = h.clone(nextServers);
-        order(servers54, this.host.string("sort"));
-        const pages = h.div_ceil(h.len(servers54), PAGE);
-        const page = Math.min(nextLook.page, pages - 1);
-        for (const item of h.items(h.skip(h.iter(servers54), page * PAGE).take(PAGE))) {
-          const shared = item;
-          rows = h.extended(rows, serverRows(shared, options, h.get(this.colours, shared.id)));
-        }
-        const done = h.filter(h.iter(servers54), (shared) => shared.member != null).count();
-        let foot = [uiLib.muted(`${h.len(servers54)} servers`)];
-        if (nextLook.queue.length !== 0 || nextLook.asking) {
-          foot = h.append(foot, {
+function draw() {
+  const nextLook = currentLook;
+  if (nextLook == null) return;
+  const options = readOptions();
+  const rows = [ui.row([ui.title(`Mutual Servers with ${nextLook.name}`)])];
+  const nextProblem = nextLook.problem;
+  if (nextProblem != null) {
+    rows.push(ui.row([ui.muted(nextProblem)]));
+  } else {
+    const nextServers = nextLook.servers;
+    if (nextServers == null) {
+      rows.push(
+        ui.row([
+          {
             kind: "spinner",
-            text: `Asking Discord, ${done} read`,
-          });
-        }
-        if (page > 0) {
-          foot = h.append(foot, uiLib.at_end(uiLib.small(uiLib.secondary("previous", "Previous"))));
-        }
-        if (page + 1 < pages) {
-          foot = h.append(
-            foot,
-            uiLib.at_end(
-              uiLib.small(
-                uiLib.secondary("more", `Next ${Math.min(h.len(servers54) - (page + 1) * PAGE, PAGE)}`),
-              ),
-            ),
-          );
-        }
-        if (foot.length !== 0) {
-          rows = h.append(rows, uiLib.row(foot));
-        }
+            text: "Reading their profile",
+          },
+        ]),
+      );
+    } else if (nextServers != null && nextServers.length === 0) {
+      rows.push(
+        ui.row([
+          ui.empty_state("users", "No servers in common", "You and they aren't in any of the same servers."),
+        ]),
+      );
+    } else if (nextServers != null) {
+      const sorted = [...nextServers];
+      order(sorted, host.string("sort"));
+      const pages = Math.ceil(sorted.length / PAGE);
+      const page = Math.min(nextLook.page, pages - 1);
+      for (const shared of sorted.slice(page * PAGE, (page + 1) * PAGE)) {
+        rows.push(...serverRows(shared, options, getField(currentColours, shared.id)));
+      }
+      const done = sorted.filter((shared) => shared.member != null).length;
+      const foot = [ui.muted(`${sorted.length} servers`)];
+      if (nextLook.queue.length !== 0 || nextLook.asking) {
+        foot.push({
+          kind: "spinner",
+          text: `Asking Discord, ${done} read`,
+        });
+      }
+      if (page > 0) {
+        foot.push(ui.at_end(ui.small(ui.secondary("previous", "Previous"))));
+      }
+      if (page + 1 < pages) {
+        foot.push(
+          ui.at_end(
+            ui.small(ui.secondary("more", `Next ${Math.min(sorted.length - (page + 1) * PAGE, PAGE)}`)),
+          ),
+        );
+      }
+      if (foot.length !== 0) {
+        rows.push(ui.row(foot));
       }
     }
-    uiLib.dialog_about(nextLook.person, uiLib.tree(rows));
   }
+  ui.dialog_about(nextLook.person, ui.tree(rows));
+}
 
-  turn(by: number) {
-    const nextLook = this.look;
-    if (nextLook != null) {
-      nextLook.page = h.saturating_add_signed(nextLook.page, by);
-    }
-    this.queuePage();
-    this.draw();
+function turn(by: number) {
+  const nextLook = currentLook;
+  if (nextLook != null) {
+    nextLook.page = saturatingAddSigned(nextLook.page, by);
   }
+  queuePage();
+  draw();
+}
 
+function handleResults(batch: Batch) {
+  start();
+  const answers = host.absorb(batch);
+  if (answers.touched()) {
+    draw();
+  }
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+}
+
+register({
   activate() {
-    this.start();
-  }
-
-  handleResults(ctx: Batch) {
-    this.start();
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.draw();
-    }
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleInput(input: Input) {
-    this.start();
+    start();
+  },
+  input(input: Input) {
+    start();
     if (input.kind === "menu" && input.action === "mutual") {
       const target = input.target;
-      const person = discord_id(target) ?? target;
-      this.show(person);
+      const person = discordId(target) ?? target;
+      show(person);
     } else if (input.kind === "widget" && input.slot === "dialog") {
       const id = input.id;
       if (id === "more") {
-        this.turn(1);
+        turn(1);
       } else if (id === "previous") {
-        this.turn(-1);
+        turn(-1);
       }
     } else if (input.kind === "widget" && input.slot === "settings.page" && input.id === "#opened") {
       drawPage();
     } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.look = undefined;
+      currentLook = undefined;
     }
-  }
-}
-
-const plugin = new MutualServers();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

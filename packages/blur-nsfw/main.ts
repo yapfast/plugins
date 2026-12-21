@@ -1,220 +1,202 @@
 import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import * as channelsLib from "./channels";
+import {
+  as_bool as asBoolean,
+  clone,
+  get as getField,
+  has as hasField,
+  hydrate,
+  retain,
+} from "../../kit/helpers";
+import { Channels, SERVERS_TAG, channelOf, ids, store } from "./channels";
 import { Host } from "../../kit/host";
 import { DecorateRequest, redecorate } from "../../kit/index";
-import { is_dm } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import { is_dm as isDm } from "../../kit/text";
+import * as ui from "../../kit/ui";
 
-export class Blur {
-  host = new Host();
-  nsfw: Record<string, boolean> = Object.create(null);
+const host = new Host();
+const currentNsfw: Record<string, boolean> = Object.create(null);
+/** The two id settings, as lists: Ignored Channels and Also these channels. */
+let ignored: string[] = [];
+let listed: string[] = [];
+const channels = new Channels();
 
-  /** The two id settings, as lists: Ignored Channels and Also these channels. */
-  ignored: string[] = [];
-  listed: string[] = [];
-  channels = new channelsLib.Channels();
-
-  isNsfw(room: string) {
-    const known = h.get(this.nsfw, room);
-    if (known != null) return known;
-    let answer;
-    const askResult = this.host.ask(
-      "rooms.get",
-      {
-        room,
-      },
-      "room",
-    );
-    if (askResult != null && h.has(askResult, "ok")) {
-      const nextRoom = askResult.ok;
-      answer = h.as_bool(h.get(nextRoom, "nsfw"));
-    } else {
-      answer = undefined;
-    }
+function isNsfw(room: string) {
+  const known = getField(currentNsfw, room);
+  if (known != null) return known;
+  let answer;
+  const reply = host.ask(
+    "rooms.get",
     {
-      const nsfw = answer;
-      if (nsfw != null) {
-        h.insert(this.nsfw, room, nsfw);
-      }
+      room,
+    },
+    "room",
+  );
+  if (reply != null && hasField(reply, "ok")) {
+    const nextRoom = reply.ok;
+    answer = asBoolean(getField(nextRoom, "nsfw"));
+  } else {
+    answer = undefined;
+  }
+  {
+    const nsfw = answer;
+    if (nsfw != null) {
+      currentNsfw[room] = nsfw;
     }
-    return answer ?? false;
   }
+  return answer ?? false;
+}
+/** Whether this row's pictures are covered. */
+function covers(room: string, own: boolean) {
+  if (own && !host.boolean("own")) return false;
+  if (isDm(room)) return host.boolean("dms");
+  const channel = channelOf(room);
+  if (ignored.some((id) => id === channel)) return false;
+  const where = host.string("where");
+  if (where === "all") return true;
+  if (where === "listed") return listed.some((id) => id === channel) || isNsfw(room);
+  return isNsfw(room);
+}
+/** The id settings read again, after a change or at start. */
+function readLists() {
+  ignored = ids(host.string("ignored"));
+  listed = ids(host.string("channels"));
+}
 
-  /** Whether this row's pictures are covered. */
-  covers(room: string, own: boolean) {
-    if (own && !this.host.boolean("own")) return false;
-    if (is_dm(room)) return this.host.boolean("dms");
-    const channel = channelsLib.channelOf(room);
-    if (this.ignored.some((id) => id === channel)) return false;
-    const asStrResult = this.host.string("where");
-    if (asStrResult === "all") return true;
-    if (asStrResult === "listed") return this.listed.some((id) => id === channel) || this.isNsfw(room);
-    return this.isNsfw(room);
-  }
-
-  /** The id settings read again, after a change or at start. */
-  readLists() {
-    this.ignored = channelsLib.ids(this.host.string("ignored"));
-    this.listed = channelsLib.ids(this.host.string("channels"));
-  }
-
-  toggleChannel(room: string) {
-    const channel = channelsLib.channelOf(room);
-    if (channel.length === 0) return;
-    const covered = this.covers(room, false);
-    if (covered) {
-      if (h.contains(this.listed, channel)) {
-        h.retain(this.listed, (id) => id !== channel);
-        channelsLib.store(this.host, "channels", this.listed);
-      }
-      if (this.covers(room, false)) {
-        this.ignored.push(channel);
-        channelsLib.store(this.host, "ignored", this.ignored);
-      }
-      uiLib.toast("Media here shows without a cover now");
-    } else {
-      if (h.contains(this.ignored, channel)) {
-        h.retain(this.ignored, (id) => id !== channel);
-        channelsLib.store(this.host, "ignored", this.ignored);
-      }
-      if (!this.covers(room, false)) {
-        if (this.host.string("where") === "nsfw") {
-          this.host.set("where", "listed");
-        }
-        this.listed.push(channel);
-        channelsLib.store(this.host, "channels", this.listed);
-      }
-      uiLib.toast("Media here is blurred now");
+function toggleChannel(room: string) {
+  const channel = channelOf(room);
+  if (channel.length === 0) return;
+  const covered = covers(room, false);
+  if (covered) {
+    if (listed.includes(channel)) {
+      retain(listed, (id) => id !== channel);
+      store(host, "channels", listed);
     }
-    redecorate();
-    this.page();
-  }
-
-  /** The settings page: the manifest's rows, with the channel lists picked by name (and their servers' icons) where the original types ids. */
-  page() {
-    let rows = [uiLib.row([uiLib.settings_form(["where"])])];
-    if (this.host.string("where") === "listed") {
-      rows = h.extended(
-        rows,
-        this.channels.rows(
-          "channels",
-          "Also these channels",
-          "",
-          "None yet: only age-restricted channels are covered.",
-          this.listed,
-        ),
-      );
+    if (covers(room, false)) {
+      ignored.push(channel);
+      store(host, "ignored", ignored);
     }
-    rows.push(uiLib.row([uiLib.settings_form(["dms", "own"])]));
-    rows = h.extended(
-      rows,
-      this.channels.rows(
-        "ignored",
-        "Ignored Channels",
-        "Channels to not blur attachments in, whatever else says.",
-        "None yet.",
-        this.ignored,
+    ui.toast("Media here shows without a cover now");
+  } else {
+    if (ignored.includes(channel)) {
+      retain(ignored, (id) => id !== channel);
+      store(host, "ignored", ignored);
+    }
+    if (!covers(room, false)) {
+      if (host.string("where") === "nsfw") {
+        host.set("where", "listed");
+      }
+      listed.push(channel);
+      store(host, "channels", listed);
+    }
+    ui.toast("Media here is blurred now");
+  }
+  redecorate();
+  page();
+}
+/** The settings page: the manifest's rows, with the channel lists picked by name (and their servers' icons) where the original types ids. */
+function page() {
+  const rows = [ui.row([ui.settings_form(["where"])])];
+  if (host.string("where") === "listed") {
+    rows.push(
+      ...channels.rows(
+        "channels",
+        "Also these channels",
+        "",
+        "None yet: only age-restricted channels are covered.",
+        listed,
       ),
     );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
   }
+  rows.push(ui.row([ui.settings_form(["dms", "own"])]));
+  rows.push(
+    ...channels.rows(
+      "ignored",
+      "Ignored Channels",
+      "Channels to not blur attachments in, whatever else says.",
+      "None yet.",
+      ignored,
+    ),
+  );
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  decorate(request: DecorateRequest) {
-    return this.covers(request.room, request.own)
-      ? {
-          blur_media: true,
-        }
-      : undefined;
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.readLists();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = false;
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (h.equal(tag, channelsLib.SERVERS_TAG) && this.channels.serversAnswered(answer)) {
-        redraw = true;
+function decorate(request: DecorateRequest) {
+  return covers(request.room, request.own)
+    ? {
+        blur_media: true,
       }
-    }
-    if (answers.touched()) {
-      this.readLists();
-      redecorate();
+    : undefined;
+}
+
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  let redraw = false;
+  for (const [tag, answer] of answers.replies) {
+    if (tag === SERVERS_TAG && channels.serversAnswered(answer)) {
       redraw = true;
     }
-    if (redraw) {
-      this.page();
-    }
   }
+  if (answers.touched()) {
+    readLists();
+    redecorate();
+    redraw = true;
+  }
+  if (redraw) {
+    page();
+  }
+}
 
-  handleInput(input: Input) {
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
+  activate() {
+    host.load(manifest);
+    host.read_all();
+    readLists();
+    page();
+  },
+  input(input: Input) {
     if (input.kind === "menu") {
-      const action = input.action;
-      const target = input.target;
+      const { action, target } = input;
       if (action === "channel") {
-        this.toggleChannel(target);
+        toggleChannel(target);
       }
       return;
     }
     if (input.kind !== "widget") return;
-    const slot = input.slot;
-    const id = input.id;
-    const value = input.value;
+    const { slot, id, value } = input;
     if (slot !== "settings.page") return;
     if (id === "#opened") {
-      this.channels.refresh(this.host);
-      this.page();
+      channels.refresh(host);
+      page();
       return;
     }
-    for (const item of [
+    for (const [list, key] of [
       ["ignored", "ignored"],
       ["channels", "channels"],
     ]) {
-      const [list, key] = item;
-      const taken = list === "ignored" ? h.clone(this.ignored) : h.clone(this.listed);
-      const changed = this.channels.handleInput(list, id, value, taken);
+      const taken = list === "ignored" ? clone(ignored) : listed;
+      const changed = channels.handleInput(list, id, value, taken);
       if (changed != null) {
-        channelsLib.store(this.host, key, changed);
+        store(host, key, changed);
         if (list === "ignored") {
-          this.ignored = changed;
+          ignored = changed;
         } else {
-          this.listed = changed;
+          listed = changed;
         }
         redecorate();
-        this.page();
+        page();
         return;
       }
     }
-    if (this.channels.takeRedraw()) {
-      this.page();
+    if (channels.takeRedraw()) {
+      page();
     }
-  }
-}
-
-const plugin = new Blur();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
   },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

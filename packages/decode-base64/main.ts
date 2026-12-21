@@ -1,170 +1,149 @@
-import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
+import { post, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, integerSetting, post } from "../../kit/host";
-import * as uiLib from "../../kit/ui";
+import {
+  as_str as asString,
+  base64_decode as base64Decode,
+  clamp,
+  from_utf8 as fromUtf8,
+  get as getField,
+  is_control as isControl,
+  is_whitespace as isWhitespace,
+  object,
+  parse as parseInteger,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
+import { Host, integerSetting } from "../../kit/host";
+import * as ui from "../../kit/ui";
 
 /** What each Base64-looking piece of `body` decodes to, when it is readable. */
 export function decoded(body: string, minLength: number) {
-  let out = [];
-  for (const piece of h.items(
-    h.split(body, (c: string) => !(h.is_ascii_alphanumeric(c) || h.contains("+/=_-", c))),
-  )) {
-    const trimmed = h.trim_matches(piece, "=");
-    if (h.len(trimmed) < minLength || h.len(trimmed) % 4 === 1) continue;
-    let text = h.joinText(
-      h.map(h.chars(trimmed), (c) => {
-        if (c === "-") return "+";
-        if (c === "_") return "/";
-        return c;
-      }),
-    );
-    while (text.length % 4 !== 0) {
-      text += "=";
+  const decoded = new Set<string>();
+  for (const piece of body.split(/[^A-Za-z0-9+/=_-]+/)) {
+    const raw = piece.replace(/^=+|=+$/g, "");
+    if (raw.length < minLength || raw.length % 4 === 1) continue;
+    const standard = raw.replaceAll("-", "+").replaceAll("_", "/");
+    const bytes = base64Decode(standard.padEnd(Math.ceil(raw.length / 4) * 4, "="));
+    if (!bytes) continue;
+    const text = fromUtf8(bytes);
+    if (typeof text !== "string" || !text) continue;
+    let controls = 0,
+      total = 0;
+    for (const c of text) {
+      total++;
+      if (isControl(c) && !isWhitespace(c)) controls++;
     }
-    const base64DecodeResult = h.base64_decode(text);
-    if (base64DecodeResult == null) continue;
-    const bytes = base64DecodeResult;
-    const fromUtf8Result = h.from_utf8(bytes);
-    if (typeof fromUtf8Result !== "string") continue;
-    const string = fromUtf8Result;
-    const printable = h.filter(h.chars(string), (c) => !h.is_control(c) || h.is_whitespace(c)).count();
-    if (string.length === 0 || printable * 10 < h.chars(string).count() * 9) continue;
-    if (!h.contains(out, string)) {
-      out.push(string);
-    }
+    if (controls * 10 <= total) decoded.add(text);
   }
-  return out;
+  return [...decoded];
 }
 
-export class Decode {
-  host = new Host();
-  room = "";
-  found: string[] = [];
+const host = new Host();
 
-  draw() {
-    if (this.host.boolean("button")) {
-      uiLib.set_slot(
-        "message.actions",
-        uiLib.tree([uiLib.row([uiLib.icon_button("decode", "eye", "Decode Base64")])]),
-      );
-    } else {
-      uiLib.clear_slot("message.actions");
+let currentRoom = "";
+let found: string[] = [];
+
+function draw() {
+  if (host.boolean("button")) {
+    ui.set_slot("message.actions", ui.tree([ui.row([ui.icon_button("decode", "eye", "Decode Base64")])]));
+  } else {
+    ui.clear_slot("message.actions");
+  }
+}
+
+function start(message: string) {
+  const room = currentRoom;
+  const tag = `get:${message}`;
+  const answer = host.ask(
+    "messages.get",
+    {
+      room,
+      message,
+    },
+    tag,
+  );
+  if (answer != null) {
+    handleReply(answer);
+  }
+}
+
+function handleReply(answer: Answer) {
+  if (!(answer !== "unsupported" && "ok" in answer && object(answer.ok))) return;
+  const message = answer.ok;
+  const body = asString(getField(message, "body")) ?? "";
+  found = decoded(body, Math.trunc(clamp(integerSetting(host, "min_length"), 4, 64)));
+  if (found.length === 0) {
+    ui.toast("No Base64 that reads as text in that message");
+    return;
+  }
+  if (host.string("action") === "copy") {
+    post("clipboard.write", {
+      text: found.join("\n"),
+    });
+    ui.toast("Copied to clipboard!");
+    return;
+  }
+  const rows = [ui.row([ui.title("Decoded Base64 Content")]), ui.row([ui.caption("Decoded Content")])];
+  for (const text of found) {
+    rows.push(ui.row([ui.code(ui.clip(text, 1500))]));
+  }
+  rows.push(
+    ui.end_buttons(
+      found.map((_, i) => {
+        const words = found.length > 1 ? `Copy Decoded Content ${i + 1}` : "Copy Decoded Content";
+        return ui.primary(`copy${i}`, words);
+      }),
+    ),
+  );
+  ui.dialog(ui.tree(rows));
+}
+
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  if (answers.touched()) {
+    draw();
+  }
+  for (const [tag, answer] of answers.replies) {
+    if (tag.startsWith("get:")) {
+      handleReply(answer);
     }
   }
+}
 
-  start(message: string) {
-    const room = this.room;
-    const tag = `get:${message}`;
-    const answer = this.host.ask(
-      "messages.get",
-      {
-        room,
-        message,
-      },
-      tag,
-    );
-    if (answer != null) {
-      this.handleReply(answer);
-    }
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentRoom = event.room ?? "";
   }
+}
 
-  handleReply(answer: Answer) {
-    if (!(h.has(answer, "ok") && h.object(answer.ok))) return;
-    const message = answer.ok;
-    const body = h.and_then(h.get(message, "body"), h.as_str) ?? "";
-    this.found = decoded(body, Math.trunc(h.clamp(integerSetting(this.host, "min_length"), 4, 64)));
-    if (this.found.length === 0) {
-      uiLib.toast("No Base64 that reads as text in that message");
-      return;
-    }
-    if (this.host.string("action") === "copy") {
-      post("clipboard.write", {
-        text: this.found.join("\n"),
-      });
-      uiLib.toast("Copied to clipboard!");
-      return;
-    }
-    let rows = [
-      uiLib.row([uiLib.title("Decoded Base64 Content")]),
-      uiLib.row([uiLib.caption("Decoded Content")]),
-    ];
-    for (const item of this.found) {
-      const text = item;
-      rows.push(uiLib.row([uiLib.code(uiLib.clip(text, 1500))]));
-    }
-    rows.push(
-      uiLib.end_buttons(
-        h.map(h.range(0, this.found.length), (i) => {
-          const words = this.found.length > 1 ? `Copy Decoded Content ${i + 1}` : "Copy Decoded Content";
-          return uiLib.primary(`copy${i}`, words);
-        }),
-      ),
-    );
-    uiLib.dialog(uiLib.tree(rows));
-  }
-
+register({
   activate() {
-    this.host.load(manifest);
-    this.draw();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.draw();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (h.starts_with(tag, "get:")) {
-        this.handleReply(answer);
-      }
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    draw();
+  },
+  input(input: Input) {
     if (input.kind === "widget" && input.id === "decode") {
       const subject = input.subject;
-      this.start(subject);
+      start(subject);
     } else if (input.kind === "widget") {
       const id = input.id;
-      const index = h.and_then(h.strip_prefix(id, "copy"), (n) => h.ok(h.parse(n)));
-      let entry;
-      let text;
+      const index = parseInteger(stripPrefix(id, "copy"));
       if (index != null) {
-        if (((entry = h.get(this.found, index)), entry != null) && ((text = entry), true)) {
+        const text = found[index];
+        if (text != null) {
           post("clipboard.write", {
             text,
           });
-          uiLib.toast("Decoded content copied to clipboard!");
+          ui.toast("Decoded content copied to clipboard!");
         }
       }
     } else if (input.kind === "menu" && input.action === "decode") {
       const target = input.target;
-      this.start(target);
+      start(target);
     }
-  }
-}
-
-const plugin = new Decode();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

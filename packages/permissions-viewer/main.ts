@@ -1,15 +1,51 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  MAX,
+  and_then as andThen,
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  bitAnd,
+  bitOr,
+  bitRemove,
+  clone,
+  contains_key as containsKey,
+  error as failure,
+  failed,
+  filter as filterValue,
+  format,
+  get as getField,
+  has as hasField,
+  insert,
+  integer,
+  is_some_and as matchesValue,
+  map as mapValue,
+  map_or as mapOr,
+  map_or_else as mapOrElse,
+  object as isRecord,
+  ok as success,
+  parse as parseInteger,
+  ptr_eq as ptrEq,
+  reason as answerReason,
+  retain,
+  rsplit_once as rsplitOnce,
+  sort_by_key as sortByKey,
+  split_once as splitOnce,
+  strip_prefix as stripPrefix,
+  sum as kitSum,
+  values,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
 import { GROUPS } from "./perms";
-import * as scopeLib from "../../kit/scope";
-import { overwrites_answer, type RoomAccess } from "../../kit/server";
+import { Picker as ScopePicker } from "../../kit/scope";
+import { overwrites_answer, type Overwrite, type RoomAccess } from "../../kit/server";
 import { discord_id, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const ADMINISTRATOR = 3;
 export const KEY = [1, 2, 3, 4, 5, 13, 28, 29, 30, 34, 41];
@@ -19,79 +55,69 @@ export const OPTIONS = 64;
 export const PROFILES = 32;
 
 export function bare(id: string) {
-  return h.otherwise(discord_id(id), () => h.rsplit(id, ":").next() ?? id);
+  return discord_id(id) ?? id.split(":").at(-1) ?? id;
 }
 
 export function same(a: string, b: string) {
-  return a === b || h.equal(bare(a), bare(b));
+  return a === b || bare(a) === bare(b);
 }
 
 /** Every permission bit the viewer names. */
 export function everyBit() {
-  return h.fold(
-    h.flat_map(h.iter(GROUPS), (item) => {
-      const list = item[1];
-      return h.iter(list);
-    }),
-    0,
-    (all, item) => {
-      const bit = item[0];
-      return h.bitOr(all, 2 ** bit);
-    },
-  );
+  return GROUPS.flatMap((item) => {
+    const list = item[1];
+    return list;
+  }).reduce((all, item) => {
+    const bit = item[0];
+    return bitOr(all, 2 ** bit);
+  }, 0);
 }
 
 export function bits(text: string) {
-  return h.parse(text.trim()) ?? 0;
+  return parseInteger(text.trim()) ?? 0;
 }
 
 /** `#rrggbb` for a role's colour. */
 export function hex(colour: number) {
-  return `#${h.format(colour & 0xff_ffff, "06x")}`;
+  return `#${format(colour & 0xff_ffff, "06x")}`;
 }
 
 export function parseDetails(details: Json) {
-  try {
-    const roles = h.collect(
-      h.filter_map(h.iter(h.as_array(h.get(details, "roles"))), (role) => {
-        try {
-          return Object.assign(new Role(), {
-            id: h.requireValue(h.as_str(role?.id)),
-            name: h.as_str(role?.name) ?? "",
-            colour: h.filter(
-              h.map(h.as_u64(role?.colour), (colour) => h.integer(colour)),
-              (colour) => colour !== 0,
-            ),
-            icon: h.as_str(role?.icon) ?? "",
-            position: h.as_i64(role?.position) ?? 0,
-            permissions: bits(h.as_str(role?.permissions) ?? "0"),
-          });
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-    return Object.assign(new Details(), {
-      roles,
-      owner: h.filter(h.as_str(h.get(details, "owner")), (owner) => !h.is_empty(owner)),
-      mine: bits(h.as_str(h.get(details, "permissions")) ?? "0"),
-    });
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const roles = (asArray(getField(details, "roles")) ?? [])
+    .map((role) => {
+      const identifier = asString(role?.id);
+      if (identifier == null) return;
+      return Object.assign(new Role(), {
+        id: identifier,
+        name: asString(role?.name) ?? "",
+        colour: filterValue(
+          mapValue(asUnsigned(role?.colour), (colour) => integer(colour)),
+          (colour) => colour !== 0,
+        ),
+        icon: asString(role?.icon) ?? "",
+        position: asInteger(role?.position) ?? 0,
+        permissions: bits(asString(role?.permissions) ?? "0"),
+      });
+    })
+    .filter((value) => value != null);
+  return Object.assign(new Details(), {
+    roles,
+    owner: asString(getField(details, "owner")) || undefined,
+    mine: bits(asString(getField(details, "permissions")) ?? "0"),
+  });
 }
 
 export function strings(value: Json) {
-  return h.collect(h.filter_map(h.iter(h.as_array(value)), h.as_str));
+  return (asArray(value) ?? []).map(asString).filter((value) => value != null);
 }
 
 export function parseMember(member: Json) {
-  return h.map(h.as_str(h.get(member, "id")), (id) =>
+  return mapValue(asString(getField(member, "id")), (id) =>
     Object.assign(new Member(), {
       id,
-      name: h.as_str(h.get(member, "name")) ?? "",
-      avatar: h.as_str(h.get(member, "avatar")) ?? "",
-      role_ids: strings(h.get(member, "roles")),
+      name: asString(getField(member, "name")) ?? "",
+      avatar: asString(getField(member, "avatar")) ?? "",
+      role_ids: strings(getField(member, "roles")),
       role_names: [],
     }),
   );
@@ -99,20 +125,14 @@ export function parseMember(member: Json) {
 
 /** The roles a member holds, highest first, with @everyone (the server's own id) last. By id when the member list gave them, else by name. */
 export function held(roles: Role[], server: string, member: Member) {
-  let found = h.collect(
-    h.filter(
-      h.filter(h.iter(roles), (role) => !same(role.id, server)),
-      (role) => {
-        if (member.role_ids.length === 0) return member.role_names.some((name) => name === role.name);
-        return member.role_ids.some((id) => same(id, role.id));
-      },
-    ),
-  );
-  h.sort_by_key(found, (role) => -role.position);
-  found = h.extended(
-    found,
-    h.filter(h.iter(roles), (role) => same(role.id, server)),
-  );
+  const found = roles
+    .filter((role) => !same(role.id, server))
+    .filter((role) => {
+      if (member.role_ids.length === 0) return member.role_names.some((name) => name === role.name);
+      return member.role_ids.some((id) => same(id, role.id));
+    });
+  sortByKey(found, (role) => -role.position);
+  found.push(...roles.filter((role) => same(role.id, server)));
   return found;
 }
 
@@ -121,51 +141,51 @@ export function nameClash(roles: Role[], server: string, member: Member) {
   return (
     member.role_ids.length === 0 &&
     member.role_names.some(
-      (name) => h.filter(h.iter(roles), (role) => !same(role.id, server) && role.name === name).count() > 1,
+      (name) => roles.filter((role) => !same(role.id, server) && role.name === name).length > 1,
     )
   );
 }
 
 /** What a member may do in a channel, as Discord works it out: Administrator holds everything; else @everyone's overwrite, then their roles' together, then their own. */
-export function effective(base: number, server: string, ids: string[], person: string, overwrites: any[]) {
-  if (h.bitAnd(base, 2 ** ADMINISTRATOR) !== 0) return h.MAX;
+export function effective(
+  base: number,
+  server: string,
+  ids: string[],
+  person: string,
+  overwrites: Overwrite[],
+) {
+  if (bitAnd(base, 2 ** ADMINISTRATOR) !== 0) return MAX;
   let nextBits = base;
   const everyone = overwrites.find((o) => o.isRole() && same(o.id, server));
   if (everyone != null) {
-    nextBits = h.bitOr(h.bitRemove(nextBits, everyone.denyBits()), everyone.allowBits());
+    nextBits = bitOr(bitRemove(nextBits, everyone.denyBits()), everyone.allowBits());
   }
   let [allow, deny] = [0, 0];
-  for (const overwrite of h.items(
-    h.filter(
-      h.iter(overwrites),
-      (o) => o.isRole() && !same(o.id, server) && ids.some((id) => same(id, o.id)),
-    ),
+  for (const overwrite of overwrites.filter(
+    (o) => o.isRole() && !same(o.id, server) && ids.some((id) => same(id, o.id)),
   )) {
-    allow = h.bitOr(allow, overwrite.allowBits());
-    deny = h.bitOr(deny, overwrite.denyBits());
+    allow = bitOr(allow, overwrite.allowBits());
+    deny = bitOr(deny, overwrite.denyBits());
   }
-  nextBits = h.bitOr(h.bitRemove(nextBits, deny), allow);
+  nextBits = bitOr(bitRemove(nextBits, deny), allow);
   const own = overwrites.find((o) => !o.isRole() && same(o.id, person));
   if (own != null) {
-    nextBits = h.bitOr(h.bitRemove(nextBits, own.denyBits()), own.allowBits());
+    nextBits = bitOr(bitRemove(nextBits, own.denyBits()), own.allowBits());
   }
   return nextBits;
 }
 
 /** A set of bits as allowed (and everything else denied), as Discord's effective permissions read. */
 export function allOrNone(entity: Entity, nextHeld: number) {
-  entity.allow = h.bitAnd(nextHeld, everyBit());
-  entity.deny = h.bitRemove(everyBit(), nextHeld);
+  entity.allow = bitAnd(nextHeld, everyBit());
+  entity.deny = bitRemove(everyBit(), nextHeld);
 }
 
 /** Roles by position, highest first, @everyone last. */
 export function roleEntities(roles: Role[], server: string) {
-  let list = roles.filter((role) => !same(role.id, server));
-  h.sort_by_key(list, (role) => -role.position);
-  list = h.extended(
-    list,
-    h.filter(h.iter(roles), (role) => same(role.id, server)),
-  );
+  const list = roles.filter((role) => !same(role.id, server));
+  sortByKey(list, (role) => -role.position);
+  list.push(...roles.filter((role) => same(role.id, server)));
   return list.map((role) => roleEntity(role, server));
 }
 
@@ -180,12 +200,11 @@ export function roleEntity(role: Role, server: string) {
 
 /** Everything a server's window can look at: what the account may do, then each role. */
 export function serverEntities(details: Details, server: string) {
-  let all = [];
+  const all = [];
   const mine = Entity.create("mine", "You", "Mine");
-
   allOrNone(mine, details.mine);
   all.push(mine);
-  all = h.extended(all, roleEntities(details.roles, server));
+  all.push(...roleEntities(details.roles, server));
   return all;
 }
 
@@ -194,36 +213,33 @@ export function userEntities(
   details: Details,
   server: string,
   member: Member,
-  here: [string, any[]] | undefined,
+  here: [string, Overwrite[]] | undefined,
   highestFirst: boolean,
 ) {
   const roles = held(details.roles, server, member);
-  const base = h.fold(h.iter(roles), 0, (all, role) => h.bitOr(all, role.permissions));
-  const owner = h.is_some_and(details.owner, (owner) => same(owner, member.id));
-  const credit = h.clone(roles);
+  const base = roles.reduce((all, role) => bitOr(all, role.permissions), 0);
+  const owner = matchesValue(details.owner, (owner) => same(owner, member.id));
+  const credit = roles.slice();
   if (!highestFirst) {
     credit.reverse();
   }
-  const by = h.collect(
-    h.map(h.iter(credit), (role) =>
-      Object.assign(new Giver(), {
-        name: same(role.id, server) ? "@everyone" : h.clone(role.name),
-        permissions: role.permissions,
-        colour: role.colour,
-      }),
-    ),
+  const by = credit.map((role) =>
+    Object.assign(new Giver(), {
+      name: same(role.id, server) ? "@everyone" : role.name,
+      permissions: role.permissions,
+      colour: role.colour,
+    }),
   );
-  const allOfIt = owner || h.bitAnd(base, 2 ** ADMINISTRATOR) !== 0;
+  const allOfIt = owner || bitAnd(base, 2 ** ADMINISTRATOR) !== 0;
   const combined: Entity = Entity.create("combined", "Effective permissions", "Effective");
-
-  allOrNone(combined, allOfIt ? h.MAX : base);
+  allOrNone(combined, allOfIt ? MAX : base);
   combined.by = by;
   combined.owner = owner;
-  let all = [combined];
+  const all = [combined];
   if (here != null) {
     const [name, overwrites] = here;
     if (!owner) {
-      const ids = roles.map((role) => h.clone(role.id));
+      const ids = roles.map((role) => role.id);
       const channel = Entity.create("here", `In #${name}`, "Here");
       allOrNone(channel, effective(base, server, ids, member.id, overwrites));
       all.push(channel);
@@ -231,14 +247,11 @@ export function userEntities(
   }
   if (owner) {
     const crown = Entity.create("owner", "Server owner", "Owner");
-    allOrNone(crown, h.MAX);
+    allOrNone(crown, MAX);
     crown.owner = true;
     all.push(crown);
   }
-  all = h.extended(
-    all,
-    h.map(h.iter(roles), (role) => roleEntity(role, server)),
-  );
+  all.push(...roles.map((role) => roleEntity(role, server)));
   return all;
 }
 
@@ -247,53 +260,41 @@ export function channelEntities(
   details: Details,
   server: string,
   mine: number,
-  overwrites: any[],
+  overwrites: Overwrite[],
   people: Record<string, [string, string]>,
 ) {
-  let all = [];
+  const all = [];
   const you = Entity.create("mine", "You here", "Mine");
-
   allOrNone(you, mine);
   all.push(you);
-  const roles = h.collect(
-    h.map(
-      h.filter(h.iter(overwrites), (o) => o.isRole()),
-      (o) => [o, details.roles.find((role) => same(role.id, o.id))],
-    ),
-  );
-  h.sort_by_key(roles, (item) => {
-    const [o, role] = item;
-    return [
-      same(o.id, server),
-      {
-        variant: "Reverse",
-        data: h.map_or(role, 0, (nextRole) => nextRole.position),
-      },
-    ];
-  });
-  for (const item of roles) {
-    const [overwrite, role] = item;
+  const roles = overwrites
+    .filter((o) => o.isRole())
+    .map((o) => [o, details.roles.find((role) => same(role.id, o.id))] as const);
+  sortByKey(roles, ([o, role]) => [
+    same(o.id, server),
+    {
+      variant: "Reverse",
+      data: mapOr(role, 0, (nextRole) => nextRole.position),
+    },
+  ]);
+  for (const [overwrite, role] of roles) {
     const name = same(overwrite.id, server)
       ? "@everyone"
-      : h.map_or_else(
+      : mapOrElse(
           role,
           () => "Unknown role",
-          (nextRole) => h.clone(nextRole.name),
+          (nextRole) => nextRole.name,
         );
     const entity: Entity = Entity.create(overwrite.id, name, "Role");
-    entity.colour = h.and_then(role, (nextRole) => nextRole.colour);
-    entity.picture = h.map(role, (nextRole) => h.clone(nextRole.icon)) ?? "";
+    entity.colour = role?.colour;
+    entity.picture = role?.icon ?? "";
     entity.allow = overwrite.allowBits();
     entity.deny = overwrite.denyBits();
     all.push(entity);
   }
-  for (const item of h.items(h.filter(h.iter(overwrites), (o) => !o.isRole()))) {
-    const overwrite = item;
-    const otherwiseResult = h.otherwise(h.clone(h.get(people, bare(overwrite.id))), () => [
-      "Unknown member",
-      "",
-    ]);
-    const [name, avatar] = otherwiseResult;
+  for (const overwrite of overwrites.filter((o) => !o.isRole())) {
+    const otherwiseValue = getField(people, bare(overwrite.id)) ?? ["Unknown member", ""];
+    const [name, avatar] = otherwiseValue;
     const entity: Entity = Entity.create(overwrite.id, name, "Member");
     entity.picture = avatar;
     entity.allow = overwrite.allowBits();
@@ -304,7 +305,7 @@ export function channelEntities(
 }
 
 /** Whether a channel's overwrites change anything: none, or only an empty one for @everyone, is "no permission overrides" to BetterDiscord. */
-export function hasOverwrites(overwrites: any[], server: string) {
+export function hasOverwrites(overwrites: Overwrite[], server: string) {
   return overwrites.some(
     (o) => !(o.isRole() && same(o.id, server)) || o.allowBits() !== 0 || o.denyBits() !== 0,
   );
@@ -313,7 +314,7 @@ export function hasOverwrites(overwrites: any[], server: string) {
 /** The dropdown's option for each entity, told apart when two share a name. */
 export function labels(entities: Entity[]) {
   return entities.map((entity) => {
-    const twins = h.filter(h.iter(entities), (other) => other.name === entity.name).count();
+    const twins = entities.filter((other) => other.name === entity.name).length;
     if (twins > 1) return `${entity.name} (${bare(entity.id)})`;
     return entity.name;
   });
@@ -321,13 +322,12 @@ export function labels(entities: Entity[]) {
 
 /** How many cells and rows a tree holds, as Yapfast counts toward its limit. */
 export function count(tree: Json): number {
-  if (h.object(tree)) {
+  if (isRecord(tree)) {
     return (
-      Number(h.contains_key(tree, "kind") || h.contains_key(tree, "cells")) +
-      h.sum(h.map(h.values(tree), count))
+      Number(containsKey(tree, "kind") || containsKey(tree, "cells")) + kitSum(mapValue(values(tree), count))
     );
   } else if (Array.isArray(tree)) {
-    return h.sum(h.map(h.iter(tree), count));
+    return tree.map(count).reduce((sum, n) => sum + n, 0);
   } else {
     return 0;
   }
@@ -336,51 +336,48 @@ export function count(tree: Json): number {
 /** The rows of one entity's permissions, by Discord's groups. `by` puts the role that gives a permission at the row's end. Neutral rows show only when `neutral` is on; `find` narrows by title. */
 export function permissionRows(entity: Entity, find: string, neutral: boolean, by: boolean) {
   const nextFind = find.trim().toLowerCase();
-  let rows = [];
-  for (const item of GROUPS) {
-    const [group, list] = item;
-    let lines = [];
-    for (const nextItem of h.items(list)) {
+  const rows = [];
+  for (const [group, list] of GROUPS) {
+    const lines = [];
+    for (const nextItem of list) {
       const bit = nextItem[0];
       const title = nextItem[1];
       const text = nextItem[2];
-      if (nextFind.length !== 0 && !h.contains(title.toLowerCase(), nextFind)) continue;
-      const stateResult = entity.state(bit);
-      if (stateResult === "Allowed" || stateResult === "Denied") {
+      if (nextFind.length !== 0 && !title.toLowerCase().includes(nextFind)) continue;
+      const stateValue = entity.state(bit);
+      if (stateValue === "Allowed" || stateValue === "Denied") {
         const allowed = entity.state(bit) === "Allowed";
-        let cells = [
-          uiLib.glyph(allowed ? "check" : "close", allowed ? "success" : "danger"),
-          uiLib.tip(uiLib.text(title), text),
+        const cells = [
+          ui.glyph(allowed ? "check" : "close", allowed ? "success" : "danger"),
+          ui.tip(ui.text(title), text),
         ];
         if (by && allowed) {
           const givers = entity.grantedBy(bit);
-          const firstResult = h.first(givers);
-          if (firstResult != null) {
-            const first = firstResult;
-            cells.push(uiLib.at_end(uiLib.tip(uiLib.muted(first), `Granted by ${givers.join(", ")}`)));
+          const first = givers?.[0];
+          if (first != null) {
+            cells.push(ui.at_end(ui.tip(ui.muted(first), `Granted by ${givers.join(", ")}`)));
           }
         }
-        lines = h.append(lines, uiLib.row(cells));
-      } else if (stateResult === "Neutral" && neutral) {
-        lines = h.append(lines, uiLib.row([uiLib.tip(uiLib.muted(title), `${text} Not set here.`)]));
-      } else if (stateResult === "Neutral") {
+        lines.push(ui.row(cells));
+      } else if (stateValue === "Neutral" && neutral) {
+        lines.push(ui.row([ui.tip(ui.muted(title), `${text} Not set here.`)]));
       }
     }
-    if (!h.is_empty(lines)) {
-      rows.push(uiLib.row([uiLib.caption(group)]));
-      rows = h.extended(rows, lines);
+    if (!!lines?.length) {
+      rows.push(ui.row([ui.caption(group)]));
+      rows.push(...lines);
     }
   }
   return rows;
 }
 
 export function why(answer: Answer) {
-  if (h.has(answer, "error")) {
-    const message = h.reason(answer);
-    return h.clone(message);
-  } else if (h.has(answer, "denied")) {
-    const reason = h.reason(answer);
-    return h.clone(reason);
+  if (hasField(answer, "error")) {
+    const message = answerReason(answer);
+    return message;
+  } else if (hasField(answer, "denied")) {
+    const reason = answerReason(answer);
+    return reason;
   } else {
     return "no answer";
   }
@@ -437,8 +434,7 @@ export class Entity {
   /** The roles behind a member's combined permissions, in the order the sort setting gives the credit. */
   by: Giver[] = [];
   owner = false;
-
-  static create(id: any, name: any, kind: any) {
+  static create(id: string, name: string, kind: string): Entity {
     return Object.assign(new Entity(), {
       id,
       name,
@@ -451,11 +447,10 @@ export class Entity {
       owner: false,
     });
   }
-
   state(bit: number) {
     const flag = 2 ** bit;
-    if (h.bitAnd(this.allow, flag) !== 0) return "Allowed";
-    if (h.bitAnd(this.deny, flag) !== 0) return "Denied";
+    if (bitAnd(this.allow, flag) !== 0) return "Allowed";
+    if (bitAnd(this.deny, flag) !== 0) return "Denied";
     return "Neutral";
   }
 
@@ -463,18 +458,15 @@ export class Entity {
   grantedBy(bit: number) {
     if (this.owner) return ["Server owner"];
     const flag = 2 ** bit;
-    return h.collect(
-      h.map(
-        h.filter(
-          h.iter(this.by),
-          (giver) =>
-            h.bitAnd(giver.permissions, flag) !== 0 || h.bitAnd(giver.permissions, 2 ** ADMINISTRATOR) !== 0,
-        ),
-        (giver) => giver.name,
-      ),
-    );
+    return this.by
+      .filter(
+        (giver) =>
+          bitAnd(giver.permissions, flag) !== 0 || bitAnd(giver.permissions, 2 ** ADMINISTRATOR) !== 0,
+      )
+      .map((giver) => giver.name);
   }
 }
+
 type LoadState<T> =
   | "Waiting"
   | {
@@ -519,1017 +511,883 @@ export class Profile {
   server = "";
   member: LoadState<Member> = "Waiting";
 }
+const host = new Host();
+const picker = ScopePicker.defaults();
+let started = false;
 
-export class PermissionsViewer {
-  host = new Host();
-  picker = scopeLib.Picker.defaults();
-  started = false;
+/** The open conversation: its id, name and server. */
+let currentRoom: [string, string, string] | undefined = undefined;
+let currentSerial = 0;
+let currentView: View | undefined = undefined;
 
-  /** The open conversation: its id, name and server. */
-  room: [string, string, string] | undefined = undefined;
-  serial = 0;
-  view: View | undefined = undefined;
+/** Servers' roles and when they were read. */
+const cache: Record<string, [number, Details]> = Object.create(null);
+const servers: Record<string, [string, string]> = Object.create(null);
+const profiles: Profile[] = [];
 
-  /** Servers' roles and when they were read. */
-  cache: Record<string, [number, Details]> = Object.create(null);
-  servers: Record<string, [string, string]> = Object.create(null);
-  profiles: Profile[] = [];
+function start() {
+  if (started) return;
+  started = true;
+  host.load(manifest);
+  host.read_all();
+  picker.load(host);
+  picker.refresh(host);
+  page();
+}
 
-  start() {
-    if (this.started) return;
-    this.started = true;
-    this.host.load(manifest);
-    this.host.read_all();
-    this.picker.load(this.host);
-    this.picker.refresh(this.host);
-    this.page();
+function call(method: string, payload: Json, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
   }
+}
 
-  call(method: string, payload: Json, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
+/** A server's roles: from the last read when a minute has not passed. */
+function wantDetails(server: string) {
+  const now = appNowMs();
+  const stored = getField(cache, server);
+  if (stored != null) {
+    const [at, details] = stored;
+    if (Math.max(0, now - at) < FRESH_MS) {
+      const nextDetails = clone(details);
+      haveDetails(server, nextDetails);
+      return;
     }
   }
+  call(
+    "servers.details",
+    {
+      server,
+    },
+    `d:${server}`,
+  );
+}
 
-  /** A server's roles: from the last read when a minute has not passed. */
-  wantDetails(server: string) {
-    const now = appNowMs();
-    const getResult = h.get(this.cache, server);
-    if (getResult != null) {
-      const [at, details] = getResult;
-      if (h.saturating_sub(now, at) < FRESH_MS) {
-        const nextDetails = h.clone(details);
-        this.haveDetails(server, nextDetails);
-        return;
-      }
+function haveDetails(server: string, details: Details) {
+  const nextView = currentView;
+  if (nextView != null) {
+    if (nextView.server === server) {
+      nextView.details = {
+        variant: "Done",
+        data: clone(details),
+      };
     }
-    this.call(
-      "servers.details",
+  }
+  draw();
+  drawProfiles(server);
+}
+
+function open(target: View["target"], server: string, pick: string | undefined) {
+  currentSerial += 1;
+  const serial = currentSerial;
+  const nextServer = bare(server);
+  const header =
+    target === "Server"
+      ? (mapValue(getField(servers, nextServer), (item) => {
+          const name = item[0];
+          return name;
+        }) ?? "")
+      : "";
+  currentView = Object.assign(new View(), {
+    serial,
+    server: nextServer,
+    target: target,
+    pick,
+    find: "",
+    pfind: "",
+    header,
+    details: "Waiting",
+    member: "Waiting",
+    access: "Waiting",
+    here: "Waiting",
+    here_name: "",
+    people: Object.create(null),
+  });
+  drawOpen();
+  if (target === "Server") {
+    if (!servers?.length) {
+      call("servers.list", {}, "servers");
+    }
+  } else if (typeof target !== "string" && target?.variant === "Channel") {
+    const room = target.data;
+    call(
+      "rooms.get",
       {
-        server,
+        room,
       },
-      `d:${server}`,
+      `r:${serial}`,
     );
-  }
-
-  haveDetails(server: string, details: Details) {
-    const nextView = this.view;
-    if (nextView != null) {
-      if (nextView.server === server) {
-        nextView.details = {
-          variant: "Done",
-          data: h.clone(details),
-        };
+    call(
+      "rooms.overwrites",
+      {
+        room,
+      },
+      `a:${serial}`,
+    );
+  } else if (typeof target !== "string" && target?.variant === "User") {
+    const person = target.data;
+    call(
+      "people.member",
+      {
+        server: nextServer,
+        person,
+      },
+      `m:${serial}`,
+    );
+    if (host.boolean("channel_effective") && currentRoom && same(currentRoom[2], nextServer)) {
+      const [room, name] = currentRoom;
+      const nextView = currentView;
+      if (nextView != null) {
+        nextView.here_name = name;
       }
-    }
-    this.draw();
-    this.drawProfiles(server);
-  }
-
-  open(target: any, server: string, pick: string | undefined) {
-    this.serial += 1;
-    const serial = this.serial;
-    const nextServer = bare(server);
-    const header =
-      target === "Server"
-        ? (h.map(h.get(this.servers, nextServer), (item) => {
-            const name = item[0];
-            return h.clone(name);
-          }) ?? "")
-        : "";
-    this.view = Object.assign(new View(), {
-      serial,
-      server: h.clone(nextServer),
-      target: h.clone(target),
-      pick,
-      find: "",
-      pfind: "",
-      header,
-      details: "Waiting",
-      member: "Waiting",
-      access: "Waiting",
-      here: "Waiting",
-      here_name: "",
-      people: Object.create(null),
-    });
-    this.drawOpen();
-    if (target === "Server") {
-      if (h.is_empty(this.servers)) {
-        this.call("servers.list", {}, "servers");
-      }
-    } else if (typeof target !== "string" && target?.variant === "Channel") {
-      const room = target.data;
-      this.call(
-        "rooms.get",
-        {
-          room,
-        },
-        `r:${serial}`,
-      );
-      this.call(
+      call(
         "rooms.overwrites",
         {
           room,
         },
-        `a:${serial}`,
+        `h:${serial}`,
       );
-    } else if (typeof target !== "string" && target?.variant === "User") {
-      const person = target.data;
-      this.call(
-        "people.member",
-        {
-          server: nextServer,
-          person,
-        },
-        `m:${serial}`,
-      );
-      let entry;
-      let room;
-      let name;
-      let roomServer;
-      if (
-        this.host.boolean("channel_effective") &&
-        ((entry = h.clone(this.room)), entry != null) &&
-        ((room = entry[0]), true) &&
-        ((name = entry[1]), true) &&
-        ((roomServer = entry[2]), true) &&
-        same(roomServer, nextServer)
-      ) {
-        const nextView = this.view;
-        if (nextView != null) {
-          nextView.here_name = name;
-        }
-        this.call(
-          "rooms.overwrites",
-          {
-            room,
-          },
-          `h:${serial}`,
-        );
-      }
     }
-    this.wantDetails(nextServer);
   }
+  wantDetails(nextServer);
+}
 
-  /** The window's entities, or what it is waiting for or couldn't read. */
-  entities(view: View) {
-    if (view.details === "Waiting") return h.error("");
-    if (view.details.variant === "Failed")
-      return h.error("The server's roles couldn't be read: " + view.details.data);
-    const nextDetails = view.details.data;
-    return (() => {
-      const target = view.target;
-      if (target === "Server") return serverEntities(nextDetails, view.server);
-      if (typeof target !== "string" && target?.variant === "Channel") {
-        const nextAccess = view.access;
-        if (typeof nextAccess !== "string" && nextAccess?.variant === "Done") {
-          const access = nextAccess.data;
-          return channelEntities(
-            nextDetails,
-            view.server,
-            bits(access.permissions),
-            access.overwrites,
-            view.people,
-          );
-        } else if (typeof nextAccess !== "string" && nextAccess?.variant === "Failed") {
-          const nextWhy = nextAccess.data;
-          return h.error(`The channel's overwrites couldn't be read: ${nextWhy}`);
-        } else if (nextAccess === "Waiting") return h.error("");
-      } else if (typeof target !== "string" && target?.variant === "User") {
-        const nextMember = view.member;
-        if (typeof nextMember === "string" || nextMember?.variant !== "Done")
-          return h.error(
-            h.map(Loaded.failed(view.member), (nextWhy) => `Their roles couldn't be read: ${nextWhy}`) ?? "",
-          );
-        const member = nextMember.data;
-        const here = h.map(Loaded.done(view.here), (access) => [view.here_name, access.overwrites]);
-        return userEntities(
+/** The window's entities, or what it is waiting for or couldn't read. */
+function visibleEntities(view: View) {
+  if (view.details === "Waiting") return failure("");
+  if (view.details.variant === "Failed")
+    return failure("The server's roles couldn't be read: " + view.details.data);
+  const nextDetails = view.details.data;
+  {
+    const target = view.target;
+    if (target === "Server") return serverEntities(nextDetails, view.server);
+    if (typeof target !== "string" && target?.variant === "Channel") {
+      const nextAccess = view.access;
+      if (typeof nextAccess !== "string" && nextAccess?.variant === "Done") {
+        const access = nextAccess.data;
+        return channelEntities(
           nextDetails,
           view.server,
-          member,
-          here,
-          this.host.string("permissions_sort_order") !== "lowest",
+          bits(access.permissions),
+          access.overwrites,
+          view.people,
         );
-      }
-    })();
-  }
-
-  withTitle(view: View) {
-    let name;
-    const target = view.target;
-    if (typeof target !== "string" && target?.variant === "User") {
-      name = h.map(Loaded.done(view.member), (member) => h.clone(member.name)) ?? "";
-    } else {
-      name = view.header;
-    }
-    if (h.is_empty(name)) return "Permissions";
-    return `${name} permissions`;
-  }
-
-  viewTree(view: View) {
-    let rows = [uiLib.row([uiLib.title(this.withTitle(view))])];
-    let subtitle;
-    const target = view.target;
-    if (target === "Server") {
-      subtitle = "What each role of the server allows. Pick one to see its permissions.";
-    } else if (typeof target !== "string" && target?.variant === "Channel") {
-      subtitle =
-        "What the channel's overwrites allow or deny each role and member, over what their roles give.";
+      } else if (typeof nextAccess !== "string" && nextAccess?.variant === "Failed") {
+        const nextWhy = nextAccess.data;
+        return failure(`The channel's overwrites couldn't be read: ${nextWhy}`);
+      } else if (nextAccess === "Waiting") return failure("");
     } else if (typeof target !== "string" && target?.variant === "User") {
-      subtitle = "What their roles let them do, and which role gives each permission.";
-    }
-    rows.push(uiLib.row([uiLib.muted(subtitle)]));
-    const entry = [view.target, Loaded.done(view.member), Loaded.done(view.details)] as const;
-    if (entry[0] !== "Server" && entry[0]?.variant === "User" && entry[1] != null && entry[2] != null) {
-      const member = entry[1];
-      const details = entry[2];
-      if (nameClash(details.roles, view.server, member)) {
-        rows.push(uiLib.row([uiLib.muted("Roles matched by name; two roles share a name.")]));
-      }
-    }
-    let nextEntities;
-    const entitiesResult = this.entities(view);
-    if (!h.failed(entitiesResult)) {
-      const entities = entitiesResult;
-      nextEntities = entities;
-    } else if (h.failed(entitiesResult) && entitiesResult.failure.length === 0) {
-      rows.push(uiLib.row([uiLib.spinner("Reading the roles")]));
-      return uiLib.tree(rows);
-    } else if (h.failed(entitiesResult)) {
-      const nextWhy = entitiesResult.failure;
-      rows.push(uiLib.row([uiLib.empty_state("shield", "Couldn't read the permissions", nextWhy)]));
-      return uiLib.tree(rows);
-    }
-    if (h.is_empty(nextEntities)) {
-      rows.push(
-        uiLib.row([
-          uiLib.empty_state("shield", "No permissions to display", "Nothing here allows or denies anything."),
-        ]),
+      const nextMember = view.member;
+      if (typeof nextMember === "string" || nextMember?.variant !== "Done")
+        return failure(
+          mapValue(Loaded.failed(view.member), (nextWhy) => `Their roles couldn't be read: ${nextWhy}`) ?? "",
+        );
+      const member = nextMember.data;
+      const access = Loaded.done(view.here);
+      const here: [string, Overwrite[]] | undefined = access
+        ? [view.here_name, access.overwrites]
+        : undefined;
+      return userEntities(
+        nextDetails,
+        view.server,
+        member,
+        here,
+        host.string("permissions_sort_order") !== "lowest",
       );
-      return uiLib.tree(rows);
     }
-    const find = view.find.trim().toLowerCase();
-    const shown = h.collect(
-      h.filter(
-        h.iter(nextEntities),
-        (entity) => find.length === 0 || h.contains(entity.name.toLowerCase(), find),
-      ),
-    );
-    const chosen = h.otherwise(
-      h.and_then(view.pick, (pick) => shown.find((entity) => same(entity.id, pick))),
-      () => h.first(shown),
-    );
-    if (h.len(nextEntities) > 8 || find.length !== 0) {
-      rows.push(uiLib.row([uiLib.input("find", "Search roles and members", view.find)]));
+  }
+}
+
+function withTitle(view: View) {
+  let name;
+  const target = view.target;
+  if (typeof target !== "string" && target?.variant === "User") {
+    name = Loaded.done(view.member)?.name ?? "";
+  } else {
+    name = view.header;
+  }
+  if (!name?.length) return "Permissions";
+  return `${name} permissions`;
+}
+
+function viewTree(view: View) {
+  const rows = [ui.row([ui.title(withTitle(view))])];
+  let subtitle;
+  const target = view.target;
+  if (target === "Server") {
+    subtitle = "What each role of the server allows. Pick one to see its permissions.";
+  } else if (typeof target !== "string" && target?.variant === "Channel") {
+    subtitle =
+      "What the channel's overwrites allow or deny each role and member, over what their roles give.";
+  } else if (typeof target !== "string" && target?.variant === "User") {
+    subtitle = "What their roles let them do, and which role gives each permission.";
+  }
+  rows.push(ui.row([ui.muted(subtitle)]));
+  const entry = [view.target, Loaded.done(view.member), Loaded.done(view.details)] as const;
+  if (entry[0] !== "Server" && entry[0]?.variant === "User" && entry[1] != null && entry[2] != null) {
+    const member = entry[1];
+    const details = entry[2];
+    if (nameClash(details.roles, view.server, member)) {
+      rows.push(ui.row([ui.muted("Roles matched by name; two roles share a name.")]));
     }
-    if (chosen == null) {
-      rows.push(uiLib.row([uiLib.empty_state("search", "Nothing matches", "Try another name.")]));
-      return uiLib.tree(rows);
-    }
-    const names = labels(shown);
-    const picked = h.position(h.iter(shown), (entity) => h.ptr_eq(entity, chosen)) ?? 0;
-    const options = h.collect(
-      h.map(h.zip(h.iter(shown), names).take(OPTIONS), (item) => {
-        const [entity, name] = item;
-        return [h.clone(name), h.clone(entity.picture)];
-      }),
-    );
-    let value = h.clone(names[picked]);
-    if (picked >= OPTIONS) {
-      value =
-        h.map(h.first(options), (item) => {
-          const name = item[0];
-          return h.clone(name);
-        }) ?? "";
-    }
-    rows.push(uiLib.row([uiLib.fill(uiLib.picker_with_icons("pick", "Looking at", options, value))]));
-    if (shown.length > OPTIONS) {
-      rows.push(uiLib.row([uiLib.muted(`${shown.length - OPTIONS} more: search to narrow the list.`)]));
-    }
-    let head;
-    const kind = chosen.kind;
-    if ((kind === "Role" || kind === "Owner") && chosen.colour != null) {
-      head = uiLib.swatch(hex(chosen.colour ?? 0), chosen.name);
-    } else if (kind === "Role") {
-      head = uiLib.icon_text("shield", chosen.name);
-    } else if (kind === "Owner") {
-      head = uiLib.icon_text("crown", chosen.name);
-    } else if (kind === "Member") {
-      head = uiLib.text(chosen.name);
-    } else {
-      head = uiLib.icon_text("shield", chosen.name);
-    }
-    let headRow = [head, uiLib.at_end(uiLib.plain_badge(Kind.word(chosen.kind), "muted"))];
-    if (chosen.kind === "Role" || chosen.kind === "Member") {
-      headRow.push(uiLib.at_end(uiLib.small(uiLib.secondary("copy", "Copy ID"))));
-    }
-    rows.push(uiLib.row(headRow));
+  }
+  const nextEntities = visibleEntities(view);
+  if (failed(nextEntities)) {
     rows.push(
-      uiLib.row([
-        uiLib.input("pfind", "Search permissions", view.pfind),
-        uiLib.switch_("neutral", "Show neutral permissions", "", this.host.boolean("show_neutral")),
+      ui.row([
+        nextEntities.failure
+          ? ui.empty_state("shield", "Couldn't read the permissions", nextEntities.failure)
+          : ui.spinner("Reading the roles"),
       ]),
     );
-    const neutral = this.host.boolean("show_neutral");
-    let lines = permissionRows(chosen, view.pfind, neutral, true);
-    let tree = uiLib.tree(h.chain(h.clone(h.iter(rows)), h.clone(h.iter(lines))));
-    if (count(tree) > MOST) {
-      lines = permissionRows(chosen, view.pfind, neutral, false);
-      tree = uiLib.tree(h.chain(h.clone(h.iter(rows)), h.clone(h.iter(lines))));
-    }
-    if (h.is_empty(lines)) {
-      rows.push(
-        uiLib.row([
-          uiLib.empty_state(
-            "search",
-            "No permissions to display",
-            neutral
-              ? "No permission matches."
-              : "Nothing is allowed or denied here. Show neutral permissions lists the rest.",
-          ),
-        ]),
-      );
-      return uiLib.tree(rows);
-    }
-    if (count(tree) > MOST) {
-      h.truncate(lines, Math.max(h.saturating_sub(h.len(lines), count(tree) - MOST), 1));
-      rows = h.extended(rows, lines);
-      rows.push(uiLib.row([uiLib.muted("More permissions match: search to narrow the list.")]));
-      return uiLib.tree(rows);
-    }
-    return tree;
+    return ui.tree(rows);
   }
-
-  drawOpen() {
-    const nextView = this.view;
-    if (nextView != null) {
-      uiLib.dialog_about(nextView.server, this.viewTree(nextView));
-    }
-  }
-
-  draw() {
-    const nextView = this.view;
-    if (nextView != null) {
-      uiLib.set_slot("dialog", this.viewTree(nextView));
-    }
-  }
-
-  /** A profile opened: its section, once the server's roles and their membership are known. */
-  profileOpened(opened: any) {
-    const mapResult = h.map(opened.server, (server) => bare(server));
-    if (mapResult == null) {
-      uiLib.clear_slot_for("profile.section", opened.person);
-      return;
-    }
-    const server = mapResult;
-    const covered = this.picker.scope.covers(`discord:${server}:0`);
-    if (
-      !this.host.boolean("popouts") ||
-      !covered ||
-      (this.host.string("popout_where") === "full" && !opened.large)
-    ) {
-      uiLib.clear_slot_for("profile.section", opened.person);
-      return;
-    }
-    h.retain(this.profiles, (profile) => !same(profile.person, opened.person));
-    this.profiles.push(
-      Object.assign(new Profile(), {
-        person: h.clone(opened.person),
-        server: h.clone(server),
-        member: "Waiting",
-      }),
+  if (!nextEntities?.length) {
+    rows.push(
+      ui.row([
+        ui.empty_state("shield", "No permissions to display", "Nothing here allows or denies anything."),
+      ]),
     );
-    if (this.profiles.length > PROFILES) {
-      const gone = h.remove(this.profiles, 0);
-      uiLib.clear_slot_for("profile.section", gone.person);
-    }
-    const tag = `pm:${opened.person}`;
-    this.call(
-      "people.member",
-      {
-        server,
-        person: opened.person,
-      },
-      tag,
+    return ui.tree(rows);
+  }
+  const find = view.find.trim().toLowerCase();
+  const shown = nextEntities.filter(
+    (entity) => find.length === 0 || entity.name.toLowerCase().includes(find),
+  );
+  const chosen = andThen(view.pick, (pick) => shown.find((entity) => same(entity.id, pick))) ?? shown?.[0];
+  if (nextEntities.length > 8 || find.length !== 0) {
+    rows.push(ui.row([ui.input("find", "Search roles and members", view.find)]));
+  }
+  if (chosen == null) {
+    rows.push(ui.row([ui.empty_state("search", "Nothing matches", "Try another name.")]));
+    return ui.tree(rows);
+  }
+  const names = labels(shown);
+  const picked = Math.max(
+    0,
+    shown.findIndex((entity) => ptrEq(entity, chosen)),
+  );
+  const options = shown.slice(0, OPTIONS).map((entity, index) => [names[index], entity.picture]);
+  let value = clone(names[picked]);
+  if (picked >= OPTIONS) {
+    value =
+      mapValue(options?.[0], (item) => {
+        const name = item[0];
+        return name;
+      }) ?? "";
+  }
+  rows.push(ui.row([ui.fill(ui.picker_with_icons("pick", "Looking at", options, value))]));
+  if (shown.length > OPTIONS) {
+    rows.push(ui.row([ui.muted(`${shown.length - OPTIONS} more: search to narrow the list.`)]));
+  }
+  let head;
+  const kind = chosen.kind;
+  if ((kind === "Role" || kind === "Owner") && chosen.colour != null) {
+    head = ui.swatch(hex(chosen.colour ?? 0), chosen.name);
+  } else if (kind === "Role") {
+    head = ui.icon_text("shield", chosen.name);
+  } else if (kind === "Owner") {
+    head = ui.icon_text("crown", chosen.name);
+  } else if (kind === "Member") {
+    head = ui.text(chosen.name);
+  } else {
+    head = ui.icon_text("shield", chosen.name);
+  }
+  const headRow = [head, ui.at_end(ui.plain_badge(Kind.word(chosen.kind), "muted"))];
+  if (chosen.kind === "Role" || chosen.kind === "Member") {
+    headRow.push(ui.at_end(ui.small(ui.secondary("copy", "Copy ID"))));
+  }
+  rows.push(ui.row(headRow));
+  rows.push(
+    ui.row([
+      ui.input("pfind", "Search permissions", view.pfind),
+      ui.switch_("neutral", "Show neutral permissions", "", host.boolean("show_neutral")),
+    ]),
+  );
+  const neutral = host.boolean("show_neutral");
+  let lines = permissionRows(chosen, view.pfind, neutral, true);
+  let tree = ui.tree([...rows, ...lines]);
+  if (count(tree) > MOST) {
+    lines = permissionRows(chosen, view.pfind, neutral, false);
+    tree = ui.tree([...rows, ...lines]);
+  }
+  if (!lines?.length) {
+    rows.push(
+      ui.row([
+        ui.empty_state(
+          "search",
+          "No permissions to display",
+          neutral
+            ? "No permission matches."
+            : "Nothing is allowed or denied here. Show neutral permissions lists the rest.",
+        ),
+      ]),
     );
-    this.wantDetails(server);
+    return ui.tree(rows);
   }
-
-  profileTree(profile: Profile) {
-    try {
-      const details = h.requireValue(h.get(this.cache, profile.server))[1];
-      const member = h.requireValue(Loaded.done(profile.member));
-      const roles = held(details.roles, profile.server, member);
-      const owner = h.is_some_and(details.owner, (owner) => same(owner, member.id));
-      const highest = this.host.string("permissions_sort_order") !== "lowest";
-      const credit = h.clone(roles);
-      if (!highest) {
-        credit.reverse();
-      }
-      const keyOnly = this.host.string("popout_which") === "key";
-      let chips = [];
-      for (const item of GROUPS) {
-        const list = item[1];
-        for (const nextItem of h.items(list)) {
-          const [bit, title] = nextItem;
-          if (keyOnly && !h.contains(KEY, bit)) continue;
-          const findResult = h.find(h.iter(credit), (role) => h.bitAnd(role.permissions, 2 ** bit) !== 0);
-          if (findResult == null) continue;
-          const role = findResult;
-          const name = same(role.id, profile.server) ? "@everyone" : h.as_str(role.name);
-          const swatch = uiLib.tip(uiLib.swatch(h.map(role.colour, hex) ?? "", title), `Granted by ${name}`);
-          chips.push([role.position, swatch]);
-        }
-      }
-      h.sort_by_key(chips, (item) => {
-        const position = item[0];
-        return -position;
-      });
-      let cells = [];
-      if (owner) {
-        cells.push(
-          uiLib.tip(
-            uiLib.with_icon(uiLib.badge("Server owner", "warning"), "crown"),
-            "Owns the server, which gives every permission",
-          ),
-        );
-      }
-      cells = h.extended(
-        cells,
-        h.map(h.iter(chips), (item) => item[1]),
-      );
-      if (h.is_empty(cells)) return;
-      h.truncate(cells, MOST - 10);
-      return uiLib.tree([
-        uiLib.row([uiLib.caption("Permissions")]),
-        uiLib.row(cells),
-        uiLib.row([uiLib.small(uiLib.secondary("details", "Details"))]),
-      ]);
-    } catch (error) {
-      return h.propagate(error);
-    }
+  if (count(tree) > MOST) {
+    lines.splice(Math.max(Math.max(0, lines.length - (count(tree) - MOST)), 1));
+    rows.push(...lines);
+    rows.push(ui.row([ui.muted("More permissions match: search to narrow the list.")]));
+    return ui.tree(rows);
   }
+  return tree;
+}
 
-  drawProfile(profile: Profile) {
-    const tree = this.profileTree(profile);
-    if (tree != null) {
-      uiLib.set_slot_for("profile.section", profile.person, tree);
-    } else {
-      uiLib.clear_slot_for("profile.section", profile.person);
-    }
+function drawOpen() {
+  const nextView = currentView;
+  if (nextView != null) {
+    ui.dialog_about(nextView.server, viewTree(nextView));
   }
+}
 
-  drawProfiles(server: string) {
-    for (const item of h.items(h.filter(h.iter(this.profiles), (profile) => profile.server === server))) {
-      const profile = item;
-      this.drawProfile(profile);
-    }
+function draw() {
+  const nextView = currentView;
+  if (nextView != null) {
+    ui.set_slot("dialog", viewTree(nextView));
   }
+}
 
-  redrawProfiles() {
-    for (const profile of this.profiles) {
-      this.drawProfile(profile);
-    }
+/** A profile opened: its section, once the server's roles and their membership are known. */
+function profileOpened(opened: ProfileOpen) {
+  const mapped = mapValue(opened.server, (server) => bare(server));
+  if (mapped == null) {
+    ui.clear_slot_for("profile.section", opened.person);
+    return;
   }
-
-  handleReply(tag: string, answer: Answer) {
-    if (this.picker.handleResults(tag, answer)) {
-      this.page();
-      return;
-    }
-    if (tag === "servers") {
-      if (h.has(answer, "ok")) {
-        const list = answer.ok;
-        for (const item of h.items(h.iter(h.as_array(list)))) {
-          const server = item;
-          const asStrResult = h.as_str(server?.id);
-          if (asStrResult != null) {
-            const id = asStrResult;
-            h.insert(this.servers, bare(id), [h.as_str(server?.name) ?? "", h.as_str(server?.icon) ?? ""]);
-          }
-        }
-        {
-          const nextView = this.view;
-          let entry;
-          let name;
-          if (nextView != null) {
-            if (
-              nextView.target === "Server" &&
-              ((entry = h.get(this.servers, nextView.server)), entry != null) &&
-              ((name = entry[0]), true)
-            ) {
-              nextView.header = h.clone(name);
-            }
-          }
-        }
-        this.draw();
-      }
-      return;
-    }
+  const server = mapped;
+  const covered = picker.scope.covers(`discord:${server}:0`);
+  if (!host.boolean("popouts") || !covered || (host.string("popout_where") === "full" && !opened.large)) {
+    ui.clear_slot_for("profile.section", opened.person);
+    return;
+  }
+  retain(profiles, (profile) => !same(profile.person, opened.person));
+  profiles.push(
+    Object.assign(new Profile(), {
+      person: opened.person,
+      server,
+      member: "Waiting",
+    }),
+  );
+  if (profiles.length > PROFILES) {
+    const gone = profiles.shift();
+    ui.clear_slot_for("profile.section", gone!.person);
+  }
+  const tag = `pm:${opened.person}`;
+  call(
+    "people.member",
     {
-      const server = h.strip_prefix(tag, "d:");
-      if (server != null) {
-        if (h.has(answer, "ok")) {
-          const value = answer.ok;
-          const details = parseDetails(value);
-          h.insert(this.cache, server, [appNowMs(), h.clone(details)]);
-          this.haveDetails(server, details);
-        } else {
-          const nextView = this.view;
-          if (nextView != null) {
-            if (nextView.server === server) {
-              nextView.details = {
-                variant: "Failed",
-                data: why(answer),
-              };
-            }
-          }
-          this.draw();
-        }
-        return;
-      }
+      server,
+      person: opened.person,
+    },
+    tag,
+  );
+  wantDetails(server);
+}
+
+function profileTree(profile: Profile) {
+  const details = cache[profile.server]?.[1];
+  if (!details) return;
+  const member = Loaded.done(profile.member);
+  if (member == null) return;
+  const roles = held(details.roles, profile.server, member);
+  const owner = matchesValue(details.owner, (owner) => same(owner, member.id));
+  const highest = host.string("permissions_sort_order") !== "lowest";
+  const credit = roles.slice();
+  if (!highest) {
+    credit.reverse();
+  }
+  const keyOnly = host.string("popout_which") === "key";
+  const chips = [];
+  for (const item of GROUPS) {
+    const list = item[1];
+    for (const [bit, title] of list) {
+      if (keyOnly && !KEY.includes(bit)) continue;
+      const match = credit.find((role) => bitAnd(role.permissions, 2 ** bit) !== 0);
+      if (match == null) continue;
+      const role = match;
+      const name = same(role.id, profile.server) ? "@everyone" : asString(role.name);
+      const swatch = ui.tip(ui.swatch(mapValue(role.colour, hex) ?? "", title), `Granted by ${name}`);
+      chips.push([role.position, swatch]);
     }
-    {
-      const person = h.strip_prefix(tag, "pm:");
-      if (person != null) {
-        let member;
-        if (h.has(answer, "ok")) {
-          const value = answer.ok;
-          member = parseMember(value);
-        } else {
-          member = undefined;
+  }
+  sortByKey(chips, (item) => {
+    const position = item[0];
+    return -position;
+  });
+  const cells = [];
+  if (owner) {
+    cells.push(
+      ui.tip(
+        ui.with_icon(ui.badge("Server owner", "warning"), "crown"),
+        "Owns the server, which gives every permission",
+      ),
+    );
+  }
+  cells.push(...chips.map((item) => item[1]));
+  if (!cells?.length) return;
+  cells.splice(MOST - 10);
+  return ui.tree([
+    ui.row([ui.caption("Permissions")]),
+    ui.row(cells),
+    ui.row([ui.small(ui.secondary("details", "Details"))]),
+  ]);
+}
+
+function drawProfile(profile: Profile) {
+  const tree = profileTree(profile);
+  if (tree != null) {
+    ui.set_slot_for("profile.section", profile.person, tree);
+  } else {
+    ui.clear_slot_for("profile.section", profile.person);
+  }
+}
+
+function drawProfiles(server: string) {
+  for (const profile of profiles.filter((profile) => profile.server === server)) {
+    drawProfile(profile);
+  }
+}
+
+function redrawProfiles() {
+  for (const profile of profiles) {
+    drawProfile(profile);
+  }
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (picker.handleResults(tag, answer)) {
+    page();
+    return;
+  }
+  if (tag === "servers") {
+    if (hasField(answer, "ok")) {
+      const list = answer.ok;
+      for (const server of asArray(list) ?? []) {
+        const serverId = asString(server?.id);
+        if (serverId != null) {
+          const id = serverId;
+          insert(servers, bare(id), [asString(server?.name) ?? "", asString(server?.icon) ?? ""]);
         }
-        const entry = member;
-        if (entry != null) {
-          const findResult = this.profiles.find((profile) => profile.person === person);
-          if (findResult != null) {
-            const profile = findResult;
-            profile.member = {
-              variant: "Done",
-              data: entry,
+      }
+      if (currentView?.target === "Server") {
+        const server = servers[currentView.server];
+        if (server) currentView.header = server[0];
+      }
+      draw();
+    }
+    return;
+  }
+  {
+    const server = stripPrefix(tag, "d:");
+    if (server != null) {
+      if (hasField(answer, "ok")) {
+        const value = answer.ok;
+        const details = parseDetails(value);
+        insert(cache, server, [appNowMs(), clone(details)]);
+        haveDetails(server, details);
+      } else {
+        const nextView = currentView;
+        if (nextView != null) {
+          if (nextView.server === server) {
+            nextView.details = {
+              variant: "Failed",
+              data: why(answer),
             };
           }
-          this.redrawProfiles();
-        } else {
-          const server = h.map(
-            this.profiles.find((profile) => profile.person === person),
-            (profile) => h.clone(profile.server),
-          );
-          if (server != null) {
-            this.call(
-              "people.profile",
-              {
-                person,
-                server,
-              },
-              `pp:${person}`,
-            );
-          }
         }
-        return;
+        draw();
       }
-    }
-    {
-      const person = h.strip_prefix(tag, "pp:");
-      if (person != null) {
-        if (h.has(answer, "ok")) {
-          const value = answer.ok;
-          const member = Object.assign(new Member(), {
-            id: person,
-            name: h.as_str(h.get(value, "name")) ?? "",
-            avatar: "",
-            role_ids: [],
-            role_names: strings(h.get(value, "role_names")),
-          });
-          const findResult = this.profiles.find((profile) => profile.person === person);
-          if (findResult != null) {
-            const profile = findResult;
-            profile.member = {
-              variant: "Done",
-              data: member,
-            };
-          }
-          this.redrawProfiles();
-        }
-        return;
-      }
-    }
-    const splitOnceResult = h.split_once(tag, ":");
-    if (splitOnceResult == null) return;
-    const [kind, rest] = splitOnceResult;
-    const mapOrResult = h.map_or(h.split_once(rest, ":"), [rest, ""], (item) => {
-      const [serial, id] = item;
-      return [serial, id];
-    });
-    const [serial, id] = mapOrResult;
-    if (
-      !h.equal(
-        h.ok(h.parse(serial)),
-        h.map(this.view, (view) => view.serial),
-      )
-    )
       return;
-    const server = h.map(this.view, (view) => view.server) ?? "";
-    if (kind === "m") {
+    }
+  }
+  {
+    const person = stripPrefix(tag, "pm:");
+    if (person != null) {
       let member;
-      if (h.has(answer, "ok")) {
+      if (hasField(answer, "ok")) {
         const value = answer.ok;
         member = parseMember(value);
       } else {
         member = undefined;
       }
-      const nextMember = member;
-      if (nextMember != null) {
-        const nextView = this.view;
-        if (nextView != null) {
-          nextView.member = {
+      const entry = member;
+      if (entry != null) {
+        const profile = profiles.find((profile) => profile.person === person);
+        if (profile != null) {
+          profile.member = {
             variant: "Done",
-            data: nextMember,
+            data: entry,
           };
         }
+        redrawProfiles();
       } else {
-        let nextPerson;
-        const mapResult = h.map(this.view, (view) => h.clone(view.target));
-        if (mapResult != null && typeof mapResult !== "string" && mapResult?.variant === "User") {
-          const person = h.get(mapResult, "data");
-          nextPerson = person;
-        } else {
-          return;
-        }
-        this.call(
-          "people.profile",
-          {
-            person: nextPerson,
-            server,
-          },
-          `f:${serial}`,
-        );
-        return;
-      }
-    } else if (kind === "f") {
-      const nextView = this.view;
-      if (nextView != null) {
-        nextView.member = (() => {
-          if (h.has(answer, "ok")) {
-            const value = answer.ok;
-            let nextPerson;
-            const target = nextView.target;
-            if (typeof target !== "string" && target?.variant === "User") {
-              const person = target.data;
-              nextPerson = person;
-            } else {
-              nextPerson = "";
-            }
-            return {
-              variant: "Done",
-              data: Object.assign(new Member(), {
-                id: nextPerson,
-                name: h.as_str(h.get(value, "name")) ?? "",
-                avatar: "",
-                role_ids: [],
-                role_names: strings(h.get(value, "role_names")),
-              }),
-            };
-          } else {
-            return {
-              variant: "Failed",
-              data: "they are not in the member list Yapfast has",
-            };
-          }
-        })();
-      }
-    } else if (kind === "r") {
-      let entry;
-      let view;
-      if (h.has(answer, "ok")) {
-        const room = answer.ok;
-        if (((entry = this.view), entry != null) && ((view = entry), true)) {
-          view.header = `#${h.as_str(h.get(room, "name")) ?? ""}`;
-        }
-      }
-    } else if (kind === "a") {
-      const access = overwrites_answer(answer);
-      const people = h.collect(
-        h.flat_map(h.optional(access), (nextAccess) =>
-          h.map(
-            h.filter(h.iter(nextAccess.overwrites), (o) => !o.isRole()),
-            (o) => h.clone(o.id),
-          ),
-        ),
-      );
-      if (access != null) {
-        if (!hasOverwrites(access.overwrites, server)) {
-          const name = h.map(this.view, (view) => view.header) ?? "";
-          this.view = undefined;
-          uiLib.clear_slot("dialog");
-          uiLib.toast_icon(
-            `${h.is_empty(name) ? "The channel" : name} has no permission overrides`,
-            "shield",
-          );
-          return;
-        }
-      }
-      const nextView = this.view;
-      if (nextView != null) {
-        nextView.access = (() => {
-          if (access != null) {
-            return {
-              variant: "Done",
-              data: access,
-            };
-          } else
-            return {
-              variant: "Failed",
-              data: why(answer),
-            };
-        })();
-      }
-      for (const item of people) {
-        const person = item;
-        this.call(
-          "people.get",
-          {
-            person,
-          },
-          `w:${serial}:${bare(person)}`,
-        );
-      }
-    } else if (kind === "h") {
-      const nextView = this.view;
-      if (nextView != null) {
-        nextView.here = (() => {
-          const access = overwrites_answer(answer);
-          if (access != null) {
-            return {
-              variant: "Done",
-              data: access,
-            };
-          } else
-            return {
-              variant: "Failed",
-              data: why(answer),
-            };
-        })();
-      }
-    } else if (kind === "w") {
-      let entry;
-      let view;
-      if (h.has(answer, "ok")) {
-        const person = answer.ok;
-        if (((entry = this.view), entry != null) && ((view = entry), true)) {
-          h.insert(view.people, id, [
-            h.as_str(h.get(person, "name")) ?? "",
-            h.as_str(h.get(person, "avatar")) ?? "",
-          ]);
-        }
-      }
-    } else {
-      return;
-    }
-    this.draw();
-  }
-
-  menu(action: string, target: string) {
-    if (action === "user") {
-      const cloneResult = h.clone(this.room);
-      if (cloneResult == null) {
-        uiLib.toast_icon("Open a server's channel first", "shield");
-        return;
-      }
-      const server = cloneResult[2];
-      this.open(
-        {
-          variant: "User",
-          data: bare(target),
-        },
-        server,
-        undefined,
-      );
-    } else if (action === "channel") {
-      const roomPartsResult = room_parts(target);
-      if (roomPartsResult == null) return;
-      const server = roomPartsResult[0];
-      this.open(
-        {
-          variant: "Channel",
-          data: target,
-        },
-        server,
-        undefined,
-      );
-    } else if (action === "server") {
-      this.open("Server", bare(target), undefined);
-    } else if (action === "role") {
-      const result = (() => {
-        const rsplitOnceResult = h.rsplit_once(target, ":");
-        if (
-          rsplitOnceResult != null &&
-          (() => {
-            const [server] = rsplitOnceResult;
-            return !h.is_empty(server);
-          })()
-        ) {
-          const [server, role] = rsplitOnceResult;
-          return [bare(server), bare(role)];
-        } else {
-          const room = this.room;
-          if (room != null) {
-            const server = room[2];
-            return [server, bare(target)];
-          } else {
-            uiLib.toast_icon("Open a server's channel first", "shield");
-            return;
-          }
-        }
-      })();
-      if (!result) return;
-      const [server, role] = result;
-      this.open("Server", server, role);
-    }
-  }
-
-  close() {
-    this.view = undefined;
-  }
-
-  dialogInput(id: string, value: string) {
-    const nextView = this.view;
-    if (nextView == null) return;
-    if (id === "find") {
-      nextView.find = value;
-    } else if (id === "pfind") {
-      nextView.pfind = value;
-    } else if (id === "neutral") {
-      const on = value === "true";
-      this.host.set("show_neutral", on);
-    } else if (id === "pick") {
-      const picked = this.picked(value);
-      const view131 = this.view;
-      if (view131 != null) {
-        view131.pick = picked;
-        view131.pfind = "";
-      }
-    } else if (id === "copy") {
-      const pick = h.and_then(this.view, (view132) =>
-        h.otherwise(h.clone(view132.pick), () => this.firstId(view132)),
-      );
-      if (pick != null) {
-        const nextId = bare(pick);
-        const answer = this.host.ask(
-          "clipboard.write",
-          {
-            text: nextId,
-          },
-          "copy",
-        );
-        if (answer != null && h.has(answer, "ok")) {
-          uiLib.toast_icon(`Copied the ID ${nextId}`, "copy");
-        } else if (answer != null) {
-          uiLib.toast(`Couldn't copy: ${why(answer)}`);
-        }
-      }
-      return;
-    } else {
-      return;
-    }
-    this.draw();
-  }
-
-  /** The first entity of the window, which shows when none was picked. */
-  firstId(view: View) {
-    try {
-      const entities = h.requireValue(h.ok(this.entities(view)));
-      const find = view.find.trim().toLowerCase();
-      return h.map(
-        h.find(
-          h.iter(entities),
-          (entity) => find.length === 0 || h.contains(entity.name.toLowerCase(), find),
-        ),
-        (entity) => h.clone(entity.id),
-      );
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  /** The entity a drop-down option names. */
-  picked(option: string) {
-    try {
-      const view = h.requireValue(this.view);
-      const entities = h.requireValue(h.ok(this.entities(view)));
-      const find = view.find.trim().toLowerCase();
-      const shown = h.collect(
-        h.filter(
-          h.iter(entities),
-          (entity) => h.is_empty(find) || h.contains(entity.name.toLowerCase(), find),
-        ),
-      );
-      const names = labels(shown);
-      return h.map(
-        h.position(h.iter(names), (name) => h.equal(name, option)),
-        (at) => h.clone(shown[at].id),
-      );
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  page() {
-    let rows = [
-      uiLib.row([
-        uiLib.muted(
-          "See what a member, a channel or a server's roles may do. View permissions is on their menus; a member's profile can list it too. It reads what Yapfast already holds of the server, once when you open it.",
-        ),
-      ]),
-    ];
-    rows = h.extended(rows, formSections(SECTIONS));
-    rows.push(uiLib.row([uiLib.caption("Servers")]));
-    rows = h.extended(
-      rows,
-      this.picker.rows("Where profiles show permissions. A server counts for all its channels."),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  activate() {
-    this.start();
-  }
-
-  handleResults(ctx: Batch) {
-    this.start();
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.page();
-      this.draw();
-      this.redrawProfiles();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleEvent(event: Event) {
-    this.start();
-    if (event?.kind === "room_selected") {
-      this.room = h.and_then(event.payload, (view): [string, string, string] | undefined => {
-        const entry = [h.get(view, "dm"), h.get(view, "server")] as const;
-        if (entry[0] === false && entry[1] != null) {
-          const server = entry[1];
-          return [h.get(view, "id"), h.get(view, "name"), bare(server)];
-        } else {
-          return;
-        }
-      });
-    }
-    const opened = ProfileOpen.of(event);
-    if (opened != null) {
-      this.profileOpened(opened);
-    }
-  }
-
-  handleInput(input: Input) {
-    this.start();
-    if (input.kind === "menu") {
-      const action = input.action;
-      const target = input.target;
-      this.menu(action, target);
-    } else if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      const value = input.value;
-      const subject = input.subject;
-      if (slot === "dialog") {
-        this.dialogInput(id, value);
-      } else if (slot === "profile.section" && id === "details") {
-        const mapResult = h.map(
-          this.profiles.find((profile) => same(profile.person, subject)),
-          (profile) => h.clone(profile.server),
-        );
-        if (mapResult != null) {
-          const server = mapResult;
-          this.open(
+        const server = profiles.find((profile) => profile.person === person)?.server;
+        if (server != null) {
+          call(
+            "people.profile",
             {
-              variant: "User",
-              data: bare(subject),
+              person,
+              server,
             },
-            server,
-            undefined,
+            `pp:${person}`,
           );
         }
-      } else if (slot === "settings.page") {
-        if (id === "#opened") {
-          this.picker.refresh(this.host);
-          this.page();
-        } else if (this.picker.handleInput(this.host, id, value) || this.picker.takeRedraw()) {
-          this.page();
-          this.redrawProfiles();
-        }
       }
-    } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.close();
+      return;
     }
+  }
+  {
+    const person = stripPrefix(tag, "pp:");
+    if (person != null) {
+      if (hasField(answer, "ok")) {
+        const value = answer.ok;
+        const member = Object.assign(new Member(), {
+          id: person,
+          name: asString(getField(value, "name")) ?? "",
+          avatar: "",
+          role_ids: [],
+          role_names: strings(getField(value, "role_names")),
+        });
+        const profile = profiles.find((profile) => profile.person === person);
+        if (profile != null) {
+          profile.member = {
+            variant: "Done",
+            data: member,
+          };
+        }
+        redrawProfiles();
+      }
+      return;
+    }
+  }
+  const parts = splitOnce(tag, ":");
+  if (parts == null) return;
+  const [kind, rest] = parts;
+  const mapOrValue = mapOr(splitOnce(rest, ":"), [rest, ""], ([serial, id]) => [serial, id]);
+  const [serial, id] = mapOrValue;
+  if (parseInteger(serial) !== currentView?.serial) return;
+  const server = currentView?.server ?? "";
+  if (kind === "m") {
+    let member;
+    if (hasField(answer, "ok")) {
+      const value = answer.ok;
+      member = parseMember(value);
+    } else {
+      member = undefined;
+    }
+    const nextMember = member;
+    if (nextMember != null) {
+      const nextView = currentView;
+      if (nextView != null) {
+        nextView.member = {
+          variant: "Done",
+          data: nextMember,
+        };
+      }
+    } else {
+      let nextPerson;
+      const mapped = currentView?.target;
+      if (mapped != null && typeof mapped !== "string" && mapped?.variant === "User") {
+        const person = getField(mapped, "data");
+        nextPerson = person;
+      } else {
+        return;
+      }
+      call(
+        "people.profile",
+        {
+          person: nextPerson,
+          server,
+        },
+        `f:${serial}`,
+      );
+      return;
+    }
+  } else if (kind === "f") {
+    const nextView = currentView;
+    if (nextView != null) {
+      const { target } = nextView;
+      const id = typeof target !== "string" && target.variant === "User" ? target.data : "";
+      nextView.member = hasField(answer, "ok")
+        ? {
+            variant: "Done",
+            data: Object.assign(new Member(), {
+              id,
+              name: asString(getField(answer.ok, "name")) ?? "",
+              role_names: strings(getField(answer.ok, "role_names")),
+            }),
+          }
+        : {
+            variant: "Failed",
+            data: "they are not in the member list Yapfast has",
+          };
+    }
+  } else if (kind === "r") {
+    if (hasField(answer, "ok")) {
+      const room = answer.ok;
+      if (currentView) {
+        const view = currentView;
+        view.header = `#${asString(getField(room, "name")) ?? ""}`;
+      }
+    }
+  } else if (kind === "a") {
+    const access = overwrites_answer(answer);
+    const people = access?.overwrites.filter((o: Overwrite) => !o.isRole()).map((o: Overwrite) => o.id) ?? [];
+    if (access != null) {
+      if (!hasOverwrites(access.overwrites, server)) {
+        const name = currentView?.header ?? "";
+        currentView = undefined;
+        ui.clear_slot("dialog");
+        ui.toast_icon(`${!name?.length ? "The channel" : name} has no permission overrides`, "shield");
+        return;
+      }
+    }
+    const nextView = currentView;
+    if (nextView != null) {
+      nextView.access =
+        access != null
+          ? {
+              variant: "Done",
+              data: access,
+            }
+          : {
+              variant: "Failed",
+              data: why(answer),
+            };
+    }
+    for (const person of people) {
+      call(
+        "people.get",
+        {
+          person,
+        },
+        `w:${serial}:${bare(person)}`,
+      );
+    }
+  } else if (kind === "h") {
+    const nextView = currentView;
+    if (nextView != null) {
+      const access = overwrites_answer(answer);
+      nextView.here =
+        access != null
+          ? {
+              variant: "Done",
+              data: access,
+            }
+          : {
+              variant: "Failed",
+              data: why(answer),
+            };
+    }
+  } else if (kind === "w") {
+    if (hasField(answer, "ok")) {
+      const person = answer.ok;
+      if (currentView) {
+        const view = currentView;
+        insert(view.people, id, [
+          asString(getField(person, "name")) ?? "",
+          asString(getField(person, "avatar")) ?? "",
+        ]);
+      }
+    }
+  } else {
+    return;
+  }
+  draw();
+}
+
+function menu(action: string, target: string) {
+  if (action === "user") {
+    const saved = currentRoom;
+    if (saved == null) {
+      ui.toast_icon("Open a server's channel first", "shield");
+      return;
+    }
+    const server = saved[2];
+    open(
+      {
+        variant: "User",
+        data: bare(target),
+      },
+      server,
+      undefined,
+    );
+  } else if (action === "channel") {
+    const roomPartsValue = room_parts(target);
+    if (roomPartsValue == null) return;
+    const server = roomPartsValue[0];
+    open(
+      {
+        variant: "Channel",
+        data: target,
+      },
+      server,
+      undefined,
+    );
+  } else if (action === "server") {
+    open("Server", bare(target), undefined);
+  } else if (action === "role") {
+    const parts = rsplitOnce(target, ":");
+    if (parts?.[0]) open("Server", bare(parts[0]), bare(parts[1]));
+    else if (currentRoom) open("Server", currentRoom[2], bare(target));
+    else ui.toast_icon("Open a server's channel first", "shield");
+  }
+}
+
+function close() {
+  currentView = undefined;
+}
+
+function dialogInput(id: string, value: string) {
+  const nextView = currentView;
+  if (nextView == null) return;
+  if (id === "find") {
+    nextView.find = value;
+  } else if (id === "pfind") {
+    nextView.pfind = value;
+  } else if (id === "neutral") {
+    const on = value === "true";
+    host.set("show_neutral", on);
+  } else if (id === "pick") {
+    const picked = selectedId(value);
+    const openView = currentView;
+    if (openView != null) {
+      openView.pick = picked;
+      openView.pfind = "";
+    }
+  } else if (id === "copy") {
+    const pick = andThen(currentView, (activeView) => activeView.pick ?? firstId(activeView));
+    if (pick != null) {
+      const nextId = bare(pick);
+      const answer = host.ask(
+        "clipboard.write",
+        {
+          text: nextId,
+        },
+        "copy",
+      );
+      if (answer != null && hasField(answer, "ok")) {
+        ui.toast_icon(`Copied the ID ${nextId}`, "copy");
+      } else if (answer != null) {
+        ui.toast(`Couldn't copy: ${why(answer)}`);
+      }
+    }
+    return;
+  } else {
+    return;
+  }
+  draw();
+}
+
+/** The first entity of the window, which shows when none was picked. */
+function firstId(view: View) {
+  const entities = success(visibleEntities(view));
+  if (!entities) return;
+  const find = view.find.trim().toLowerCase();
+  return entities.find((entity: Entity) => find.length === 0 || entity.name.toLowerCase().includes(find))?.id;
+}
+
+/** The entity a drop-down option names. */
+function selectedId(option: string) {
+  const view = currentView;
+  if (view == null) return;
+  const entities = success(visibleEntities(view));
+  if (!entities) return;
+  const find = view.find.trim().toLowerCase();
+  const shown = entities.filter(
+    (entity: Entity) => !find?.length || entity.name.toLowerCase().includes(find),
+  );
+  const names = labels(shown);
+  return mapValue(foundIndex(names.findIndex((name) => name === option)), (at) => shown[at].id);
+}
+
+function page() {
+  const rows = [
+    ui.row([
+      ui.muted(
+        "See what a member, a channel or a server's roles may do. View permissions is on their menus; a member's profile can list it too. It reads what Yapfast already holds of the server, once when you open it.",
+      ),
+    ]),
+  ];
+  rows.push(...formSections(SECTIONS));
+  rows.push(ui.row([ui.caption("Servers")]));
+  rows.push(...picker.rows("Where profiles show permissions. A server counts for all its channels."));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+
+function activate(): undefined {
+  start();
+}
+
+function handleResults(ctx: Batch) {
+  start();
+  const answers = host.absorb(ctx);
+  if (answers.touched()) {
+    page();
+    draw();
+    redrawProfiles();
+  }
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleEvent(event: Event) {
+  start();
+  if (event.kind === "room_selected") {
+    currentRoom = andThen(event.payload, (view): [string, string, string] | undefined => {
+      const entry = [getField(view, "dm"), getField(view, "server")] as const;
+      if (entry[0] === false && entry[1] != null) {
+        const server = entry[1];
+        return [getField(view, "id"), getField(view, "name"), bare(server)];
+      } else {
+        return;
+      }
+    });
+  }
+  const opened = ProfileOpen.of(event);
+  if (opened != null) {
+    profileOpened(opened);
+  }
+}
+
+function handleInput(input: Input): undefined {
+  start();
+  if (input.kind === "menu") {
+    const action = input.action;
+    const target = input.target;
+    menu(action, target);
+  } else if (input.kind === "widget") {
+    const slot = input.slot;
+    const id = input.id;
+    const value = input.value;
+    const subject = input.subject;
+    if (slot === "dialog") {
+      dialogInput(id, value);
+    } else if (slot === "profile.section" && id === "details") {
+      const server = profiles.find((profile) => same(profile.person, subject))?.server;
+      if (server != null) {
+        open(
+          {
+            variant: "User",
+            data: bare(subject),
+          },
+          server,
+          undefined,
+        );
+      }
+    } else if (slot === "settings.page") {
+      if (id === "#opened") {
+        picker.refresh(host);
+        page();
+      } else if (picker.handleInput(host, id, value) || picker.takeRedraw()) {
+        page();
+        redrawProfiles();
+      }
+    }
+  } else if (input.kind === "dismissed" && input.slot === "dialog") {
+    close();
   }
 }
 
@@ -1545,7 +1403,7 @@ export class Kind {
 }
 
 export class Loaded {
-  static done(kind: any) {
+  static done<T>(kind: LoadState<T>) {
     if (typeof kind !== "string" && kind?.variant === "Done") {
       const value = kind.data;
       return value;
@@ -1553,8 +1411,7 @@ export class Loaded {
       return;
     }
   }
-
-  static failed(kind: any) {
+  static failed<T>(kind: LoadState<T>) {
     if (typeof kind !== "string" && kind?.variant === "Failed") {
       const nextWhy = kind.data;
       return nextWhy;
@@ -1564,18 +1421,15 @@ export class Loaded {
   }
 }
 
-const plugin = new PermissionsViewer();
 register({
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
+  activate,
+  input: handleInput,
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });
+
+function foundIndex(index: number) {
+  return index < 0 ? undefined : index;
+}

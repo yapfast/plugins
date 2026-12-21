@@ -1,328 +1,215 @@
-import {
-  register,
-  type Answer,
-  type Batch,
-  type Command,
-  type Event,
-  type Hook,
-  type MessageView,
-} from "@yapfast/sdk";
+import { post, register, type Answer, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, post } from "../../kit/host";
+import { Host } from "../../kit/host";
+import { isMessage, message as eventMessage } from "../../kit/helpers";
 
-export const KEPT = 30;
+type Substitution = {
+  find: string;
+  replace: string;
+  flags: string;
+};
 
-/** Splits `s/find/replace/flags`: the separator is one of `/ | $ # @ !`, and a backslash in front of it keeps it in the text. */
-export function parse(text: string) {
-  try {
-    const nextText = text.trim();
-    const chars = h.chars(nextText);
-    if (h.requireValue(chars.next()) !== "s") return;
-    const sep = h.requireValue(h.filter(chars.next(), (c) => h.contains("/|$#@!", c)));
-    const rest = h.collect(chars);
-    let parts = [""];
-    let i = 0;
-    while (i < rest.length) {
-      const c = rest[i];
-      if (c === "\\" && i + 1 < rest.length) {
-        let last = h.requireValue(h.last_mut(parts));
-        last = h.append(last, c);
-        parts[parts.length - 1] = last + rest[i + 1];
-        i += 2;
-        continue;
-      }
-      if (h.equal(c, sep) && parts.length < 3) {
-        parts.push("");
-        if (parts.length === 3) {
-          const flags = h.joinText(h.iter(rest.slice(i + 1)));
-          if (h.all(h.chars(flags), (f) => h.contains("rgmisudyv", f)))
-            return Object.assign(new Sed(), {
-              find: parts[0],
-              replace: parts[1],
-              flags,
-            });
-          return;
-        }
-      } else {
-        parts[parts.length - 1] += c;
-      }
-      i += 1;
+type OwnMessage = {
+  id: string;
+  body: string;
+  files: boolean;
+};
+const host = new Host();
+const histories = new Map<string, OwnMessage[]>();
+let currentRoom = "";
+
+// Keep escapes until we know whether this is a literal or a regular expression.
+
+function parse(text: string): Substitution | undefined {
+  const source = text.trim();
+  const separator = source[1];
+  if (source[0] !== "s" || !separator || !"/|$#@!".includes(separator)) return;
+  let start = 2;
+  let find: string | undefined;
+  for (let i = start; i < source.length; i++) {
+    if (source[i] === "\\") {
+      i++;
+      continue;
     }
-    if (parts.length === 2)
-      return Object.assign(new Sed(), {
-        find: parts[0],
-        replace: parts[1],
-        flags: "",
-      });
+    if (source[i] !== separator) continue;
+    if (find === undefined) {
+      find = source.slice(start, i);
+      start = i + 1;
+      continue;
+    }
+    const flags = source.slice(i + 1);
+    if (/^[rgmisudyv]*$/.test(flags))
+      return {
+        find,
+        replace: source.slice(start, i),
+        flags,
+      };
     return;
-  } catch (error) {
-    return h.propagate(error);
   }
+  if (find !== undefined)
+    return {
+      find,
+      replace: source.slice(start),
+      flags: "",
+    };
 }
 
-export function unescapePlain(text: string) {
-  let out = "";
-  const chars = h.chars(text);
-  let entry;
-  let c;
-  while (((entry = chars.next()), entry != null) && ((c = entry), true)) {
-    if (c === "\\" && h.is_some_and(h.peek(chars), (n) => h.contains("*?+/", n))) {
-      out += chars.next();
-    } else {
-      out += c;
-    }
-  }
-  return out;
+function literal(text: string) {
+  return text.replace(/\\([*?+/])/g, "$1");
 }
 
-/** `body` with the edit applied, or why it can't be. */
-export function apply(sed: Sed, body: string, regexByDefault: boolean) {
+function apply({ find, replace, flags }: Substitution, body: string) {
+  const global = flags.includes("g");
+  if (flags.includes("r") === host.boolean("regex_by_default")) {
+    const needle = literal(find);
+    if (!needle) return body;
+    const value = literal(replace);
+    return global ? body.replaceAll(needle, () => value) : body.replace(needle, () => value);
+  }
+  if (find.length > 65536)
+    return {
+      failure: "that regular expression doesn't compile: Pattern too long",
+    };
+  const ignoreCase = find.startsWith("(?i)") || flags.includes("i");
+  const modes =
+    (global ? "g" : "") +
+    (ignoreCase ? "i" : "") +
+    (flags.includes("m") ? "m" : "") +
+    (flags.includes("s") ? "s" : "");
   try {
-    const regex = !h.equal(h.contains(sed.flags, "r"), regexByDefault);
-    const all = h.contains(sed.flags, "g");
-    if (!regex) {
-      const entry = [unescapePlain(sed.find), unescapePlain(sed.replace)] as const;
-      const [find, replace] = entry;
-      if (find.length === 0) return body;
-      return all ? h.replace(body, find, replace) : h.replacen(body, find, replace, 1);
-    }
-    const re = h.requireValue(
-      h.map_err(
-        new h.Pattern(sed.find)
-          .caseInsensitive(h.contains(sed.flags, "i"))
-          .multiLine(h.contains(sed.flags, "m"))
-          .dotMatchesNewLine(h.contains(sed.flags, "s"))
-          .build(),
-        (why: string) => `that regular expression doesn't compile: ${why}`,
-      ),
-    );
-    const pattern = all ? re.re : new RegExp(re.re.source, re.re.flags.replace("g", ""));
-    return body.replace(pattern, sed.replace);
+    return body.replace(new RegExp(find.replace(/^\(\?i\)/, ""), modes), replace);
   } catch (error) {
-    return h.propagate(error);
+    return {
+      failure: `that regular expression doesn't compile: ${error}`,
+    };
   }
 }
 
-export class Sed {
-  find = "";
-  replace = "";
-  flags = "";
-}
-
-export class Own {
-  id = "";
-  body = "";
-  files = false;
-}
-
-export class SedEnhanced {
-  host = new Host();
-  rooms: Record<string, Own[]> = Object.create(null);
-  room = "";
-
-  /** Rooms whose recent messages were asked for. */
-  loaded: any[] = [];
-
-  /** Reads a room's recent messages (a plugin that starts with a room open hears `room_selected` for it first). */
-  load(room: string) {
-    if (room.length === 0 || !h.insert(this.loaded, room)) return;
-    const tag = `history:${room}`;
-    const answer = this.host.ask(
-      "messages.history",
-      {
-        room,
-        limit: 50,
-      },
-      tag,
-    );
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
+function remember(message: MessageView) {
+  if (!message.author.own || message.deleted) return;
+  const { room, id, attachments } = message;
+  const items = histories.get(room) ?? [];
+  const own = {
+    id,
+    body: message.body_raw || message.body,
+    files: !!attachments?.length,
+  };
+  const index = items.findIndex((item) => item.id === id);
+  if (index >= 0) items[index] = own;
+  else {
+    items.push(own);
+    if (items.length > 30) items.shift();
   }
+  histories.set(room, items);
+}
 
-  remember(message: MessageView) {
-    if (!message.author.own || message.deleted) return;
-    let list = h.entry(this.rooms, h.clone(message.room)).orDefault();
-    const text = h.is_empty(message.body_raw) ? h.clone(message.body) : h.clone(message.body_raw);
-    const own = Object.assign(new Own(), {
-      id: h.clone(message.id),
-      body: text,
-      files: !h.is_empty(message.attachments),
+function edit(room: string, expression: Substitution, replyTo?: string) {
+  const items = histories.get(room) ?? [];
+  const index = replyTo == null ? items.length - 1 : items.findIndex((item) => item.id === replyTo);
+  const own = items[index];
+  if (!own)
+    return {
+      failure: replyTo == null ? "no recent message of yours to edit" : "you can only edit your own messages",
+    };
+  const body = apply(expression, own.body);
+  if (typeof body !== "string") return body;
+  if (body === own.body) return "Nothing to change";
+  if (!body.trim() && !own.files) {
+    post("messages.delete", {
+      room,
+      message: own.id,
     });
-    const findResult = h.find(h.iter(list), (m) => h.equal(m.id, own.id));
-    if (findResult != null) {
-      Object.assign(findResult, own);
-    } else {
-      list = h.append(list, own);
-      if (h.len(list) > KEPT) {
-        h.remove(list, 0);
-      }
-    }
+    items.splice(index, 1);
+    return "Deleted your message";
   }
-
-  /** Runs the edit on the message it is for; the line to tell the person. */
-  run(room: string, replyTo: string | undefined, text: string) {
-    try {
-      const sed = h.requireValue(h.ok_or_else(parse(text), () => "that isn't s/find/replace/"));
-      const list = h.entry(this.rooms, room).orDefault();
-      let target;
-      if (replyTo != null) {
-        target = h.requireValue(
-          h.ok_or(
-            h.position(h.iter(list), (m) => h.equal(m.id, replyTo)),
-            "you can only edit your own messages",
-          ),
-        );
-      } else {
-        target = h.requireValue(h.ok_or(h.checked_sub(h.len(list), 1), "no recent message of yours to edit"));
-      }
-      const own = h.clone(list[target]);
-      const after = h.requireValue(apply(sed, own.body, this.host.boolean("regex_by_default")));
-      if (h.equal(after, own.body)) return "Nothing to change";
-      if (h.is_empty(after.trim()) && !own.files) {
-        post("messages.delete", {
-          room,
-          message: own.id,
-        });
-        h.remove(list, target);
-        return "Deleted your message";
-      }
-      post("messages.edit", {
-        room,
-        message: own.id,
-        body: after,
-      });
-      list[target].body = after;
-      return "Edited your message";
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    const entry = [answer, h.strip_prefix(tag, "history:")] as const;
-    if (!(h.has(entry[0], "ok") && Array.isArray(entry[0].ok) && entry[1] != null)) return;
-    const messages = entry[0].ok;
-    const nextMessages = h.collect(h.filter_map(h.iter(messages), (message) => h.ok(message)));
-    h.sort_by_key(nextMessages, (message) => message.at);
-    for (const item of nextMessages) {
-      const message = item;
-      this.remember(message);
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-  }
-
-  handleResults(ctx: Batch) {
-    for (const item of this.host.absorb(ctx).replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-      const room = this.room;
-      h.remove(this.loaded, room);
-      this.load(room);
-    } else if (event?.kind === "message_create" || event?.kind === "message_update") {
-      const messageResult = h.message(event);
-      if (messageResult != null) {
-        const message = messageResult;
-        this.remember(message);
-      }
-    } else if (event?.kind === "message_delete") {
-      const id = h.as_str(h.get(event.payload, "id")) ?? "";
-      const nextRoom = event.room;
-      let entry;
-      let list;
-      if (nextRoom != null) {
-        if (((entry = h.get_mut(this.rooms, nextRoom)), entry != null) && ((list = entry), true)) {
-          h.retain(list, (m) => !h.equal(m.id, id) && !h.ends_with(id, m.id));
-        }
-      }
-    }
-  }
-
-  handleHook(hook: Hook) {
-    const filterResult = hook.hook === "message_pre_send" ? hook.subject.draft : undefined;
-    if (filterResult == null) return "unchanged";
-    const draft = filterResult;
-    if (parse(draft.body) == null) return "unchanged";
-    const entry = [draft.room, h.clone(draft.reply_to), draft.body] as const;
-    const room = entry[0];
-    const replyTo = entry[1];
-    const body = entry[2];
-    return (() => {
-      const done = this.run(room, replyTo, body);
-      if (!h.failed(done)) {
-        return {
-          block: {
-            reason: done,
-          },
-        };
-      } else if (h.failed(done)) {
-        const why = done.failure;
-        return {
-          block: {
-            reason: why,
-          },
-        };
-      }
-    })();
-  }
-
-  handleCommand(command: Command) {
-    try {
-      const room = h.otherwise(
-        h.filter(h.clone(command.room), (r) => !h.is_empty(r)),
-        () => this.room,
-      );
-      const text = h.requireValue(command.options.expression);
-      return (() => {
-        const done = this.run(room, undefined, text);
-        if (!h.failed(done)) {
-          return {
-            notice: {
-              text: done,
-            },
-          };
-        } else if (h.failed(done)) {
-          const why = done.failure;
-          return {
-            failed: {
-              message: why,
-            },
-          };
-        }
-      })();
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
+  post("messages.edit", {
+    room,
+    message: own.id,
+    body,
+  });
+  own.body = body;
+  return "Edited your message";
 }
 
-const plugin = new SedEnhanced();
+function history(answer: Answer) {
+  if (answer === "unsupported" || !("ok" in answer) || !Array.isArray(answer.ok)) return;
+  const messages = answer.ok.filter(isMessage);
+  messages.sort((a, b) => a.at - b.at);
+  for (const message of messages) remember(message);
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
   },
-
-  hook(hook) {
-    return plugin.handleHook(hook);
-  },
-
-  command(command) {
-    return plugin.handleCommand(command);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    for (const [tag, answer] of host.absorb(batch).replies) if (tag.startsWith("history:")) history(answer);
+    for (const event of batch.events) {
+      if (event.kind === "room_selected") {
+        currentRoom = event.room ?? "";
+        if (!currentRoom) continue;
+        const reply = host.ask(
+          "messages.history",
+          {
+            room: currentRoom,
+            limit: 50,
+          },
+          `history:${currentRoom}`,
+        );
+        if (reply) history(reply);
+      } else if (event.kind === "message_create" || event.kind === "message_update") {
+        const message = eventMessage(event);
+        if (message) remember(message);
+      } else if (event.kind === "message_delete" && event.room) {
+        const list = histories.get(event.room);
+        if (!("id" in event.payload)) continue;
+        const id = event.payload.id;
+        if (list && typeof id === "string")
+          histories.set(
+            event.room,
+            list.filter((item) => !id.endsWith(item.id)),
+          );
+      }
+    }
+  },
+  hook(hook) {
+    if (hook.hook !== "message_pre_send") return "unchanged";
+    const { room, reply_to: replyTo, body } = hook.subject.draft;
+    const expression = parse(body);
+    if (!expression) return "unchanged";
+    const result = edit(room, expression, replyTo);
+    return {
+      block: {
+        reason: typeof result === "string" ? result : result.failure,
+      },
+    };
+  },
+  command({ room, options }) {
+    if (typeof options.expression !== "string")
+      return {
+        failed: {
+          message: "that isn't s/find/replace/",
+        },
+      };
+    const expression = parse(options.expression);
+    if (!expression)
+      return {
+        failed: {
+          message: "that isn't s/find/replace/",
+        },
+      };
+    const result = edit(room || currentRoom, expression);
+    return typeof result === "string"
+      ? {
+          notice: {
+            text: result,
+          },
+        }
+      : {
+          failed: {
+            message: result.failure,
+          },
+        };
   },
 });

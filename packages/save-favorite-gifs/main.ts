@@ -1,9 +1,30 @@
-import { register, type Answer, type Batch, type Command, type Json, type Reply } from "@yapfast/sdk";
+import { register, post, type Answer, type Batch, type Command, type Json, type Reply } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, appNowMs, post } from "../../kit/host";
-import * as uiLib from "../../kit/ui";
+import {
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  contains,
+  div_euclid as divEuclid,
+  format as kitFormat,
+  get as getField,
+  get_mut as getMutableField,
+  has as hasField,
+  http_HttpRequest_get as httpGet,
+  json_to_string_pretty as jsonToStringPretty,
+  map as mapValue,
+  parse as parseInteger,
+  reason as answerReason,
+  rem_euclid as remEuclid,
+  rsplit_once as rsplitOnce,
+  split_inclusive as splitInclusive,
+  split_once as splitOnce,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
+import { Host, appNowMs } from "../../kit/host";
+import * as ui from "../../kit/ui";
 
 export const MOST_BYTES = 760 << 10;
 export const AT_ONCE = 6;
@@ -11,51 +32,38 @@ export const GESTURE_MS = 4_500;
 
 /** The favourites in `gifs.favourites`' answer; an entry without a link is left out. */
 export function parse(value: Json) {
-  return h.collect(
-    h.filter_map(h.iter(h.as_array(value)), (gif) => {
-      const url = (h.as_str(gif?.url) ?? "").trim();
-      const src = (h.as_str(gif?.src) ?? "").trim();
-      if (h.is_empty(url) && h.is_empty(src)) return;
+  return (asArray(value) ?? [])
+    .map((gif) => {
+      const url = (asString(gif?.url) ?? "").trim();
+      const src = (asString(gif?.src) ?? "").trim();
+      if (!url?.length && !src?.length) return;
       return Object.assign(new Gif(), {
-        url: h.is_empty(url) ? h.clone(src) : url,
+        url: !url?.length ? src : url,
         src,
-        video: h.as_bool(gif?.video) ?? false,
-        width: h.as_u64(gif?.width) ?? 0,
-        height: h.as_u64(gif?.height) ?? 0,
+        video: asBoolean(gif?.video) ?? false,
+        width: asUnsigned(gif?.width) ?? 0,
+        height: asUnsigned(gif?.height) ?? 0,
       });
-    }),
-  );
+    })
+    .filter((value) => value != null);
 }
 
 /** An address's host, lowercased. */
 export function hostOf(url: string) {
-  try {
-    const rest = h.requireValue(
-      h.otherwise(h.strip_prefix(url, "https://"), () => h.strip_prefix(url, "http://")),
-    );
-    const host = h.requireValue(h.split(h.requireValue(h.split(rest, ["/", "?", "#"]).next()), ":").next());
-    return !h.is_empty(host) ? host.toLowerCase() : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const rest = stripPrefix(url, "https://") ?? stripPrefix(url, "http://");
+  if (rest == null) return;
+  const host = rest.split(/[/:?#]/, 1)[0];
+  return host ? host.toLowerCase() : undefined;
 }
-
 export function under(host: string, domain: string) {
-  return host === domain || h.ends_with(host, `.${domain}`);
+  return host === domain || host.endsWith(`.${domain}`);
 }
 
 /** How the address is checked: the sites the manifest lists over HTTPS, and Discord's own through Yapfast when the person allows it. */
 export function way(url: string, checkDiscord: boolean) {
-  const hostOfResult = hostOf(url);
-  if (hostOfResult == null) return "None";
-  const host = hostOfResult;
-  if (
-    (() => {
-      const asStrResult = h.as_str(host);
-      return asStrResult === "cdn.discordapp.com" || asStrResult === "media.discordapp.net";
-    })() &&
-    url.startsWith("https://")
-  )
+  const host = hostOf(url);
+  if (!host) return "None";
+  if ((host === "cdn.discordapp.com" || host === "media.discordapp.net") && url.startsWith("https://"))
     return checkDiscord ? "Discord" : "None";
   if (
     url.startsWith("https://") &&
@@ -75,8 +83,8 @@ export function checkedAddress(gif: Gif) {
 export function date(ms: number) {
   const days = Math.trunc(Math.trunc(ms / 86_400_000));
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
-  const doe = h.rem_euclid(z, 146_097);
+  const era = divEuclid(z, 146_097);
+  const doe = remEuclid(z, 146_097);
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
   );
@@ -85,7 +93,7 @@ export function date(ms: number) {
   const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
   const month = mp < 10 ? mp + 3 : mp - 9;
   const year = yoe + era * 400 + Number(month <= 2);
-  return `${h.format(year, "04")}-${h.format(month, "02")}-${h.format(day, "02")}`;
+  return `${kitFormat(year, "04")}-${kitFormat(month, "02")}-${kitFormat(day, "02")}`;
 }
 
 export function extension(format: string) {
@@ -97,16 +105,16 @@ export function extension(format: string) {
 }
 
 export function csvField(text: string) {
-  if (h.contains(text, [",", '"', "\n", "\r"])) return `\"${h.replace(text, '"', '""')}\"`;
+  if (contains(text, [",", '"', "\n", "\r"])) return `\"${text.replaceAll('"', '""')}\"`;
   return text;
 }
 
 export function htmlEscape(text: string) {
-  return h.replace(
-    h.replace(h.replace(h.replace(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
-    '"',
-    "&quot;",
-  );
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 /** The addresses a line carries, as the setting says. */
@@ -127,30 +135,27 @@ export function render(gifs: Gif[], format: string, address: string, title: stri
       height: gif.height,
     }));
     return (
-      h.json_to_string_pretty({
+      jsonToStringPretty({
         gifs: list,
       }) ?? ""
     );
   } else if (format === "csv") {
     let out = "url,src,video,width,height\n";
-    for (const item of gifs) {
-      const gif = item;
+    for (const gif of gifs) {
       out += `${csvField(gif.url)},${csvField(gif.src)},${gif.video},${gif.width},${gif.height}\n`;
     }
     return out;
   } else if (format === "md") {
     let out = `# ${title}\n\n`;
-    for (const item of h.items(h.enumerate(h.iter(gifs)))) {
-      const [index, gif] = item;
+    for (const [index, gif] of gifs.entries()) {
       const links = addresses(gif, address).map((url) => `<${url}>`);
       out += `${index + 1}. ${links.join(" · ")}\n`;
     }
     return out;
   } else if (format === "html") {
     let out = `<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>${htmlEscape(title)}</title>\n<style>body{font-family:sans-serif;background:#1e1f22;color:#dbdee1}main{display:flex;flex-wrap:wrap;gap:8px}a{color:#00a8fc}figure{margin:0;width:200px}img,video{width:200px;border-radius:6px}</style></head>\n<body><h1>${htmlEscape(title)}</h1><p>${gifs.length} GIFs</p><main>\n`;
-    for (const item of gifs) {
-      const gif = item;
-      const shown = h.is_empty(gif.src) ? gif.url : gif.src;
+    for (const gif of gifs) {
+      const shown = !gif.src?.length ? gif.url : gif.src;
       const picture = gif.video
         ? `<video src=\"${htmlEscape(shown)}\" autoplay loop muted playsinline></video>`
         : `<img src=\"${htmlEscape(shown)}\" loading=\"lazy\" alt=\"\">`;
@@ -160,8 +165,7 @@ export function render(gifs: Gif[], format: string, address: string, title: stri
     return out;
   } else {
     let out = "";
-    for (const item of gifs) {
-      const gif = item;
+    for (const gif of gifs) {
       out += addresses(gif, address).join(" ");
       out += "\n";
     }
@@ -170,28 +174,27 @@ export function render(gifs: Gif[], format: string, address: string, title: stri
 }
 
 /** A text cut into files the save dialog takes, at line ends: one when it fits, else numbered parts. */
-export function parts(name: string, text: string, most: number) {
+export function parts(name: string, text: string, most: number): [string, string][] {
   if (text.length <= most) return [[name, text]];
-  let pieces = [];
+  const pieces = [];
   let piece = "";
-  for (const line of h.items(h.split_inclusive(text, "\n"))) {
-    if (piece.length !== 0 && piece.length + h.len(line) > most) {
-      pieces.push(h.take(piece, (next) => (piece = next)));
+  for (const line of splitInclusive(text, "\n")) {
+    if (piece.length !== 0 && piece.length + line.length > most) {
+      pieces.push(piece);
+      piece = "";
     }
     piece += line;
   }
   if (piece.length !== 0) {
     pieces.push(piece);
   }
-  const entry = h.rsplit_once(name, ".") ?? [name, "txt"];
+  const entry = rsplitOnce(name, ".") ?? [name, "txt"];
   const [stem, ext] = entry;
   const count = pieces.length;
-  return h.collect(
-    h.map(h.enumerate(h.iter(pieces)), (item) => {
-      const [index, nextText] = item;
-      return [`${stem}-part${index + 1}of${count}.${ext}`, nextText];
-    }),
-  );
+  return pieces.map((nextText, index): [string, string] => [
+    `${stem}-part${index + 1}of${count}.${ext}`,
+    nextText,
+  ]);
 }
 
 export class Gif {
@@ -201,402 +204,369 @@ export class Gif {
   width = 0;
   height = 0;
 }
+const currentHost = new Host();
 
-export class Saver {
-  host = new Host();
+/** What to do when the favourites arrive. */
+let currentWant: string | undefined = undefined;
 
-  /** What to do when the favourites arrive. */
-  want: string | undefined = undefined;
+/** When the person last asked for something, for the save's gesture. */
+let askedAt = 0;
+let currentGifs: Gif[] = [];
+let currentFound: string[] = [];
+let currentNext = 0;
+let currentOut = 0;
+let checking = false;
 
-  /** When the person last asked for something, for the save's gesture. */
-  asked_at = 0;
-  gifs: Gif[] = [];
-  found: string[] = [];
-  next = 0;
-  out = 0;
-  checking = false;
+/** Files waiting for the person's click, and whether a dialog is open. */
+let queue: [string, string][] = [];
+let dialog = false;
+let currentStatus = "";
 
-  /** Files waiting for the person's click, and whether a dialog is open. */
-  queue: [string, string][] = [];
-  dialog = false;
-  status = "";
+function toast(text: string) {
+  if (currentHost.boolean("toasts")) {
+    ui.toast(text);
+  }
+}
 
-  toast(text: string) {
-    if (this.host.boolean("toasts")) {
-      uiLib.toast(text);
+function start(want: string) {
+  if (checking || currentWant != null) {
+    toast("Already saving your GIFs");
+    return;
+  }
+  askedAt = appNowMs();
+  currentWant = want;
+  currentStatus = "Reading your favourite GIFs…";
+  draw();
+  const answer = currentHost.ask("gifs.favourites", {}, "favourites");
+  if (answer != null) {
+    handleReply("favourites", answer);
+  }
+}
+
+function fileName(stem: string) {
+  const format = currentHost.string("format");
+  let name = stem;
+  if (currentHost.boolean("dated")) {
+    const now = appNowMs();
+    if (now > 0) {
+      name += "-";
+      name += date(now);
     }
   }
+  return `${name}.${extension(format)}`;
+}
 
-  start(want: string) {
-    if (this.checking || this.want != null) {
-      this.toast("Already saving your GIFs");
-      return;
-    }
-    this.asked_at = appNowMs();
-    this.want = want;
-    this.status = "Reading your favourite GIFs…";
-    this.draw();
-    const answer = this.host.ask("gifs.favourites", {}, "favourites");
-    if (answer != null) {
-      this.handleReply("favourites", answer);
-    }
+function renderFile(gifs: Gif[], title: string) {
+  return render(gifs, currentHost.string("format"), currentHost.string("address"), title);
+}
+
+function favourites(gifs: Gif[]) {
+  const want = currentWant;
+  currentWant = undefined;
+  if (gifs.length === 0) {
+    currentStatus = "You have no favourite GIFs.";
+    toast(want === "Working" ? "No favorite GIFs found?" : "No favorite GIFs found..?");
+    draw();
+    return;
   }
-
-  fileName(stem: string) {
-    const format = this.host.string("format");
-    let name = stem;
-    if (this.host.boolean("dated")) {
-      const now = appNowMs();
-      if (now > 0) {
-        name += "-";
-        name += date(now);
-      }
-    }
-    return `${name}.${extension(format)}`;
-  }
-
-  render(gifs: Gif[], title: string) {
-    return render(gifs, this.host.string("format"), this.host.string("address"), title);
-  }
-
-  favourites(gifs: Gif[]) {
-    const want = h.take(this.want, (v) => (this.want = undefined));
-    if (gifs.length === 0) {
-      this.status = "You have no favourite GIFs.";
-      this.toast(want === "Working" ? "No favorite GIFs found?" : "No favorite GIFs found..?");
-      this.draw();
-      return;
-    }
-    if (want != null && want === "All") {
-      const text = this.render(gifs, "Favourite GIFs");
-      const name = this.fileName("favorite-gifs");
-      this.status = `${gifs.length} favourite GIFs.`;
-      this.offer(parts(name, text, MOST_BYTES));
-    } else if (want != null && want === "Working") {
-      this.found = Array.from(
-        {
-          length: gifs.length,
-        },
-        () => "Waiting",
-      );
-      this.gifs = gifs;
-      this.next = 0;
-      this.out = 0;
-      this.checking = true;
-      this.toast(`Testing ${this.gifs.length} GIFs.. This may take a moment...`);
-      this.pump();
-    } else if (want == null) {
-    }
-    this.draw();
-  }
-
-  /** Starts checks until `AT_ONCE` are out, and finishes when all came back. */
-  pump() {
-    const discord = this.host.boolean("check_discord");
-    while (this.checking && this.out < AT_ONCE && this.next < this.gifs.length) {
-      const index = this.next;
-      this.next += 1;
-      const address = checkedAddress(this.gifs[index]);
-      const wayResult = way(address, discord);
-      if (wayResult === "None") {
-        this.found[index] = "Unchecked";
-      } else if (wayResult === "Site") {
-        this.out += 1;
-        const tag = `head:${index}`;
-        const request = Object.assign(h.http_HttpRequest_get(address), {
-          method: "HEAD",
-        });
-        const answer = this.host.ask("http.fetch", request, tag);
-        if (answer != null) {
-          this.handleReply(tag, answer);
-        }
-      } else if (wayResult === "Discord") {
-        this.out += 1;
-        const tag = `media:${index}`;
-        const answer = this.host.ask(
-          "media.get",
-          {
-            url: address,
-          },
-          tag,
-        );
-        if (answer != null) {
-          this.handleReply(tag, answer);
-        }
-      }
-    }
-    if (this.checking && this.out === 0 && this.next >= this.gifs.length) {
-      this.checked();
-    }
-  }
-
-  checked() {
-    this.checking = false;
-    const keepUnchecked = this.host.boolean("keep_unchecked");
-    const count = (wanted: string) => h.filter(h.iter(this.found), (found) => found === wanted).count();
-    const entry = [count("Works"), count("Broken"), count("Unchecked")] as const;
-    const works = entry[0];
-    const broken = entry[1];
-    const unchecked = entry[2];
-    const kept = h.collect(
-      h.map(
-        h.filter(h.zip(h.iter(this.gifs), this.found), (item) => {
-          const found = item[1];
-          return found === "Works" || (keepUnchecked && found === "Unchecked");
-        }),
-        (item) => {
-          const gif = item[0];
-          return h.clone(gif);
-        },
-      ),
-    );
-    this.status = `${works} work, ${broken} look broken, ${unchecked} couldn't be checked.`;
-    if (kept.length === 0) {
-      this.toast("None of your saved GIFs appear to be working.");
-      this.draw();
-      return;
-    }
-    const text = this.render(kept, "Working favourite GIFs");
-    const name = this.fileName("working-gifs");
-    this.toast(`Filtered ${broken} possibly broken GIFs. Saved ${kept.length} working GIFs.`);
-    this.offer(parts(name, text, MOST_BYTES));
-    this.draw();
-  }
-
-  /** Queues files to save: the first goes at once while the person's click is fresh, and each after it waits for a click on a toast. */
-  offer(files: [string, string][]) {
-    this.queue = files;
-    if (!this.dialog && h.saturating_sub(appNowMs(), this.asked_at) <= GESTURE_MS) {
-      this.saveNext();
-    } else {
-      this.askClick();
-    }
-  }
-
-  askClick() {
-    const firstResult = h.first(this.queue);
-    if (firstResult == null) return;
-    const name = firstResult[0];
-    uiLib.toast_with(`Click here to save ${name}`, undefined, "save");
-  }
-
-  saveNext() {
-    if (this.dialog || this.queue.length === 0) return;
-    const removeResult = h.remove(this.queue, 0);
-    const [name, text] = removeResult;
-    this.dialog = true;
-    const answer = this.host.ask(
-      "files.save",
+  if (want != null && want === "All") {
+    const text = renderFile(gifs, "Favourite GIFs");
+    const name = fileName("favorite-gifs");
+    currentStatus = `${gifs.length} favourite GIFs.`;
+    offer(parts(name, text, MOST_BYTES));
+  } else if (want != null && want === "Working") {
+    currentFound = Array.from(
       {
-        name,
-        text,
+        length: gifs.length,
       },
-      "saved",
+      () => "Waiting",
     );
-    if (answer != null) {
-      this.handleReply("saved", answer);
-    }
+    currentGifs = gifs;
+    currentNext = 0;
+    currentOut = 0;
+    checking = true;
+    toast(`Testing ${currentGifs.length} GIFs.. This may take a moment...`);
+    pump();
   }
+  draw();
+}
 
-  checkDone(index: number, found: string) {
-    const slot = h.get_mut(this.found, index);
-    if (slot != null) {
-      this.found[index] = found;
-    }
-    this.out = h.saturating_sub(this.out, 1);
-    this.status = `Checked ${h.filter(h.iter(this.found), (nextFound) => nextFound !== "Waiting").count()} of ${this.found.length}…`;
-    this.pump();
-    this.draw();
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    if (tag === "favourites") {
-      if (h.has(answer, "ok")) {
-        const value = answer.ok;
-        this.favourites(parse(value));
-      } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-        const reason = h.reason(answer);
-        this.want = undefined;
-        this.status = `Couldn't read your favourite GIFs: ${reason}`;
-        uiLib.toast(this.status);
-        this.draw();
-      } else {
-        this.want = undefined;
-        this.status = "This Yapfast can't read favourite GIFs.";
-        this.draw();
+/** Starts checks until `AT_ONCE` are out, and finishes when all came back. */
+function pump() {
+  const discord = currentHost.boolean("check_discord");
+  while (checking && currentOut < AT_ONCE && currentNext < currentGifs.length) {
+    const index = currentNext;
+    currentNext += 1;
+    const address = checkedAddress(currentGifs[index]);
+    const wayValue = way(address, discord);
+    if (wayValue === "None") {
+      currentFound[index] = "Unchecked";
+    } else if (wayValue === "Site") {
+      currentOut += 1;
+      const tag = `head:${index}`;
+      const request = Object.assign(httpGet(address), {
+        method: "HEAD",
+      });
+      const answer = currentHost.ask("http.fetch", request, tag);
+      if (answer != null) {
+        handleReply(tag, answer);
       }
-      return;
-    }
-    if (tag === "saved") {
-      this.dialog = false;
-      if (h.has(answer, "ok") && (h.as_bool(h.get(answer.ok, "saved")) ?? false)) {
-        const value = answer.ok;
-        const name = h.as_str(h.get(value, "name")) ?? "the file";
-        this.toast(`Saved GIFs successfully as ${name}`);
-      } else if (h.has(answer, "ok")) {
-        this.toast("Didn't save the GIFs");
-      } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-        const reason = h.reason(answer);
-        uiLib.toast(`Failed to save GIFs: ${reason}`);
-      }
-      this.askClick();
-      return;
-    }
-    const splitOnceResult = h.split_once(tag, ":");
-    if (splitOnceResult == null) return;
-    const [kind, index] = splitOnceResult;
-    const parseResult = h.parse(index);
-    if (parseResult == null) return;
-    if (kind === "head" || kind === "get") {
-      let entry;
-      if (h.has(answer, "ok")) {
-        const value = answer.ok;
-        entry = value;
-      } else {
-        entry = null;
-      }
-      const body = h.as_u64(h.get(entry, "body_id"));
-      if (body != null) {
-        post("http.release", {
-          body,
-        });
-      }
-      const status = h.as_u64(h.get(entry, "status")) ?? 0;
-      if (h.contains(h.range(200, 300), status)) {
-        this.checkDone(parseResult, "Works");
-      } else if (kind === "head" && !!!(status === 404 || status === 410)) {
-        const nextTag = `get:${parseResult}`;
-        const address = h.map(h.get(this.gifs, parseResult), (gif) => checkedAddress(gif)) ?? "";
-        const nextAnswer = this.host.ask("http.fetch", h.http_HttpRequest_get(address), nextTag);
-        if (nextAnswer != null) {
-          this.handleReply(nextTag, nextAnswer);
-        }
-      } else {
-        this.checkDone(parseResult, "Broken");
-      }
-    } else if (kind === "media") {
-      let found;
-      if (h.has(answer, "ok")) {
-        found = "Works";
-      } else if (
-        h.has(answer, "denied") &&
-        (() => {
-          const reason = h.reason(answer);
-          return h.contains(reason, "bytes");
-        })()
-      ) {
-        found = "Works";
-      } else if (answer === "unsupported") {
-        found = "Unchecked";
-      } else {
-        found = "Broken";
-      }
-      this.checkDone(parseResult, found);
-    }
-  }
-
-  draw() {
-    const busy = this.checking || this.want != null;
-    let rows = [
-      uiLib.row([
-        uiLib.setting(
-          "Save favorite GIFs",
-          "Save all favorite GIF URLs to a file",
-          uiLib.small(uiLib.secondary("all", "Save")),
-        ),
-      ]),
-      uiLib.row([
-        uiLib.setting(
-          "Save only working GIFs",
-          "Test all favorite GIFs and only save the ones that are still working",
-          uiLib.small(uiLib.secondary("working", "Save")),
-        ),
-      ]),
-    ];
-    if (busy) {
-      rows.push(uiLib.row([uiLib.spinner(this.status)]));
-    } else if (this.status.length !== 0) {
-      rows.push(uiLib.row([uiLib.muted(this.status)]));
-    }
-    if (this.queue.length !== 0) {
-      const left = this.queue.length;
-      const files = left === 1 ? "1 file is left to save" : `${left} files are left to save`;
-      rows.push(
-        uiLib.row([
-          uiLib.setting(
-            files,
-            "Yapfast saves one at a time, each on a click.",
-            uiLib.small(uiLib.primary("next", "Save the next one")),
-          ),
-        ]),
+    } else if (wayValue === "Discord") {
+      currentOut += 1;
+      const tag = `media:${index}`;
+      const answer = currentHost.ask(
+        "media.get",
+        {
+          url: address,
+        },
+        tag,
       );
-    }
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    rows = h.extended(rows, uiLib.group("The file", [form(["format", "address", "dated"])]));
-    rows = h.extended(
-      rows,
-      uiLib.group("Working check", [form(["check_discord", "keep_unchecked", "toasts"])]),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.draw();
-  }
-
-  handleResults(ctx: Batch) {
-    for (const item of this.host.absorb(ctx).replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleCommand(command: Command): Reply {
-    const asStrResult = command.name;
-    if (asStrResult === "savegifs") {
-      this.start("All");
-    } else if (asStrResult === "saveworkinggifs") {
-      this.start("Working");
-    }
-    return "none";
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "clicked" && input.id === "save") {
-      this.asked_at = appNowMs();
-      this.saveNext();
-    } else if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      if (id === "all") {
-        this.start("All");
-      } else if (id === "working") {
-        this.start("Working");
-      } else if (id === "next") {
-        this.asked_at = appNowMs();
-        this.saveNext();
-      } else {
-        this.draw();
+      if (answer != null) {
+        handleReply(tag, answer);
       }
+    }
+  }
+  if (checking && currentOut === 0 && currentNext >= currentGifs.length) {
+    checked();
+  }
+}
+
+function checked() {
+  checking = false;
+  const keepUnchecked = currentHost.boolean("keep_unchecked");
+  const count = (wanted: string) => currentFound.filter((found) => found === wanted).length;
+  const entry = [count("Works"), count("Broken"), count("Unchecked")] as const;
+  const works = entry[0];
+  const broken = entry[1];
+  const unchecked = entry[2];
+  const kept = currentGifs.filter(
+    (_, index) => currentFound[index] === "Works" || (keepUnchecked && currentFound[index] === "Unchecked"),
+  );
+  currentStatus = `${works} work, ${broken} look broken, ${unchecked} couldn't be checked.`;
+  if (kept.length === 0) {
+    toast("None of your saved GIFs appear to be working.");
+    draw();
+    return;
+  }
+  const text = renderFile(kept, "Working favourite GIFs");
+  const name = fileName("working-gifs");
+  toast(`Filtered ${broken} possibly broken GIFs. Saved ${kept.length} working GIFs.`);
+  offer(parts(name, text, MOST_BYTES));
+  draw();
+}
+
+/** Queues files to save: the first goes at once while the person's click is fresh, and each after it waits for a click on a toast. */
+function offer(files: [string, string][]) {
+  queue = files;
+  if (!dialog && Math.max(0, appNowMs() - askedAt) <= GESTURE_MS) {
+    saveNext();
+  } else {
+    askClick();
+  }
+}
+
+function askClick() {
+  const first = queue?.[0];
+  if (first == null) return;
+  const name = first[0];
+  ui.toast_with(`Click here to save ${name}`, undefined, "save");
+}
+
+function saveNext() {
+  if (dialog || queue.length === 0) return;
+  const [name, text] = queue.shift()!;
+  dialog = true;
+  const answer = currentHost.ask(
+    "files.save",
+    {
+      name,
+      text,
+    },
+    "saved",
+  );
+  if (answer != null) {
+    handleReply("saved", answer);
+  }
+}
+
+function checkDone(index: number, found: string) {
+  const slot = getMutableField(currentFound, index);
+  if (slot != null) {
+    currentFound[index] = found;
+  }
+  currentOut = Math.max(0, currentOut - 1);
+  currentStatus = `Checked ${currentFound.filter((nextFound) => nextFound !== "Waiting").length} of ${currentFound.length}…`;
+  pump();
+  draw();
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "favourites") {
+    if (hasField(answer, "ok")) {
+      const value = answer.ok;
+      favourites(parse(value));
+    } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+      const reason = answerReason(answer);
+      currentWant = undefined;
+      currentStatus = `Couldn't read your favourite GIFs: ${reason}`;
+      ui.toast(currentStatus);
+      draw();
+    } else {
+      currentWant = undefined;
+      currentStatus = "This Yapfast can't read favourite GIFs.";
+      draw();
+    }
+    return;
+  }
+  if (tag === "saved") {
+    dialog = false;
+    if (hasField(answer, "ok") && (asBoolean(getField(answer.ok, "saved")) ?? false)) {
+      const value = answer.ok;
+      const name = asString(getField(value, "name")) ?? "the file";
+      toast(`Saved GIFs successfully as ${name}`);
+    } else if (hasField(answer, "ok")) {
+      toast("Didn't save the GIFs");
+    } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+      const reason = answerReason(answer);
+      ui.toast(`Failed to save GIFs: ${reason}`);
+    }
+    askClick();
+    return;
+  }
+  const partsOfTag = splitOnce(tag, ":");
+  if (partsOfTag == null) return;
+  const [kind, index] = partsOfTag;
+  const parsed = parseInteger(index);
+  if (parsed == null) return;
+  if (kind === "head" || kind === "get") {
+    let entry;
+    if (hasField(answer, "ok")) {
+      const value = answer.ok;
+      entry = value;
+    } else {
+      entry = null;
+    }
+    const body = asUnsigned(getField(entry, "body_id"));
+    if (body != null) {
+      post("http.release", {
+        body,
+      });
+    }
+    const status = asUnsigned(getField(entry, "status")) ?? 0;
+    if (status >= 200 && status < 300) {
+      checkDone(parsed, "Works");
+    } else if (kind === "head" && !!!(status === 404 || status === 410)) {
+      const nextTag = `get:${parsed}`;
+      const address = mapValue(getField(currentGifs, parsed), (gif) => checkedAddress(gif)) ?? "";
+      const nextAnswer = currentHost.ask("http.fetch", httpGet(address), nextTag);
+      if (nextAnswer != null) {
+        handleReply(nextTag, nextAnswer);
+      }
+    } else {
+      checkDone(parsed, "Broken");
+    }
+  } else if (kind === "media") {
+    let found;
+    if (hasField(answer, "ok")) {
+      found = "Works";
+    } else if (hasField(answer, "denied") && answerReason(answer)?.includes("bytes")) {
+      found = "Works";
+    } else if (answer === "unsupported") {
+      found = "Unchecked";
+    } else {
+      found = "Broken";
+    }
+    checkDone(parsed, found);
+  }
+}
+
+function draw() {
+  const busy = checking || currentWant != null;
+  const rows = [
+    ui.row([
+      ui.setting(
+        "Save favorite GIFs",
+        "Save all favorite GIF URLs to a file",
+        ui.small(ui.secondary("all", "Save")),
+      ),
+    ]),
+    ui.row([
+      ui.setting(
+        "Save only working GIFs",
+        "Test all favorite GIFs and only save the ones that are still working",
+        ui.small(ui.secondary("working", "Save")),
+      ),
+    ]),
+  ];
+  if (busy) {
+    rows.push(ui.row([ui.spinner(currentStatus)]));
+  } else if (currentStatus.length !== 0) {
+    rows.push(ui.row([ui.muted(currentStatus)]));
+  }
+  if (queue.length !== 0) {
+    const left = queue.length;
+    const files = left === 1 ? "1 file is left to save" : `${left} files are left to save`;
+    rows.push(
+      ui.row([
+        ui.setting(
+          files,
+          "Yapfast saves one at a time, each on a click.",
+          ui.small(ui.primary("next", "Save the next one")),
+        ),
+      ]),
+    );
+  }
+  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  rows.push(...ui.group("The file", [form(["format", "address", "dated"])]));
+  rows.push(...ui.group("Working check", [form(["check_discord", "keep_unchecked", "toasts"])]));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+
+function activate(): undefined {
+  currentHost.load(manifest);
+  draw();
+}
+
+function handleResults(ctx: Batch) {
+  for (const [tag, answer] of currentHost.absorb(ctx).replies) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleCommand(command: Command): Reply {
+  const name = command.name;
+  if (name === "savegifs") {
+    start("All");
+  } else if (name === "saveworkinggifs") {
+    start("Working");
+  }
+  return "none";
+}
+
+function handleInput(input: Input): undefined {
+  if (input.kind === "clicked" && input.id === "save") {
+    askedAt = appNowMs();
+    saveNext();
+  } else if (input.kind === "widget" && input.slot === "settings.page") {
+    const id = input.id;
+    if (id === "all") {
+      start("All");
+    } else if (id === "working") {
+      start("Working");
+    } else if (id === "next") {
+      askedAt = appNowMs();
+      saveNext();
+    } else {
+      draw();
     }
   }
 }
 
-const plugin = new Saver();
 register({
-  activate() {
-    plugin.activate();
-  },
-
-  command(command) {
-    return plugin.handleCommand(command);
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
+  activate,
+  command: handleCommand,
+  input: handleInput,
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

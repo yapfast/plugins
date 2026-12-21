@@ -1,119 +1,55 @@
-import { register, type Answer, type Batch, type Json, type Row } from "@yapfast/sdk";
-import type { Input } from "../../kit/input";
+import { register, type Answer, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
 import { Host, getStored, integerSetting, post, putStored } from "../../kit/host";
-import { fill, server_id } from "../../kit/text";
+import { fill, server_id as bare } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
-/** The voice rooms of a `rooms.list` answer, those with someone in them. */
-export function places(rooms: Json) {
-  try {
-    return h.collect(
-      h.filter_map(h.iter(h.as_array(rooms)), (room) => {
-        try {
-          const voice = h.requireValue(h.as_array(room?.voice));
-          if (h.is_empty(voice)) return;
-          return Object.assign(new Place(), {
-            id: h.requireValue(h.as_str(room?.id)),
-            name: h.as_str(room?.name) ?? "",
-            server: h.map(h.as_str(room?.server), bare),
-            dm: room?.dm === true,
-            people: h.collect(
-              h.filter_map(h.iter(voice), (person) => {
-                try {
-                  return [
-                    h.requireValue(h.as_str(person?.id)),
-                    h.as_str(person?.name) ?? "",
-                    person?.own === true,
-                  ];
-                } catch (error) {
-                  return h.propagate(error);
-                }
-              }),
-            ),
-          });
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-  } catch (error) {
-    return h.propagate(error);
-  }
-}
+type Named = { id: string; name: string };
+type Place = Named & { server?: string; dm: boolean; people: (Named & { own: boolean })[] };
+type Change = { kind: "join" | "move" | "leave"; person: string; room: string; from?: string };
 
-/** A server id without the network's prefix, so every answer's ids compare. */
-export function bare(id: string) {
-  return server_id(id);
-}
-
-/** Where everyone is: person to room. */
-export function whereabouts(nextPlaces: Place[]) {
-  const out = Object.create(null);
-  for (const place of nextPlaces) {
-    for (const nextItem of h.items(place.people)) {
-      const id = nextItem[0];
-      const own = nextItem[2];
-      if (!own) {
-        h.entry(out, h.clone(id)).orInsertWith(() => h.clone(place.id));
-      }
-    }
-  }
-  return out;
-}
-
-export function changes(before: Record<string, string>, after: Record<string, string>) {
-  let out = [];
-  for (const item of h.items(after)) {
-    const [person, room] = item;
-    const getResult = h.get(before, person);
-    if (getResult == null) {
-      out = h.append(out, {
-        variant: "Join",
-        ...{
-          person: h.clone(person),
-          room: h.clone(room),
-        },
-      });
-    } else if (getResult != null && !h.equal(getResult, room)) {
-      const from = getResult;
-      out = h.append(out, {
-        variant: "Move",
-        ...{
-          person: h.clone(person),
-          from: h.clone(from),
-          room: h.clone(room),
-        },
+function places(rooms: Json): Place[] {
+  const active: Place[] = [];
+  if (!Array.isArray(rooms)) return active;
+  for (const room of rooms) {
+    if (!room || typeof room !== "object" || Array.isArray(room)) continue;
+    if (typeof room.id !== "string" || !Array.isArray(room.voice) || !room.voice.length) continue;
+    const people: Place["people"] = [];
+    for (const person of room.voice) {
+      if (!person || typeof person !== "object" || Array.isArray(person) || typeof person.id !== "string")
+        continue;
+      people.push({
+        id: person.id,
+        name: typeof person.name === "string" ? person.name : "",
+        own: person.own === true,
       });
     }
+    active.push({
+      id: room.id,
+      name: typeof room.name === "string" ? room.name : "",
+      server: typeof room.server === "string" ? bare(room.server) : undefined,
+      dm: room.dm === true,
+      people,
+    });
   }
-  for (const item of h.items(before)) {
-    const [person, room] = item;
-    if (!h.contains_key(after, person)) {
-      out = h.append(out, {
-        variant: "Leave",
-        ...{
-          person: h.clone(person),
-          room: h.clone(room),
-        },
-      });
-    }
-  }
-  return out;
+  return active;
 }
 
-/** `a`, `a and b`, `a, b and c`. */
-export function joined(names: string[]) {
-  if (names.length === 0) return "";
-  if (names.length === 1) {
-    const one = names[0];
-    return one;
-  } else if (names.length >= 2) {
-    const rest = names.slice(0, -1);
-    const last = names.at(-1);
-    return `${rest.join(", ")} and ${last}`;
+function changes(before: Map<string, string>, after: Map<string, string>) {
+  const changes: Change[] = [];
+  for (const [person, room] of after) {
+    const from = before.get(person);
+    if (from === undefined) changes.push({ kind: "join", person, room });
+    else if (from !== room) changes.push({ kind: "move", person, from, room });
   }
+  for (const [person, room] of before) {
+    if (!after.has(person)) changes.push({ kind: "leave", person, room });
+  }
+  return changes;
+}
+
+function joined(names: string[]) {
+  return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
 }
 
 /** What follows a join: who else is there, by name, by count, or both. */
@@ -127,7 +63,7 @@ export function company(others: string[], members: boolean, count: boolean) {
   }
   if (members) {
     out += count ? ", " : " with ";
-    let nextShown = h.collect(h.clone(h.iter(others).take(10)));
+    const nextShown = others.slice(0, 10);
     if (others.length > 10) {
       nextShown.push(`${others.length - 10} more`);
     }
@@ -135,32 +71,16 @@ export function company(others: string[], members: boolean, count: boolean) {
   }
   return out;
 }
-
-export function readList(value: Json | undefined) {
-  try {
-    return h.collect(
-      h.filter_map(h.iter(h.and_then(value, (entry) => h.clone(h.as_array(entry))) ?? []), (entry) => {
-        try {
-          return Object.assign(new Named(), {
-            id: h.requireValue(h.as_str(h.get(entry, "id"))),
-            name: h.as_str(h.get(entry, "name")) ?? "",
-          });
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-  } catch (error) {
-    return h.propagate(error);
+function readList(value: Json | undefined): Named[] {
+  const entries: Named[] = [];
+  if (!Array.isArray(value)) return entries;
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string") continue;
+    entries.push({ id: item.id, name: typeof item.name === "string" ? item.name : "" });
   }
+  return entries;
 }
 
-export function writeList(list: Named[]) {
-  return list.map((entry) => ({
-    id: entry.id,
-    name: entry.name,
-  }));
-}
 export const LISTS = [
   ["only", "Allowed friends", "None yet, so every friend counts.", "a friend"],
   ["never", "Ignored friends", "None yet.", "a friend"],
@@ -169,694 +89,382 @@ export const LISTS = [
 ];
 
 /** A list entry's name as shown: a channel kept with the speaker sign older versions put before it loses it, since its server's icon stands there. */
-export function shown(name: string) {
-  return h.strip_prefix(name, "🔊 ") ?? name;
+function shown(name: string) {
+  return name.replace(/^🔊 /, "");
 }
 
-/** The server of a Discord channel's room id, `discord:<server>:<channel>`. */
-export function serverOf(room: string) {
-  try {
-    const requireValueResult = h.requireValue(
-      h.split_once(h.requireValue(h.strip_prefix(room, "discord:")), ":"),
-    );
-    const server = requireValueResult[0];
-    return server !== "@me" ? server : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+function serverOf(room: string) {
+  const [network, server, channel] = room.split(":");
+  return network === "discord" && channel !== undefined && server !== "@me" ? server : undefined;
 }
 
-export class Place {
-  id = "";
-  name = "";
-  server: string | undefined = undefined;
-  dm = false;
-
-  /** Who is in it: (id, name, own). */
-  people: [string, string, boolean][] = [];
+const host = new Host();
+/** The last look: person to room, and the rooms by id. */
+let previous: Map<string, string> | undefined;
+let currentRooms = new Map<string, Place>();
+let friends: Named[] = [];
+let blocked = new Set<string>();
+let serversByName: Named[] = [];
+/** Friends' avatars and servers' icons by id, for the page's lists. */
+const pictures: Record<string, string> = Object.create(null);
+/** Looks since the friends were read. */
+let looks = 0;
+/** The picker's choice per list, by label. */
+const choosing: Record<string, string> = Object.create(null);
+let currentInterval = 0;
+function allowed(key: string) {
+  return readList(getStored(host, key));
 }
-
-export class Named {
-  id = "";
-  name = "";
-}
-
-export class Messages {
-  host = new Host();
-
-  /** The last look: person to room, and the rooms by id. */
-  last: Record<string, string> | undefined = undefined;
-  rooms: Record<string, Place> = Object.create(null);
-  friends: Named[] = [];
-  blocked: string[] = [];
-  servers: Named[] = [];
-
-  /** Friends' avatars and servers' icons by id, for the page's lists. */
-  pictures: Record<string, string> = Object.create(null);
-
-  /** Looks since the friends were read. */
-  looks = 0;
-
-  /** The picker's choice per list, by label. */
-  choosing: Record<string, string> = Object.create(null);
-  interval = 0;
-
-  list(key: string) {
-    return readList(getStored(this.host, key));
-  }
-
-  startTimer() {
-    const interval = h.clamp(integerSetting(this.host, "interval"), 2, 120);
-    if (interval === this.interval) return;
-    if (this.interval !== 0) {
-      post("timers.cancel", {
-        tag: "look",
-      });
-    }
-    this.interval = interval;
-    post("timers.every", {
-      interval_ms: interval * 1000,
+function startTimer() {
+  const interval = Math.min(120, Math.max(2, integerSetting(host, "interval")));
+  if (interval === currentInterval) return;
+  if (currentInterval !== 0) {
+    post("timers.cancel", {
       tag: "look",
     });
   }
+  currentInterval = interval;
+  post("timers.every", {
+    interval_ms: interval * 1000,
+    tag: "look",
+  });
+}
+function ask(method: string, payload: Json, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+function readPeople() {
+  looks = 0;
+  ask("people.friends", {}, "friends");
+  if (host.boolean("ignore_blocked")) {
+    ask("people.blocked", {}, "blocked");
+  }
+}
+function pollRooms() {
+  looks += 1;
+  if (looks >= 12) {
+    readPeople();
+  }
+  ask(
+    "rooms.list",
+    {
+      limit: 200,
+    },
+    "rooms",
+  );
+}
+function handleReply(tag: string, answer: Answer) {
+  if (answer === "unsupported" || !("ok" in answer)) return;
+  const value = answer.ok;
+  if (tag === "friends") {
+    keepPictures(value, "avatar");
+    friends = readList(value);
+    friends.sort(byName);
+  } else if (tag === "blocked") {
+    blocked = new Set(readList(value).map((person) => person.id));
+  } else if (tag === "servers") {
+    keepPictures(value, "icon");
+    const servers = readList(value);
+    for (const server of servers) {
+      server.id = bare(server.id);
+    }
+    servers.sort(byName);
+    serversByName = servers;
+    drawPage();
+  } else if (tag === "rooms") {
+    compare(value);
+  }
+}
+function byName(a: Named, b: Named) {
+  const left = a.name.toLowerCase(),
+    right = b.name.toLowerCase();
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
-  ask(method: string, payload: Json, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
+function keepPictures(list: Json, key: string) {
+  if (!Array.isArray(list)) return;
+  for (const item of list) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const url = item[key];
+    if (typeof item.id === "string" && typeof url === "string" && url.startsWith("https://"))
+      pictures[bare(item.id)] = url;
+  }
+}
+function getPicture(key: string, id: string) {
+  return pictures[key === "channels" ? (serverOf(id) ?? "") : id] ?? "";
+}
+
+function compare(rooms: Json) {
+  const found = places(rooms);
+  remember(found);
+  const mine = new Set<string>();
+  const now = new Map<string, string>();
+  for (const room of found) {
+    for (const { id, own } of room.people) {
+      if (own) mine.add(room.id);
+      else if (!now.has(id)) now.set(id, room.id);
     }
   }
 
-  readPeople() {
-    this.looks = 0;
-    this.ask("people.friends", {}, "friends");
-    if (this.host.boolean("ignore_blocked")) {
-      this.ask("people.blocked", {}, "blocked");
-    }
-  }
+  // Keep the previous snapshot for people who left the last occupied room.
+  const before = currentRooms;
+  currentRooms = new Map(found.map((place) => [place.id, place]));
+  const last = previous;
+  previous = now;
+  if (!last && !host.boolean("startup")) return;
 
-  withLook() {
-    this.looks += 1;
-    if (this.looks >= 12) {
-      this.readPeople();
-    }
-    this.ask(
-      "rooms.list",
-      {
-        limit: 200,
-      },
-      "rooms",
-    );
+  const lines: [string, string, string][] = [];
+  for (const change of changes(last ?? new Map(), now)) {
+    if (!wanted(change, mine)) continue;
+    const text = describe(change, before);
+    if (text) lines.push([text, change.room, change.kind]);
   }
+  tell(lines);
+}
 
-  handleReply(tag: string, answer: Answer) {
-    if (!h.has(answer, "ok")) return;
-    const value = answer.ok;
-    if (tag === "friends") {
-      this.keepPictures(value, "avatar");
-      this.friends = readList(value);
-      h.sort_by_key(this.friends, (friend) => friend.name.toLowerCase());
-    } else if (tag === "blocked") {
-      this.blocked = h.unique(h.map(h.iter(readList(value)), (person) => person.id));
-    } else if (tag === "servers") {
-      this.keepPictures(value, "icon");
-      const servers = readList(value);
-      for (const item of h.items(servers)) {
-        const server = item;
-        server.id = bare(server.id);
-      }
-      h.sort_by_key(servers, (server) => server.name.toLowerCase());
-      this.servers = servers;
-      this.drawPage();
-    } else if (tag === "rooms") {
-      this.compare(value);
-    }
+function remember(found: Place[]) {
+  const seen = allowed("seen");
+  let changed = false;
+  for (const place of found) {
+    if (place.dm) continue;
+    const server = place.server ? serverName(place.server) : undefined;
+    const name = server === undefined ? place.name : place.name + " · " + server;
+    const entry = seen.find((entry) => entry.id === place.id);
+    if (entry?.name === name) continue;
+    if (entry) entry.name = name;
+    else seen.push({ id: place.id, name });
+    changed = true;
   }
+  if (changed) putStored(host, "seen", seen.slice(-200));
+}
+function serverName(server: string) {
+  return serversByName.find((entry) => entry.id === server)?.name;
+}
 
-  /** The new look against the last: what to say. */
-  keepPictures(list: Json, key: string) {
-    for (const entry of h.items(h.iter(h.as_array(list)))) {
-      const nextEntry = [
-        h.as_str(entry?.id),
-        h.filter(h.as_str(entry[key]), (p) => h.starts_with(p, "https://")),
-      ] as const;
-      if (nextEntry[0] != null && nextEntry[1] != null) {
-        const [id, picture] = nextEntry;
-        h.insert(this.pictures, bare(id), picture);
-      }
-    }
+function wanted({ kind, person, room }: Change, mine: Set<string>) {
+  if (!host.boolean(kind)) return false;
+  if (host.string("who") !== "everyone") {
+    if (!friends.some((friend) => friend.id === person)) return false;
+    const only = allowed("only");
+    if (only.length && !only.some((entry) => entry.id === person)) return false;
   }
+  if (allowed("never").some((entry) => entry.id === person)) return false;
+  if (host.boolean("ignore_blocked") && blocked.has(person)) return false;
+  if (!host.boolean("same_channel") && mine.has(room)) return false;
+  const place = currentRooms.get(room);
+  if (place?.dm || room.includes(":@me:")) return host.boolean("dm_calls");
+  const server = place?.server ?? serverOf(room);
+  const listed =
+    allowed("channels").some((entry) => entry.id === room) ||
+    allowed("servers").some((entry) => entry.id === server);
+  return host.string("places") === "allow" ? listed : !listed;
+}
 
-  /** The picture before a list's entry: a person's avatar, a server's icon, or a channel's server's icon. */
-  picture(key: string, id: string) {
-    const nextId = key === "channels" ? (serverOf(id) ?? "") : id;
-    return h.clone(h.get(this.pictures, nextId)) ?? "";
-  }
+function describe({ kind, room, person, from }: Change, before: Map<string, Place>) {
+  const template = host.string(kind + "_text");
+  if (!template.trim()) return;
+  const place = currentRooms.get(room) ?? before.get(room);
+  const origin = from ? (currentRooms.get(from) ?? before.get(from)) : undefined;
+  const member = place?.people.find((p) => p.id === person) ?? origin?.people.find((p) => p.id === person);
+  const name = member?.name || friends.find((friend) => friend.id === person)?.name || "Someone";
+  const channel = place?.dm ? "a call in " + place.name : (place?.name ?? "a voice channel");
+  const server = place?.server ? (serverName(place.server) ?? "") : "";
+  const text = fill(template, [
+    ["user", name],
+    ["channel", channel],
+    ["server", server],
+    ["from", origin?.name ?? ""],
+  ]);
+  if (kind === "leave") return text;
+  const others = place?.people.filter((p) => p.id !== person).map((p) => (p.own ? "you" : p.name)) ?? [];
+  return text + company(others, host.boolean("members"), host.boolean("count"));
+}
 
-  compare(rooms: Json) {
-    const found = places(rooms);
-    this.remember(found);
-    const now = whereabouts(found);
-    const before = h.clone(this.rooms);
-    this.rooms = h.dictionary(h.map(h.iter(found), (place) => [h.clone(place.id), h.clone(place)]));
-    const last = this.last;
-    this.last = h.clone(now);
-    let nextChanges;
-    if (last != null) {
-      nextChanges = changes(last, now);
-    } else if (last == null && this.host.boolean("startup")) {
-      nextChanges = changes(Object.create(null), now);
-    } else if (last == null) return;
-    const mine = h.unique(
-      h.map(
-        h.filter(h.iter(found), (place) => h.any(h.iter(place.people), (item) => item[2])),
-        (place) => h.clone(place.id),
-      ),
-    );
-    const lines = h.collect(
-      h.filter_map(
-        h.filter(h.iter(nextChanges), (change) => this.wanted(change, mine)),
-        (change) =>
-          h.map(this.withLine(change, before), (item) => {
-            const [text, kind] = item;
-            return [text, Change.withRoom(change), kind];
-          }),
-      ),
-    );
-    this.tell(lines);
-  }
-
-  /** The voice channels seen, for the channel picker. */
-  remember(found: Place[]) {
-    let seen = this.list("seen");
-    let grew = false;
-    for (const item of h.items(h.filter(h.iter(found), (place) => !place.dm))) {
-      const place = item;
-      const label = this.placeLabel(place);
-      const findResult = h.find(h.iter(seen), (entry) => h.equal(entry.id, place.id));
-      if (findResult != null && h.equal(findResult.name, label)) {
-      } else if (findResult != null) {
-        findResult.name = label;
-        grew = true;
-      } else {
-        seen = h.append(
-          seen,
-          Object.assign(new Named(), {
-            id: h.clone(place.id),
-            name: label,
-          }),
-        );
-        grew = true;
-      }
+function tell(lines: [string, string, string][]) {
+  if (lines.length === 0) return;
+  const most = Math.trunc(Math.min(50, Math.max(1, integerSetting(host, "most"))));
+  const toast = host.boolean("toast");
+  const notify = host.boolean("notify");
+  const notice = host.boolean("notice");
+  for (const [text, room] of lines.slice(0, most)) {
+    if (toast) {
+      uiLib.toast_with(text, room, "voice");
     }
-    if (grew) {
-      if (h.len(seen) > 200) {
-        h.drain(seen, h.range(0, h.len(seen) - 200));
-      }
-      putStored(this.host, "seen", writeList(seen));
-    }
-  }
-
-  serverName(server: string) {
-    return h.map(
-      this.servers.find((entry) => entry.id === server),
-      (entry) => h.clone(entry.name),
-    );
-  }
-
-  placeLabel(place: Place) {
-    const andThenResult = h.and_then(place.server, (server) => this.serverName(server));
-    if (andThenResult != null) {
-      const server = andThenResult;
-      return `${place.name} · ${server}`;
-    } else return place.name;
-  }
-
-  wanted(change: any, mine: string[]) {
-    let kind;
-    if (change?.variant === "Join") {
-      kind = "join";
-    } else if (change?.variant === "Leave") {
-      kind = "leave";
-    } else if (change?.variant === "Move") {
-      kind = "move";
-    }
-    if (!kind || !this.host.boolean(kind)) return false;
-    const person = Change.withPerson(change);
-    const listed = (key: string) => h.any(h.iter(this.list(key)), (entry) => h.equal(entry.id, person));
-    if (this.host.string("who") !== "everyone") {
-      if (!this.friends.some((friend) => friend.id === person)) return false;
-      const only = this.list("only");
-      if (!h.is_empty(only) && !h.any(h.iter(only), (entry) => h.equal(entry.id, person))) return false;
-    }
-    if (listed("never")) return false;
-    if (this.host.boolean("ignore_blocked") && h.contains(this.blocked, person)) return false;
-    const room = Change.withRoom(change);
-    if (!this.host.boolean("same_channel") && h.contains(mine, room)) return false;
-    const place = h.get(this.rooms, room);
-    const dm = h.is_some_and(place, (nextPlace) => nextPlace.dm) || h.contains(room, ":@me:");
-    if (dm) return this.host.boolean("dm_calls");
-    const server = h.otherwise(
-      h.and_then(place, (nextPlace) => h.clone(nextPlace.server)),
-      () => serverOf(room),
-    );
-    const inLists =
-      h.any(h.iter(this.list("channels")), (entry) => h.equal(entry.id, room)) ||
-      h.is_some_and(server, (nextServer) =>
-        h.any(h.iter(this.list("servers")), (entry) => h.equal(entry.id, nextServer)),
-      );
-    if (this.host.string("places") === "allow") return inLists;
-    return !inLists;
-  }
-
-  /** The words for one change; `before` holds the rooms as they were, for one somebody left. */
-  withLine(change: any, before: Record<string, Place>) {
-    const roomOf = (id: string) => h.otherwise(h.get(this.rooms, id), () => h.get(before, id));
-    const place = roomOf(Change.withRoom(change));
-    const person = Change.withPerson(change);
-    const name = h.otherwise(
-      h.otherwise(
-        h.filter(
-          h.map(
-            h.find(
-              h.flat_map(
-                h.flatten(
-                  h.iter([
-                    place,
-                    roomOf(
-                      (() => {
-                        if (change?.variant === "Move") {
-                          const from = change.from;
-                          return from;
-                        } else {
-                          return Change.withRoom(change);
-                        }
-                      })(),
-                    ),
-                  ]),
-                ),
-                (nextPlace) => h.iter(nextPlace.people),
-              ),
-              (item) => {
-                const id = item[0];
-                return h.equal(id, person);
-              },
-            ),
-            (item) => {
-              const name = item[1];
-              return h.clone(name);
-            },
-          ),
-          (name) => !h.is_empty(name),
-        ),
-        () =>
-          h.map(
-            this.friends.find((friend) => friend.id === person),
-            (friend) => h.clone(friend.name),
-          ),
-      ),
-      () => "Someone",
-    );
-    const channel = h.map_or_else(
-      place,
-      () => "a voice channel",
-      (nextPlace) => {
-        if (nextPlace.dm) return `a call in ${nextPlace.name}`;
-        return h.clone(nextPlace.name);
-      },
-    );
-    const server =
-      h.and_then(
-        h.and_then(place, (nextPlace) => nextPlace.server),
-        (server) => this.serverName(server),
-      ) ?? "";
-    const result = (() => {
-      if (change?.variant === "Join") return ["join_text", "join"];
-      if (change?.variant === "Leave") return ["leave_text", "leave"];
-      if (change?.variant === "Move") return ["move_text", "move"];
-    })();
-    if (!result) return;
-    const [key, kind] = result;
-    let nextFrom;
-    if (change?.variant === "Move") {
-      const from = change.from;
-      nextFrom = h.map(roomOf(from), (nextPlace) => h.clone(nextPlace.name)) ?? "";
-    } else {
-      nextFrom = "";
-    }
-    const template = this.host.string(key);
-    if (template.trim().length === 0) return;
-    let text = fill(template, [
-      ["user", name],
-      ["channel", channel],
-      ["server", server],
-      ["from", nextFrom],
-    ]);
-    if (change?.variant !== "Leave") {
-      const others =
-        h.map(place, (nextPlace) =>
-          h.collect(
-            h.map(
-              h.filter(h.iter(nextPlace.people), (item) => {
-                const id = item[0];
-                return !h.equal(id, person);
-              }),
-              (item) => {
-                const nextName = item[1];
-                const own = item[2];
-                if (own) return "you";
-                return h.clone(nextName);
-              },
-            ),
-          ),
-        ) ?? [];
-      text += company(others, this.host.boolean("members"), this.host.boolean("count"));
-    }
-    return [text, kind];
-  }
-
-  tell(lines: [string, string, string][]) {
-    if (lines.length === 0) return;
-    const most = Math.trunc(h.clamp(integerSetting(this.host, "most"), 1, 50));
-    const entry = [
-      this.host.boolean("toast"),
-      this.host.boolean("notify"),
-      this.host.boolean("notice"),
-    ] as const;
-    const toast = entry[0];
-    const notify = entry[1];
-    const notice = entry[2];
-    for (const item of h.items(h.iter(lines).take(most))) {
-      const [text, room] = item;
-      if (toast) {
-        uiLib.toast_with(text, room, "voice");
-      }
-      if (notify) {
-        post("notify.send", {
-          text: uiLib.clip(text, 400),
-          room,
-        });
-      }
-      if (notice) {
-        uiLib.notice(text);
-      }
-    }
-    if (lines.length > most) {
-      const rest = `${lines.length - most} more voice changes`;
-      if (toast) {
-        uiLib.toast(rest);
-      }
-      if (notify) {
-        post("notify.send", {
-          text: rest,
-        });
-      }
-      if (notice) {
-        uiLib.notice(rest);
-      }
-    }
-    if (this.host.boolean("sound")) {
-      const kind = lines[0][2];
-      post("audio.play", {
-        asset: kind,
-        volume: h.clamp(integerSetting(this.host, "volume"), 0, 100),
+    if (notify) {
+      post("notify.send", {
+        text: uiLib.clip(text, 400),
+        room,
       });
     }
-  }
-
-  /** What each list's picker offers, as (label, entry). */
-  candidates(key: string) {
-    let pool;
-    if (key === "only" || key === "never") {
-      pool = h.clone(this.friends);
-    } else if (key === "servers") {
-      pool = h.clone(this.servers);
-    } else {
-      pool = this.list("seen");
+    if (notice) {
+      uiLib.notice(text);
     }
-    const taken = this.list(key);
-    let out = [];
-    for (const item of h.items(
-      h.filter(h.iter(pool), (entry) => !h.any(h.iter(taken), (t) => h.equal(t.id, entry.id))),
-    )) {
-      let label = h.is_empty(item.name.trim()) ? h.clone(item.id) : shown(item.name);
-      if (
-        h.any(h.iter(out), (nextItem) => {
-          const l = nextItem[0];
-          return h.equal(l, label);
-        })
-      ) {
-        label = `${label} (${item.id})`;
-      }
-      out = h.append(out, [label, item]);
-      if (h.len(out) >= 100) break;
-    }
-    return out;
   }
+  if (lines.length > most) {
+    const rest = `${lines.length - most} more voice changes`;
+    if (toast) {
+      uiLib.toast(rest);
+    }
+    if (notify) {
+      post("notify.send", {
+        text: rest,
+      });
+    }
+    if (notice) {
+      uiLib.notice(rest);
+    }
+  }
+  if (host.boolean("sound")) {
+    const kind = lines[0][2];
+    post("audio.play", {
+      asset: kind,
+      volume: Math.min(100, Math.max(0, integerSetting(host, "volume"))),
+    });
+  }
+}
+/** What each list's picker offers, as (label, entry). */
+function getCandidates(key: string) {
+  const pool =
+    key === "only" || key === "never" ? friends : key === "servers" ? serversByName : allowed("seen");
+  const taken = new Set(allowed(key).map((entry) => entry.id));
+  const options = new Map<string, Named>();
+  for (const item of pool) {
+    if (taken.has(item.id)) continue;
+    let label = item.name.trim() ? shown(item.name) : item.id;
+    if (options.has(label)) label += " (" + item.id + ")";
+    options.set(label, item);
+    if (options.size >= 100) break;
+  }
+  return options;
+}
 
-  drawPage() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = [form(["join", "members", "count", "same_channel", "notify"])];
-    const block = (nextRows: Row[], key: string) => {
-      const nextEntry =
-        LISTS.find((item) => {
-          const k = item[0];
-          return k === key;
-        }) ?? LISTS[0];
-      const title = nextEntry[1];
-      const empty = nextEntry[2];
-      const singular = nextEntry[3];
-      const entries = this.list(key);
-      const people = !!(key === "only" || key === "never");
-      const caption = h.is_empty(entries) ? title : `${title} · ${h.len(entries)}`;
-      nextRows.push(uiLib.row([uiLib.caption(caption)]));
-      if (key === "only") {
-        nextRows.push(uiLib.row([uiLib.muted("Friends you want to receive join messages from")]));
-      } else if (key === "never") {
-        nextRows.push(uiLib.row([uiLib.muted("Friends you don't want to receive join messages from")]));
-      }
-      if (h.is_empty(entries)) {
-        nextRows.push(uiLib.row([uiLib.muted(empty)]));
-      }
-      for (const item of h.items(h.enumerate(h.iter(entries).take(40)))) {
-        const [index, entry] = item;
-        nextRows.push(
-          uiLib.row([
-            uiLib.list_row(this.picture(key, entry.id), shown(entry.name), "", people, [
-              uiLib.ghost(`remove.${key}.${index}`, "Remove"),
-            ]),
+function drawPage() {
+  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const rows = [form(["join", "members", "count", "same_channel", "notify"])];
+  function block(key: string) {
+    const [, title, empty, singular] = LISTS.find(([id]) => id === key) ?? LISTS[0];
+    const entries = allowed(key);
+    const people = key === "only" || key === "never";
+    rows.push(uiLib.row([uiLib.caption(entries.length ? title + " · " + entries.length : title)]));
+    if (key === "only") rows.push(uiLib.row([uiLib.muted("Friends you want to receive join messages from")]));
+    if (key === "never")
+      rows.push(uiLib.row([uiLib.muted("Friends you don't want to receive join messages from")]));
+    if (!entries.length) rows.push(uiLib.row([uiLib.muted(empty)]));
+    for (const [index, entry] of entries.slice(0, 40).entries()) {
+      rows.push(
+        uiLib.row([
+          uiLib.list_row(getPicture(key, entry.id), shown(entry.name), "", people, [
+            uiLib.ghost("remove." + key + "." + index, "Remove"),
           ]),
-        );
-      }
-      const candidates = this.candidates(key);
-      if (h.is_empty(candidates)) {
-        nextRows.push(
-          uiLib.row([
-            uiLib.muted(
-              (() => {
-                if (key === "channels")
-                  return "Voice channels show up here once someone has been in them while the plugin runs.";
-                if (key === "servers") return "Reading your servers…";
-                return "No more friends to add.";
-              })(),
-            ),
-          ]),
-        );
-      } else {
-        const options = h.collect(
-          h.map(h.iter(candidates), (item) => {
-            const [label, entry] = item;
-            return [h.clone(label), this.picture(key, entry.id)];
-          }),
-        );
-        const labels = h.collect(
-          h.map(h.iter(candidates), (item) => {
-            const label = item[0];
-            return h.as_str(label);
-          }),
-        );
-        const chosen = h.otherwise(
-          h.clone(h.filter(h.get(this.choosing, key), (c) => h.contains(labels, h.as_str(c)))),
-          () => labels[0],
-        );
-        nextRows.push(
-          uiLib.row([
-            uiLib.setting_with(`Add ${singular}`, "", [
-              uiLib.picker_with_icons(`pick.${key}`, "", options, chosen),
-              uiLib.small(uiLib.secondary(`add.${key}`, "Add")),
-            ]),
-          ]),
-        );
-      }
-    };
-    block(rows, "only");
-    block(rows, "never");
-    rows.push(form(["ignore_blocked"]));
-    rows = h.extended(rows, uiLib.group("Whose joins and where", [form(["who", "places", "dm_calls"])]));
-    block(rows, "servers");
-    block(rows, "channels");
-    rows = h.extended(
-      rows,
-      uiLib.group("Messages", [form(["join_text", "leave", "leave_text", "move", "move_text"])]),
-    );
-    rows = h.extended(
-      rows,
-      uiLib.group("How you're told", [
-        form(["toast", "notice", "sound", "volume", "interval", "most", "startup"]),
-      ]),
-    );
+        ]),
+      );
+    }
+    const candidates = getCandidates(key);
+    if (!candidates.size) {
+      const hint =
+        key === "channels"
+          ? "Voice channels show up here once someone has been in them while the plugin runs."
+          : key === "servers"
+            ? "Reading your servers…"
+            : "No more friends to add.";
+      rows.push(uiLib.row([uiLib.muted(hint)]));
+      return;
+    }
+    const options = Array.from(candidates, ([label, entry]) => [label, getPicture(key, entry.id)]);
+    const chosen = candidates.has(choosing[key]) ? choosing[key] : options[0][0];
     rows.push(
       uiLib.row([
-        uiLib.setting_with("Try it", "Shows an example message and plays the chime.", [
-          uiLib.small(uiLib.secondary("try", "Show an example")),
-          uiLib.small(uiLib.secondary("listen", "Play the chime")),
+        uiLib.setting_with("Add " + singular, "", [
+          uiLib.picker_with_icons("pick." + key, "", options, chosen),
+          uiLib.small(uiLib.secondary("add." + key, "Add")),
         ]),
       ]),
     );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
   }
-
-  pageInput(id: string, value: string) {
-    if (id === "#opened") {
-      this.ask("servers.list", {}, "servers");
-      this.drawPage();
-      return;
-    }
-    if (id === "try") {
-      const text = fill(this.host.string("join_text"), [
-        ["user", "Ada"],
-        ["channel", "Lounge"],
-        ["server", "Book Club"],
-        ["from", ""],
-      ]);
-      const nextText = `${text}${company(["Bo", "Cy"], this.host.boolean("members"), this.host.boolean("count"))}`;
-      uiLib.toast(nextText);
-      return;
-    }
-    if (id === "listen") {
-      post("audio.play", {
-        asset: "join",
-        volume: h.clamp(integerSetting(this.host, "volume"), 0, 100),
-      });
-      return;
-    }
-    {
-      const key = h.strip_prefix(id, "pick.");
-      if (key != null) {
-        h.insert(this.choosing, key, value);
-        return;
-      }
-    }
-    {
-      const key = h.strip_prefix(id, "add.");
-      if (key != null) {
-        const candidates = this.candidates(key);
-        const chosen = h.clone(h.get(this.choosing, key));
-        const pick =
-          h.find(h.iter(candidates), (item) => {
-            const label = item[0];
-            return h.equal(label, chosen);
-          }) ?? h.first(candidates);
-        if (pick != null) {
-          const entry = pick[1];
-          let list = this.list(key);
-          list = h.append(list, h.clone(entry));
-          putStored(this.host, key, writeList(list));
-          h.remove(this.choosing, key);
-        }
-        this.drawPage();
-        return;
-      }
-    }
-    {
-      const rest = h.strip_prefix(id, "remove.");
-      let entry;
-      let key;
-      let index;
-      let nextEntry;
-      let nextIndex;
-      if (rest != null) {
-        if (
-          ((entry = h.rsplit_once(rest, ".")), entry != null) &&
-          ((key = entry[0]), true) &&
-          ((index = entry[1]), true) &&
-          ((nextEntry = h.parse(index)), nextEntry != null) &&
-          ((nextIndex = nextEntry), true)
-        ) {
-          const list = this.list(key);
-          if (nextIndex < h.len(list)) {
-            h.remove(list, nextIndex);
-            putStored(this.host, key, writeList(list));
-          }
-          this.drawPage();
-        }
-      }
-    }
+  block("only");
+  block("never");
+  rows.push(form(["ignore_blocked"]));
+  rows.push(...uiLib.group("Whose joins and where", [form(["who", "places", "dm_calls"])]));
+  block("servers");
+  block("channels");
+  rows.push(...uiLib.group("Messages", [form(["join_text", "leave", "leave_text", "move", "move_text"])]));
+  rows.push(
+    ...uiLib.group("How you're told", [
+      form(["toast", "notice", "sound", "volume", "interval", "most", "startup"]),
+    ]),
+  );
+  rows.push(
+    uiLib.row([
+      uiLib.setting_with("Try it", "Shows an example message and plays the chime.", [
+        uiLib.small(uiLib.secondary("try", "Show an example")),
+        uiLib.small(uiLib.secondary("listen", "Play the chime")),
+      ]),
+    ]),
+  );
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
+}
+function pageInput(id: string, value: string) {
+  if (id === "#opened") {
+    ask("servers.list", {}, "servers");
+    drawPage();
+    return;
   }
-
-  activate() {
-    this.host.load(manifest);
-    this.readPeople();
-    this.ask("servers.list", {}, "servers");
-    this.startTimer();
-    this.withLook();
+  if (id === "try") {
+    const text = fill(host.string("join_text"), [
+      ["user", "Ada"],
+      ["channel", "Lounge"],
+      ["server", "Book Club"],
+      ["from", ""],
+    ]);
+    const nextText = `${text}${company(["Bo", "Cy"], host.boolean("members"), host.boolean("count"))}`;
+    uiLib.toast(nextText);
+    return;
   }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.settings.some((key) => key === "interval")) {
-      this.startTimer();
-    }
-    if (answers.settings.some((key) => key === "ignore_blocked")) {
-      this.readPeople();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
+  if (id === "listen") {
+    post("audio.play", {
+      asset: "join",
+      volume: Math.min(100, Math.max(0, integerSetting(host, "volume"))),
+    });
+    return;
   }
-
-  handleTimer(tag: string) {
-    if (tag === "look") {
-      this.withLook();
-    }
+  const [action, key, index] = id.split(".");
+  if (!LISTS.some(([name]) => name === key)) return;
+  if (action === "pick") {
+    choosing[key] = value;
+    return;
   }
-
-  handleInput(input: Input) {
-    if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      const value = input.value;
-      if (slot === "settings.page") {
-        this.pageInput(id, value);
-      }
-    }
-  }
+  const list = allowed(key);
+  if (action === "add") {
+    const candidates = getCandidates(key);
+    const pick = candidates.get(choosing[key]) ?? candidates.values().next().value;
+    if (!pick) return;
+    list.push(pick);
+    delete choosing[key];
+  } else if (action === "remove" && /^\d+$/.test(index) && Number(index) < list.length) {
+    list.splice(Number(index), 1);
+  } else return;
+  putStored(host, key, list);
+  drawPage();
 }
 
-export class Change {
-  static withPerson(kind: { variant: string; person: string; room: string }) {
-    return kind.person;
-  }
-
-  /** The room the message is about: where they are now, or where they left. */
-  static withRoom(kind: { variant: string; person: string; room: string }) {
-    return kind.room;
-  }
-}
-
-const plugin = new Messages();
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    readPeople();
+    ask("servers.list", {}, "servers");
+    startTimer();
+    pollRooms();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
+  input({ kind, slot, id, value }) {
+    if (kind === "widget" && slot === "settings.page" && id) pageInput(id, value ?? "");
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
+    const { settings, replies } = host.absorb(batch);
+    if (settings.includes("interval")) startTimer();
+    if (settings.includes("ignore_blocked")) readPeople();
+    for (const [tag, answer] of replies) handleReply(tag, answer);
+    for (const tag of batch.timers ?? []) if (tag === "look") pollRooms();
   },
 });

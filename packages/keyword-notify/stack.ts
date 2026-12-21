@@ -1,154 +1,92 @@
-import type { Json } from "@yapfast/sdk";
-import * as h from "../../kit/helpers";
-import { post } from "../../kit/host";
+import { post, type Json } from "@yapfast/sdk";
+import * as ui from "../../kit/ui";
 import { room_parts, server_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
 
-export const AVATAR = 40;
+type Toast = {
+  avatar?: string;
+  title: string;
+  line: string;
+};
 
-/** Only an `https://` picture, else none. */
-export function picture(address: string | undefined) {
-  return h.filter(address, (nextAddress) => nextAddress.startsWith("https://")) ?? "";
-}
-
-export class Entry {
-  n = 0;
-  at = 0;
-  shown = new Shown();
-  room = "";
-  message = "";
-}
-
-export class Shown {
-  header: [string, string] | undefined = undefined;
-  picture = "";
-  name = "";
-  line = "";
-
-  static create(avatar: string | undefined, name: string, line: string) {
-    return Object.assign(new Shown(), {
-      header: undefined,
-      picture: picture(avatar),
-      name,
-      line,
-    });
-  }
-
-  /** A notification titled as Vencord's card is; drawn like the others. */
-  static card(avatar: string | undefined, title: string, line: string) {
-    return Shown.create(avatar, title, line);
-  }
-}
+type Entry = {
+  n: number;
+  at: number;
+  shown: Toast;
+  room: string;
+  message: string;
+};
 
 export class Stack {
-  entries: Entry[] = [];
-  next = 0;
-  names: Record<string, string> = Object.create(null);
-
-  /** Servers' names and icons by id, from `servers.list`. */
-  servers: Record<string, [string, string]> = Object.create(null);
-
-  /** Whether `servers.list` was asked for, and whether it answered. */
-  servers_asked = false;
-  servers_answered = false;
-
+  private entries: Entry[] = [];
+  private next = 0;
+  private names = new Map<string, string>();
+  private servers = new Map<string, [string, string]>();
+  serversAsked = false;
+  serversAnswered = false;
   roomName(room: string) {
-    return h.get(this.names, room);
+    return this.names.get(room);
   }
-
-  /** `servers.list`'s answer: each server's name and icon. */
   rememberServers(answer: Json) {
-    for (const server of h.items(h.iter(h.as_array(answer)))) {
-      const entry = [h.as_str(server?.id), h.as_str(server?.name)] as const;
-      if (entry[0] != null && entry[1] != null) {
-        const [id, name] = entry;
-        const nextId = server_id(id);
-        h.insert(this.servers, nextId, [name, picture(h.as_str(server?.icon))]);
-      }
+    if (!Array.isArray(answer)) return;
+    for (const server of answer) {
+      if (!server || typeof server !== "object" || Array.isArray(server)) continue;
+      const { id, name, icon } = server;
+      if (typeof id === "string" && typeof name === "string")
+        this.servers.set(server_id(id), [
+          name,
+          typeof icon === "string" && icon.startsWith("https://") ? icon : "",
+        ]);
     }
   }
-
-  /** The name and icon of the server `room` is in, when known. */
   serverOf(room: string) {
-    try {
-      const requireValueResult = h.requireValue(room_parts(room));
-      const server = requireValueResult[0];
-      return h.get(this.servers, server);
-    } catch (error) {
-      return h.propagate(error);
-    }
+    const parts = room_parts(room);
+    if (parts) return this.servers.get(parts[0]);
   }
-
   rememberRoom(room: string, name: string) {
-    if (h.len(this.names) > 400) {
-      this.names = h.clear(this.names);
-    }
-    h.insert(this.names, room, name);
+    if (this.names.size > 400) this.names.clear();
+    this.names.set(room, name);
   }
-
-  /** Adds a toast; the oldest go when there are more than `most`. */
-  push(at: number, shown: Shown, room: string, message: string, most: number) {
-    this.next += 1;
-    this.entries.push(
-      Object.assign(new Entry(), {
-        n: this.next,
-        at,
-        shown,
-        room,
-        message,
-      }),
-    );
-    const over = h.saturating_sub(this.entries.length, Math.max(most, 1));
-    h.drain(this.entries, h.range(0, over));
+  push(at: number, shown: Toast, room: string, message: string, most: number) {
+    this.entries.push({
+      n: ++this.next,
+      at,
+      shown,
+      room,
+      message,
+    });
+    this.entries.splice(0, Math.max(0, this.entries.length - Math.max(1, most)));
   }
-
   clear() {
-    this.entries = h.clear(this.entries);
+    this.entries = [];
   }
-
-  /** Draws the toasts that are still young, newest at the bottom. */
   draw(now: number, keepMs: number) {
-    h.retain(this.entries, (entry) => h.saturating_sub(now, entry.at) < keepMs);
-    if (this.entries.length === 0) {
-      uiLib.clear_slot("toast");
+    this.entries = this.entries.filter((entry) => now - entry.at < keepMs);
+    if (!this.entries.length) {
+      ui.clear_slot("toast");
       return;
     }
-    let rows = [];
-    for (const item of this.entries) {
-      const shown = item.shown;
-      if (rows.length !== 0) {
-        rows.push(uiLib.row([uiLib.divider()]));
-      }
-      let sub;
-      const header = shown.header;
-      if (header != null && !h.is_empty(shown.line)) {
-        const words = header[1];
-        sub = `${words}\n${shown.line}`;
-      } else if (header != null) {
-        const words = header[1];
-        sub = h.clone(words);
-      } else {
-        sub = h.clone(shown.line);
-      }
-      const message = uiLib.list_choice(`open.${item.n}`, shown.picture, shown.name, sub, true, false);
-      message.width = AVATAR;
-      rows.push(uiLib.row([message]));
+    const rows = [];
+    for (const {
+      n,
+      shown: { avatar, title, line },
+    } of this.entries) {
+      if (rows.length) rows.push(ui.row([ui.divider()]));
+      const image = avatar?.startsWith("https://") ? avatar : "";
+      const toast = ui.list_choice("open." + n, image, title, line, true, false);
+      toast.width = 40;
+      rows.push(ui.row([toast]));
     }
-    uiLib.set_slot("toast", uiLib.tree(rows));
+    ui.set_slot("toast", ui.tree(rows));
   }
-
-  /** Opens the message a notification is about, for a click on it. */
   open(id: string) {
-    const andThenResult = h.and_then(h.strip_prefix(id, "open."), (n) => h.ok(h.parse(n)));
-    if (andThenResult == null) return false;
-    const n = andThenResult;
-    const findResult = this.entries.find((entry) => entry.n === n && entry.room.length !== 0);
-    if (findResult != null) {
+    if (!/^open\.\d+$/.test(id)) return false;
+    const number = Number(id.slice(5));
+    const entry = this.entries.find(({ n }) => n === number);
+    if (entry?.room)
       post("messages.jump_to", {
-        room: findResult.room,
-        message: findResult.message,
+        room: entry.room,
+        message: entry.message,
       });
-    }
     return true;
   }
 }

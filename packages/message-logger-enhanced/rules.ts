@@ -1,4 +1,3 @@
-import * as h from "../../kit/helpers";
 import { is_dm, room_parts } from "../../kit/text";
 
 export function has(list: string[], id: string) {
@@ -8,11 +7,10 @@ export function has(list: string[], id: string) {
 /** Whether the message is left out of the log. */
 export function shouldIgnore(rules: Rules, world: World, muted: Muted, subject: Subject) {
   if (subject.edit ? !rules.log_edits : !rules.log_deletes) return true;
-  const entry = room_parts(subject.room) ?? ["", subject.room];
-  const [server, channel] = entry;
+  const [server, channel] = room_parts(subject.room) ?? ["", subject.room];
   const nextServer = server === "@me" ? "" : server;
   const dm = is_dm(subject.room);
-  const isCurrent = h.equal(world.current, subject.room);
+  const isCurrent = world.current === subject.room;
   if (rules.ignore_self && subject.own) return true;
   if (subject.own && subject.edit && rules.ignore_self_edits) return true;
   if (rules.always_dms && dm) return false;
@@ -36,9 +34,9 @@ export function shouldIgnore(rules: Rules, world: World, muted: Muted, subject: 
   if (anyWhite) return false;
   if (subject.from_cache && !rules.cache_from_servers && nextServer.length !== 0 && !serverWhite) return true;
   if (anyBlack && (!authorWhite || !channelWhite)) return true;
-  if (rules.ignore_muted_servers && nextServer.length !== 0 && h.contains(muted.servers, nextServer))
+  if (rules.ignore_muted_servers && nextServer.length !== 0 && muted.servers.includes(nextServer))
     return true;
-  return rules.ignore_muted_channels && nextServer.length !== 0 && h.contains(muted.channels, channel);
+  return rules.ignore_muted_channels && nextServer.length !== 0 && muted.channels.includes(channel);
 }
 
 export class Ids {

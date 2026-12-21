@@ -1,7 +1,6 @@
 import {
   register,
   type Answer,
-  type Batch,
   type Cell,
   type Command,
   type Json,
@@ -10,13 +9,25 @@ import {
 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  is_ascii_alphanumeric as isAsciiAlphanumeric,
+  map as mapValue,
+  retain,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
-import * as friendsLib from "../../kit/friends";
+import { invites, create_invite as createInvite, revoke_invites as revokeInvites } from "../../kit/friends";
 import { Host, appNowMs } from "../../kit/host";
 import { refusal } from "../../kit/request";
-import * as uiLib from "../../kit/ui";
-
+import * as ui from "../../kit/ui";
 export const SECTIONS = [
   ["Links", ["copy_new", "link_form", "confirm_revoke"]],
   ["List", ["show_uses", "time_style", "clock"]],
@@ -25,7 +36,7 @@ export const REFRESH_GAP = 10;
 
 export function daysFromCivil(y: number, m: number, d: number) {
   const y1 = m <= 2 ? y - 1 : y;
-  const era = h.div_euclid(y1, 400);
+  const era = Math.floor(y1 / 400);
   const yoe = y1 - era * 400;
   const doy = Math.trunc((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1;
   const doe = yoe * 365 + Math.trunc(yoe / 4) - Math.trunc(yoe / 100) + doy;
@@ -34,7 +45,7 @@ export function daysFromCivil(y: number, m: number, d: number) {
 
 export function civilFromDays(z: number) {
   const z2 = z + 719_468;
-  const era = h.div_euclid(z2, 146_097);
+  const era = Math.floor(z2 / 146_097);
   const doe = z2 - era * 146_097;
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
@@ -48,85 +59,41 @@ export function civilFromDays(z: number) {
 
 /** Discord's ISO 8601 time (`2026-11-20T10:00:00.123000+00:00`, `...Z`) as Unix milliseconds. */
 export function parseIso(text: string) {
-  try {
-    const nextText = text.trim();
-    const requireValueResult = h.requireValue(h.split_once(nextText, ["T", " "]));
-    const [date, rest] = requireValueResult;
-    const d = h.split(date, "-");
-    const entry = [
-      h.requireValue(h.ok(h.parse(h.requireValue(d.next())))),
-      h.requireValue(h.ok(h.parse(h.requireValue(d.next())))),
-      h.requireValue(h.ok(h.parse(h.requireValue(d.next())))),
-    ] as const;
-    const y = entry[0];
-    const m = entry[1];
-    const day = entry[2];
-    const result = (() => {
-      const at = h.otherwise(h.find(rest, ["Z", "z", "+"]), () => h.rfind(rest, "-"));
-      if (at != null) {
-        return [rest.slice(0, at), rest.slice(at)];
-      } else return [rest, "Z"];
-    })();
-    const [clock, zone] = result;
-    const t = h.split(clock, ":");
-    const h9 = h.requireValue(h.ok(h.parse(h.requireValue(t.next()))));
-    const min = h.requireValue(h.ok(h.parse(t.next() ?? "0")));
-    const secText = t.next() ?? "0";
-    const nextEntry = h.split_once(secText, ".") ?? [secText, ""];
-    const [whole, frac] = nextEntry;
-    const sec = h.requireValue(h.ok(h.parse(whole)));
-    const millis = h.requireValue(h.ok(h.parse(`${h.format(frac, "0<3")}`.slice(0, 3))));
-    let zoneMinutes;
-    const firstResult = h.first(h.as_bytes(zone));
-    if (
-      (firstResult != null && firstResult === "+".charCodeAt(0)) ||
-      (firstResult != null && firstResult === "-".charCodeAt(0))
-    ) {
-      const sign = h.starts_with(zone, "-") ? -1 : 1;
-      const body = h.replace(zone.slice(1), ":", "");
-      if (h.len(body) < 4) return;
-      const value14 = [
-        h.requireValue(h.ok(h.parse(body.slice(0, 2)))),
-        h.requireValue(h.ok(h.parse(body.slice(2, 4)))),
-      ];
-      const [zh, zm] = value14;
-      zoneMinutes = sign * (zh * 60 + zm);
-    } else {
-      zoneMinutes = 0;
-    }
-    const seconds = daysFromCivil(y, m, day) * 86_400 + h9 * 3600 + (min - zoneMinutes) * 60 + sec;
-    return h.ok(Number(seconds * 1000 + millis));
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const match =
+    /^(\d+)-(\d+)-(\d+)[T ](\d+)(?::(\d+)(?::(\d+)(?:\.(\d*))?)?)?(?:[Zz]|([+-])(\d{2}):?(\d{2}))?$/.exec(
+      text.trim(),
+    );
+  if (!match) return;
+  const [
+    ,
+    year,
+    month,
+    day,
+    hour,
+    minute = "0",
+    second = "0",
+    fraction = "",
+    sign,
+    zoneHours = "0",
+    zoneMinutes = "0",
+  ] = match;
+  const offset = (sign === "-" ? -1 : 1) * (Number(zoneHours) * 60 + Number(zoneMinutes));
+  const days = daysFromCivil(Number(year), Number(month), Number(day));
+  const seconds = days * 86400 + Number(hour) * 3600 + (Number(minute) - offset) * 60 + Number(second);
+  return seconds * 1000 + Number(fraction.padEnd(3, "0").slice(0, 3));
 }
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** `at` as the local date and time: `Nov 20, 2026, 10:00:00` (24-hour) or `Nov 20, 2026, 10:00:00 AM`. */
 export function exact(at: number, offsetMinutes: number, twelve: boolean) {
-  const seconds = Math.trunc(Math.trunc(at / 1000)) + offsetMinutes * 60;
-  const civilFromDaysResult = civilFromDays(h.div_euclid(seconds, 86_400));
-  const y = civilFromDaysResult[0];
-  const m = civilFromDaysResult[1];
-  const d = civilFromDaysResult[2];
-  const day = h.rem_euclid(seconds, 86_400);
-  const entry = [Math.trunc(day / 3600), Math.trunc((day % 3600) / 60), day % 60] as const;
-  const h17 = entry[0];
-  const min = entry[1];
-  const s = entry[2];
-  const date = `${MONTHS[Math.trunc(m - 1)]} ${d}, ${y}`;
-  if (twelve) {
-    const result = (() => {
-      if (h17 === 0) return [12, "AM"];
-      if (h17 >= 1 && h17 <= 11) return [h17, "AM"];
-      if (h17 === 12) return [12, "PM"];
-      return [h17 - 12, "PM"];
-    })();
-    const [h12, ampm] = result;
-    return `${date}, ${h12}:${h.format(min, "02")}:${h.format(s, "02")} ${ampm}`;
-  } else {
-    return `${date}, ${h.format(h17, "02")}:${h.format(min, "02")}:${h.format(s, "02")}`;
-  }
+  const seconds = Math.trunc(at / 1000) + offsetMinutes * 60;
+  const [year, month, day] = civilFromDays(Math.floor(seconds / 86400));
+  const time = ((seconds % 86400) + 86400) % 86400;
+  const hours = Math.floor(time / 3600);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hour = twelve ? hours % 12 || 12 : pad(hours);
+  const suffix = twelve ? (hours < 12 ? " AM" : " PM") : "";
+  return `${MONTHS[month - 1]} ${day}, ${year}, ${hour}:${pad(Math.floor((time % 3600) / 60))}:${pad(time % 60)}${suffix}`;
 }
 
 /** How long until `at`, in words. */
@@ -148,26 +115,23 @@ export function cleanCode(code: string) {
   return (
     code.length !== 0 &&
     code.length <= 64 &&
-    h.all(h.chars(code), (c) => h.is_ascii_alphanumeric(c) || c === "-" || c === "_")
+    Array.from(code).every((c) => isAsciiAlphanumeric(c) || c === "-" || c === "_")
   );
 }
 
 export function readInvite(value: Json) {
-  try {
-    const code = h.requireValue(h.filter(h.as_str(h.get(value, "code")), (code) => cleanCode(code)));
-    return Object.assign(new Invite(), {
-      code,
-      expires: h.and_then(h.as_str(h.get(value, "expires_at")), parseIso),
-      uses: h.as_u64(h.get(value, "uses")) ?? 0,
-      max_uses: h.as_u64(h.get(value, "max_uses")) ?? 0,
-    });
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const code = filterValue(asString(getField(value, "code")), (code) => cleanCode(code));
+  if (code == null) return;
+  return {
+    code,
+    expires: andThen(asString(getField(value, "expires_at")), parseIso),
+    uses: asUnsigned(getField(value, "uses")) ?? 0,
+    max_uses: asUnsigned(getField(value, "max_uses")) ?? 0,
+  };
 }
 
 export function readInvites(value: Json) {
-  return h.map(h.as_array(value), (list) => h.collect(h.filter_map(h.iter(list), readInvite))) ?? [];
+  return mapValue(asArray(value), (list) => list.map(readInvite).filter((value) => value != null)) ?? [];
 }
 
 /** The code as the setting writes it. */
@@ -177,378 +141,336 @@ export function link(form: string, code: string) {
   return `https://discord.gg/${code}`;
 }
 
-export class Invite {
-  code = "";
-
+export type Invite = {
+  code: string;
   /** Unix milliseconds; `undefined` for one that never expires. */
-  expires: number | undefined = undefined;
-  uses = 0;
-  max_uses = 0;
+  expires: number | undefined;
+  uses: number;
+  max_uses: number;
+};
+
+const host = new Host();
+let currentList: Invite[] = [];
+/** The first answer of `friends.invites` came. */
+let loaded = false;
+let waiting = false;
+let failed: string | undefined;
+let fetchedAt = 0;
+/** Made in this session, marked NEW. */
+let fresh: string[] = [];
+let offset = 0;
+let dialogOpen = false;
+let confirming = false;
+
+function show(invite: Invite, now: number) {
+  const formOf = host.string("link_form");
+  const head = [ui.glyph("link", "accent"), ui.heading(link(formOf, invite.code))];
+  if (fresh.includes(invite.code)) {
+    head.push(ui.solid_badge("NEW", "success"));
+  }
+  const copy = ui.small(ui.secondary(`copy.${invite.code}`, "Copy"));
+  copy.icon = "copy";
+  head.push(ui.at_end(copy));
+  const rows = [ui.row(head)];
+  const line: Cell[] = [];
+  const expires = invite.expires;
+  if (expires != null) {
+    const relative = until(expires, now);
+    const full = exact(expires, offset, host.string("clock") === "12h");
+    const style = host.string("time_style");
+    const shown = style === "exact" ? (expires <= now ? "Expired " : "Expires ") + full : relative;
+    const cell = ui.muted(shown);
+    line.push(style === "exact" || style === "relative" ? cell : ui.tip(cell, full));
+  } else {
+    line.push(ui.muted("Never expires"));
+  }
+  if (host.boolean("show_uses")) {
+    const used = invite.max_uses === 0 ? `Used ${invite.uses}` : `Used ${invite.uses}/${invite.max_uses}`;
+    line.push(ui.muted(`· ${used}`));
+  }
+  const row = ui.row(line);
+  row.indent = 1;
+  rows.push(row);
+  return rows;
 }
 
-export class FriendInvites {
-  host = new Host();
-  list: Invite[] = [];
+function toolbar(lead: Cell | undefined) {
+  const refresh = ui.small(ui.secondary("refresh", "Refresh"));
+  refresh.icon = "refresh";
+  const create = ui.small(ui.primary("create", "Create"));
+  create.icon = "plus";
+  const revoke = ui.small(ui.danger("revoke", "Revoke all"));
+  revoke.icon = "trash";
+  const nextRevoke = ui.enabled(revoke, currentList.length !== 0);
+  const cells: Cell[] = [];
+  if (lead) cells.push(lead);
+  cells.push(ui.at_end(refresh), ui.at_end(nextRevoke), ui.at_end(create));
+  return ui.row(cells);
+}
 
-  /** The first answer of `friends.invites` came. */
-  loaded = false;
-  waiting = false;
-  failed: string | undefined = undefined;
-  fetched_at = 0;
+function inviteRows(lead: Cell | undefined) {
+  const rows = [toolbar(lead)];
+  const why = failed;
+  if (why != null) {
+    rows.push(ui.row([ui.muted(why)]));
+  }
+  if (!loaded && failed == null) {
+    rows.push(ui.row([ui.spinner("Loading your friend codes")]));
+  } else if (currentList.length === 0 && failed == null) {
+    rows.push(ui.row([ui.muted("You don't have any friend codes yet.")]));
+  }
+  const now = appNowMs();
+  for (const invite of currentList) {
+    rows.push(...show(invite, now));
+  }
+  return rows;
+}
+/** The list for the Add Friend page's `friends.add` section. Nothing is asked of Discord when the page shows, so until the list was read it says to press Refresh. */
+function friendsAdd() {
+  const title = ui.title("Friend Codes");
+  const rows: Row[] = [];
+  if (loaded || failed != null || waiting) {
+    rows.push(...inviteRows(title));
+  } else {
+    rows.push(toolbar(title), ui.row([ui.muted("Press Refresh to read your friend codes.")]));
+  }
+  return ui.tree(rows);
+}
 
-  /** Made in this session, marked NEW. */
-  fresh: string[] = [];
-  offset = 0;
-  dialog_open = false;
+function page() {
+  const rows = [
+    ui.row([
+      ui.muted(
+        "Friend codes are links that let anyone who opens one send you a friend request. They expire, and Revoke all ends every one.",
+      ),
+    ]),
+  ];
+  rows.push(...inviteRows(ui.caption(`Friend codes · ${currentList.length}`)));
+  rows.push(...formSections(SECTIONS));
+  return ui.tree(rows);
+}
+
+function listDialog() {
+  const title = loaded ? `Friend codes · ${currentList.length}` : "Friend codes";
+  const rows = [ui.row([ui.title(title)])];
+  rows.push(...inviteRows(undefined));
+  ui.dialog(ui.tree(rows));
+}
+
+function confirmDialog() {
+  ui.dialog(
+    ui.tree([
+      ui.row([ui.title("Revoke all friend codes?")]),
+      ui.row([ui.muted(`Every one of your ${currentList.length} friend codes stops working.`)]),
+      ui.dialog_buttons(["keep", "Cancel"], ["revoke_yes", "Revoke all"], "danger"),
+    ]),
+  );
+}
+
+function draw() {
+  ui.set_slot("settings.page", page());
+  ui.set_slot("friends.add", friendsAdd());
+  if (confirming) {
+    confirmDialog();
+  } else if (dialogOpen) {
+    listDialog();
+  }
+}
+
+function withLook(force: boolean) {
+  if (waiting) return;
+  const now = appNowMs();
+  if (force && fetchedAt !== 0 && Math.max(0, now - fetchedAt) < REFRESH_GAP * 1000) return;
+  waiting = true;
+  const answer = invites().ask(host, "list");
+  if (answer != null) {
+    handleReply("list", answer);
+  }
+}
+
+function onCreate() {
+  const answer = createInvite().ask(host, "create");
+  if (answer != null) {
+    handleReply("create", answer);
+  }
+}
+
+function onRevoke() {
+  const answer = revokeInvites().ask(host, "revoke");
+  if (answer != null) {
+    handleReply("revoke", answer);
+  }
+}
+
+function onCopy(code: string, tag: string) {
+  const text = link(host.string("link_form"), code);
+  const answer = host.ask(
+    "clipboard.write",
+    {
+      text,
+    },
+    tag,
+  );
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "locale") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      const value = answer.ok;
+      offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
+    }
+  } else if (tag === "list") {
+    waiting = false;
+    if (answer !== "unsupported" && "ok" in answer) {
+      const value = answer.ok;
+      failed = undefined;
+      loaded = true;
+      fetchedAt = appNowMs();
+      currentList = readInvites(value);
+      retain(fresh, (code) => currentList.some((invite) => invite.code === code));
+    } else {
+      failed = hasField(answer, "denied")
+        ? "Yapfast hasn't been allowed to read your friend codes."
+        : "Couldn't read your friend codes; try Refresh in a moment.";
+    }
+    draw();
+  } else if (tag === "create") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      const value = answer.ok;
+      const invite = readInvite(value);
+      if (invite == null) {
+        ui.toast_icon("Discord made no friend code.", "close");
+        return;
+      }
+      const words = link(host.string("link_form"), invite.code);
+      retain(currentList, (have) => have.code !== invite.code);
+      fresh.push(invite.code);
+      currentList.push(invite);
+      failed = undefined;
+      loaded = true;
+      ui.toast_full(`Friend code made: ${words}`, "link", undefined, "");
+      if (host.boolean("copy_new")) {
+        onCopy(invite.code, "copied_new");
+      }
+      draw();
+    } else {
+      ui.toast_icon(`Couldn't make a friend code: ${refusal(answer) ?? ""}`, "close");
+    }
+  } else if (tag === "revoke") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      currentList = [];
+      fresh = [];
+      failed = undefined;
+      loaded = true;
+      ui.toast_icon("All friend invites have been revoked.", "check");
+      draw();
+    } else {
+      ui.toast_icon(`Couldn't revoke the friend codes: ${refusal(answer) ?? ""}`, "close");
+    }
+  } else if (tag === "copy") {
+    if (!!(answer !== "unsupported" && "ok" in answer)) {
+      ui.toast_icon("Friend code copied", "copy");
+    } else {
+      ui.toast_icon("Couldn't copy: press Copy again.", "close");
+    }
+  }
+}
+
+function closeConfirm() {
   confirming = false;
-
-  show(invite: Invite, now: number) {
-    const formOf = this.host.string("link_form");
-    let head = [uiLib.glyph("link", "accent"), uiLib.heading(link(formOf, invite.code))];
-    if (h.contains(this.fresh, invite.code)) {
-      head.push(uiLib.solid_badge("NEW", "success"));
-    }
-    const copy = uiLib.small(uiLib.secondary(`copy.${invite.code}`, "Copy"));
-    copy.icon = "copy";
-    head.push(uiLib.at_end(copy));
-    let rows = [uiLib.row(head)];
-    let line: Cell[] = [];
-    const expires = invite.expires;
-    if (expires != null) {
-      const relative = until(expires, now);
-      const full = exact(expires, this.offset, this.host.string("clock") === "12h");
-      const result = (() => {
-        const asStrResult = this.host.string("time_style");
-        if (asStrResult === "exact")
-          return [expires <= now ? `Expired ${full}` : `Expires ${full}`, undefined];
-        if (asStrResult === "relative") return [relative, undefined];
-        return [relative, full];
-      })();
-      const [shown, tip] = result;
-      const cell = uiLib.muted(shown);
-      line.push(
-        (() => {
-          if (tip != null) {
-            return uiLib.tip(cell, tip);
-          } else return cell;
-        })(),
-      );
-    } else {
-      line.push(uiLib.muted("Never expires"));
-    }
-    if (this.host.boolean("show_uses")) {
-      const used = invite.max_uses === 0 ? `Used ${invite.uses}` : `Used ${invite.uses}/${invite.max_uses}`;
-      line.push(uiLib.muted(`· ${used}`));
-    }
-    const row = uiLib.row(line);
-    row.indent = 1;
-    rows.push(row);
-    return rows;
+  if (dialogOpen) {
+    listDialog();
+  } else {
+    ui.clear_slot("dialog");
   }
+}
 
-  toolbar(lead: Json | undefined) {
-    const refresh = uiLib.small(uiLib.secondary("refresh", "Refresh"));
-    refresh.icon = "refresh";
-    const create = uiLib.small(uiLib.primary("create", "Create"));
-    create.icon = "plus";
-    const revoke = uiLib.small(uiLib.danger("revoke", "Revoke all"));
-    revoke.icon = "trash";
-    const nextRevoke = uiLib.enabled(revoke, this.list.length !== 0);
-    let cells: Cell[] = [];
-    cells = h.extended(cells, lead);
-    cells = h.extended(cells, [uiLib.at_end(refresh), uiLib.at_end(nextRevoke), uiLib.at_end(create)]);
-    return uiLib.row(cells);
-  }
-
-  rows(lead: Json | undefined) {
-    let rows = [this.toolbar(lead)];
-    const why = this.failed;
-    if (why != null) {
-      rows.push(uiLib.row([uiLib.muted(why)]));
-    }
-    if (!this.loaded && this.failed == null) {
-      rows.push(uiLib.row([uiLib.spinner("Loading your friend codes")]));
-    } else if (this.list.length === 0 && this.failed == null) {
-      rows.push(uiLib.row([uiLib.muted("You don't have any friend codes yet.")]));
-    }
-    const now = appNowMs();
-    for (const invite of this.list) {
-      rows = h.extended(rows, this.show(invite, now));
-    }
-    return rows;
-  }
-
-  /** The list for the Add Friend page's `friends.add` section. Nothing is asked of Discord when the page shows, so until the list was read it says to press Refresh. */
-  friendsAdd() {
-    const title = uiLib.title("Friend Codes");
-    let rows: Row[] = [];
-    if (this.loaded || this.failed != null || this.waiting) {
-      rows = h.extended(rows, this.rows(title));
-    } else {
-      rows = h.extended(rows, [
-        this.toolbar(title),
-        uiLib.row([uiLib.muted("Press Refresh to read your friend codes.")]),
-      ]);
-    }
-    return uiLib.tree(rows);
-  }
-
-  page() {
-    let rows = [
-      uiLib.row([
-        uiLib.muted(
-          "Friend codes are links that let anyone who opens one send you a friend request. They expire, and Revoke all ends every one.",
-        ),
-      ]),
-    ];
-    rows = h.extended(rows, this.rows(uiLib.caption(`Friend codes · ${this.list.length}`)));
-    rows = h.extended(rows, formSections(SECTIONS));
-    return uiLib.tree(rows);
-  }
-
-  listDialog() {
-    const title = this.loaded ? `Friend codes · ${this.list.length}` : "Friend codes";
-    let rows = [uiLib.row([uiLib.title(title)])];
-    rows = h.extended(rows, this.rows(undefined));
-    uiLib.dialog(uiLib.tree(rows));
-  }
-
-  confirmDialog() {
-    uiLib.dialog(
-      uiLib.tree([
-        uiLib.row([uiLib.title("Revoke all friend codes?")]),
-        uiLib.row([uiLib.muted(`Every one of your ${this.list.length} friend codes stops working.`)]),
-        uiLib.dialog_buttons(["keep", "Cancel"], ["revoke_yes", "Revoke all"], "danger"),
-      ]),
-    );
-  }
-
-  draw() {
-    uiLib.set_slot("settings.page", this.page());
-    uiLib.set_slot("friends.add", this.friendsAdd());
-    if (this.confirming) {
-      this.confirmDialog();
-    } else if (this.dialog_open) {
-      this.listDialog();
-    }
-  }
-
-  withLook(force: boolean) {
-    if (this.waiting) return;
-    const now = appNowMs();
-    if (force && this.fetched_at !== 0 && h.saturating_sub(now, this.fetched_at) < REFRESH_GAP * 1000) return;
-    this.waiting = true;
-    const answer = friendsLib.invites().ask(this.host, "list");
-    if (answer != null) {
-      this.handleReply("list", answer);
-    }
-  }
-
-  create() {
-    const answer = friendsLib.create_invite().ask(this.host, "create");
-    if (answer != null) {
-      this.handleReply("create", answer);
-    }
-  }
-
-  revoke() {
-    const answer = friendsLib.revoke_invites().ask(this.host, "revoke");
-    if (answer != null) {
-      this.handleReply("revoke", answer);
-    }
-  }
-
-  copy(code: string, tag: string) {
-    const text = link(this.host.string("link_form"), code);
-    const answer = this.host.ask(
-      "clipboard.write",
-      {
-        text,
-      },
-      tag,
-    );
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    if (tag === "locale") {
-      if (h.has(answer, "ok")) {
-        const value = answer.ok;
-        this.offset = h.as_i64(h.get(value, "utc_offset_minutes")) ?? 0;
-      }
-    } else if (tag === "list") {
-      this.waiting = false;
-      if (h.has(answer, "ok")) {
-        const value = answer.ok;
-        this.failed = undefined;
-        this.loaded = true;
-        this.fetched_at = appNowMs();
-        this.list = readInvites(value);
-        h.retain(this.fresh, (code) => this.list.some((invite) => invite.code === code));
-      } else {
-        this.failed = h.has(answer, "denied")
-          ? "Yapfast hasn't been allowed to read your friend codes."
-          : "Couldn't read your friend codes; try Refresh in a moment.";
-      }
-      this.draw();
-    } else if (tag === "create") {
-      if (h.has(answer, "ok")) {
-        const value = answer.ok;
-        const readInviteResult = readInvite(value);
-        if (readInviteResult == null) {
-          uiLib.toast_icon("Discord made no friend code.", "close");
-          return;
-        }
-        const invite = readInviteResult;
-        const words = link(this.host.string("link_form"), invite.code);
-        h.retain(this.list, (have) => have.code !== invite.code);
-        this.fresh.push(h.clone(invite.code));
-        this.list.push(h.clone(invite));
-        this.failed = undefined;
-        this.loaded = true;
-        uiLib.toast_full(`Friend code made: ${words}`, "link", undefined, "");
-        if (this.host.boolean("copy_new")) {
-          this.copy(invite.code, "copied_new");
-        }
-        this.draw();
-      } else {
-        uiLib.toast_icon(`Couldn't make a friend code: ${refusal(answer) ?? ""}`, "close");
-      }
-    } else if (tag === "revoke") {
-      if (h.has(answer, "ok")) {
-        this.list = h.clear(this.list);
-        this.fresh = h.clear(this.fresh);
-        this.failed = undefined;
-        this.loaded = true;
-        uiLib.toast_icon("All friend invites have been revoked.", "check");
-        this.draw();
-      } else {
-        uiLib.toast_icon(`Couldn't revoke the friend codes: ${refusal(answer) ?? ""}`, "close");
-      }
-    } else if (tag === "copy") {
-      if (!!h.has(answer, "ok")) {
-        uiLib.toast_icon("Friend code copied", "copy");
-      } else {
-        uiLib.toast_icon("Couldn't copy: press Copy again.", "close");
-      }
-    }
-  }
-
-  closeConfirm() {
-    this.confirming = false;
-    if (this.dialog_open) {
-      this.listDialog();
-    } else {
-      uiLib.clear_slot("dialog");
-    }
-  }
-
+register({
   activate() {
-    this.host.load(manifest);
-    const answer = this.host.ask("app.locale", {}, "locale");
+    host.load(manifest);
+    const answer = host.ask("app.locale", {}, "locale");
     if (answer != null) {
-      this.handleReply("locale", answer);
+      handleReply("locale", answer);
     }
-    uiLib.set_slot("settings.page", this.page());
-    uiLib.set_slot("friends.add", this.friendsAdd());
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    const touched = answers.touched();
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-    if (touched) {
-      this.draw();
-    }
-  }
-
-  handleInput(input: Input) {
+    ui.set_slot("settings.page", page());
+    ui.set_slot("friends.add", friendsAdd());
+  },
+  input(input: Input) {
     if (input.kind === "dismissed" && input.slot === "dialog") {
-      if (this.confirming) {
-        this.confirming = false;
-        if (this.dialog_open) {
-          this.listDialog();
+      if (confirming) {
+        confirming = false;
+        if (dialogOpen) {
+          listDialog();
         }
       } else {
-        this.dialog_open = false;
+        dialogOpen = false;
       }
     } else if (
       input.kind === "widget" &&
       (input.slot === "settings.page" || input.slot === "friends.add") &&
       input.id === "#opened"
     ) {
-      this.withLook(false);
-      this.draw();
+      withLook(false);
+      draw();
     } else if (input.kind === "widget") {
       const id = input.id;
       if (id === "refresh") {
-        this.withLook(true);
-        this.draw();
+        withLook(true);
+        draw();
       } else if (id === "create") {
-        this.create();
+        onCreate();
       } else if (id === "revoke") {
-        if (this.list.length === 0) return;
-        if (this.host.boolean("confirm_revoke")) {
-          this.confirming = true;
-          this.confirmDialog();
+        if (currentList.length === 0) return;
+        if (host.boolean("confirm_revoke")) {
+          confirming = true;
+          confirmDialog();
         } else {
-          this.revoke();
+          onRevoke();
         }
       } else if (id === "revoke_yes") {
-        this.revoke();
-        this.closeConfirm();
+        onRevoke();
+        closeConfirm();
       } else if (id === "keep") {
-        this.closeConfirm();
+        closeConfirm();
       } else {
-        const filterResult = h.filter(h.strip_prefix(id, "copy."), (code) => cleanCode(code));
-        if (filterResult != null) {
-          const code = filterResult;
-          this.copy(code, "copy");
+        const candidate = filterValue(stripPrefix(id, "copy."), (code) => cleanCode(code));
+        if (candidate != null) {
+          const code = candidate;
+          onCopy(code, "copy");
         }
       }
     }
-  }
-
-  handleCommand(command: Command): Reply {
-    const asStrResult = command.name;
-    if (asStrResult === "create-friend-invite") {
-      this.create();
-    } else if (asStrResult === "view-friend-invites") {
-      this.dialog_open = true;
-      this.listDialog();
-      this.withLook(false);
-    } else if (asStrResult === "revoke-friend-invites") {
-      if (this.host.boolean("confirm_revoke") && !(this.loaded && this.list.length === 0)) {
-        this.confirming = true;
-        this.confirmDialog();
+  },
+  command(command: Command): Reply {
+    const mode = command.name;
+    if (mode === "create-friend-invite") {
+      onCreate();
+    } else if (mode === "view-friend-invites") {
+      dialogOpen = true;
+      listDialog();
+      withLook(false);
+    } else if (mode === "revoke-friend-invites") {
+      if (host.boolean("confirm_revoke") && !(loaded && currentList.length === 0)) {
+        confirming = true;
+        confirmDialog();
       } else {
-        this.revoke();
+        onRevoke();
       }
     }
     return "none";
-  }
-}
-
-const plugin = new FriendInvites();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
-  command(command) {
-    return plugin.handleCommand(command);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (!batch.results.length) return;
+    const answers = host.absorb(batch);
+    const touched = answers.touched();
+    for (const [tag, answer] of answers.replies) {
+      handleReply(tag, answer);
+    }
+    if (touched) {
+      draw();
+    }
   },
 });

@@ -1,214 +1,197 @@
 import { register, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import { as_str as asString, hydrate } from "../../kit/helpers";
 import { Host, getStored, removeStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import * as peopleLib from "../../kit/people";
-import * as serversLib from "./servers";
+import { Labels, Picker } from "../../kit/people";
+import { SERVERS_TAG, Servers, store } from "./servers";
 import { migrate } from "../../kit/settings";
-import { discord_id, is_snowflake, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import {
+  discord_id as discordId,
+  is_snowflake as isSnowflake,
+  room_parts as roomParts,
+} from "../../kit/text";
+import * as ui from "../../kit/ui";
 
 /** Snowflakes in a typed list, in whatever separates them. */
 export function ids(list: string) {
-  return h.collect(
-    h.filter(
-      h.split(list, (c: string) => !h.is_ascii_digit(c)),
-      (part) => is_snowflake(part),
-    ),
-  );
+  return list.split(/\D+/).filter(isSnowflake);
 }
 
-export class Block {
-  host = new Host();
+const host = new Host();
+/** The original's Users To Block, picked by name with their avatars; a person's menu adds and removes too. */
+const users = Picker.named("blocked")
+  .withFixed(false)
+  .withLabels(
+    Object.assign(Labels.defaults(), {
+      list: "Users To Block",
+      empty_except: "Nobody yet. Add someone here or from their menu's Hide this person.",
+    }),
+  );
+/** Guild Black List and Guild White List, as lists picked by name. */
+let off: string[] = [];
 
-  /** The original's Users To Block, picked by name with their avatars; a person's menu adds and removes too. */
-  users = peopleLib.Picker.defaults();
-
-  /** Guild Black List and Guild White List, as lists picked by name. */
-  off: string[] = [];
-  only: string[] = [];
-  servers = new serversLib.Servers();
-
-  static defaults() {
-    return Object.assign(new Block(), {
-      host: new Host(),
-      users: peopleLib.Picker.named("blocked")
-        .withFixed(false)
-        .withLabels(
-          Object.assign(peopleLib.Labels.defaults(), {
-            list: "Users To Block",
-            empty_except: "Nobody yet. Add someone here or from their menu's Hide this person.",
-          }),
-        ),
-      off: [],
-      only: [],
-      servers: new serversLib.Servers(),
-    });
-  }
-
-  /** Older versions' typed Users To Block and the people hidden from their menu, moved into the list once. */
-  migrate() {
-    try {
-      migrate(this.host, "users", "blocked", (old: Json) => {
-        try {
-          const people = ids(h.requireValue(h.as_str(old))).map((id) => ({
-            id,
-            name: "",
-          }));
-          return {
-            allow: false,
-            people,
-          };
-        } catch (error) {
-          return h.propagate(error);
-        }
-      });
-      this.users.load(this.host);
-      const menu = getStored(this.host, "hidden");
-      if (menu != null) {
-        for (const item of h.items(h.keys(menu))) {
-          const id = item;
-          this.users.addFromMenu(this.host, id, "");
-        }
-        removeStored(this.host, "hidden");
-      }
-    } catch (error) {
-      return h.propagate(error);
+let only: string[] = [];
+const servers = new Servers();
+/** Older versions' typed Users To Block and the people hidden from their menu, moved into the list once. */
+function onMigrate() {
+  migrate(host, "users", "blocked", (old: Json) => {
+    const text = asString(old);
+    if (text == null) return;
+    const people = ids(text).map((id) => ({
+      id,
+      name: "",
+    }));
+    return {
+      allow: false,
+      people,
+    };
+  });
+  users.load(host);
+  const menu = getStored(host, "hidden");
+  if (menu != null) {
+    for (const id of Object.keys(menu)) {
+      users.addFromMenu(host, id, "");
     }
+    removeStored(host, "hidden");
   }
+}
 
-  withHidden(person: string) {
-    const discordIdResult = discord_id(person);
-    if (discordIdResult == null) return false;
-    const id = discordIdResult;
-    return this.users.listed(id);
-  }
+function withHidden(person: string) {
+  const userId = discordId(person);
+  if (userId == null) return false;
+  return users.listed(userId);
+}
 
-  here(room: string) {
-    const roomPartsResult = room_parts(room);
-    if (roomPartsResult != null && roomPartsResult[0] === "@me") return this.host.boolean("dms");
-    if (roomPartsResult != null) {
-      const server = roomPartsResult[0];
-      return (
-        !this.off.some((id) => id === server) &&
-        (this.only.length === 0 || this.only.some((id) => id === server))
-      );
-    } else return true;
-  }
+function here(room: string) {
+  const parts = roomParts(room);
+  if (parts != null && parts[0] === "@me") return host.boolean("dms");
+  if (parts != null) {
+    const server = parts[0];
+    return !off.some((id) => id === server) && (only.length === 0 || only.some((id) => id === server));
+  } else return true;
+}
 
-  readLists() {
-    this.off = ids(this.host.string("servers_off"));
-    this.only = ids(this.host.string("servers_only"));
-  }
+function readLists() {
+  off = ids(host.string("servers_off"));
+  only = ids(host.string("servers_only"));
+}
+/** The settings page: the original's rows in its order, the guild lists picked by name with their icons, then the port's DM switch. */
+function page(): undefined {
+  const rows = users.rows("Their messages are hidden, on this screen only.");
+  rows.push(
+    ...servers.rows("off", "Guild Black List", "Guilds to disable functionality in.", "None yet.", off),
+  );
+  rows.push(
+    ...servers.rows(
+      "only",
+      "Guild White List",
+      "Guilds to enable functionality in. Empty works in every server.",
+      "None yet, so it works in every server.",
+      only,
+    ),
+  );
+  rows.push(ui.row([ui.settings_form(["dms"])]));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  /** The settings page: the original's rows in its order, the guild lists picked by name with their icons, then the port's DM switch. */
-  page() {
-    let rows = this.users.rows("Their messages are hidden, on this screen only.");
-    rows = h.extended(
-      rows,
-      this.servers.rows(
-        "off",
-        "Guild Black List",
-        "Guilds to disable functionality in.",
-        "None yet.",
-        this.off,
-      ),
-    );
-    rows = h.extended(
-      rows,
-      this.servers.rows(
-        "only",
-        "Guild White List",
-        "Guilds to enable functionality in. Empty works in every server.",
-        "None yet, so it works in every server.",
-        this.only,
-      ),
-    );
-    rows = h.append(rows, uiLib.row([uiLib.settings_form(["dms"])]));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
+function decorate(request: DecorateRequest) {
+  if (request.own || !withHidden(request.author) || !here(request.room)) return;
+  return Object.assign(new Decoration(), {
+    hide: true,
+  }).intoAnswer();
+}
 
-  decorate(request: DecorateRequest) {
-    if (request.own || !this.withHidden(request.author) || !this.here(request.room)) return;
-    return Object.assign(new Decoration(), {
-      hide: true,
-    }).intoAnswer();
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.migrate();
-    this.readLists();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = false;
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      redraw = this.users.handleResults(tag, answer) || redraw;
-      if (h.equal(tag, serversLib.SERVERS_TAG) && this.servers.serversAnswered(answer)) {
-        redraw = true;
-      }
-    }
-    if (answers.touched()) {
-      this.readLists();
-      redecorate();
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  let redraw = false;
+  for (const [tag, answer] of answers.replies) {
+    redraw = users.handleResults(tag, answer) || redraw;
+    if (tag === SERVERS_TAG && servers.serversAnswered(answer)) {
       redraw = true;
     }
-    if (redraw) {
-      this.page();
-    }
   }
+  if (answers.touched()) {
+    readLists();
+    redecorate();
+    redraw = true;
+  }
+  if (redraw) {
+    page();
+  }
+}
 
-  handleInput(input: Input) {
+function handleCommand() {
+  const people = users.people.people;
+  if (people.length === 0)
+    return {
+      notice: {
+        text: "Nobody is hidden",
+      },
+    };
+  const names = people.map((person) => {
+    if (!person.name?.length) return person.id;
+    return person.name;
+  });
+  return {
+    notice: {
+      text: `Hidden: ${names.join(", ")}`,
+    },
+  };
+}
+
+register({
+  decorate(request) {
+    return decorate(hydrate(new DecorateRequest(), request));
+  },
+  activate() {
+    host.load(manifest);
+    host.read_all();
+    onMigrate();
+    readLists();
+    page();
+  },
+  input(input: Input) {
     if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      const value = input.value;
+      const { id, value } = input;
       if (id === "#opened") {
-        this.users.refresh(this.host);
-        this.servers.refresh(this.host);
-        return this.page();
+        users.refresh(host);
+        servers.refresh(host);
+        return page();
       }
-      if (this.users.handleInput(this.host, id, value)) {
+      if (users.handleInput(host, id, value)) {
         redecorate();
-        return this.page();
+        return page();
       }
-      if (this.users.takeRedraw()) return this.page();
-      for (const item of [
+      if (users.takeRedraw()) return page();
+      for (const [list, key] of [
         ["off", "servers_off"],
         ["only", "servers_only"],
       ]) {
-        const [list, key] = item;
-        const taken = list === "off" ? h.clone(this.off) : h.clone(this.only);
-        const changed = this.servers.handleInput(list, id, value, taken);
+        const taken = list === "off" ? [...off] : [...only];
+        const changed = servers.handleInput(list, id, value, taken);
         if (changed != null) {
-          serversLib.store(this.host, key, changed);
+          store(host, key, changed);
           if (list === "off") {
-            this.off = changed;
+            off = changed;
           } else {
-            this.only = changed;
+            only = changed;
           }
           redecorate();
-          return this.page();
+          return page();
         }
       }
-      if (this.servers.takeRedraw()) {
-        this.page();
+      if (servers.takeRedraw()) {
+        page();
       }
     } else if (input.kind === "menu") {
-      const action = input.action;
-      const target = input.target;
-      const discordIdResult = discord_id(target);
-      if (discordIdResult == null) return;
-      const id = discordIdResult;
+      const { action, target } = input;
+      const id = discordId(target);
+      if (id == null) return;
       let hide;
       if (action === "toggle") {
-        hide = !this.users.people.listed(id);
+        hide = !users.people.listed(id);
       } else if (action === "hide") {
         hide = true;
       } else if (action === "show") {
@@ -221,63 +204,23 @@ export class Block {
           name: string;
           id: string;
         }[];
-      }) =>
-        h.map(
-          people.people.find((person) => person.id === id && person.name.length !== 0),
-          (person) => h.clone(person.name),
-        );
-      const before = known(this.users.people);
-      const changed = hide ? this.users.addFromMenu(this.host, id, "") : this.users.remove(this.host, id);
+      }) => people.people.find((person) => person.id === id && person.name.length !== 0)?.name;
+      const before = known(users.people);
+      const changed = hide ? users.addFromMenu(host, id, "") : users.remove(host, id);
       if (changed && action === "toggle") {
-        const name = h.otherwise(known(this.users.people) ?? before, () => `User ${id}`);
-        uiLib.toast(hide ? `${name} is hidden now` : `${name} shows again`);
+        const name = known(users.people) ?? before ?? `User ${id}`;
+        ui.toast(hide ? `${name} is hidden now` : `${name} shows again`);
       }
       if (changed) {
         redecorate();
-        this.page();
+        page();
       }
     }
-  }
-
-  handleCommand() {
-    const people = this.users.people.people;
-    if (people.length === 0)
-      return {
-        notice: {
-          text: "Nobody is hidden",
-        },
-      };
-    const names = people.map((person) => {
-      if (h.is_empty(person.name)) return h.clone(person.id);
-      return h.clone(person.name);
-    });
-    return {
-      notice: {
-        text: `Hidden: ${names.join(", ")}`,
-      },
-    };
-  }
-}
-
-const plugin = Block.defaults();
-register({
-  decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
   },
-
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   command(command) {
-    return plugin.handleCommand();
+    return handleCommand();
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

@@ -1,11 +1,13 @@
-import { log_warn } from "../../kit/helpers";
+import { call, log } from "@yapfast/sdk";
 import { refusal } from "../../kit/request";
 import { watchSettings } from "../../kit/host";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as uiLib from "../../kit/ui";
-
 watchSettings(manifest, (host) => {
-  const askMasked = host.boolean("domain") ? false : undefined;
-  const error = refusal(uiLib.link_options(askMasked));
-  if (error) log_warn("Link options not set: " + error);
+  const options = host.boolean("domain")
+    ? {
+        ask_masked: false,
+      }
+    : {};
+  const error = refusal(call("ui.link_options", options));
+  if (error) log(`Link options not set: ${error}`, "warn");
 });

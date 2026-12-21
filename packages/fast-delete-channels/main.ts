@@ -1,166 +1,113 @@
-import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
+import { call, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { Request, refusal } from "../../kit/request";
-import * as rowsLib from "../../kit/rows";
-import * as uiLib from "../../kit/ui";
+import { refusal } from "../../kit/request";
+import { clear, RowMark, RowPress } from "../../kit/rows";
+import * as ui from "../../kit/ui";
 
-export class FastDeleteChannels {
-  host = new Host();
-  shown = false;
-  open_server: string | undefined = undefined;
+const host = new Host();
+let shown = false;
+let openServer: string | undefined;
+let asking: string | undefined;
 
-  /** The room being deleted, for the note. */
-  deleting = "";
-  asking: string | undefined = undefined;
-
-  draw() {
-    rowsLib.clear(undefined).call();
-    if (!this.shown) return;
-    const callResult = Request.create("rooms.list", {}).call();
-    if (!(h.has(callResult, "ok") && Array.isArray(callResult.ok))) return;
-    const rooms = callResult.ok;
-    const whole = this.host.boolean("whole_list");
-    for (const item of h.items(
-      h.filter(
-        h.iter(rooms),
-        (r) => !(h.as_bool(h.get(r, "dm")) ?? false) && !(h.as_bool(h.get(r, "group")) ?? false),
-      ),
-    )) {
-      const r = item;
-      const entry = [h.as_str(r?.id), h.as_str(r?.server)] as const;
-      if (entry[0] == null) continue;
-      const [id, server] = entry;
-      if (!whole && !h.equal(server, this.open_server)) continue;
-      rowsLib.RowMark.room(id).button("trash", "trash", "Delete channel").send();
-    }
+function draw() {
+  clear(undefined).call();
+  if (!shown) return;
+  const response = call("rooms.list", {});
+  if (response === "unsupported" || !("ok" in response) || !Array.isArray(response.ok)) return;
+  const rooms = response.ok;
+  const whole = host.boolean("whole_list");
+  for (const room of rooms) {
+    if (!room || typeof room !== "object" || Array.isArray(room) || room.dm || room.group) continue;
+    if (typeof room.id !== "string" || (!whole && room.server !== openServer)) continue;
+    RowMark.room(room.id).button("trash", "trash", "Delete channel").send();
   }
+}
 
-  delete(room: string) {
-    this.deleting = room;
-    const answer = Request.create("channels.delete", {
-      room,
-    }).ask(this.host, "delete");
-    if (answer != null) {
-      this.deleted(answer);
-    }
+function deleteChannel(room: string) {
+  const answer = host.ask("channels.delete", { room }, "delete");
+  if (answer != null) {
+    deleted(answer);
   }
+}
 
-  deleted(answer: Answer) {
-    if (!this.host.boolean("report")) return;
-    const why = refusal(answer);
-    if (why == null) {
-      uiLib.toast_icon("Channel deleted", "trash");
-    } else {
-      uiLib.toast_icon(`Couldn't delete it: ${why}`, "close");
-    }
+function deleted(answer: Answer) {
+  if (!host.boolean("report")) return;
+  const why = refusal(answer);
+  if (why == null) {
+    ui.toast_icon("Channel deleted", "trash");
+  } else {
+    ui.toast_icon(`Couldn't delete it: ${why}`, "close");
   }
+}
 
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.shown = this.host.boolean("show_trash");
-    if (this.shown) {
-      this.draw();
-    }
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  if (answers.settings.some((k) => k === "show_trash" || k === "whole_list")) {
+    shown = host.boolean("show_trash");
+    draw();
   }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.settings.some((k) => k === "show_trash" || k === "whole_list")) {
-      this.shown = this.host.boolean("show_trash");
-      this.draw();
-    }
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (tag === "delete") {
-        this.deleted(answer);
-        this.draw();
-      }
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event.kind === "room_selected") {
-      const server = h.as_str(h.get(event.payload, "server"));
-      if (!h.equal(server, this.open_server)) {
-        this.open_server = server;
-        if (this.shown) {
-          this.draw();
-        }
-      }
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "keybind") {
-      const action = input.action;
-      if (action === "toggle_trash") {
-        let entry;
-        let v;
-        if (
-          this.open_server == null &&
-          ((entry = Request.create("rooms.selected", {}).call()), h.has(entry, "ok")) &&
-          ((v = entry.ok), true)
-        ) {
-          this.open_server = h.as_str(h.get(v, "server"));
-        }
-        const now = !this.host.boolean("show_trash");
-        this.host.set("show_trash", now);
-        this.shown = now;
-        this.draw();
-        return;
-      }
-    }
-    const press = rowsLib.RowPress.of(input);
-    if (press != null) {
-      if (press.button === "trash") {
-        if (this.host.boolean("confirm")) {
-          this.asking = h.clone(press.room);
-          uiLib.dialog(
-            uiLib.tree([
-              uiLib.row([uiLib.title("Delete channel?")]),
-              uiLib.row([uiLib.muted("This can't be undone.")]),
-              uiLib.dialog_buttons(["keep", "Cancel"], ["delete_yes", "Delete channel"], "danger"),
-            ]),
-          );
-        } else {
-          this.delete(press.room);
-        }
-        return;
-      }
-    }
-    if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      if (slot === "dialog") {
-        uiLib.clear_slot("dialog");
-        const takeResult = h.take(this.asking, (v) => (this.asking = undefined));
-        if (takeResult != null) {
-          const room = takeResult;
-          if (id === "delete_yes") {
-            this.delete(room);
-          }
-        }
-      }
+  for (const [tag, answer] of answers.replies) {
+    if (tag === "delete") {
+      deleted(answer);
+      draw();
     }
   }
 }
 
-const plugin = new FastDeleteChannels();
+function handleEvent({ kind, payload }: Event) {
+  if (kind !== "room_selected") return;
+  const server = "server" in payload ? payload.server : undefined;
+  if (server === openServer) return;
+  openServer = server;
+  if (shown) draw();
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    shown = host.boolean("show_trash");
+    if (shown) {
+      draw();
+    }
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "keybind" && input.action === "toggle_trash") {
+      if (openServer == null) {
+        const selected = call("rooms.selected");
+        if (selected !== "unsupported" && "ok" in selected) openServer = selected.ok?.server;
+      }
+      shown = !host.boolean("show_trash");
+      host.set("show_trash", shown);
+      draw();
+      return;
+    }
+    const press = RowPress.of(input);
+    if (press?.button === "trash") {
+      if (!host.boolean("confirm")) {
+        deleteChannel(press.room);
+        return;
+      }
+      asking = press.room;
+      ui.dialog(
+        ui.tree([
+          ui.row([ui.title("Delete channel?")]),
+          ui.row([ui.muted("This can't be undone.")]),
+          ui.dialog_buttons(["keep", "Cancel"], ["delete_yes", "Delete channel"], "danger"),
+        ]),
+      );
+      return;
+    }
+    if (input.kind !== "widget" || input.slot !== "dialog") return;
+    ui.clear_slot("dialog");
+    const pending = asking;
+    asking = undefined;
+    if (pending != null && input.id === "delete_yes") deleteChannel(pending);
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

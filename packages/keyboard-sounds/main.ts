@@ -1,9 +1,13 @@
-import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
+import { post, register, type Answer } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, appNowMs, integerSetting, post } from "../../kit/host";
-import * as uiLib from "../../kit/ui";
-
+import {
+  base64_encode as base64Encode,
+  get as getField,
+  http_HttpResponse_is_success as isHttpSuccess,
+  http_body as httpBody,
+} from "../../kit/helpers";
+import { Host, appNowMs, integerSetting } from "../../kit/host";
+import * as ui from "../../kit/ui";
 export const AUDIO_LOAD = "audio.load";
 export const BASE = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/keyboardSounds";
 export const IGNORED_KEYS = [
@@ -33,233 +37,127 @@ export const IGNORED_KEYS = [
 ];
 export const ARROWS = ["ArrowUp", "ArrowRight", "ArrowLeft", "ArrowDown"];
 
-/** A pack of `packs.ts` by its setting's value; an unknown value reads as the default pack, OperaGX. */
-export function pack(name: string) {
-  const url = (dir: string, file: string) => `${BASE}/${dir}/${file}`;
-  if (name === "osu")
-    return Object.assign(new Pack(), {
-      others: h.collect(h.map(h.range(1, 4 + 1), (n) => url("osu", `key-press-${n}.mp3`))),
-      backspaces: [url("osu", "key-delete.mp3")],
-      caps: [url("osu", "key-caps.mp3")],
-      enters: [url("osu", "key-confirm.mp3")],
-      arrows: [url("osu", "key-movement.mp3")],
-      allowed_ignored: ["CapsLock", "ArrowUp", "ArrowRight", "ArrowLeft", "ArrowDown"],
+function pack(name: string) {
+  const osu = name === "osu";
+  const base = BASE + (osu ? "/osu/" : "/operagx/");
+  return {
+    others: osu
+      ? [1, 2, 3, 4].map((n) => base + "key-press-" + n + ".mp3")
+      : [1, 2, 3].map((n) => base + "click" + n + ".wav"),
+    backspace: [base + (osu ? "key-delete.mp3" : "backspace.wav")],
+    caps: osu ? [base + "key-caps.mp3"] : [],
+    enter: osu ? [base + "key-confirm.mp3"] : [],
+    arrows: osu ? [base + "key-movement.mp3"] : [],
+  };
+}
+
+const host = new Host();
+const pressed = new Set<string>();
+const requested = new Set<string>();
+const sounds = new Map<
+  string,
+  | {
+      sound: string;
+    }
+  | {
+      sound_base64: string;
+    }
+>();
+let chosen = pack("operagx");
+let warned = false;
+let rolls = 0;
+
+function load() {
+  chosen = pack(host.string("sound"));
+  for (const url of Object.values(chosen).flat()) {
+    if (sounds.has(url) || requested.has(url)) continue;
+    requested.add(url);
+    const answer = host.ask(
+      "http.fetch",
+      {
+        url,
+        method: "GET",
+        headers: [],
+      },
+      url,
+    );
+    if (answer) downloaded(url, answer);
+  }
+}
+
+function downloaded(url: string, answer: Answer) {
+  requested.delete(url);
+  const response = answer !== "unsupported" && "ok" in answer ? answer.ok : null;
+  const body = response && isHttpSuccess(response) ? httpBody(response) : undefined;
+  if (!(body instanceof Uint8Array || Array.isArray(body)) || !body.length) {
+    if (!warned) ui.toast("Keyboard Sounds couldn't download its sounds from GitHub");
+    warned = true;
+    return;
+  }
+  // Keep the bytes playable while audio.load is pending or unavailable.
+  const payload = {
+    sound_base64: base64Encode(body),
+  };
+  sounds.set(url, payload);
+  const loaded = host.ask(AUDIO_LOAD, payload, "load " + url);
+  if (loaded) remember(url, loaded);
+}
+
+function remember(url: string, answer: Answer) {
+  if (answer === "unsupported" || !("ok" in answer)) return;
+  const sound = getField(answer.ok, "sound");
+  if (typeof sound === "string")
+    sounds.set(url, {
+      sound,
     });
-  return Object.assign(new Pack(), {
-    others: h.collect(h.map(h.range(1, 3 + 1), (n) => url("operagx", `click${n}.wav`))),
-    backspaces: [url("operagx", "backspace.wav")],
+}
+
+function soundsFor(code: string, key?: string) {
+  if (
+    IGNORED_KEYS.includes(code) &&
+    !(chosen.caps.length && key && (key === "CapsLock" || ARROWS.includes(key)))
+  )
+    return;
+  if (code === "Backspace") return chosen.backspace;
+  if (code === "CapsLock") return chosen.caps;
+  if (code === "Enter" && chosen.enter.length) return chosen.enter;
+  if (ARROWS.includes(code)) return chosen.arrows;
+  return chosen.others;
+}
+
+function play(code: string, key?: string) {
+  if (pressed.has(code)) return;
+  const urls = soundsFor(code, key);
+  if (!urls) return;
+  pressed.add(code);
+  const ready = urls.filter((url) => sounds.has(url));
+  if (!ready.length) return;
+  let seed = appNowMs() ^ ++rolls ^ 0x9e37_79b9_7f4a_7c15;
+  seed = Math.imul(seed ^ (seed >> 33), 0xff51_afd7_ed55_8ccd) >>> 0;
+  const index = ((seed ^ (seed >> 33)) >>> 0) % ready.length;
+  const volume = Math.min(100, Math.max(0, integerSetting(host, "volume")));
+  post("audio.play", {
+    ...sounds.get(ready[index]),
+    volume,
   });
 }
 
-/** One of `count` at random from `seed`. */
-export function random(count: number, seed: number) {
-  let x = seed ^ 0x9e37_79b9_7f4a_7c15;
-  x ^= x >> 33;
-  x = h.wrapping_mul(x, 0xff51_afd7_ed55_8ccd);
-  x ^= x >> 33;
-  return Math.trunc((x >>> 0) % Math.trunc(Math.max(count, 1)));
-}
-
-export class Pack {
-  others: string[] = [];
-  backspaces: string[] = [];
-  caps: string[] = [];
-  enters: string[] = [];
-  arrows: string[] = [];
-  allowed_ignored: string[] = [];
-
-  /** Every file of the pack, each once. */
-  files() {
-    let files = [];
-    for (const url of h.items(
-      h.flatten(h.iter([this.others, this.backspaces, this.caps, this.enters, this.arrows])),
-    )) {
-      if (!h.contains(files, url)) {
-        files.push(h.clone(url));
-      }
-    }
-    return files;
-  }
-
-  soundsFor(code: string, key: string | undefined) {
-    if (
-      h.contains(IGNORED_KEYS, code) &&
-      !h.is_some_and(key, (nextKey) => h.contains(this.allowed_ignored, nextKey))
-    )
-      return;
-    let list;
-    if (code === "Backspace" && this.backspaces.length !== 0) {
-      list = this.backspaces;
-    } else if (code === "CapsLock" && this.caps.length !== 0) {
-      list = this.caps;
-    } else if (code === "Enter" && this.enters.length !== 0) {
-      list = this.enters;
-    } else if (h.contains(ARROWS, code) && this.arrows.length !== 0) {
-      list = this.arrows;
-    } else if (this.others.length !== 0) {
-      list = this.others;
-    } else {
-      return;
-    }
-    return list;
-  }
-}
-
-export class Keys {
-  host = new Host();
-
-  /** `keysCurrentlyPressed`: the keys down now, by `e.code`. */
-  pressed: string[] = [];
-
-  /** Each downloaded sound, base64, by address. */
-  sounds: Record<string, string> = Object.create(null);
-
-  /** The name `audio.load` gave each sound, by address, once it answered. */
-  loaded: Record<string, string> = Object.create(null);
-
-  /** Addresses asked for and not answered yet. */
-  asked: string[] = [];
-
-  /** Draws so far, so keys within one millisecond still pick at random. */
-  rolls = 0;
-  warned = false;
-
-  /** Asks for the chosen pack's files that aren't here yet, as the original loads a pack when it starts and when the pack changes. */
-  load() {
-    for (const url of pack(this.host.string("sound")).files()) {
-      if (h.contains_key(this.sounds, url) || h.contains(this.asked, url)) continue;
-      this.asked.push(h.clone(url));
-      const answer = this.host.ask("http.fetch", h.http_HttpRequest_get(h.clone(url)), url);
-      if (answer != null) {
-        this.handleReply(url, answer);
-      }
-    }
-  }
-
-  handleReply(url: string, answer: Answer) {
-    h.retain(this.asked, (asked) => asked !== url);
-    let body;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      body = h.and_then(
-        h.filter(h.ok(value), (response) => h.http_HttpResponse_is_success(response)),
-        (response) => h.ok(h.http_body(response)),
-      );
-    } else {
-      body = undefined;
-    }
-    const filterResult = h.filter(body, (nextBody) => !h.is_empty(nextBody));
-    if (filterResult != null) {
-      const encoded = h.base64_encode(filterResult);
-      const tag = `load ${url}`;
-      const nextAnswer = this.host.ask(
-        AUDIO_LOAD,
-        {
-          sound_base64: encoded,
-        },
-        tag,
-      );
-      if (nextAnswer != null) {
-        this.loadedReply(url, nextAnswer);
-      }
-      h.insert(this.sounds, url, encoded);
-    } else if (filterResult == null && !this.warned) {
-      this.warned = true;
-      uiLib.toast("Keyboard Sounds couldn't download its sounds from GitHub");
-    } else if (filterResult == null) {
-    }
-  }
-
-  loadedReply(url: string, answer: Answer) {
-    let entry;
-    let sound;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      if (((entry = h.as_str(h.get(value, "sound"))), entry != null) && ((sound = entry), true)) {
-        h.insert(this.loaded, url, sound);
-      }
-    }
-  }
-
-  /** `getRandomSound`: one of `urls` at random, of those downloaded. */
-  play(urls: string[]) {
-    const ready = urls.filter((url) => h.contains_key(this.sounds, url));
-    if (ready.length === 0) return;
-    this.rolls = h.wrapping_add(this.rolls, 1);
-    const url = ready[random(ready.length, appNowMs() ^ h.rotate_left(this.rolls, 32))];
-    const volume = h.clamp(integerSetting(this.host, "volume"), 0, 100);
-    const getResult = h.get(this.loaded, url);
-    if (getResult != null) {
-      const sound = getResult;
-      post("audio.play", {
-        sound,
-        volume,
-      });
-    } else {
-      post("audio.play", {
-        sound_base64: this.sounds[url],
-        volume,
-      });
-    }
-  }
-
-  /** `keydown`: an ignored key the pack doesn't allow says nothing, a key already down (held, repeating) says nothing, else it is down now and sounds. */
-  keyDown(code: string, key: string | undefined) {
-    const chosen = pack(this.host.string("sound"));
-    const soundsForResult = chosen.soundsFor(code, key);
-    if (soundsForResult == null) return;
-    const urls = soundsForResult;
-    if (!h.insert(this.pressed, code)) return;
-    const nextUrls = h.clone(urls);
-    this.play(nextUrls);
-  }
-
-  /** `keyup`: the key is no longer down. */
-  keyUp(code: string) {
-    h.remove(this.pressed, code);
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.load();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      const url = h.strip_prefix(tag, "load ");
-      if (url != null) {
-        this.loadedReply(url, answer);
-      } else {
-        this.handleReply(tag, answer);
-      }
-    }
-    if (answers.settings.some((key) => key === "sound")) {
-      this.load();
-    }
-  }
-
-  handleEvent(event: Event) {
-    const key = h.keys_Key_from_event(event);
-    if (key != null) {
-      if (key.down) {
-        this.keyDown(key.code, key.key);
-      } else {
-        this.keyUp(key.code);
-      }
-    }
-  }
-}
-
-const plugin = new Keys();
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    load();
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    const { settings, replies } = host.absorb(batch);
+    for (const [tag, answer] of replies) {
+      if (tag.startsWith("load ")) remember(tag.slice(5), answer);
+      else downloaded(tag, answer);
+    }
+    if (settings.includes("sound")) load();
+    for (const { kind, payload } of batch.events) {
+      if (!("code" in payload)) continue;
+      if (kind === "key_down") play(payload.code, payload.key);
+      if (kind === "key_up") pressed.delete(payload.code);
+    }
   },
 });

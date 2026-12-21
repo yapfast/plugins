@@ -1,13 +1,24 @@
 import type { Input } from "../../kit/input";
-import * as fileBytes from "../../kit/markers";
-import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
+import { RIFF, WAVE_FORMAT, data as fileBytesData } from "../../kit/markers";
+import { post, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, appNowMs, integerSetting, numericSetting, post } from "../../kit/host";
-import * as uiLib from "../../kit/ui";
+import {
+  as_str as asString,
+  base64_encode as base64Encode,
+  clamp,
+  get as getField,
+  http_HttpRequest_get as httpGet,
+  http_HttpResponse_is_success as successful,
+  http_body as httpBody,
+  ok as success,
+  parse as parseInteger,
+} from "../../kit/helpers";
+import { Host, appNowMs, integerSetting, numericSetting } from "../../kit/host";
+import * as ui from "../../kit/ui";
 
 export const BASE = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/animalese";
 export const SOUNDS = 30;
+
 export const LONGEST_SECONDS = 10.0;
 export const MOST_BYTES = 512 << 10;
 
@@ -20,33 +31,22 @@ export function folder(quality: string) {
 
 /** The address of one sample, `index` from 0. */
 export function url(nextFolder: string, index: number) {
-  return `${BASE}/${nextFolder}/sound${h.format(index + 1, "02")}.wav`;
+  return `${BASE}/${nextFolder}/sound${String(index + 1).padStart(2, "0")}.wav`;
 }
 
 /** The samples a message says, by index from 0, as the original's `generateAnimalese` picks them. */
 export function sounds(text: string) {
-  const lower = h.collect(h.chars(text.toLowerCase()));
-  let out = [];
-  let i = 0;
-  while (i < lower.length) {
+  const lower = Array.from(text.toLowerCase());
+  const sounds: number[] = [];
+  for (let i = 0; i < lower.length; i++) {
     const c = lower[i];
-    const next = h.get(lower, i + 1);
-    const previous = h.map(h.checked_sub(i, 1), (at) => lower[at]);
-    if (c === "s" && next === "h") {
-      out = h.append(out, 26);
-      i += 1;
-    } else if (c === "t" && next === "h") {
-      out = h.append(out, 27);
-      i += 1;
-    } else if (!(c === "h" && !!(previous != null && (previous === "s" || previous === "t"))))
-      if (c === "," || c === "?") {
-        out = h.append(out, 29);
-      } else if (!h.equal(c, previous) && h.is_ascii_lowercase(c)) {
-        out = h.append(out, h.integer(c) - h.integer("a"));
-      }
-    i += 1;
+    if ((c === "s" || c === "t") && lower[i + 1] === "h") {
+      sounds.push(c === "s" ? 26 : 27);
+      i++;
+    } else if (c === "," || c === "?") sounds.push(29);
+    else if (c !== lower[i - 1] && c >= "a" && c <= "z") sounds.push(c.charCodeAt(0) - 97);
   }
-  return out;
+  return sounds;
 }
 
 /** A WAV file's rate and first channel, 16-bit PCM. */
@@ -56,7 +56,7 @@ export function readWav(file: number[]) {
   const magic = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
   if (magic(0) !== "RIFF" || magic(8) !== "WAVE") return;
   let channels = 0,
-    rate;
+    rate = 0;
   for (let at = 12; at + 8 <= bytes.length; ) {
     const id = magic(at),
       length = view.getUint32(at + 4, true);
@@ -87,52 +87,50 @@ export function babble(
   random: () => number,
 ) {
   const indices = sounds(text);
-  if (h.is_empty(indices)) return;
-  const rate = h.map(h.flatten(h.iter(samples)), (sample) => sample.rate).next() ?? 44_100;
+  if (!indices?.length) return;
+  const rate = samples.find((sample) => sample != null)?.rate ?? 44_100;
   const sampleRate = Number(rate);
-  const count = h.len(indices);
-  const frames = Math.max(Math.trunc(Math.floor(sampleRate * (count * 0.1))), 1);
-  const nextFrames = Math.min(frames, Math.trunc(Math.ceil(sampleRate * pitch * LONGEST_SECONDS)));
+  const count = indices.length;
+  const frames = Math.max(Math.floor(sampleRate * (count * 0.1)), 1);
+  const nextFrames = Math.min(frames, Math.ceil(sampleRate * pitch * LONGEST_SECONDS));
   const out = new Int16Array(nextFrames);
-  const letter = Math.trunc(Math.floor(sampleRate * (0.09 / speed)));
+  const letter = Math.floor(sampleRate * (0.09 / speed));
   const question = text.toLowerCase().endsWith("?");
   let offset = 0;
-  for (const item of h.items(h.enumerate(h.iter(indices)))) {
-    const [i, index] = item;
+  for (const [i, index] of indices.entries()) {
     if (offset >= nextFrames) break;
-    const getResult = h.get(samples, index);
-    if (getResult == null) continue;
-    const sample = getResult;
+    const sample = samples[index];
+    if (sample == null) continue;
     let shift = 2.8 * pitch + random() * 0.15;
     if (question && i >= count * 0.8) {
       const progress = (i - count * 0.8) / (count * 0.2);
       shift += progress * 0.1 + 0.1;
     }
-    const length = Math.trunc(Math.floor(h.len(sample.data) / shift));
-    for (const j of h.items(h.range(0, length))) {
-      const from = Math.trunc(Math.floor(j * shift));
+    const length = Math.floor(sample.data.length / shift);
+    for (let j = 0; j < length; j++) {
+      const from = Math.floor(j * shift);
       const to = offset + j;
-      if (from < h.len(sample.data) && to < nextFrames) {
+      if (from < sample.data.length && to < nextFrames) {
         out[to] = sample.data[from];
       }
     }
     offset += letter;
   }
-  return [rate, out];
+  return [rate, out] as const;
 }
 
-export function wav(rate: number, samples: number[], pitch: number, volume: number) {
+export function wav(rate: number, samples: Int16Array, pitch: number, volume: number) {
   const played = Math.max(Math.round(Number(rate) * pitch), 1.0);
   const kept = Math.min(samples.length, Math.trunc(played * LONGEST_SECONDS));
-  const gain = h.clamp(volume / 100.0, 0.0, 1.0);
-  const every = Math.max(h.div_ceil(kept * 2, MOST_BYTES - 44), 1);
-  const nextRate = Math.trunc(Math.round(played / every));
+  const gain = clamp(volume / 100.0, 0.0, 1.0);
+  const every = Math.max(Math.ceil((kept * 2) / (MOST_BYTES - 44)), 1);
+  const nextRate = Math.round(played / every);
   const count = Math.ceil(kept / every);
   const bytes = new Uint8Array(44 + count * 2);
   const view = new DataView(bytes.buffer);
-  bytes.set(fileBytes.RIFF);
-  bytes.set(fileBytes.WAVE_FORMAT, 8);
-  bytes.set(fileBytes.data, 36);
+  bytes.set(RIFF);
+  bytes.set(WAVE_FORMAT, 8);
+  bytes.set(fileBytesData, 36);
   for (const [at, n] of [
     [4, bytes.length - 8],
     [16, 16],
@@ -153,187 +151,135 @@ export function wav(rate: number, samples: number[], pitch: number, volume: numb
       end = Math.min(kept, start + every);
     let sum = 0;
     for (let j = start; j < end; j++) sum += samples[j];
-    view.setInt16(44 + i * 2, h.clamp(Math.round((sum / (end - start)) * gain), -32768, 32767), true);
+    view.setInt16(44 + i * 2, clamp(Math.round((sum / (end - start)) * gain), -32768, 32767), true);
   }
   return bytes;
 }
 
 export function hasLink(text: string) {
-  return ["http://", "https://"].some((scheme) =>
-    h.any(h.match_indices(text, scheme), (item) => {
-      const at = item[0];
-      return h.is_some_and(
-        h.chars(text.slice(at + scheme.length, undefined)).next(),
-        (c) => !h.is_whitespace(c),
-      );
-    }),
-  );
+  return /https?:\/\/\S/u.test(text);
 }
 
-export class Animalese {
-  host = new Host();
-  room = "";
-
-  /** The quality folder the samples come from, once loading started. */
-  folder = "";
-
-  /** The samples by index (sound01 is 0), as their own rate and channel 0. */
-  samples: (Sample | undefined)[] = [];
-  random = 0;
-
-  /** The next sample of the folder being loaded, one after another as the original awaits each. */
-  fetch(index: number) {
-    if (index >= SOUNDS) return;
-    const tag = `sound:${this.folder}:${index}`;
-    const request = h.http_HttpRequest_get(url(this.folder, index));
-    const answer = this.host.ask("http.fetch", request, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
+const host = new Host();
+let currentRoom = "";
+/** The quality folder the samples come from, once loading started. */
+let currentFolder = "";
+/** The samples by index (sound01 is 0), as their own rate and channel 0. */
+let currentSamples: (Sample | undefined)[] = [];
+let currentRandom = 0;
+/** The next sample of the folder being loaded, one after another as the original awaits each. */
+function fetchSample(index: number) {
+  if (index >= SOUNDS) return;
+  const tag = `sound:${currentFolder}:${index}`;
+  const request = httpGet(url(currentFolder, index));
+  const answer = host.ask("http.fetch", request, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
   }
+}
 
-  handleReply(tag: string, answer: Answer) {
-    if (tag === "room") {
-      if (h.has(answer, "ok")) {
-        const room = answer.ok;
-        if (this.room.length === 0) {
-          this.room = h.as_str(h.get(room, "id")) ?? "";
-        }
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "room") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      const room = answer.ok;
+      if (currentRoom.length === 0) {
+        currentRoom = asString(getField(room, "id")) ?? "";
       }
-      return;
     }
-    const parts = h.split(tag, ":");
-    const entry = [parts.next(), parts.next(), h.and_then(parts.next(), (i) => h.ok(h.parse(i)))] as const;
-    if (!(entry[0] != null && entry[0] === "sound" && entry[1] != null && entry[2] != null)) return;
-    const nextFolder = entry[1];
-    const index = entry[2];
-    if (!h.equal(nextFolder, this.folder)) return;
-    let sample;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      sample = h.and_then(
-        h.and_then(h.filter(h.ok(value), h.http_HttpResponse_is_success), (response) =>
-          h.ok(h.http_body(response)),
-        ),
-        (file) => readWav(file),
-      );
-    } else {
-      sample = undefined;
-    }
-    const nextSample = sample;
-    if (nextSample != null) {
-      this.samples[index] = nextSample;
-      this.fetch(index + 1);
-    }
+    return;
   }
+  const [kind, quality, number] = tag.split(":");
+  const index = parseInteger(number);
+  if (
+    kind !== "sound" ||
+    quality !== currentFolder ||
+    index == null ||
+    answer === "unsupported" ||
+    !("ok" in answer)
+  )
+    return;
+  if (!successful(answer.ok)) return;
+  const file = success(httpBody(answer.ok));
+  const sample = file && readWav(file);
+  if (!sample) return;
+  currentSamples[index] = sample;
+  fetchSample(index + 1);
+}
 
-  withRandom() {
-    let x = Math.max(this.random, 1);
-    x ^= x >> 12;
-    x ^= x << 25;
-    x ^= x >> 27;
-    this.random = x;
-    return (Math.imul(x, 0x4f6cdd1d) >>> 0) / 4294967296;
+function randomPitch() {
+  let x = Math.max(currentRandom, 1);
+  x ^= x >> 12;
+  x ^= x << 25;
+  x ^= x >> 27;
+  currentRandom = x;
+  return (Math.imul(x, 0x4f6cdd1d) >>> 0) / 4294967296;
+}
+
+function playMessage(event: Event<"message_create">) {
+  if (event.room !== currentRoom || !("author" in event.payload)) return;
+  const message = event.payload;
+  const text = message.body_raw || message.body;
+  if (!text || message.author.bot || (!host.boolean("own") && event.own)) return;
+  if (text.length > (integerSetting(host, "max_length") || 100) || hasLink(text)) return;
+  const pitch = numericSetting(host, "pitch");
+  const made = babble(text, currentSamples, pitch, numericSetting(host, "speed"), randomPitch);
+  if (made == null) return;
+  const [rate, nextBabble] = made;
+  const sound = wav(rate, nextBabble, pitch, numericSetting(host, "volume"));
+  post("audio.play", {
+    sound_base64: base64Encode(sound),
+    volume: 100,
+  });
+}
+
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
   }
+}
 
-  withMessage(event: Event) {
-    if (!h.equal(event.room, this.room)) return;
-    const messageResult = h.message(event);
-    if (messageResult == null) return;
-    const message = messageResult;
-    const text = h.is_empty(message.body_raw) ? h.clone(message.body) : h.clone(message.body_raw);
-    if (h.is_empty(text) || message.author.bot) return;
-    let nextLimit;
-    const limit = integerSetting(this.host, "max_length");
-    if (limit === 0) {
-      nextLimit = 100;
-    } else {
-      nextLimit = limit;
-    }
-    if (
-      hasLink(text) ||
-      Math.trunc(h.encode_utf16(text).count()) > nextLimit ||
-      (!this.host.boolean("own") && event.own)
-    )
-      return;
-    const entry = [numericSetting(this.host, "pitch"), numericSetting(this.host, "speed")] as const;
-    const [pitch, speed] = entry;
-    const samples = h.take(this.samples, (next) => (this.samples = next));
-    const made = babble(text, samples, pitch, speed, () => this.withRandom());
-    this.samples = samples;
-    if (made == null) return;
-    const [rate, nextBabble] = made;
-    const sound = wav(rate, nextBabble, pitch, numericSetting(this.host, "volume"));
-    post("audio.play", {
-      sound_base64: h.base64_encode(sound),
-      volume: 100,
-    });
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentRoom = event.room ?? "";
+  } else if (event.kind === "message_create") {
+    playMessage(event);
   }
+}
 
+type Sample = {
+  rate: number;
+  data: Int16Array;
+};
+
+register({
   activate() {
-    this.host.load(manifest);
-    this.random = appNowMs() ^ 0x9e37_79b9_7f4a_7c15;
-    const answer = this.host.ask("rooms.selected", {}, "room");
+    host.load(manifest);
+    currentRandom = appNowMs() ^ 0x9e37_79b9_7f4a_7c15;
+    const answer = host.ask("rooms.selected", {}, "room");
     if (answer != null) {
-      this.handleReply("room", answer);
+      handleReply("room", answer);
     }
-    this.folder = folder(this.host.string("quality"));
-    this.samples = Array.from(
+    currentFolder = folder(host.string("quality"));
+    currentSamples = Array.from(
       {
         length: SOUNDS,
       },
       () => undefined,
     );
-    this.fetch(0);
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleInput(input: Input) {
+    fetchSample(0);
+  },
+  input(input: Input) {
     if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
+      const { slot, id } = input;
       if (slot === "settings.page" && id === "#opened") {
-        const form = uiLib.row([
-          uiLib.settings_form(["volume", "speed", "pitch", "max_length", "own", "quality"]),
-        ]);
-        uiLib.set_slot("settings.page", uiLib.tree(uiLib.group("Animalese", [form])));
+        const form = ui.row([ui.settings_form(["volume", "speed", "pitch", "max_length", "own", "quality"])]);
+        ui.set_slot("settings.page", ui.tree(ui.group("Animalese", [form])));
       }
     }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-    } else if (event?.kind === "message_create") {
-      this.withMessage(event);
-    }
-  }
-}
-
-export class Sample {
-  rate = 0;
-  data: number[] = [];
-}
-
-const plugin = new Animalese();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

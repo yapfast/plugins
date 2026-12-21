@@ -6,25 +6,64 @@ import {
   type Event,
   type Json,
   type MessageView,
-  type Reply,
   type Row,
+  post,
 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  MAX,
+  and_then as andThen,
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  base64_decode as base64Decode,
+  clamp,
+  clipboard_write as clipboardWrite,
+  clone,
+  cmp,
+  failed,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert,
+  integer,
+  isMessage,
+  is_some_and as matchesValue,
+  json_from_slice as jsonFromSlice,
+  json_to_string as jsonToString,
+  map as mapOptional,
+  map_or as mapOr,
+  ok as success,
+  parse as parseInteger,
+  partition_point as partitionPoint,
+  reason as answerReason,
+  remove,
+  retain,
+  rsplit_once as rsplitOnce,
+  sort_by_key as sortByKey,
+  split as splitText,
+  split_once as splitOnce,
+  strip_prefix as stripPrefix,
+  to_string as stringify,
+  trim_start_matches as trimStartMatches,
+  truncate,
+} from "../../kit/helpers";
 import { diff, row as diffRow } from "./diff";
 import { formSections } from "../../kit/form";
-import { Host, appNowMs, getStored, integerSetting, post, putStored, removeStored } from "../../kit/host";
+import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import { FileRef, Rec, Said, Status, fromEquicord, line as modelLine, plainWords, toEquicord } from "./model";
-import * as peopleLib from "../../kit/people";
-import { Muted, shouldIgnore } from "./rules";
-import * as scopeLib from "../../kit/scope";
+import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
+import { type Subject, Muted, shouldIgnore } from "./rules";
+import { Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
 import { Splitter } from "./split";
 import { is_dm, room_parts, server_id } from "../../kit/text";
 import { localText } from "./time";
-import * as uiLib from "../../kit/ui";
-import * as viewLib from "./view";
+import * as ui from "../../kit/ui";
+import { View, confirm, draw, history as viewHistory, messageId, nodes } from "./view";
 
 export const SEEN_MAX = 5000;
 export const MOST_KEPT = 5000;
@@ -103,16 +142,16 @@ function byteLength(text: string) {
 export function exportParts(log: Rec[]) {
   const wrapper = byteLength(closeFile(""));
   let bytes = wrapper;
-  let parts = [];
+  const parts: [string, number][] = [];
   let body = "";
   let count = 0;
-  for (const rec of h.items(log)) {
-    const item = h.to_string(toEquicord(rec));
+  for (const rec of log) {
+    const item = stringify(toEquicord(rec));
     const size = byteLength(item);
     if (count > 0 && bytes + size + 6 > SAVE_BYTES) {
       bytes = wrapper;
-      parts = h.append(parts, [closeFile(body), count]);
-      body = h.clear(body);
+      parts.push([closeFile(body), count]);
+      body = "";
       count = 0;
     }
     bytes += size + (count ? 6 : 4);
@@ -120,7 +159,7 @@ export function exportParts(log: Rec[]) {
     body += item;
     count += 1;
   }
-  parts = h.append(parts, [closeFile(body), count]);
+  parts.push([closeFile(body), count]);
   return parts;
 }
 
@@ -131,18 +170,18 @@ export function closeFile(records: string) {
 /** What a record remembers, as a message seen. */
 export function saidOfRec(rec: Rec) {
   return {
-    room: h.clone(rec.room),
-    author: h.clone(rec.author),
-    name: h.clone(rec.name),
-    username: h.clone(rec.username),
-    avatar: h.clone(rec.avatar),
-    body: h.clone(rec.body),
+    room: rec.room,
+    author: rec.author,
+    name: rec.name,
+    username: rec.username,
+    avatar: rec.avatar,
+    body: rec.body,
     at: rec.at,
     bot: rec.bot,
     webhook: rec.webhook,
     own: false,
     mentions_me: rec.mentions_me,
-    files: h.clone(rec.files),
+    files: clone(rec.files),
     strict: false,
   };
 }
@@ -156,1985 +195,1777 @@ export class Reading {
   body = 0;
   offset = 0;
   splitter = new Splitter();
-  found: any[] = [];
+  found: Rec[] = [];
   skipped = 0;
 }
 
-export class Logger {
-  host = new Host();
+const scopeLabels = Object.assign(new ScopeLabels(), {
+  mode: "",
+  except: "",
+  only: "",
+  servers: "Servers",
+  channels: "Channels and DMs",
+  empty_except: "None yet.",
+  empty_only: "None yet.",
+});
 
-  /** The log, oldest first, read in `activate` (`undefined` while it could not be read). */
-  log: Rec[] | undefined = undefined;
+const peopleLabels = () =>
+  Object.assign(PeopleLabels.defaults(), {
+    mode: "",
+    list: "Users",
+    add: "Add a user",
+    search: "Search for a user",
+    empty_except: "None yet.",
+    empty_only: "None yet.",
+  });
 
-  /** What each stored piece of the log held when it was last written. */
-  written: string[] = [];
+const host = new Host();
 
-  /** A write is waiting for its timer. */
-  save_due = false;
-  seen: Record<string, any> = Object.create(null);
-  order: string[] = [];
-  rooms: Record<string, RoomInfo> = Object.create(null);
-  server_names: Record<string, string> = Object.create(null);
-  server_icons: Record<string, string> = Object.create(null);
+/** The log, oldest first, read in `activate` (`undefined` while it could not be read). */
+let currentLog: Rec[] | undefined = undefined;
+
+/** What each stored piece of the log held when it was last written. */
+let written: string[] = [];
+
+/** A write is waiting for its timer. */
+let saveDue = false;
+const seen: Record<string, Said> = Object.create(null);
+const order: string[] = [];
+let currentRooms: Record<string, RoomInfo> = Object.create(null);
+const serverNames: Record<string, string> = Object.create(null);
+const serverIcons: Record<string, string> = Object.create(null);
+let muted = new Muted();
+let mutedAt = 0;
+let current: string | undefined = undefined;
+const opened: string[] = [];
+
+/** People seen writing, offered to the people pickers. */
+const peopleSeen: Record<string, [string, string]> = Object.create(null);
+const fed: string[] = [];
+const whiteScope = ScopePicker.named("white_scope").withLabels(clone(scopeLabels)).withFixed(true);
+const blackScope = ScopePicker.named("black_scope").withLabels(scopeLabels).withFixed(false);
+const whitePeople = PeoplePicker.named("white_people").withLabels(peopleLabels()).withFixed(true);
+const blackPeople = PeoplePicker.named("black_people").withLabels(peopleLabels()).withFixed(false);
+let tab = "Deleted";
+let currentFilter = "";
+let offset = 0;
+let selected: string | undefined = undefined;
+let currentDrawn: string[] = [];
+let windowOpen = false;
+
+type ClearTarget =
+  | "All"
+  | "Page"
+  | { variant: "Visible"; data: string[] }
+  | { variant: "Room"; data: string };
+let clearing: ClearTarget | undefined;
+
+/** Rows left out of view for good or until a restart, by message id. */
+let hidden: string[] = [];
+
+/** Messages whose edit lines were cleared for now. */
+let cleared: string[] = [];
+
+/** Conversations whose deleted messages were opened up (Collapse Deleted). */
+const expanded: string[] = [];
+
+/** Messages this plugin edited and deleted itself (Hide From Message Loggers). */
+const hiding: string[] = [];
+
+/** The offset east of UTC, in minutes, the window's times use. */
+let offsetMinutes = 0;
+let lastCleanup = 0;
+let currentReading: Reading | undefined = undefined;
+
+function enabled(key: string) {
+  return host.boolean(key);
+}
+
+function withLog() {
+  return currentLog ?? [];
+}
+
+function logMut() {
+  return (currentLog ??= []);
+}
+
+function find(id: string) {
+  const index = withLog().findIndex((rec) => rec.id === id);
+  if (index >= 0) return index;
+}
+
+/** Reads the log from its stored pieces. `undefined` when a piece that should be there could not be read, so what is stored is never written over. */
+function loadLog() {
+  const count = getStored(host, "logs.n") ?? 0;
+  const log = [];
+  written = [];
+  for (let index = 0; index < count; index++) {
+    const piece = getStored(host, `logs.${index}`);
+    if (!Array.isArray(piece)) return;
+    written.push(jsonToString(piece) ?? "");
+    log.push(
+      ...piece.map((r: Rec) =>
+        hydrate(new Rec(), {
+          ...r,
+          status:
+            {
+              DELETED: "Deleted",
+              GHOST_PINGED: "Ghost",
+              EDITED: "Edited",
+            }[r.status] ?? r.status,
+          files: (r.files ?? []).map((f: FileRef) => hydrate(new FileRef(), f)),
+        }),
+      ),
+    );
+  }
+  return log;
+}
+
+/** Reads the log if it has not been read yet. Whether it is there. */
+function ensureLog() {
+  if (currentLog == null) {
+    currentLog = loadLog();
+  }
+  return currentLog != null;
+}
+
+/** Writes the log soon: now while it is small, in a moment once a burst of deletions could make it a write each. */
+function markDirty() {
+  const weight = withLog()
+    .map(
+      (rec) =>
+        rec.body.length +
+        rec.name.length +
+        rec.edits.map((edit) => edit.body.length + 40).reduce((total, value) => total + value, 0) +
+        160,
+    )
+    .reduce((total, value) => total + value, 0);
+  if (weight <= WRITE_AT_ONCE) return flush();
+  if (!saveDue) {
+    saveDue = true;
+    post("timers.after", {
+      tag: "save",
+      interval_ms: 800,
+    });
+  }
+}
+
+/** Writes the log, cut to what the store holds, in pieces: only the ones that changed. */
+function flush() {
+  saveDue = false;
+  const nextLog = currentLog;
+  if (nextLog == null) return;
+  const sizes = nextLog.map((rec) => mapOr(jsonToString(rec), 0, (text) => byteLength(text) + 1));
+  const dropped = [];
+  while (sizes.reduce((total, value) => total + value, 0) > LOG_BYTES && nextLog.length > 1) {
+    const cut = Math.max(Math.trunc(nextLog.length / 10), 1);
+    dropped.push(...nextLog.splice(0, cut));
+    sizes.splice(0, cut);
+  }
+
+  for (const rec of dropped) {
+    forgetFiles(rec);
+  }
+  const pieces = [];
+  let [start, weight] = [0, 0];
+  for (const [at, size] of sizes.entries()) {
+    if (weight > 0 && weight + size + 1 > SHARD_BYTES) {
+      pieces.push([start, at]);
+      [start, weight] = [at, 0];
+    }
+    weight += size;
+  }
+  if (start < nextLog.length) {
+    pieces.push([start, nextLog.length]);
+  }
+  for (const [index, [from, to]] of pieces.entries()) {
+    const piece = nextLog.slice(from, to);
+    const text = jsonToString(piece) ?? "";
+    if (written[index] !== text) {
+      putStored(host, `logs.${index}`, piece);
+      if (index < written.length) {
+        written[index] = text;
+      } else {
+        written.push(text);
+      }
+    }
+  }
+  for (let index = pieces.length; index < written.length; index++) {
+    removeStored(host, `logs.${index}`);
+  }
+  truncate(written, pieces.length);
+  putStored(host, "logs.n", integer(pieces.length));
+}
+
+/** How many records the log keeps: Message Limit, 0 being as many as fit. */
+function getMost() {
+  const limit = Math.trunc(Math.max(integerSetting(host, "message_limit"), 0));
+  if (limit === 0) return MOST_KEPT;
+  return Math.min(limit, MOST_KEPT);
+}
+
+/** Puts `rec` in the log (replacing its older record), keeping it by date. */
+function upsert(rec: Rec) {
+  const log = logMut();
+  const at = log.findIndex((old) => old.id === rec.id);
+  if (at >= 0) {
+    log[at] = rec;
+  } else {
+    const at = partitionPoint(log, (old: Rec) => old.at <= rec.at);
+    log.splice(at, 0, rec);
+  }
+}
+
+/** Time Based Cleanup and Message Limit, then the write. */
+function trimAndSave(now: number) {
+  const minutes = Math.trunc(Math.max(integerSetting(host, "time_cleanup_minutes"), 0));
+  if (minutes > 0 && now > 0 && Math.max(0, now - lastCleanup) > 60_000) {
+    lastCleanup = now;
+    const cutoff = Math.max(0, now - minutes * 60_000);
+    const preserve = enabled("preserve_current_channel") ? current : undefined;
+    const gone: Rec[] = [];
+    retain(logMut(), (rec) => {
+      const old = rec.server() != null && rec.at < cutoff && preserve !== rec.room;
+      if (old) {
+        gone.push(rec);
+      }
+      return !old;
+    });
+    for (const rec of gone) {
+      forgetFiles(rec);
+    }
+  }
+  const most = getMost();
+  const over = Math.max(0, withLog().length - most);
+  if (over > 0) {
+    const gone = logMut().splice(0, over);
+    for (const rec of gone) {
+      forgetFiles(rec);
+    }
+  }
+  markDirty();
+}
+
+/** Lets go of the pictures kept for `rec`. */
+function forgetFiles(rec: Rec) {
+  const keys = rec.files.map((file) => file.kept).filter((value) => value != null);
+  if (keys.length === 0) return;
+  const index: [string, number][] = getStored(host, "files") ?? [];
+  for (const key of keys) {
+    removeStored(host, key);
+  }
+  retain(index, (item) => {
+    const key = item[0];
+    return !keys.includes(key);
+  });
+  putStored(host, "files", index);
+}
+
+function getRules() {
+  const ids = (scope: ScopePicker, people: PeoplePicker) => ({
+    servers: scope.scope.servers.map((named) => named.id),
+    channels: scope.scope.channels.map((named) => named.id),
+    people: people.people.people.map((person) => person.id),
+  });
+  return {
+    log_deletes: enabled("log_deletes"),
+    log_edits: enabled("log_edits"),
+    ignore_bots: enabled("ignore_bots"),
+    ignore_webhooks: enabled("ignore_webhooks"),
+    ignore_self: enabled("ignore_self"),
+    ignore_self_edits: enabled("ignore_self_edits"),
+    ignore_muted_servers: enabled("ignore_muted_guilds"),
+    ignore_muted_channels: enabled("ignore_muted_channels"),
+    always_dms: enabled("always_log_dms"),
+    always_current: enabled("always_log_current_channel"),
+    cache_from_servers: enabled("cache_messages_from_servers"),
+    white: ids(whiteScope, whitePeople),
+    black: ids(blackScope, blackPeople),
+  };
+}
+
+/** Whether the rules leave `subject` out of the log. */
+function ignoredByRules(subject: Subject, now: number) {
+  if (
+    (enabled("ignore_muted_guilds") || enabled("ignore_muted_channels")) &&
+    Math.max(0, now - mutedAt) > 300_000
+  ) {
+    mutedAt = Math.max(now, 1);
+    askServers();
+  }
+  const rules = getRules();
+  const world = {
+    current: current,
+  };
+  return shouldIgnore(rules, world, muted, subject);
+}
+
+/** `servers.list`'s answer: names, icons and what is muted. */
+function serversAnswered(answer: Answer) {
+  if (!(hasField(answer, "ok") && Array.isArray(answer.ok))) return false;
+  const servers = answer.ok;
   muted = new Muted();
-  muted_at = 0;
-  current: string | undefined = undefined;
-  opened: string[] = [];
-
-  /** People seen writing, offered to the people pickers. */
-  people_seen: Record<string, [string, string]> = Object.create(null);
-  fed: string[] = [];
-  white_scope = scopeLib.Picker.defaults();
-  black_scope = scopeLib.Picker.defaults();
-  white_people = peopleLib.Picker.defaults();
-  black_people = peopleLib.Picker.defaults();
-  tab = "Deleted";
-  filter = "";
-  offset = 0;
-  selected: string | undefined = undefined;
-  drawn: string[] = [];
-  window_open = false;
-  clearing: any = undefined;
-  exporting = false;
-
-  /** Rows left out of view for good or until a restart, by message id. */
-  hidden: string[] = [];
-
-  /** Messages whose edit lines were cleared for now. */
-  cleared: string[] = [];
-
-  /** Conversations whose deleted messages were opened up (Collapse Deleted). */
-  expanded: string[] = [];
-
-  /** Messages this plugin edited and deleted itself (Hide From Message Loggers). */
-  hiding: string[] = [];
-
-  /** The offset east of UTC, in minutes, the window's times use. */
-  offset_minutes = 0;
-  last_cleanup = 0;
-  reading: Reading | undefined = undefined;
-
-  static defaults() {
-    const scopeLabels = Object.assign(new scopeLib.Labels(), {
-      mode: "",
-      except: "",
-      only: "",
-      servers: "Servers",
-      channels: "Channels and DMs",
-      empty_except: "None yet.",
-      empty_only: "None yet.",
-    });
-    const peopleLabels = () =>
-      Object.assign(peopleLib.Labels.defaults(), {
-        mode: "",
-        list: "Users",
-        add: "Add a user",
-        search: "Search for a user",
-        empty_except: "None yet.",
-        empty_only: "None yet.",
-      });
-    return Object.assign(new Logger(), {
-      host: new Host(),
-      log: undefined,
-      written: [],
-      save_due: false,
-      seen: Object.create(null),
-      order: [],
-      rooms: Object.create(null),
-      server_names: Object.create(null),
-      server_icons: Object.create(null),
-      muted: new Muted(),
-      muted_at: 0,
-      current: undefined,
-      opened: [],
-      people_seen: Object.create(null),
-      fed: [],
-      white_scope: scopeLib.Picker.named("white_scope").withLabels(h.clone(scopeLabels)).withFixed(true),
-      black_scope: scopeLib.Picker.named("black_scope").withLabels(scopeLabels).withFixed(false),
-      white_people: peopleLib.Picker.named("white_people").withLabels(peopleLabels()).withFixed(true),
-      black_people: peopleLib.Picker.named("black_people").withLabels(peopleLabels()).withFixed(false),
-      tab: "Deleted",
-      filter: "",
-      offset: 0,
-      selected: undefined,
-      drawn: [],
-      window_open: false,
-      clearing: undefined,
-      exporting: false,
-      hidden: [],
-      cleared: [],
-      expanded: [],
-      hiding: [],
-      offset_minutes: 0,
-      last_cleanup: 0,
-      reading: undefined,
-    });
-  }
-
-  on(key: string) {
-    return this.host.boolean(key);
-  }
-
-  withLog() {
-    return this.log ?? [];
-  }
-
-  logMut() {
-    return (this.log ??= []);
-  }
-
-  find(id: string) {
-    return h.position(h.iter(this.withLog()), (rec) => h.equal(rec.id, id));
-  }
-
-  /** Reads the log from its stored pieces. `undefined` when a piece that should be there could not be read, so what is stored is never written over. */
-  loadLog() {
-    try {
-      const count = getStored(this.host, "logs.n") ?? 0;
-      let log = [];
-      this.written = h.clear(this.written);
-      for (const index of h.items(h.range(0, count))) {
-        const piece = h.requireValue(getStored(this.host, `logs.${index}`));
-        this.written = h.append(this.written, h.json_to_string(piece) ?? "");
-        log = h.extended(
-          log,
-          piece.map((r: Rec) =>
-            h.hydrate(new Rec(), {
-              ...r,
-              status:
-                {
-                  DELETED: "Deleted",
-                  GHOST_PINGED: "Ghost",
-                  EDITED: "Edited",
-                }[r.status] ?? r.status,
-              files: (r.files ?? []).map((f: FileRef) => h.hydrate(new FileRef(), f)),
-            }),
-          ),
-        );
-      }
-      return log;
-    } catch (error) {
-      return h.propagate(error);
+  for (const server of servers) {
+    if (!server || typeof server !== "object" || Array.isArray(server)) continue;
+    const serverId = asString(server?.id);
+    if (serverId == null) continue;
+    const id = serverId;
+    const serverName = asString(server?.name);
+    if (serverName != null) {
+      const name = serverName;
+      serverNames[id] = name;
+    }
+    const iconUrl = filterValue(asString(server?.icon), (icon) => icon.startsWith("https://"));
+    if (iconUrl != null) {
+      const icon = iconUrl;
+      serverIcons[id] = icon;
+    }
+    if (server?.muted === true) {
+      if (!muted.servers.includes(id)) muted.servers.push(id);
+    }
+    for (const channel of (asArray(server?.muted_channels) ?? [])
+      .map(asString)
+      .filter((value) => value != null)) {
+      if (!muted.channels.includes(channel)) muted.channels.push(channel);
     }
   }
+  return true;
+}
 
-  /** Reads the log if it has not been read yet. Whether it is there. */
-  ensureLog() {
-    if (this.log == null) {
-      this.log = this.loadLog();
-    }
-    return this.log != null;
+/** Asks for the servers: their answer comes with a later batch (it is one of the account's own calls), or at once where Yapfast has it. */
+function askServers() {
+  const answer = host.ask("servers.list", {}, "servers");
+  if (answer != null) {
+    serversAnswered(answer);
   }
+}
 
-  /** Writes the log soon: now while it is small, in a moment once a burst of deletions could make it a write each. */
-  markDirty() {
-    const weight = h.sum(
-      h.map(
-        h.iter(this.withLog()),
-        (rec) =>
-          h.len(rec.body) +
-          h.len(rec.name) +
-          h.sum(h.map(h.iter(rec.edits), (edit) => h.len(edit.body) + 40)) +
-          160,
-      ),
-    );
-    if (weight <= WRITE_AT_ONCE) return this.flush();
-    if (!this.save_due) {
-      this.save_due = true;
-      h.timers_after(800, "save");
-    }
+/** A server's best name: its own, else one of its channels'. */
+function serverLabel(id: string) {
+  {
+    const name = serverNames[id];
+    if (name != null) return name;
   }
-
-  /** Writes the log, cut to what the store holds, in pieces: only the ones that changed. */
-  flush() {
-    this.save_due = false;
-    const nextLog = this.log;
-    if (nextLog == null) return;
-    const sizes = nextLog.map((rec) => h.map_or(h.json_to_string(rec), 0, (text) => byteLength(text) + 1));
-    let dropped = [];
-    while (h.sum(h.iter(sizes)) > LOG_BYTES && nextLog.length > 1) {
-      const cut = Math.max(Math.trunc(nextLog.length / 10), 1);
-      dropped = h.extended(dropped, h.drain(nextLog, h.range(0, cut)));
-      h.drain(sizes, h.range(0, cut));
-    }
-    const log4 = h.clone(nextLog);
-    for (const item of h.items(dropped)) {
-      const rec = item;
-      this.forgetFiles(rec);
-    }
-    let pieces = [];
-    let [start, weight] = [0, 0];
-    for (const item of h.items(h.enumerate(h.iter(sizes)))) {
-      const [at, size] = item;
-      if (weight > 0 && weight + size + 1 > SHARD_BYTES) {
-        pieces.push([start, at]);
-        [start, weight] = [at, 0];
-      }
-      weight += size;
-    }
-    if (start < h.len(log4)) {
-      pieces.push([start, h.len(log4)]);
-    }
-    for (const item of h.items(h.enumerate(h.iter(pieces)))) {
-      const index = item[0];
-      const from = item[1][0];
-      const to = item[1][1];
-      const text = h.json_to_string(log4.slice(from, to)) ?? "";
-      if (!h.equal(h.get(this.written, index), text)) {
-        putStored(this.host, `logs.${index}`, h.clone(log4.slice(from, to)));
-        if (index < this.written.length) {
-          this.written[index] = text;
-        } else {
-          this.written = h.append(this.written, text);
-        }
-      }
-    }
-    for (const item of h.items(h.range(pieces.length, this.written.length))) {
-      const index = item;
-      removeStored(this.host, `logs.${index}`);
-    }
-    h.truncate(this.written, pieces.length);
-    putStored(this.host, "logs.n", h.integer(pieces.length));
-  }
-
-  /** How many records the log keeps: Message Limit, 0 being as many as fit. */
-  most() {
-    const limit = Math.trunc(Math.max(integerSetting(this.host, "message_limit"), 0));
-    if (limit === 0) return MOST_KEPT;
-    return Math.min(limit, MOST_KEPT);
-  }
-
-  /** Puts `rec` in the log (replacing its older record), keeping it by date. */
-  upsert(rec: Rec) {
-    const log = this.logMut();
-    const positionResult = h.position(h.iter(log), (old) => h.equal(old.id, rec.id));
-    if (positionResult != null) {
-      const at = positionResult;
-      log[at] = rec;
-    } else {
-      const at = h.partition_point(log, (old: Rec) => old.at <= rec.at);
-      h.insert(log, at, rec);
-    }
-  }
-
-  /** Time Based Cleanup and Message Limit, then the write. */
-  trimAndSave(now: number) {
-    const minutes = Math.trunc(Math.max(integerSetting(this.host, "time_cleanup_minutes"), 0));
-    if (minutes > 0 && now > 0 && h.saturating_sub(now, this.last_cleanup) > 60_000) {
-      this.last_cleanup = now;
-      const cutoff = h.saturating_sub(now, minutes * 60_000);
-      const preserve = this.on("preserve_current_channel") ? h.clone(this.current) : undefined;
-      let gone: string[] = [];
-      h.retain(this.logMut(), (rec) => {
-        const old = rec.server() != null && rec.at < cutoff && !h.equal(preserve, h.as_str(rec.room));
-        if (old) {
-          gone = h.append(gone, h.clone(rec));
-        }
-        return !old;
-      });
-      for (const item of h.items(gone)) {
-        const rec = item;
-        this.forgetFiles(rec);
-      }
-    }
-    const most = this.most();
-    const over = h.saturating_sub(this.withLog().length, most);
-    if (over > 0) {
-      const gone = h.collect(h.drain(this.logMut(), h.range(0, over)));
-      for (const item of h.items(gone)) {
-        const rec = item;
-        this.forgetFiles(rec);
-      }
-    }
-    this.markDirty();
-  }
-
-  /** Lets go of the pictures kept for `rec`. */
-  forgetFiles(rec: Rec) {
-    const keys = h.collect(h.filter_map(h.iter(rec.files), (file) => h.clone(file.kept)));
-    if (keys.length === 0) return;
-    const index = getStored(this.host, "files") ?? [];
-    for (const item of h.items(keys)) {
-      const key = item;
-      removeStored(this.host, key);
-    }
-    h.retain(index, (item) => {
-      const key = item[0];
-      return !h.contains(keys, key);
-    });
-    putStored(this.host, "files", index);
-  }
-
-  rules() {
-    const ids = (scope: scopeLib.Picker, people: peopleLib.Picker) => ({
-      servers: scope.scope.servers.map((named) => h.clone(named.id)),
-      channels: scope.scope.channels.map((named) => h.clone(named.id)),
-      people: people.people.people.map((person) => h.clone(person.id)),
-    });
-    return {
-      log_deletes: this.on("log_deletes"),
-      log_edits: this.on("log_edits"),
-      ignore_bots: this.on("ignore_bots"),
-      ignore_webhooks: this.on("ignore_webhooks"),
-      ignore_self: this.on("ignore_self"),
-      ignore_self_edits: this.on("ignore_self_edits"),
-      ignore_muted_servers: this.on("ignore_muted_guilds"),
-      ignore_muted_channels: this.on("ignore_muted_channels"),
-      always_dms: this.on("always_log_dms"),
-      always_current: this.on("always_log_current_channel"),
-      cache_from_servers: this.on("cache_messages_from_servers"),
-      white: ids(this.white_scope, this.white_people),
-      black: ids(this.black_scope, this.black_people),
-    };
-  }
-
-  /** Whether the rules leave `subject` out of the log. */
-  ignored(subject: any, now: number) {
+  const channels = [];
+  for (const [room, info] of Object.entries(currentRooms)) {
     if (
-      (this.on("ignore_muted_guilds") || this.on("ignore_muted_channels")) &&
-      h.saturating_sub(now, this.muted_at) > 300_000
+      matchesValue(room_parts(room), (nextItem) => {
+        const server = nextItem[0];
+        return server === id;
+      })
     ) {
-      this.muted_at = Math.max(now, 1);
-      this.askServers();
-    }
-    const rules = this.rules();
-    const world = {
-      current: this.current,
-    };
-    return shouldIgnore(rules, world, this.muted, subject);
-  }
-
-  /** `servers.list`'s answer: names, icons and what is muted. */
-  serversAnswered(answer: Answer) {
-    if (!(h.has(answer, "ok") && Array.isArray(answer.ok))) return false;
-    const servers = answer.ok;
-    this.muted = new Muted();
-    for (const server of h.items(servers)) {
-      const asStrResult = h.as_str(server?.id);
-      if (asStrResult == null) continue;
-      const id = asStrResult;
-      const nextAsStrResult = h.as_str(server?.name);
-      if (nextAsStrResult != null) {
-        const name = nextAsStrResult;
-        h.insert(this.server_names, id, name);
-      }
-      const filterResult = h.filter(h.as_str(server?.icon), (icon) => h.starts_with(icon, "https://"));
-      if (filterResult != null) {
-        const icon = filterResult;
-        h.insert(this.server_icons, id, icon);
-      }
-      if (server?.muted === true) {
-        h.insert(this.muted.servers, id);
-      }
-      for (const channel of h.items(h.filter_map(h.iter(h.as_array(server?.muted_channels)), h.as_str))) {
-        h.insert(this.muted.channels, channel);
-      }
-    }
-    return true;
-  }
-
-  /** Asks for the servers: their answer comes with a later batch (it is one of the account's own calls), or at once where Yapfast has it. */
-  askServers() {
-    const answer = this.host.ask("servers.list", {}, "servers");
-    if (answer != null) {
-      this.serversAnswered(answer);
+      channels.push(info);
     }
   }
+  channels.sort((a, b) => cmp(a.name, b.name));
+  const first = channels[0];
+  if (first != null) {
+    return `Server with #${first.name}`;
+  } else return `Server ${id}`;
+}
 
-  /** A server's best name: its own, else one of its channels'. */
-  serverLabel(id: string) {
+/** The rooms the sidebar lists, by id, for the names the window shows. */
+function loadRooms() {
+  const answer = host.ask(
+    "rooms.list",
     {
-      const name = h.get(this.server_names, id);
-      if (name != null) return h.clone(name);
-    }
-    let channels = [];
-    for (const item of h.items(this.rooms)) {
-      const [room, info] = item;
-      if (
-        h.is_some_and(room_parts(room), (nextItem) => {
-          const server = nextItem[0];
-          return server === id;
-        })
-      ) {
-        channels.push(info);
-      }
-    }
-    h.sort_by(channels, (a, b) => h.cmp(a.name, b.name));
-    const firstResult = h.first(channels);
-    if (firstResult != null) {
-      const first = firstResult;
-      return `Server with #${first.name}`;
-    } else return `Server ${id}`;
-  }
-
-  /** The rooms the sidebar lists, by id, for the names the window shows. */
-  loadRooms() {
-    try {
-      const askResult = this.host.ask(
-        "rooms.list",
-        {
-          limit: 400,
-        },
-        "rooms",
-      );
-      if (askResult != null && h.has(askResult, "ok") && Array.isArray(askResult.ok)) {
-        const rooms = askResult.ok;
-        this.rooms = h.dictionary(
-          h.filter_map(h.iter(rooms), (room) => {
-            try {
-              return [
-                h.requireValue(h.as_str(h.get(room, "id"))),
-                Object.assign(new RoomInfo(), {
-                  name: h.as_str(h.get(room, "name")) ?? "",
-                  dm: h.get(room, "dm") === true,
-                }),
-              ];
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  roomLabel(room: string) {
-    const getResult = h.get(this.rooms, room);
-    if (getResult != null && getResult.dm) {
-      const info = getResult;
-      return `${info.name}'s DMs`;
-    } else if (getResult != null) {
-      const info = getResult;
-      return h.clone(info.name);
-    } else return "";
-  }
-
-  /** Where a message was, as Enhanced's Show Where Message Is From says it. */
-  placeOf(rec: Rec) {
-    const getResult = h.get(this.rooms, rec.room);
-    if (getResult == null)
-      return (
-        h.map(
-          h.and_then(rec.server(), (server) => h.get(this.server_names, server)),
-          (server) => `From ${server}`,
-        ) ?? ""
-      );
-    const info = getResult;
-    if (info.dm) return `From ${info.name}'s DMs`;
-    const andThenResult = h.and_then(rec.server(), (server) => h.get(this.server_names, server));
-    if (andThenResult != null) {
-      const server = andThenResult;
-      return `From #${info.name} in ${server}`;
-    } else return `From #${info.name}`;
-  }
-
-  clockOffset() {
-    const askResult = this.host.ask("app.locale", {}, "locale");
-    if (askResult != null && h.has(askResult, "ok")) {
-      const locale = askResult.ok;
-      this.offset_minutes = h.as_i64(h.get(locale, "utc_offset_minutes")) ?? 0;
-    }
-  }
-
-  remember(id: string, said: Said) {
-    if (
-      !h.is_empty(said.author) &&
-      !h.is_empty(said.name) &&
-      (h.len(this.people_seen) < 500 || h.contains_key(this.people_seen, said.author))
-    ) {
-      h.insert(this.people_seen, h.clone(said.author), [h.clone(said.name), h.clone(said.avatar)]);
-    }
-    let nextLimit;
-    const limit = Math.trunc(Math.max(integerSetting(this.host, "cache_limit"), 0));
-    if (limit === 0) {
-      nextLimit = SEEN_MAX;
-    } else {
-      nextLimit = Math.min(limit, SEEN_MAX);
-    }
-    if (h.insert(this.seen, id, said) == null) {
-      h.push_back(this.order, id);
-    }
-    while (this.order.length > nextLimit) {
-      const old = h.pop_front(this.order);
-      if (old != null) {
-        h.remove(this.seen, old);
-      }
-    }
-  }
-
-  /** Whether a message is remembered, and whether by Enhanced's own cache (a DM, a whitelisted id, or the setting) rather than because its conversation is one Yapfast has open. */
-  cacheClass(said: Said) {
-    const entry = room_parts(said.room) ?? ["", ""];
-    const server = entry[0];
-    const nextServer = server === "@me" ? "" : server;
-    const on = (
-      list: {
-        id: string;
-      }[],
-      id: string,
-    ) => id.length !== 0 && list.some((named) => named.id === id);
-    const whitelisted =
-      this.white_people.listed(said.author) ||
-      on(this.white_scope.scope.channels, said.room) ||
-      on(this.white_scope.scope.servers, nextServer);
-    if (is_dm(said.room) || this.on("cache_messages_from_servers") || whitelisted) return true;
-    if (h.equal(this.current, h.as_str(said.room)) || h.contains(this.opened, said.room)) return false;
-  }
-
-  handleCreate(message: MessageView) {
-    const said = Said.of(message);
-    const strict = this.cacheClass(said);
-    if (strict != null) {
-      said.strict = strict;
-      this.remember(h.clone(message.id), said);
-    }
-  }
-
-  handleUpdate(event: Event, message: MessageView) {
-    const id = h.clone(message.id);
-    const now = Said.of(message);
-    const known = h.clone(h.get(this.seen, id));
-    const record = h.map(this.find(id), (at) => h.clone(this.withLog()[at]));
-    const otherwiseResult = h.otherwise(h.clone(known), () => h.map(record, saidOfRec));
-    if (otherwiseResult == null) {
-      const strict = this.cacheClass(now);
-      if (strict != null) {
-        now.strict = strict;
-        this.remember(id, now);
-      }
-      return;
-    }
-    const before = otherwiseResult;
-    now.strict = before.strict;
-    now.at = before.at;
-    if (!message.edited || h.equal(before.body, now.body) || h.contains(this.hiding, id)) {
-      if (known != null) {
-        if (!message.edited) {
-          now.body = h.clone(before.body);
-        }
-        this.remember(id, now);
-      }
-      return;
-    }
-    const subject = {
-      room: before.room,
-      author: before.author,
-      own: before.own || event.own,
-      bot: before.bot,
-      webhook: before.webhook,
-      ghost: false,
-      from_cache: before.strict,
-      edit: true,
+      limit: 400,
+    },
+    "rooms",
+  );
+  if (!hasField(answer, "ok") || !Array.isArray(answer.ok)) return;
+  currentRooms = Object.create(null);
+  for (const room of answer.ok) {
+    if (!room || typeof room !== "object" || Array.isArray(room) || typeof room.id !== "string") continue;
+    currentRooms[room.id] = {
+      name: asString(room.name) ?? "",
+      dm: room.dm === true,
     };
-    const at = event.at;
-    const ignored = this.ignored(subject, at);
-    if (known != null || record != null) {
-      this.remember(h.clone(id), h.clone(now));
-    }
-    if (ignored || !this.on("save_messages")) return;
-    const edit = {
-      at,
-      body: h.clone(before.body),
-    };
-    const rec = h.otherwise(record, () => Rec.of(id, before, "Edited"));
-    rec.edits = h.append(rec.edits, edit);
-    rec.body = h.clone(now.body);
-    rec.name = h.clone(now.name);
-    this.upsert(rec);
-    this.trimAndSave(at);
-    redecorate();
   }
+}
 
-  handleDelete(event: Event) {
-    const payload = event.payload;
-    const asStrResult = h.as_str(h.get(payload, "id"));
-    if (asStrResult == null) return;
-    const id = asStrResult;
-    const loaded = h.map(h.ok(h.clone(h.get(payload, "message"))), (message) => Said.of(message));
-    const fromCache = loaded == null;
-    const record = h.map(this.find(id), (at) => h.clone(this.withLog()[at]));
-    const strict = h.is_some_and(h.get(this.seen, id), (said) => said.strict);
-    const said = h.otherwise(
-      h.otherwise(loaded, () => h.clone(h.get(this.seen, id))),
-      () => h.map(record, saidOfRec),
+function roomLabel(room: string) {
+  const info = currentRooms[room];
+  return info?.dm ? info.name + "'s DMs" : (info?.name ?? "");
+}
+
+/** Where a message was, as Enhanced's Show Where Message Is From says it. */
+function placeOf(rec: Rec) {
+  const info = currentRooms[rec.room];
+  if (info == null)
+    return (
+      mapOptional(
+        andThen(rec.server(), (server) => serverNames[server]),
+        (server) => `From ${server}`,
+      ) ?? ""
     );
-    h.remove(this.seen, id);
-    if (said == null) return;
+  if (info.dm) return `From ${info.name}'s DMs`;
+  const resolved = andThen(rec.server(), (server) => serverNames[server]);
+  if (resolved != null) {
+    const server = resolved;
+    return `From #${info.name} in ${server}`;
+  } else return `From #${info.name}`;
+}
+
+function clockOffset() {
+  const reply = host.ask("app.locale", {}, "locale");
+  if (reply != null && hasField(reply, "ok")) {
+    const locale = reply.ok;
+    offsetMinutes = asInteger(getField(locale, "utc_offset_minutes")) ?? 0;
+  }
+}
+
+function remember(id: string, said: Said) {
+  if (
+    said.author.length !== 0 &&
+    said.name.length !== 0 &&
+    (Object.keys(peopleSeen).length < 500 || Object.hasOwn(peopleSeen, said.author))
+  ) {
+    peopleSeen[said.author] = [said.name, said.avatar];
+  }
+  let nextLimit;
+  const limit = Math.trunc(Math.max(integerSetting(host, "cache_limit"), 0));
+  if (limit === 0) {
+    nextLimit = SEEN_MAX;
+  } else {
+    nextLimit = Math.min(limit, SEEN_MAX);
+  }
+  if (insert(seen, id, said) == null) {
+    order.push(id);
+  }
+  while (order.length > nextLimit) {
+    const old = order.shift();
+    if (old != null) {
+      delete seen[old];
+    }
+  }
+}
+
+/** Whether a message is remembered, and whether by Enhanced's own cache (a DM, a whitelisted id, or the setting) rather than because its conversation is one Yapfast has open. */
+function cacheClass(said: Said) {
+  const [server] = room_parts(said.room) ?? ["", ""];
+  const nextServer = server === "@me" ? "" : server;
+  const on = (
+    list: {
+      id: string;
+    }[],
+    id: string,
+  ) => id.length !== 0 && list.some((named) => named.id === id);
+  const whitelisted =
+    whitePeople.listed(said.author) ||
+    on(whiteScope.scope.channels, said.room) ||
+    on(whiteScope.scope.servers, nextServer);
+  if (is_dm(said.room) || enabled("cache_messages_from_servers") || whitelisted) return true;
+  if (current === said.room || opened.includes(said.room)) return false;
+}
+
+function handleCreate(message: MessageView) {
+  const said = Said.of(message);
+  const strict = cacheClass(said);
+  if (strict != null) {
     said.strict = strict;
-    if (h.remove(this.hiding, id)) {
-      h.insert(this.hidden, id);
-      redecorate();
-      return;
+    remember(message.id, said);
+  }
+}
+
+function handleUpdate(event: Event, message: MessageView) {
+  const id = message.id;
+  const now = Said.of(message);
+  const known = clone(seen[id]);
+  const record = mapOptional(find(id), (at) => clone(withLog()[at]));
+  const before = clone(known) ?? mapOptional(record, saidOfRec);
+  if (before == null) {
+    const strict = cacheClass(now);
+    if (strict != null) {
+      now.strict = strict;
+      remember(id, now);
     }
-    const ghost = said.mentions_me;
-    const subject = {
-      room: said.room,
-      author: said.author,
-      own: said.own,
-      bot: said.bot,
-      webhook: said.webhook,
-      ghost,
-      from_cache: fromCache && strict,
-      edit: false,
-    };
-    const at = event.at;
-    if (this.ignored(subject, at) || !this.on("save_messages")) {
-      h.insert(this.hidden, id);
-      redecorate();
-      return;
+    return;
+  }
+  now.strict = before.strict;
+  now.at = before.at;
+  if (!message.edited || before.body === now.body || hiding.includes(id)) {
+    if (known != null) {
+      if (!message.edited) {
+        now.body = before.body;
+      }
+      remember(id, now);
     }
-    const status = ghost ? "Ghost" : "Deleted";
-    const rec = h.otherwise(record, () => Rec.of(id, said, status));
-    rec.status = status;
-    rec.deleted_at = at;
-    if (!h.is_empty(said.body) || h.is_empty(rec.body)) {
-      rec.body = h.clone(said.body);
-    }
-    rec.mentions_me = ghost;
-    if (h.is_empty(rec.files)) {
-      rec.files = h.collect(
-        h.map(h.iter(said.files), (file) =>
-          Object.assign(h.clone(file), {
-            media: "",
-          }),
-        ),
-      );
-    }
-    if (status === "Deleted" && this.on("save_images")) {
-      this.keepFiles(id, said, rec);
-    }
-    this.upsert(rec);
-    this.trimAndSave(at);
-    if (ghost && this.on("notify_ghost_pings")) {
-      post("notify.send", {
-        text: `Ghost ping: ${said.name} deleted a message that mentioned you: ${uiLib.clip(plainWords(said.body), 200)}`,
-        room: said.room,
-      });
-    }
-    this.banner();
+    return;
+  }
+  const subject = {
+    room: before.room,
+    author: before.author,
+    own: before.own || event.own,
+    bot: before.bot,
+    webhook: before.webhook,
+    ghost: false,
+    from_cache: before.strict,
+    edit: true,
+  };
+  const at = event.at;
+  const ignored = ignoredByRules(subject, at);
+  if (known != null || record != null) {
+    remember(id, clone(now));
+  }
+  if (ignored || !enabled("save_messages")) return;
+  const edit = {
+    at,
+    body: before.body,
+  };
+  const rec = record ?? Rec.of(id, before, "Edited");
+  rec.edits.push(edit);
+  rec.body = now.body;
+  rec.name = now.name;
+  upsert(rec);
+  trimAndSave(at);
+  redecorate();
+}
+
+function handleDelete(event: Event<"message_delete">) {
+  if (!("id" in event.payload)) return;
+  const { id, message } = event.payload;
+  const loaded = message ? Said.of(message) : undefined;
+  const fromCache = loaded == null;
+  const record = mapOptional(find(id), (at) => clone(withLog()[at]));
+  const strict = matchesValue(seen[id], (said) => said.strict);
+  const said = loaded ?? clone(seen[id]) ?? mapOptional(record, saidOfRec);
+  delete seen[id];
+  if (said == null) return;
+  said.strict = strict;
+  if (remove(hiding, id)) {
+    if (!hidden.includes(id)) hidden.push(id);
     redecorate();
-    if (this.window_open) {
-      this.drawLog();
+    return;
+  }
+  const ghost = said.mentions_me;
+  const subject = {
+    room: said.room,
+    author: said.author,
+    own: said.own,
+    bot: said.bot,
+    webhook: said.webhook,
+    ghost,
+    from_cache: fromCache && strict,
+    edit: false,
+  };
+  const at = event.at;
+  if (ignoredByRules(subject, at) || !enabled("save_messages")) {
+    if (!hidden.includes(id)) hidden.push(id);
+    redecorate();
+    return;
+  }
+  const status = ghost ? "Ghost" : "Deleted";
+  const rec = record ?? Rec.of(id, said, status);
+  rec.status = status;
+  rec.deleted_at = at;
+  if ((said.body?.length ?? 0) > 0 || !rec.body?.length) {
+    rec.body = said.body;
+  }
+  rec.mentions_me = ghost;
+  if (!rec.files?.length) {
+    rec.files = said.files.map((file: FileRef) =>
+      Object.assign(clone(file), {
+        media: "",
+      }),
+    );
+  }
+  if (status === "Deleted" && enabled("save_images")) {
+    keepFiles(id, said, rec);
+  }
+  upsert(rec);
+  trimAndSave(at);
+  if (ghost && enabled("notify_ghost_pings")) {
+    post("notify.send", {
+      text: `Ghost ping: ${said.name} deleted a message that mentioned you: ${ui.clip(plainWords(said.body), 200)}`,
+      room: said.room,
+    });
+  }
+  banner();
+  redecorate();
+  if (windowOpen) {
+    drawLog();
+  }
+}
+
+function keepFiles(id: string, said: Said, rec: Rec) {
+  const most = Math.trunc(clamp(integerSetting(host, "attachment_size_limit_kb"), 1, 700)) * 1024;
+  const wanted = host
+    .string("attachment_file_extensions")
+    .split(",")
+    .map((ext) => trimStartMatches(ext.trim(), ".").toLowerCase())
+    .filter((ext) => (ext?.length ?? 0) > 0);
+  const index: [string, number][] = getStored(host, "files") ?? [];
+  for (const [number, file] of said.files.entries()) {
+    const ext =
+      mapOptional(rsplitOnce(file.name, "."), (nextItem) => {
+        const ext = nextItem[1];
+        return ext.toLowerCase();
+      }) ?? "";
+    if ((wanted.length !== 0 && !wanted.includes(ext)) || file.bytes > most || !file.media?.length) continue;
+    const reply = host.ask(
+      "media.get",
+      {
+        url: file.media,
+      },
+      "media",
+    );
+    if (!(reply != null && hasField(reply, "ok"))) continue;
+    const got = reply.ok;
+    const bytes = asUnsigned(getField(got, "bytes")) ?? MAX;
+    if (bytes > most || asString(getField(got, "bytes_base64")) == null) continue;
+    const key = `file:${id}:${number}`;
+    putStored(host, key, {
+      name: file.name,
+      bytes_base64: getField(got, "bytes_base64"),
+    });
+    index.push([key, bytes]);
+    const slot = rec.files[number];
+    if (slot != null) {
+      slot.kept = key;
     }
   }
-
-  keepFiles(id: string, said: Said, rec: Rec) {
-    const most = Math.trunc(h.clamp(integerSetting(this.host, "attachment_size_limit_kb"), 1, 700)) * 1024;
-    const wanted = h.collect(
-      h.filter(
-        h.map(h.split(this.host.string("attachment_file_extensions"), ","), (ext) =>
-          h.trim_start_matches(ext.trim(), ".").toLowerCase(),
-        ),
-        (ext) => !h.is_empty(ext),
-      ),
-    );
-    let index = getStored(this.host, "files") ?? [];
-    for (const item of h.items(h.enumerate(h.iter(said.files)))) {
-      const [number, file] = item;
-      const ext =
-        h.map(h.rsplit_once(file.name, "."), (nextItem) => {
-          const ext = nextItem[1];
-          return ext.toLowerCase();
-        }) ?? "";
-      if ((wanted.length !== 0 && !h.contains(wanted, ext)) || file.bytes > most || h.is_empty(file.media))
-        continue;
-      const askResult = this.host.ask(
-        "media.get",
-        {
-          url: file.media,
-        },
-        "media",
-      );
-      if (!(askResult != null && h.has(askResult, "ok"))) continue;
-      const got = askResult.ok;
-      const bytes = h.as_u64(h.get(got, "bytes")) ?? h.MAX;
-      if (bytes > most || h.as_str(h.get(got, "bytes_base64")) == null) continue;
-      const key = `file:${id}:${number}`;
-      putStored(this.host, key, {
-        name: file.name,
-        bytes_base64: h.get(got, "bytes_base64"),
-      });
-      index = h.append(index, [key, bytes]);
-      const slot = h.get_mut(rec.files, number);
-      if (slot != null) {
-        slot.kept = key;
-      }
-    }
-    while (h.sum(h.map(h.iter(index), (item) => item[1])) > FILES_BYTES && !h.is_empty(index)) {
-      const removeResult = h.remove(index, 0);
-      const old = removeResult[0];
-      removeStored(this.host, old);
-      for (const other of h.items(h.iter(this.logMut()))) {
-        for (const nextItem of h.items(other.files)) {
-          const file = nextItem;
-          if (h.equal(file.kept, h.as_str(old))) {
-            file.kept = undefined;
-          }
-        }
-      }
-      for (const item of h.items(rec.files)) {
-        const file = item;
-        if (h.equal(file.kept, h.as_str(old))) {
+  let storedBytes = index.reduce((sum, [, bytes]) => sum + bytes, 0);
+  while (storedBytes > FILES_BYTES && index.length) {
+    const [old, bytes] = index[0];
+    index.shift();
+    storedBytes -= bytes;
+    removeStored(host, old);
+    for (const other of logMut()) {
+      for (const file of other.files) {
+        if (file.kept === asString(old)) {
           file.kept = undefined;
         }
       }
     }
-    putStored(this.host, "files", index);
-  }
-
-  pageSize() {
-    return Math.trunc(h.clamp(integerSetting(this.host, "messages_to_display_at_once"), 1, 1000));
-  }
-
-  openLog(filter: string) {
-    this.filter = filter;
-    this.tab = "Deleted";
-    this.offset = 0;
-    this.selected = undefined;
-    this.window_open = true;
-    this.loadRooms();
-    this.clockOffset();
-    this.drawLog();
-  }
-
-  drawLog() {
-    let drawn;
-    const places = Object.assign(new Places(), {
-      rooms: this.rooms,
-      servers: this.server_names,
-    });
-    const place = (rec: Rec) => this.placeOf(rec);
-    const avatar = (person: string) =>
-      h.map(h.get(this.people_seen, person), (item) => {
-        const avatar = item[1];
-        return h.clone(avatar);
-      }) ?? "";
-    const view = Object.assign(new viewLib.View(), {
-      tab: this.tab,
-      filter: this.filter,
-      newest: this.on("sort_newest"),
-      offset: this.offset,
-      page: this.pageSize(),
-      selected: this.selected,
-      where_from: this.on("show_where_message_is_from"),
-      offset_minutes: this.offset_minutes,
-      names: places,
-      place,
-      avatar,
-    });
-    drawn = viewLib.draw(this.withLog(), view);
-    this.drawn = drawn.ids;
-    uiLib.dialog(drawn.tree);
-  }
-
-  recAt(row: string) {
-    try {
-      const index = h.requireValue(h.ok(h.parse(row)));
-      const id = h.requireValue(h.get(this.drawn, index));
-      return h.clone(this.withLog().find((rec) => h.equal(rec.id, id)));
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  /** Removes the records `gone` says, and the pictures kept for them. */
-  removeWhere(gone: (value: any) => boolean) {
-    let taken: Rec[] = [];
-    h.retain(this.logMut(), (rec) => {
-      const go = gone(rec);
-      if (go) {
-        taken.push(h.clone(rec));
+    for (const file of rec.files) {
+      if (file.kept === asString(old)) {
+        file.kept = undefined;
       }
-      return !go;
+    }
+  }
+  putStored(host, "files", index);
+}
+
+function pageSize() {
+  return Math.trunc(clamp(integerSetting(host, "messages_to_display_at_once"), 1, 1000));
+}
+
+function openLog(filter: string) {
+  currentFilter = filter;
+  tab = "Deleted";
+  offset = 0;
+  selected = undefined;
+  windowOpen = true;
+  loadRooms();
+  clockOffset();
+  drawLog();
+}
+
+function drawLog() {
+  let drawn;
+  const places = Object.assign(new Places(), {
+    rooms: currentRooms,
+    servers: serverNames,
+  });
+  const place = (rec: Rec) => placeOf(rec);
+  const avatar = (person: string) =>
+    mapOptional(peopleSeen[person], (item) => {
+      const avatar = item[1];
+      return avatar;
+    }) ?? "";
+  const view = Object.assign(new View(), {
+    tab,
+    filter: currentFilter,
+    newest: enabled("sort_newest"),
+    offset,
+    page: pageSize(),
+    selected,
+    where_from: enabled("show_where_message_is_from"),
+    offset_minutes: offsetMinutes,
+    names: places,
+    place,
+    avatar,
+  });
+  drawn = draw(withLog(), view);
+  currentDrawn = drawn.ids;
+  ui.dialog(drawn.tree);
+}
+
+function recAt(row: string) {
+  const index = parseInteger(row);
+  if (index == null) return;
+  const id = currentDrawn[index];
+  if (id == null) return;
+  return clone(withLog().find((rec) => rec.id === id));
+}
+
+/** Removes the records `gone` says, and the pictures kept for them. */
+function removeWhere(gone: (value: Rec) => boolean) {
+  const taken: Rec[] = [];
+  retain(logMut(), (rec) => {
+    const go = gone(rec);
+    if (go) {
+      taken.push(rec);
+    }
+    return !go;
+  });
+  const count = taken.length;
+  for (const rec of taken) {
+    remove(hidden, rec.id);
+    forgetFiles(rec);
+  }
+  if (count > 0) {
+    markDirty();
+  }
+  return count;
+}
+
+function clearAll() {
+  const keys = getStored(host, "files") ?? [];
+  for (const item of keys) {
+    const key = item[0];
+    removeStored(host, key);
+  }
+  removeStored(host, "files");
+  for (let index = 0; index < written.length; index++) {
+    removeStored(host, `logs.${index}`);
+  }
+  removeStored(host, "logs.n");
+  written = [];
+  saveDue = false;
+  currentLog = [];
+  hidden = [];
+  cleared = [];
+}
+
+function askClear(what: ClearTarget) {
+  let body;
+  if (typeof what === "object" && what.variant === "Visible") {
+    const ids = what.data;
+    body = `Are you sure you want to clear ${ids.length} logs`;
+  } else if (what === "All") {
+    body = "Are you sure you want to clear all the logs";
+  } else if (what === "Page") {
+    body = "Are you sure you want to clear all logs?";
+  } else if (what?.variant === "Room") {
+    const room = what.data;
+    const name = roomLabel(room);
+    body = `Are you sure you want to clear the log of ${!name?.length ? "this conversation" : name}?`;
+  }
+  clearing = what;
+  ui.dialog(confirm(body ?? ""));
+}
+
+function clearConfirmed() {
+  const what = clearing;
+  clearing = undefined;
+  if (what == null) return;
+  if (typeof what === "object" && what.variant === "Visible") {
+    const ids = what.data;
+    removeWhere((rec) => ids.includes(rec.id));
+    redecorate();
+    drawLog();
+  } else if (what === "All") {
+    clearAll();
+    redecorate();
+    drawLog();
+  } else if (what === "Page") {
+    clearAll();
+    redecorate();
+    ui.clear_slot("dialog");
+    ui.toast_icon("Cleared message log database and cache.", "trash");
+  } else if (what?.variant === "Room") {
+    const room = what.data;
+    const count = removeWhere((rec) => rec.room === room);
+    redecorate();
+    ui.clear_slot("dialog");
+    ui.toast_icon(`Cleared ${count} logs`, "trash");
+  }
+  banner();
+}
+
+function windowInput(id: string, value: string) {
+  if (id === "tab") {
+    tab = Status.of_tab(value);
+    offset = 0;
+    selected = undefined;
+  } else if (id === "filter") {
+    currentFilter = value;
+    offset = 0;
+    selected = undefined;
+  } else if (id === "sort") {
+    const newest = !enabled("sort_newest");
+    host.set("sort_newest", newest);
+    offset = 0;
+  } else if (id === "more") {
+    offset += Math.max(currentDrawn.length, 1);
+  } else if (id === "previous") {
+    offset = Math.max(0, offset - pageSize());
+  } else if (id === "import") {
+    return startImport();
+  } else if (id === "clear.visible") {
+    const ids = currentDrawn;
+    return askClear({
+      variant: "Visible",
+      data: ids,
     });
-    const count = taken.length;
-    for (const item of h.items(taken)) {
-      const rec = item;
-      h.remove(this.hidden, rec.id);
-      this.forgetFiles(rec);
-    }
-    if (count > 0) {
-      this.markDirty();
-    }
-    return count;
-  }
-
-  clearAll() {
-    const keys = getStored(this.host, "files") ?? [];
-    for (const item of h.items(keys)) {
-      const key = item[0];
-      removeStored(this.host, key);
-    }
-    removeStored(this.host, "files");
-    for (const index of h.items(h.range(0, this.written.length))) {
-      removeStored(this.host, `logs.${index}`);
-    }
-    removeStored(this.host, "logs.n");
-    this.written = h.clear(this.written);
-    this.save_due = false;
-    this.log = [];
-    this.hidden = h.clear(this.hidden);
-    this.cleared = h.clear(this.cleared);
-  }
-
-  askClear(what: any) {
-    let body;
-    if (what?.variant === "Visible") {
-      const ids = what.data;
-      body = `Are you sure you want to clear ${h.len(ids)} logs`;
-    } else if (what === "All") {
-      body = "Are you sure you want to clear all the logs";
-    } else if (what === "Page") {
-      body = "Are you sure you want to clear all logs?";
-    } else if (what?.variant === "Room") {
-      const room = what.data;
-      const name = this.roomLabel(room);
-      body = `Are you sure you want to clear the log of ${h.is_empty(name) ? "this conversation" : name}?`;
-    }
-    this.clearing = what;
-    uiLib.dialog(viewLib.confirm(body ?? ""));
-  }
-
-  clearConfirmed() {
-    const takeResult = h.take(this.clearing, (v) => (this.clearing = undefined));
-    if (takeResult == null) return;
-    const what = takeResult;
-    if (what?.variant === "Visible") {
-      const ids = what.data;
-      this.removeWhere((rec) => h.contains(ids, rec.id));
-      redecorate();
-      this.drawLog();
-    } else if (what === "All") {
-      this.clearAll();
-      redecorate();
-      this.drawLog();
-    } else if (what === "Page") {
-      this.clearAll();
-      redecorate();
-      uiLib.clear_slot("dialog");
-      uiLib.toast_icon("Cleared message log database and cache.", "trash");
-    } else if (what?.variant === "Room") {
-      const room = what.data;
-      const count = this.removeWhere((rec) => h.equal(rec.room, room));
-      redecorate();
-      uiLib.clear_slot("dialog");
-      uiLib.toast_icon(`Cleared ${count} logs`, "trash");
-    }
-    this.banner();
-  }
-
-  windowInput(id: string, value: string) {
-    if (id === "tab") {
-      this.tab = Status.of_tab(value);
-      this.offset = 0;
-      this.selected = undefined;
-    } else if (id === "filter") {
-      this.filter = value;
-      this.offset = 0;
-      this.selected = undefined;
-    } else if (id === "sort") {
-      const newest = !this.on("sort_newest");
-      this.host.set("sort_newest", newest);
-      this.offset = 0;
-    } else if (id === "more") {
-      this.offset += Math.max(this.drawn.length, 1);
-    } else if (id === "previous") {
-      this.offset = h.saturating_sub(this.offset, this.pageSize());
-    } else if (id === "import") {
-      return this.startImport();
-    } else if (id === "clear.visible") {
-      const ids = h.clone(this.drawn);
-      return this.askClear({
-        variant: "Visible",
-        data: ids,
-      });
-    } else if (id === "clear.all") {
-      return this.askClear("All");
-    } else if (id === "clear.confirm") {
-      return this.clearConfirmed();
-    } else if (id === "clear.cancel") {
-      if (
-        (() => {
-          const takeResult = h.take(this.clearing, (v) => (this.clearing = undefined));
-          return takeResult != null && (takeResult === "Page" || takeResult?.variant === "Room");
-        })()
-      ) {
-        uiLib.clear_slot("dialog");
-      } else {
-        this.drawLog();
-      }
-      return;
+  } else if (id === "clear.all") {
+    return askClear("All");
+  } else if (id === "clear.confirm") {
+    return clearConfirmed();
+  } else if (id === "clear.cancel") {
+    const previous = clearing;
+    clearing = undefined;
+    if (previous === "Page" || (typeof previous === "object" && previous?.variant === "Room")) {
+      ui.clear_slot("dialog");
     } else {
-      const row = h.strip_prefix(id, "row.");
-      if (row != null) {
-        const recAtResult = this.recAt(row);
-        if (recAtResult == null) return;
-        const rec = recAtResult;
-        this.selected = h.equal(this.selected, h.as_str(rec.id)) ? undefined : rec.id;
-      } else {
-        const rest = h.strip_prefix(id, "save.");
-        if (rest != null) return this.saveFile(rest);
-        {
-          const rest = h.strip_prefix(id, "act.");
-          if (rest != null) return this.act(rest, value);
-          const part = h.strip_prefix(id, "export.part.");
-          if (part != null) {
-            return this.savePart(part);
-          }
-          return;
+      drawLog();
+    }
+    return;
+  } else {
+    const row = stripPrefix(id, "row.");
+    if (row != null) {
+      const rec = recAt(row);
+      if (rec == null) return;
+      selected = selected === asString(rec.id) ? undefined : rec.id;
+    } else {
+      const rest = stripPrefix(id, "save.");
+      if (rest != null) return saveFile(rest);
+      {
+        const rest = stripPrefix(id, "act.");
+        if (rest != null) return act(rest, value);
+        const part = stripPrefix(id, "export.part.");
+        if (part != null) {
+          return savePart(part);
         }
-      }
-    }
-    this.drawLog();
-  }
-
-  saveFile(rest: string) {
-    const parts = h.split(rest, ".");
-    const entry = [parts.next(), h.and_then(parts.next(), (n) => h.ok(h.parse(n)))] as const;
-    if (!(entry[0] != null && entry[1] != null)) return;
-    const [row, number] = entry;
-    const recAtResult = this.recAt(row);
-    if (recAtResult == null) return;
-    const rec = recAtResult;
-    const mapResult = h.map(h.get(rec.files, number), (file) => h.clone(file.kept));
-    if (mapResult == null) return;
-    const key = mapResult;
-    {
-      const file = getStored(this.host, key);
-      if (file != null) {
-        post("files.save", {
-          name: file?.name,
-          bytes_base64: file?.bytes_base64,
-        });
-      }
-    }
-  }
-
-  /** One of the chosen message's actions: Enhanced's per-message menu. */
-  act(rest: string, value: string) {
-    const splitOnceResult = h.split_once(rest, ".");
-    if (splitOnceResult == null) return;
-    const [what, row] = splitOnceResult;
-    const recAtResult = this.recAt(row);
-    if (recAtResult == null) return;
-    const rec = recAtResult;
-    if (what === "jump") {
-      const askResult = this.host.ask(
-        "messages.jump_to",
-        {
-          room: rec.room,
-          message: rec.id,
-        },
-        "jump",
-      );
-      if (askResult != null && (h.has(askResult, "denied") || h.has(askResult, "error"))) {
-        uiLib.toast("Couldn't jump to that message");
-      } else {
-        uiLib.clear_slot("dialog");
-      }
-      this.window_open = false;
-    } else if (what === "profile") {
-      uiLib.clear_slot("dialog");
-      this.window_open = false;
-      uiLib.open_profile(rec.author, rec.server());
-    } else if (what === "copy") {
-      let text;
-      if (value === "Content") {
-        text = h.clone(rec.body);
-      } else if (value === "User ID") {
-        text = h.clone(rec.author);
-      } else if (value === "Message ID") {
-        text = viewLib.messageId(rec);
-      } else if (value === "Channel ID") {
-        text = rec.channel();
-      } else if (value === "Server ID") {
-        text = rec.server() ?? "";
-      } else {
         return;
       }
-      if (h.is_empty(text)) return uiLib.toast("Nothing to copy");
-      const clipboardWriteResult = h.clipboard_write(text);
-      if (!h.failed(clipboardWriteResult)) {
-        uiLib.toast_icon("Copied to clipboard", "check");
-      } else if (h.failed(clipboardWriteResult)) {
-        uiLib.toast("Couldn't copy that");
-      }
-    } else if (what === "delete") {
-      this.selected = undefined;
-      this.window_open = true;
-      this.removeMessage(rec.id, true);
     }
   }
+  drawLog();
+}
 
-  /** The log as the saves it takes: each one's text and how many logs it holds. */
-  saveParts() {
-    if (this.host.string("export_format") === "text") {
-      let parts = [];
-      const entry = ["", 0] as const;
-      let bytes = 0;
-      let [text, count] = entry;
-      for (const rec of h.items(this.withLog())) {
-        const line = modelLine(rec, this.offset_minutes);
-        const size = byteLength(line) + 1;
-        if (count > 0 && bytes + size > SAVE_BYTES) {
-          bytes = 0;
-          parts = h.append(parts, [h.take(text, (next) => (text = next)), count]);
-          count = 0;
-        }
-        bytes += size;
-        text += line;
-        text += "\n";
-        count += 1;
-      }
-      parts = h.append(parts, [text, count]);
-      return [parts, "txt"];
+function saveFile(rest: string) {
+  const parts = splitText(rest, ".");
+  const entry = [parts.next(), parseInteger(parts.next() ?? "")] as const;
+  if (!(entry[0] != null && entry[1] != null)) return;
+  const [row, number] = entry;
+  const rec = recAt(row);
+  if (rec == null) return;
+  const key = getField(rec.files, number)?.kept;
+  if (key == null) return;
+  {
+    const file = getStored(host, key);
+    if (file != null) {
+      post("files.save", {
+        name: file?.name,
+        bytes_base64: file?.bytes_base64,
+      });
+    }
+  }
+}
+
+/** One of the chosen message's actions: Enhanced's per-message menu. */
+function act(rest: string, value: string) {
+  const parts = splitOnce(rest, ".");
+  if (parts == null) return;
+  const [what, row] = parts;
+  const rec = recAt(row);
+  if (rec == null) return;
+  if (what === "jump") {
+    const reply = host.ask(
+      "messages.jump_to",
+      {
+        room: rec.room,
+        message: rec.id,
+      },
+      "jump",
+    );
+    if (reply != null && (hasField(reply, "denied") || hasField(reply, "error"))) {
+      ui.toast("Couldn't jump to that message");
     } else {
-      return [exportParts(this.withLog()), "json"];
+      ui.clear_slot("dialog");
     }
-  }
-
-  static part_name(index: number, of: number, ext: string) {
-    if (of > 1) return `message-logger-logs-idb-${index + 1}.${ext}`;
-    return `message-logger-logs-idb.${ext}`;
-  }
-
-  export() {
-    this.clockOffset();
-    if (this.withLog().length === 0) return uiLib.toast("There are no logs to export");
-    const savePartsResult = this.saveParts();
-    const [parts, ext] = savePartsResult;
-    if (h.len(parts) === 1) {
-      const entry = parts[0];
-      const [text, count] = entry;
-      this.exporting = true;
-      this.host.ask(
-        "files.save",
-        {
-          name: Logger.part_name(0, 1, ext),
-          text,
-        },
-        `export.saved.${count}`,
-      );
+    windowOpen = false;
+  } else if (what === "profile") {
+    ui.clear_slot("dialog");
+    windowOpen = false;
+    ui.open_profile(rec.author, rec.server());
+  } else if (what === "copy") {
+    let text;
+    if (value === "Content") {
+      text = rec.body;
+    } else if (value === "User ID") {
+      text = rec.author;
+    } else if (value === "Message ID") {
+      text = messageId(rec);
+    } else if (value === "Channel ID") {
+      text = rec.channel();
+    } else if (value === "Server ID") {
+      text = rec.server() ?? "";
+    } else {
       return;
     }
-    const rows = h.map(h.enumerate(h.iter(parts)), (item) => {
-      const index = item[0];
-      const count = item[1][1];
-      return uiLib.row([
-        uiLib.list_row("", `Part ${index + 1} of ${h.len(parts)}`, `${count} logs`, false, [
-          uiLib.secondary(`export.part.${index}`, "Save"),
-        ]),
-      ]);
-    });
-    let all = [
-      uiLib.row([uiLib.title("Export logs")]),
-      uiLib.row([
-        uiLib.muted(
-          `The log is more than one file holds (a save takes 768 KiB), so it goes in ${h.len(parts)} files.`,
-        ),
-      ]),
-    ];
-    all = h.extended(all, rows);
-    uiLib.dialog(uiLib.tree(all));
+    if (!text?.length) return ui.toast("Nothing to copy");
+    const copied = clipboardWrite(text);
+    if (!failed(copied)) {
+      ui.toast_icon("Copied to clipboard", "check");
+    } else if (failed(copied)) {
+      ui.toast("Couldn't copy that");
+    }
+  } else if (what === "delete") {
+    selected = undefined;
+    windowOpen = true;
+    removeMessage(rec.id, true);
   }
+}
 
-  savePart(part: string) {
-    const parseResult = h.parse(part);
-    if (parseResult == null) return;
-    const index = parseResult;
-    const savePartsResult = this.saveParts();
-    const [parts, ext] = savePartsResult;
-    const getResult = h.get(parts, index);
-    if (getResult == null) return;
-    const [text, count] = getResult;
-    this.host.ask(
+/** The log as the saves it takes: each one's text and how many logs it holds. */
+function partName(index: number, count: number, extension: string) {
+  return "message-logger-logs-idb" + (count > 1 ? "-" + (index + 1) : "") + "." + extension;
+}
+
+function saveParts(): [[string, number][], string] {
+  if (host.string("export_format") === "text") {
+    const parts: [string, number][] = [];
+    const entry = ["", 0] as const;
+    let bytes = 0;
+    let [text, count] = entry;
+    for (const rec of withLog()) {
+      const line = modelLine(rec, offsetMinutes);
+      const size = byteLength(line) + 1;
+      if (count > 0 && bytes + size > SAVE_BYTES) {
+        bytes = 0;
+        parts.push([text, count]);
+        text = "";
+        count = 0;
+      }
+      bytes += size;
+      text += line;
+      text += "\n";
+      count += 1;
+    }
+    parts.push([text, count]);
+    return [parts, "txt"];
+  } else {
+    return [exportParts(withLog()), "json"];
+  }
+}
+
+function exportLogs() {
+  clockOffset();
+  if (withLog().length === 0) return ui.toast("There are no logs to export");
+  const [parts, ext] = saveParts();
+  if (parts.length === 1) {
+    const [text, count] = parts[0];
+    host.ask(
       "files.save",
       {
-        name: Logger.part_name(index, h.len(parts), ext),
+        name: partName(0, 1, ext),
         text,
       },
       `export.saved.${count}`,
     );
+    return;
   }
+  const rows = Array.from(parts.entries()).map((item) => {
+    const index = item[0];
+    const count = item[1][1];
+    return ui.row([
+      ui.list_row("", `Part ${index + 1} of ${parts.length}`, `${count} logs`, false, [
+        ui.secondary(`export.part.${index}`, "Save"),
+      ]),
+    ]);
+  });
+  const all = [
+    ui.row([ui.title("Export logs")]),
+    ui.row([
+      ui.muted(
+        `The log is more than one file holds (a save takes 768 KiB), so it goes in ${parts.length} files.`,
+      ),
+    ]),
+  ];
+  all.push(...rows);
+  ui.dialog(ui.tree(all));
+}
 
-  startImport() {
-    const answer = this.host.ask(
-      "files.open",
-      {
-        title: "Import logs",
-        extensions: ["json"],
-      },
-      "import.opened",
-    );
-    if (answer != null) {
-      this.importReply("import.opened", answer);
-    }
+function savePart(part: string) {
+  const index = parseInteger(part);
+  if (index == null) return;
+  const [parts, ext] = saveParts();
+  const stored = getField(parts, index);
+  if (stored == null) return;
+  const [text, count] = stored;
+  host.ask(
+    "files.save",
+    {
+      name: partName(index, parts.length, ext),
+      text,
+    },
+    `export.saved.${count}`,
+  );
+}
+
+function startImport() {
+  const answer = host.ask(
+    "files.open",
+    {
+      title: "Import logs",
+      extensions: ["json"],
+    },
+    "import.opened",
+  );
+  if (answer != null) {
+    importReply("import.opened", answer);
   }
+}
 
-  importReply(tag: string, answer: Answer) {
-    let entry;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      entry = h.clone(value);
-    } else if (h.has(answer, "pending")) {
-      return;
-    } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-      const reason = h.reason(answer);
-      this.reading = undefined;
-      return uiLib.toast(`Couldn't import the logs: ${reason}`);
-    } else {
-      this.reading = undefined;
-      return uiLib.toast("Couldn't import the logs: this Yapfast can't open files for plugins");
-    }
-    if (tag === "import.opened") {
-      if (entry?.opened !== true) return;
-      const asU64Result = h.as_u64(entry?.body);
-      if (asU64Result == null) return;
-      const body = asU64Result;
-      if ((h.as_u64(entry?.bytes) ?? 0) > IMPORT_MOST) {
-        post("http.release", {
-          body,
-        });
-        return uiLib.toast(
-          `That file is more than ${IMPORT_MOST >> 20} MB, which is the most an import reads`,
-        );
-      }
-      this.reading = Object.assign(new Reading(), {
+function importReply(tag: string, answer: Answer) {
+  let entry;
+  if (hasField(answer, "ok")) {
+    const value = answer.ok;
+    entry = value;
+  } else if (hasField(answer, "pending")) {
+    return;
+  } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+    const reason = answerReason(answer);
+    currentReading = undefined;
+    return ui.toast(`Couldn't import the logs: ${reason}`);
+  } else {
+    currentReading = undefined;
+    return ui.toast("Couldn't import the logs: this Yapfast can't open files for plugins");
+  }
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
+  if (tag === "import.opened") {
+    if (entry?.opened !== true) return;
+    const bodyId = asUnsigned(entry?.body);
+    if (bodyId == null) return;
+    const body = bodyId;
+    if ((asUnsigned(entry?.bytes) ?? 0) > IMPORT_MOST) {
+      post("http.release", {
         body,
-        offset: 0,
-        splitter: new Splitter(),
-        found: [],
-        skipped: 0,
       });
-      return this.readMore();
+      return ui.toast(`That file is more than ${IMPORT_MOST >> 20} MB, which is the most an import reads`);
     }
-    if (this.importChunk(entry)) {
-      this.readMore();
-    }
-  }
-
-  /** Reads the file in pieces while Yapfast answers at once; a piece that comes later is handled where it arrives. */
-  readMore() {
-    let entry;
-    let reading;
-    while (((entry = this.reading), entry != null) && ((reading = entry), true)) {
-      const payload = {
-        body: reading.body,
-        offset: reading.offset,
-        length: 512 * 1024,
-      };
-      const askResult = this.host.ask("http.read", payload, "import.read");
-      if (askResult != null && h.has(askResult, "ok")) {
-        const value = askResult.ok;
-        if (!this.importChunk(value)) return;
-      } else if ((askResult != null && h.has(askResult, "pending")) || askResult == null) {
-        return;
-      } else if (askResult != null) {
-        this.reading = undefined;
-        return uiLib.toast("Couldn't read the file");
-      }
-    }
-  }
-
-  /** One piece of the file. Whether to read the next. */
-  importChunk(value: Json) {
-    const nextReading = this.reading;
-    if (nextReading == null) return false;
-    const piece = h.and_then(h.as_str(h.get(value, "data_base64")), h.base64_decode) ?? "";
-    nextReading.offset += h.integer(h.len(piece));
-    for (const text of h.items(nextReading.splitter.feed(piece))) {
-      const andThenResult = h.and_then(h.ok(h.json_from_slice(text)), (entry) => fromEquicord(entry));
-      if (andThenResult != null) {
-        const rec = andThenResult;
-        nextReading.found = h.append(nextReading.found, rec);
-      } else {
-        nextReading.skipped += 1;
-      }
-    }
-    if (nextReading.found.length > MOST_KEPT * 2) {
-      h.sort_by_key(nextReading.found, (rec) => rec.at);
-      const over = nextReading.found.length - MOST_KEPT;
-      h.drain(nextReading.found, h.range(0, over));
-    }
-    if (h.get(value, "eof") === true || h.is_empty(piece)) {
-      this.finishImport();
-      return false;
-    }
-    return true;
-  }
-
-  finishImport() {
-    const takeResult = h.take(this.reading, (v) => (this.reading = undefined));
-    if (takeResult == null) return;
-    const reading = takeResult;
-    post("http.release", {
-      body: reading.body,
+    currentReading = Object.assign(new Reading(), {
+      body,
+      offset: 0,
+      splitter: new Splitter(),
+      found: [],
+      skipped: 0,
     });
-    const known = h.unique(h.map(h.iter(this.withLog()), (rec) => h.clone(rec.id)));
-    let added = 0;
-    for (const item of h.items(reading.found)) {
-      const rec = item;
-      if (h.contains(known, rec.id)) continue;
-      h.append(this.logMut(), rec);
-      added += 1;
-    }
-    const ids: string[] = [];
-    const before = this.withLog().length;
-    h.retain(this.logMut(), (rec) => h.insert(ids, h.clone(rec.id)));
-    added -= before - this.withLog().length;
-    h.sort_by(this.logMut(), (a, b) => h.cmp(a.at, b.at) || h.cmp(a.id, b.id));
-    if (added === 0) return uiLib.toast("No messages found in log file");
-    this.trimAndSave(0);
-    redecorate();
-    uiLib.toast_icon(`Successfully imported ${added} logs`, "check");
-    if (this.window_open) {
-      this.drawLog();
+    return readMore();
+  }
+  if (importChunk(entry)) {
+    readMore();
+  }
+}
+
+/** Reads the file in pieces while Yapfast answers at once; a piece that comes later is handled where it arrives. */
+function readMore() {
+  while (currentReading) {
+    const reading = currentReading;
+    const payload = {
+      body: reading.body,
+      offset: reading.offset,
+      length: 512 * 1024,
+    };
+    const reply = host.ask("http.read", payload, "import.read");
+    if (reply != null && hasField(reply, "ok")) {
+      const value = reply.ok;
+      if (!importChunk(value)) return;
+    } else if ((reply != null && hasField(reply, "pending")) || reply == null) {
+      return;
+    } else if (reply != null) {
+      currentReading = undefined;
+      return ui.toast("Couldn't read the file");
     }
   }
+}
 
-  feedPeople() {
-    const fresh = h.collect(
-      h.map(
-        h.filter(h.iter(this.people_seen), (item) => {
-          const id = item[0];
-          return !h.contains(this.fed, id);
-        }),
-        (item) => {
-          const [id, who] = item;
-          return [id, h.clone(who)];
-        },
+/** One piece of the file. Whether to read the next. */
+function importChunk(value: Json) {
+  const nextReading = currentReading;
+  if (nextReading == null) return false;
+  const piece = andThen(asString(getField(value, "data_base64")), base64Decode) ?? "";
+  nextReading.offset += integer(piece.length);
+  for (const text of nextReading.splitter.feed(piece)) {
+    const rec = andThen(success(jsonFromSlice(text)), (entry) => fromEquicord(entry));
+    if (rec != null) {
+      nextReading.found.push(rec);
+    } else {
+      nextReading.skipped += 1;
+    }
+  }
+  if (nextReading.found.length > MOST_KEPT * 2) {
+    sortByKey(nextReading.found, (rec) => rec.at);
+    const over = nextReading.found.length - MOST_KEPT;
+    nextReading.found.splice(0, over);
+  }
+  if (getField(value, "eof") === true || !piece?.length) {
+    finishImport();
+    return false;
+  }
+  return true;
+}
+
+function finishImport() {
+  const reading = currentReading;
+  currentReading = undefined;
+  if (reading == null) return;
+  post("http.release", {
+    body: reading.body,
+  });
+  const known = [...new Set(withLog().map((rec) => rec.id))];
+  let added = 0;
+  for (const rec of reading.found) {
+    if (known.includes(rec.id)) continue;
+    logMut().push(rec);
+    added += 1;
+  }
+  const ids: string[] = [];
+  const before = withLog().length;
+  retain(logMut(), (rec) => insert(ids, rec.id));
+  added -= before - withLog().length;
+  logMut().sort((a, b) => cmp(a.at, b.at) || cmp(a.id, b.id));
+  if (added === 0) return ui.toast("No messages found in log file");
+  trimAndSave(0);
+  redecorate();
+  ui.toast_icon(`Successfully imported ${added} logs`, "check");
+  if (windowOpen) {
+    drawLog();
+  }
+}
+
+function feedPeople() {
+  for (const [id, [name, avatar]] of Object.entries(peopleSeen)) {
+    if (fed.includes(id)) continue;
+    whitePeople.seen(id, name, avatar);
+    blackPeople.seen(id, name, avatar);
+    fed.push(id);
+  }
+}
+
+function refreshPickers() {
+  feedPeople();
+  whiteScope.refresh(host);
+  blackScope.refresh(host);
+  whitePeople.refresh(host);
+  blackPeople.refresh(host);
+}
+
+function drawPage() {
+  const list = (title: string, note: string, groups: Row[][]) => {
+    const rows = [ui.row([ui.caption(title)]), ui.row([ui.muted(note)])];
+    rows.push(...groups.flatMap((group) => group));
+    return rows;
+  };
+  const white = [whiteScope.rows(""), whitePeople.rows("")];
+  const black = [blackScope.rows(""), blackPeople.rows("")];
+  const build = (nextWhite: Row[][], nextBlack: Row[][]) => {
+    const rows = [
+      ui.row([
+        ui.muted(
+          "Message Logger does much of the same: running both logs every message twice. Use one of them.",
+        ),
+      ]),
+    ];
+    rows.push(...formSections([SECTIONS[0], SECTIONS[1]]));
+    rows.push(
+      ...list(
+        "Whitelist",
+        "Always logged, ahead of every ignore rule below. A user outranks a channel, a channel a server.",
+        [nextWhite[0], nextWhite[1]],
       ),
     );
-    for (const item of h.items(fresh)) {
-      const id = item[0];
-      const name = item[1][0];
-      const avatar = item[1][1];
-      this.white_people.seen(id, name, avatar);
-      this.black_people.seen(id, name, avatar);
-      h.insert(this.fed, id);
-    }
-  }
-
-  refreshPickers() {
-    this.feedPeople();
-    this.white_scope.refresh(this.host);
-    this.black_scope.refresh(this.host);
-    this.white_people.refresh(this.host);
-    this.black_people.refresh(this.host);
-  }
-
-  drawPage() {
-    const list = (title: string, note: string, groups: Row[][]) => {
-      let rows = [uiLib.row([uiLib.caption(title)]), uiLib.row([uiLib.muted(note)])];
-      rows = h.extended(
-        rows,
-        h.flat_map(h.iter(groups), (group) => h.clone(h.iter(group))),
-      );
-      return rows;
-    };
-    const white = [this.white_scope.rows(""), this.white_people.rows("")];
-    const black = [this.black_scope.rows(""), this.black_people.rows("")];
-    const build = (nextWhite: Row[][], nextBlack: Row[][]) => {
-      let rows = [
-        uiLib.row([
-          uiLib.muted(
-            "Message Logger does much of the same: running both logs every message twice. Use one of them.",
-          ),
-        ]),
-      ];
-      rows = h.extended(rows, formSections([SECTIONS[0], SECTIONS[1]]));
-      rows = h.extended(
-        rows,
-        list(
-          "Whitelist",
-          "Always logged, ahead of every ignore rule below. A user outranks a channel, a channel a server.",
-          [nextWhite[0], nextWhite[1]],
-        ),
-      );
-      rows = h.extended(
-        rows,
-        list("Blacklist", "Never logged, unless a whitelist on a higher level keeps it.", [
-          nextBlack[0],
-          nextBlack[1],
-        ]),
-      );
-      rows = h.extended(rows, formSections([SECTIONS[2], SECTIONS[3]]));
-      rows = h.append(rows, uiLib.row([uiLib.caption("Logs")]));
-      rows = h.append(
-        rows,
-        uiLib.end_buttons([
-          uiLib.secondary("export", "Export logs"),
-          uiLib.secondary("import", "Import logs"),
-          uiLib.danger("clear", "Clear logs"),
-          uiLib.primary("open", "Open logs"),
-        ]),
-      );
-      return rows;
-    };
-    let rows = build(white, black);
-    while (viewLib.nodes(uiLib.tree(h.clone(rows))) > 250) {
-      let groups;
-      const [w0, w1] = white;
-      const [b0, b1] = black;
-      groups = [w0, w1, b0, b1];
-      const maxByKeyResult = h.max_by_key(h.iter(groups), (group: Row[]) =>
-        h.sum(h.map(h.iter(group), viewLib.nodes)),
-      );
-      if (maxByKeyResult == null) break;
-      const longest = maxByKeyResult;
-      if (h.len(longest) <= 3) break;
-      const cut = h.len(longest) - 3;
-      h.drain(longest, h.range(2, Math.max(cut, 3)));
-      h.insert(
-        longest,
-        2,
-        uiLib.row([uiLib.muted("More entries are not listed: the page holds only so many rows.")]),
-      );
-      rows = build(white, black);
-    }
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  pageInput(id: string, value: string) {
-    if (id === "#opened") {
-      this.refreshPickers();
-      this.muted_at = 0;
-      return this.drawPage();
-    } else if (id === "open") {
-      return this.openLog("");
-    } else if (id === "export") {
-      return this.export();
-    } else if (id === "import") {
-      return this.startImport();
-    } else if (id === "clear") return this.askClear("Page");
-    const changed = [
-      this.white_scope.handleInput(this.host, id, value),
-      this.black_scope.handleInput(this.host, id, value),
-      this.white_people.handleInput(this.host, id, value),
-      this.black_people.handleInput(this.host, id, value),
-    ].some(Boolean);
-    const redraw = h.contains(
-      [
-        this.white_scope.takeRedraw(),
-        this.black_scope.takeRedraw(),
-        this.white_people.takeRedraw(),
-        this.black_people.takeRedraw(),
-      ],
-      true,
-    );
-    if (changed || redraw) {
-      this.drawPage();
-    }
-  }
-
-  /** How kept deleted messages look: Yapfast's `messages.retain_style`. */
-  applyLook() {
-    const overlay = this.host.string("delete_style") === "overlay";
-    post("messages.retain_style", {
-      red_text: !overlay,
-      red_ground: overlay,
-      strike: this.on("strike_deleted"),
-      faded: this.on("fade_deleted"),
-      tag: this.on("deleted_tag"),
-    });
-  }
-
-  /** Collapse Deleted: a strip over the conversation says how many deleted messages are folded away, and opens them. */
-  banner() {
-    const filterResult = h.filter(h.clone(this.current), (item) => this.on("collapse_deleted"));
-    if (filterResult == null) return uiLib.clear_slot("banner");
-    const room = filterResult;
-    const count = h
-      .filter(
-        h.iter(this.withLog()),
-        (rec) => h.equal(rec.room, room) && rec.status !== "Edited" && !h.contains(this.hidden, rec.id),
-      )
-      .count();
-    if (count === 0) return uiLib.clear_slot("banner");
-    const open = h.contains(this.expanded, room);
-    const words = `${count} deleted message${count === 1 ? "" : "s"} ${open ? "shown" : "collapsed"}`;
-    uiLib.set_slot(
-      "banner",
-      uiLib.tree([
-        uiLib.row([
-          uiLib.with_icon(uiLib.text(words), "trash"),
-          uiLib.small(uiLib.secondary("banner.toggle", open ? "Hide" : "Show")),
-          uiLib.small(uiLib.ghost("banner.logs", "Open logs")),
-        ]),
+    rows.push(
+      ...list("Blacklist", "Never logged, unless a whitelist on a higher level keeps it.", [
+        nextBlack[0],
+        nextBlack[1],
       ]),
     );
+    rows.push(...formSections([SECTIONS[2], SECTIONS[3]]));
+    rows.push(ui.row([ui.caption("Logs")]));
+    rows.push(
+      ui.end_buttons([
+        ui.secondary("export", "Export logs"),
+        ui.secondary("import", "Import logs"),
+        ui.danger("clear", "Clear logs"),
+        ui.primary("open", "Open logs"),
+      ]),
+    );
+    return rows;
+  };
+  let rows = build(white, black);
+  while (nodes(ui.tree(rows)) > 250) {
+    let groups;
+    const [w0, w1] = white;
+    const [b0, b1] = black;
+    groups = [w0, w1, b0, b1];
+    const cost = (group: Row[]) => group.reduce((sum, row) => sum + nodes(row), 0);
+    const longest = groups.reduce((a, b) => (cost(a) > cost(b) ? a : b));
+    if (longest == null) break;
+    if (longest.length <= 3) break;
+    const cut = longest.length - 3;
+    longest.splice(2, Math.max(cut, 3) - 2);
+    longest.splice(
+      2,
+      0,
+      ui.row([ui.muted("More entries are not listed: the page holds only so many rows.")]),
+    );
+    rows = build(white, black);
   }
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  /** What a menu row is about, when it names a message. */
-  messageInfo(target: string) {
-    try {
-      {
-        const said = h.get(this.seen, target);
-        if (said != null)
-          return Object.assign(new Msg(), {
-            id: target,
-            room: h.clone(said.room),
-            author: h.clone(said.author),
-            name: h.clone(said.name),
-            avatar: h.clone(said.avatar),
-          });
-      }
-      const at = this.find(target);
-      if (at != null) {
-        const rec = this.withLog()[at];
-        return Object.assign(new Msg(), {
-          id: target,
-          room: h.clone(rec.room),
-          author: h.clone(rec.author),
-          name: h.clone(rec.name),
-          avatar: h.clone(rec.avatar),
-        });
-      }
-      const room = h.requireValue(h.clone(this.current));
-      const askResult = this.host.ask(
-        "messages.get",
-        {
-          room,
-          message: target,
-        },
-        "message",
-      );
-      if (!(askResult != null && h.has(askResult, "ok"))) return;
-      const found = askResult.ok;
-      const message = h.requireValue(h.ok(found));
-      const said = Said.of(message);
-      return Object.assign(new Msg(), {
+function pageInput(id: string, value: string) {
+  if (id === "#opened") {
+    refreshPickers();
+    mutedAt = 0;
+    return drawPage();
+  } else if (id === "open") {
+    return openLog("");
+  } else if (id === "export") {
+    return exportLogs();
+  } else if (id === "import") {
+    return startImport();
+  } else if (id === "clear") return askClear("Page");
+  const changed = [
+    whiteScope.handleInput(host, id, value),
+    blackScope.handleInput(host, id, value),
+    whitePeople.handleInput(host, id, value),
+    blackPeople.handleInput(host, id, value),
+  ].some(Boolean);
+  const redraw = [
+    whiteScope.takeRedraw(),
+    blackScope.takeRedraw(),
+    whitePeople.takeRedraw(),
+    blackPeople.takeRedraw(),
+  ].includes(true);
+  if (changed || redraw) {
+    drawPage();
+  }
+}
+
+/** How kept deleted messages look: Yapfast's `messages.retain_style`. */
+function applyLook() {
+  const overlay = host.string("delete_style") === "overlay";
+  post("messages.retain_style", {
+    red_text: !overlay,
+    red_ground: overlay,
+    strike: enabled("strike_deleted"),
+    faded: enabled("fade_deleted"),
+    tag: enabled("deleted_tag"),
+  });
+}
+
+/** Collapse Deleted: a strip over the conversation says how many deleted messages are folded away, and opens them. */
+function banner() {
+  const room = filterValue(current, (item) => enabled("collapse_deleted"));
+  if (room == null) return ui.clear_slot("banner");
+  const count = withLog().filter(
+    (rec) => rec.room === room && rec.status !== "Edited" && !hidden.includes(rec.id),
+  ).length;
+  if (count === 0) return ui.clear_slot("banner");
+  const open = expanded.includes(room);
+  const words = `${count} deleted message${count === 1 ? "" : "s"} ${open ? "shown" : "collapsed"}`;
+  ui.set_slot(
+    "banner",
+    ui.tree([
+      ui.row([
+        ui.with_icon(ui.text(words), "trash"),
+        ui.small(ui.secondary("banner.toggle", open ? "Hide" : "Show")),
+        ui.small(ui.ghost("banner.logs", "Open logs")),
+      ]),
+    ]),
+  );
+}
+
+/** What a menu row is about, when it names a message. */
+function messageInfo(target: string) {
+  {
+    const said = seen[target];
+    if (said != null)
+      return {
         id: target,
-        room: message.room,
+        room: said.room,
         author: said.author,
         name: said.name,
         avatar: said.avatar,
-      });
-    } catch (error) {
-      return h.propagate(error);
-    }
+      } satisfies Msg;
   }
-
-  /** The name and icon a list shows for what a menu named. */
-  namedFor(kind: string, id: string, who: Msg | undefined) {
-    this.loadRooms();
-    if (h.is_empty(this.server_names)) {
-      this.askServers();
-    }
-    if (kind === "Server")
-      return {
-        id,
-        name: this.serverLabel(id),
-        icon: h.get(this.server_icons, id) || undefined,
-      };
-    if (kind === "Channel") {
-      const info = h.clone(h.get(this.rooms, id));
-      const entry = room_parts(id) ?? ["", ""];
-      const server = entry[0];
-      let nextName;
-      if (info != null && info.dm) {
-        nextName = info.name;
-      } else if (info != null) {
-        const getResult = h.get(this.server_names, server);
-        if (getResult != null) {
-          const name = getResult;
-          nextName = `#${info.name} · ${name}`;
-        } else {
-          nextName = `#${info.name}`;
-        }
-      } else {
-        nextName = id;
-      }
-      return {
-        id,
-        name: nextName,
-        icon: h.get(this.server_icons, server) || undefined,
-      };
-    } else if (kind === "User")
-      return {
-        id,
-        name: h.map(who, (nextWho) => nextWho.name) ?? "",
-        icon: h.map(who, (nextWho) => nextWho.avatar) ?? "",
-      };
+  const at = find(target);
+  if (at != null) {
+    const rec = withLog()[at];
+    return {
+      id: target,
+      room: rec.room,
+      author: rec.author,
+      name: rec.name,
+      avatar: rec.avatar,
+    } satisfies Msg;
   }
+  const room = current;
+  if (room == null) return;
+  const reply = host.ask(
+    "messages.get",
+    {
+      room,
+      message: target,
+    },
+    "message",
+  );
+  if (!(reply != null && hasField(reply, "ok"))) return;
+  const found = reply.ok;
+  const message = success(found);
+  if (message == null) return;
+  const said = Said.of(message);
+  return {
+    id: target,
+    room: message.room,
+    author: said.author,
+    name: said.name,
+    avatar: said.avatar,
+  } satisfies Msg;
+}
 
-  /** Enhanced's Blacklist / Whitelist rows: the id goes on that list and off the other; on that list already, it comes off. */
-  toggleList(white: boolean, kind: string, id: string, who: Msg | undefined) {
-    if (id.length === 0) return;
-    const named = this.namedFor(kind, id, who);
-    const nextEntry: [scopeLib.Picker, scopeLib.Picker, peopleLib.Picker, peopleLib.Picker] = white
-      ? [this.white_scope, this.black_scope, this.white_people, this.black_people]
-      : [this.black_scope, this.white_scope, this.black_people, this.white_people];
-    const targetScope = nextEntry[0];
-    const otherScope = nextEntry[1];
-    const targetPeople = nextEntry[2];
-    const otherPeople = nextEntry[3];
-    let listed;
-    if (kind === "User") {
-      listed = targetPeople.listed(id);
-    } else if (kind === "Server") {
-      listed = targetScope.scope.servers.some((entry) => h.equal(entry.id, id));
-    } else if (kind === "Channel") {
-      listed = targetScope.scope.channels.some((entry) => h.equal(entry.id, id));
-    }
-    let wasOther;
-    if (kind === "User") {
-      wasOther = otherPeople.listed(id);
-    } else if (kind === "Server") {
-      wasOther = otherScope.scope.servers.some((entry) => h.equal(entry.id, id));
-    } else if (kind === "Channel") {
-      wasOther = otherScope.scope.channels.some((entry) => h.equal(entry.id, id));
-    }
-    if (kind === "User") {
-      if (listed) {
-        targetPeople.remove(this.host, id);
+/** The name and icon a list shows for what a menu named. */
+function namedFor(kind: string, id: string, who: Msg | undefined) {
+  loadRooms();
+  if (Object.keys(serverNames).length === 0) {
+    askServers();
+  }
+  if (kind === "Server")
+    return {
+      id,
+      name: serverLabel(id),
+      icon: serverIcons[id] || undefined,
+    };
+  if (kind === "Channel") {
+    const info = currentRooms[id];
+    const [server] = room_parts(id) ?? ["", ""];
+    let nextName;
+    if (info != null && info.dm) {
+      nextName = info.name;
+    } else if (info != null) {
+      const name = serverNames[server];
+      if (name != null) {
+        nextName = `#${info.name} · ${name}`;
       } else {
-        otherPeople.remove(this.host, id);
-        targetPeople.addFromMenu(this.host, id, named?.name ?? id);
+        nextName = `#${info.name}`;
       }
-    } else if (kind === "Server" || kind === "Channel") {
-      function pick(nextKind: any, scope: any) {
-        if (nextKind === "Server") return scope.scope.servers;
-        return scope.scope.channels;
-      }
-      if (listed) {
-        h.retain(pick(kind, targetScope), (entry) => !h.equal(entry.id, id));
-      } else {
-        h.retain(pick(kind, otherScope), (entry) => !h.equal(entry.id, id));
-        h.append(pick(kind, targetScope), named);
-      }
-      putStored(this.host, targetScope.withName(), targetScope.scope);
-      putStored(this.host, otherScope.withName(), otherScope.scope);
+    } else {
+      nextName = id;
     }
-    const list = white ? "whitelist" : "blacklist";
-    const opposite = white ? "blacklist" : "whitelist";
-    let words;
+    return {
+      id,
+      name: nextName,
+      icon: serverIcons[server] || undefined,
+    };
+  } else if (kind === "User")
+    return {
+      id,
+      name: who?.name ?? "",
+      icon: who?.avatar ?? "",
+    };
+}
+
+/** Enhanced's Blacklist / Whitelist rows: the id goes on that list and off the other; on that list already, it comes off. */
+function toggleList(white: boolean, kind: string, id: string, who: Msg | undefined) {
+  if (id.length === 0) return;
+  const named = namedFor(kind, id, who);
+  const [targetScope, otherScope, targetPeople, otherPeople] = white
+    ? [whiteScope, blackScope, whitePeople, blackPeople]
+    : [blackScope, whiteScope, blackPeople, whitePeople];
+  let listed;
+  if (kind === "User") {
+    listed = targetPeople.listed(id);
+  } else if (kind === "Server") {
+    listed = targetScope.scope.servers.some((entry) => entry.id === id);
+  } else if (kind === "Channel") {
+    listed = targetScope.scope.channels.some((entry) => entry.id === id);
+  }
+  let wasOther;
+  if (kind === "User") {
+    wasOther = otherPeople.listed(id);
+  } else if (kind === "Server") {
+    wasOther = otherScope.scope.servers.some((entry) => entry.id === id);
+  } else if (kind === "Channel") {
+    wasOther = otherScope.scope.channels.some((entry) => entry.id === id);
+  }
+  if (kind === "User") {
     if (listed) {
-      words = `Removed the ${(Kind.word(kind) ?? "").toLowerCase()} from the ${list}`;
-    } else if (wasOther) {
-      words = `Moved the ${(Kind.word(kind) ?? "").toLowerCase()} from the ${opposite} to the ${list}`;
+      targetPeople.remove(host, id);
     } else {
-      words = `Put the ${(Kind.word(kind) ?? "").toLowerCase()} on the ${list}`;
+      otherPeople.remove(host, id);
+      targetPeople.addFromMenu(host, id, named?.name ?? id);
     }
-    uiLib.toast(words);
-    this.drawPage();
+  } else if (kind === "Server" || kind === "Channel") {
+    function pick(nextKind: string, scope: ScopePicker) {
+      if (nextKind === "Server") return scope.scope.servers;
+      return scope.scope.channels;
+    }
+    if (listed) {
+      retain(pick(kind, targetScope), (entry) => entry.id !== id);
+    } else {
+      retain(pick(kind, otherScope), (entry) => entry.id !== id);
+      pick(kind, targetScope).push(named);
+    }
+    putStored(host, targetScope.withName(), targetScope.scope);
+    putStored(host, otherScope.withName(), otherScope.scope);
   }
+  const list = white ? "whitelist" : "blacklist";
+  const opposite = white ? "blacklist" : "whitelist";
+  let words;
+  if (listed) {
+    words = `Removed the ${(Kind.word(kind) ?? "").toLowerCase()} from the ${list}`;
+  } else if (wasOther) {
+    words = `Moved the ${(Kind.word(kind) ?? "").toLowerCase()} from the ${opposite} to the ${list}`;
+  } else {
+    words = `Put the ${(Kind.word(kind) ?? "").toLowerCase()} on the ${list}`;
+  }
+  ui.toast(words);
+  drawPage();
+}
 
-  removeMessage(target: string, permanent: boolean) {
-    const findResult = this.find(target);
-    if (findResult == null) return uiLib.toast("Nothing was logged for that message");
-    const at = findResult;
-    const deleted = this.withLog()[at].status !== "Edited";
-    if (permanent || this.on("permanently_remove_log_by_default")) {
-      this.removeWhere((rec) => h.equal(rec.id, target));
-      if (deleted) {
-        h.insert(this.hidden, target);
+function removeMessage(target: string, permanent: boolean) {
+  const at = find(target);
+  if (at == null) return ui.toast("Nothing was logged for that message");
+  const deleted = withLog()[at].status !== "Edited";
+  if (permanent || enabled("permanently_remove_log_by_default")) {
+    removeWhere((rec) => rec.id === target);
+    if (deleted) {
+      if (!hidden.includes(target)) hidden.push(target);
+    }
+  } else if (deleted) {
+    if (!hidden.includes(target)) hidden.push(target);
+  } else {
+    if (!cleared.includes(target)) cleared.push(target);
+  }
+  redecorate();
+  banner();
+  if (windowOpen) {
+    drawLog();
+  }
+}
+
+/** Enhanced's Delete message (hide from message loggers): the message is edited to the replacement words first, so a logger that kept the last version kept those, and then deleted. */
+function hideFromLoggers(target: string) {
+  const msg = messageInfo(target);
+  if (msg == null) return ui.toast("Couldn't find that message");
+  const replacement = host.string("hide_message_replacement");
+  const nextReplacement = replacement.trim().length === 0 ? "redacted eh" : replacement;
+  if (!hiding.includes(msg.id)) hiding.push(msg.id);
+  const edited = host.ask(
+    "messages.edit",
+    {
+      room: msg.room,
+      message: msg.id,
+      body: nextReplacement,
+    },
+    "hide.edit",
+  );
+  if (
+    !!(
+      edited != null &&
+      (hasField(edited, "denied") || hasField(edited, "error") || edited === "unsupported")
+    )
+  ) {
+    remove(hiding, msg.id);
+    return ui.toast("Couldn't change the message, so it was left alone");
+  }
+  const deleted = host.ask(
+    "messages.delete",
+    {
+      room: msg.room,
+      message: msg.id,
+    },
+    "hide.delete",
+  );
+  if (
+    !!(
+      deleted != null &&
+      (hasField(deleted, "denied") || hasField(deleted, "error") || deleted === "unsupported")
+    )
+  ) {
+    remove(hiding, msg.id);
+    ui.toast("Couldn't delete the message");
+  }
+}
+
+function menu(action: string, target: string) {
+  if (action === "open-logs") {
+    openLog("");
+  } else if (action === "history") {
+    const versions = mapOptional(find(target), (at) => withLog()[at].edits.map((edit) => edit.body)) ?? [];
+    const now = seen[target]?.body ?? mapOptional(find(target), (at) => withLog()[at].body);
+    ui.dialog(viewHistory(versions, now));
+  } else if (action === "m_remove_temp") {
+    removeMessage(target, false);
+  } else if (action === "m_remove_perm") {
+    removeMessage(target, true);
+  } else if (action === "m_hide") {
+    hideFromLoggers(target);
+  } else if (
+    action === "m_open_channel" ||
+    action === "m_open_user" ||
+    action === "m_black_channel" ||
+    action === "m_white_channel" ||
+    action === "m_black_user" ||
+    action === "m_white_user"
+  ) {
+    const msg = messageInfo(target);
+    if (msg == null) return ui.toast("Couldn't find that message");
+    if (action === "m_open_channel") {
+      openLog(`channel:${msg.room}`);
+    } else if (action === "m_open_user") {
+      openLog(`user:${msg.author}`);
+    } else if (action === "m_black_channel") {
+      toggleList(false, "Channel", msg.room, msg);
+    } else if (action === "m_white_channel") {
+      toggleList(true, "Channel", msg.room, msg);
+    } else if (action === "m_black_user") {
+      toggleList(false, "User", msg.author, msg);
+    } else {
+      toggleList(true, "User", msg.author, msg);
+    }
+  } else if (action === "c_open") {
+    openLog(`channel:${target}`);
+  } else if (action === "c_black") {
+    toggleList(false, "Channel", target, undefined);
+  } else if (action === "c_white") {
+    toggleList(true, "Channel", target, undefined);
+  } else if (action === "c_clear") {
+    askClear({
+      variant: "Room",
+      data: target,
+    });
+  } else if (action === "s_open") {
+    openLog(`server:${server_id(target)}`);
+  } else if (action === "s_black") {
+    toggleList(false, "Server", server_id(target), undefined);
+  } else if (action === "s_white") {
+    toggleList(true, "Server", server_id(target), undefined);
+  } else if (action === "u_open") {
+    openLog(`user:${target}`);
+  } else if (action === "u_black") {
+    toggleList(false, "User", target, undefined);
+  } else if (action === "u_white") {
+    toggleList(true, "User", target, undefined);
+  }
+}
+
+/** What a decoration says of a message that was edited: its earlier versions, as Inline Edits says. */
+function editsDecoration(rec: Rec, now: string) {
+  const mode = host.string("inline_edits");
+  if (mode === "menu" || rec.edits.length === 0) return;
+  const shown = Math.trunc(clamp(integerSetting(host, "max_edits"), 1, 50));
+  const start = Math.max(0, rec.edits.length - shown);
+  const readable = rec.edits.slice(start).map((edit) => plainWords(edit.body));
+  const versions = readable.map(asString);
+  const times = rec.edits.map((edit) => edit.at);
+  const nowWords = plainWords(now.length === 0 ? rec.body : now);
+  const diffs = enabled("show_edit_diffs");
+  const separated = diffs && enabled("separated_diffs");
+  const lines = (nextVersions: string[]) => {
+    const rows = [];
+    for (const [index, body] of nextVersions.entries()) {
+      const next = nextVersions[index + 1] ?? nowWords;
+      if (diffs) {
+        const parts = diff(body, next);
+        if (separated) {
+          rows.push(diffRow(parts, "Original"));
+        } else {
+          rows.push(diffRow(parts, "Both"));
+        }
+      } else {
+        const line = ui.muted(`${body} (edited)`);
+        const at = times[start + index];
+        rows.push(ui.row([at != null ? ui.tip(line, `Edited ${localText(at, offsetMinutes)}`) : line]));
       }
-    } else if (deleted) {
-      h.insert(this.hidden, target);
+    }
+    return rows;
+  };
+  if (mode === "line") {
+    const last = versions.at(-1);
+    if (last == null) return;
+    return Decoration.annotation(`Before the edit: ${last}`, "muted").intoAnswer();
+  } else if (mode === "card") {
+    const rows = [ui.row([ui.caption("Earlier versions")])];
+    rows.push(...lines(versions));
+    return Decoration.card(ui.tree(rows)).intoAnswer();
+  } else {
+    return Decoration.card(ui.tree(lines(versions))).intoAnswer();
+  }
+}
+
+function decorate(request: DecorateRequest) {
+  const id = request.message;
+  if (hidden.includes(id))
+    return Object.assign(new Decoration(), {
+      hide: true,
+    }).intoAnswer();
+  const at = find(id);
+  if (at == null) return;
+  const rec = withLog()[at];
+  if (rec.status !== "Edited" && enabled("collapse_deleted") && !expanded.includes(rec.room))
+    return Object.assign(new Decoration(), {
+      hide: true,
+    }).intoAnswer();
+  if (cleared.includes(id)) return;
+  return editsDecoration(rec, request.body);
+}
+
+function handleTimer(tag: string) {
+  if (tag === "save") {
+    flush();
+  }
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  let redraw = false;
+  for (const [tag, answer] of answers.replies) {
+    const selectedTag = asString(tag);
+    if (selectedTag === "servers") {
+      redraw = serversAnswered(answer) || redraw;
+    } else if (selectedTag === "import.opened" || selectedTag === "import.read") {
+      importReply(tag, answer);
+    } else if (selectedTag.startsWith("export.saved.")) {
+      if (hasField(answer, "ok")) {
+        const done = answer.ok;
+        if (getField(done, "saved") === true) {
+          const count = trimStartMatches(selectedTag, "export.saved.");
+          ui.toast(`Successfully exported ${count} logs`);
+        }
+      }
     } else {
-      h.insert(this.cleared, target);
-    }
-    redecorate();
-    this.banner();
-    if (this.window_open) {
-      this.drawLog();
-    }
-  }
-
-  /** Enhanced's Delete message (hide from message loggers): the message is edited to the replacement words first, so a logger that kept the last version kept those, and then deleted. */
-  hideFromLoggers(target: string) {
-    const messageInfoResult = this.messageInfo(target);
-    if (messageInfoResult == null) return uiLib.toast("Couldn't find that message");
-    const msg = messageInfoResult;
-    const replacement = this.host.string("hide_message_replacement");
-    const nextReplacement = replacement.trim().length === 0 ? "redacted eh" : replacement;
-    h.insert(this.hiding, h.clone(msg.id));
-    const edited = this.host.ask(
-      "messages.edit",
-      {
-        room: msg.room,
-        message: msg.id,
-        body: nextReplacement,
-      },
-      "hide.edit",
-    );
-    if (
-      !!(edited != null && (h.has(edited, "denied") || h.has(edited, "error") || edited === "unsupported"))
-    ) {
-      h.remove(this.hiding, msg.id);
-      return uiLib.toast("Couldn't change the message, so it was left alone");
-    }
-    const deleted = this.host.ask(
-      "messages.delete",
-      {
-        room: msg.room,
-        message: msg.id,
-      },
-      "hide.delete",
-    );
-    if (
-      !!(
-        deleted != null &&
-        (h.has(deleted, "denied") || h.has(deleted, "error") || deleted === "unsupported")
-      )
-    ) {
-      h.remove(this.hiding, msg.id);
-      uiLib.toast("Couldn't delete the message");
+      redraw =
+        [
+          whiteScope.handleResults(selectedTag, answer),
+          blackScope.handleResults(selectedTag, answer),
+          whitePeople.handleResults(selectedTag, answer),
+          blackPeople.handleResults(selectedTag, answer),
+        ].some(Boolean) || redraw;
     }
   }
-
-  menu(action: string, target: string) {
-    if (action === "open-logs") {
-      this.openLog("");
-    } else if (action === "history") {
-      const versions =
-        h.map(this.find(target), (at) =>
-          h.collect(h.map(h.iter(this.withLog()[at].edits), (edit) => h.clone(edit.body))),
-        ) ?? [];
-      const now = h.otherwise(
-        h.map(h.get(this.seen, target), (said) => h.clone(said.body)),
-        () => h.map(this.find(target), (at) => h.clone(this.withLog()[at].body)),
-      );
-      uiLib.dialog(viewLib.history(versions, now));
-    } else if (action === "m_remove_temp") {
-      this.removeMessage(target, false);
-    } else if (action === "m_remove_perm") {
-      this.removeMessage(target, true);
-    } else if (action === "m_hide") {
-      this.hideFromLoggers(target);
+  for (const key of answers.settings) {
+    const selectedKey = asString(key);
+    if (
+      selectedKey === "delete_style" ||
+      selectedKey === "strike_deleted" ||
+      selectedKey === "fade_deleted" ||
+      selectedKey === "deleted_tag"
+    ) {
+      applyLook();
+    } else if (selectedKey === "collapse_deleted") {
+      banner();
+      redecorate();
     } else if (
-      action === "m_open_channel" ||
-      action === "m_open_user" ||
-      action === "m_black_channel" ||
-      action === "m_white_channel" ||
-      action === "m_black_user" ||
-      action === "m_white_user"
+      selectedKey === "inline_edits" ||
+      selectedKey === "max_edits" ||
+      selectedKey === "show_edit_diffs" ||
+      selectedKey === "separated_diffs"
     ) {
-      const messageInfoResult = this.messageInfo(target);
-      if (messageInfoResult == null) return uiLib.toast("Couldn't find that message");
-      const msg = messageInfoResult;
-      if (action === "m_open_channel") {
-        this.openLog(`channel:${msg.room}`);
-      } else if (action === "m_open_user") {
-        this.openLog(`user:${msg.author}`);
-      } else if (action === "m_black_channel") {
-        this.toggleList(false, "Channel", msg.room, msg);
-      } else if (action === "m_white_channel") {
-        this.toggleList(true, "Channel", msg.room, msg);
-      } else if (action === "m_black_user") {
-        this.toggleList(false, "User", msg.author, msg);
-      } else {
-        this.toggleList(true, "User", msg.author, msg);
-      }
-    } else if (action === "c_open") {
-      this.openLog(`channel:${target}`);
-    } else if (action === "c_black") {
-      this.toggleList(false, "Channel", target, undefined);
-    } else if (action === "c_white") {
-      this.toggleList(true, "Channel", target, undefined);
-    } else if (action === "c_clear") {
-      this.askClear({
-        variant: "Room",
-        data: target,
-      });
-    } else if (action === "s_open") {
-      this.openLog(`server:${server_id(target)}`);
-    } else if (action === "s_black") {
-      this.toggleList(false, "Server", server_id(target), undefined);
-    } else if (action === "s_white") {
-      this.toggleList(true, "Server", server_id(target), undefined);
-    } else if (action === "u_open") {
-      this.openLog(`user:${target}`);
-    } else if (action === "u_black") {
-      this.toggleList(false, "User", target, undefined);
-    } else if (action === "u_white") {
-      this.toggleList(true, "User", target, undefined);
+      redecorate();
+    } else if (
+      (selectedKey === "sort_newest" ||
+        selectedKey === "show_where_message_is_from" ||
+        selectedKey === "messages_to_display_at_once") &&
+      windowOpen
+    ) {
+      drawLog();
+    } else if (
+      selectedKey === "message_limit" ||
+      selectedKey === "time_cleanup_minutes" ||
+      selectedKey === "cache_limit"
+    ) {
+      lastCleanup = 0;
+      trimAndSave(appNowMs());
     }
   }
+  if (redraw) {
+    drawPage();
+  }
+}
 
-  /** What a decoration says of a message that was edited: its earlier versions, as Inline Edits says. */
-  editsDecoration(rec: Rec, now: string) {
-    try {
-      const mode = this.host.string("inline_edits");
-      if (mode === "menu" || h.is_empty(rec.edits)) return;
-      const shown = Math.trunc(h.clamp(integerSetting(this.host, "max_edits"), 1, 50));
-      const start = h.saturating_sub(h.len(rec.edits), shown);
-      const readable = h.collect(h.map(h.iter(rec.edits.slice(start)), (edit) => plainWords(edit.body)));
-      const versions = h.collect(h.map(h.iter(readable), h.as_str));
-      const times = h.collect(h.map(h.iter(rec.edits), (edit) => edit.at));
-      const nowWords = plainWords(now.length === 0 ? h.as_str(rec.body) : now);
-      const diffs = this.on("show_edit_diffs");
-      const separated = diffs && this.on("separated_diffs");
-      const lines = (nextVersions: string[]) => {
-        let rows = [];
-        for (const item of h.items(h.enumerate(h.iter(nextVersions)))) {
-          const [index, body] = item;
-          const next = h.get(nextVersions, index + 1) ?? nowWords;
-          if (diffs) {
-            const parts = diff(body, next);
-            if (separated) {
-              rows = h.append(rows, diffRow(parts, "Original"));
-            } else {
-              rows = h.append(rows, diffRow(parts, "Both"));
-            }
-          } else {
-            const line = uiLib.muted(`${body} (edited)`);
-            rows = h.append(
-              rows,
-              uiLib.row([
-                (() => {
-                  const at = h.get(times, start + index);
-                  if (at != null) {
-                    return uiLib.tip(line, `Edited ${localText(at, this.offset_minutes)}`);
-                  } else return line;
-                })(),
-              ]),
-            );
+function handleEvent(event: Event) {
+  if (!ensureLog()) return;
+  if (event.kind === "message_create" || event.kind === "message_update") {
+    const message = event.payload;
+    if (!("author" in message) || !message.room.startsWith("discord:")) return;
+    if (event.kind === "message_create") handleCreate(message);
+    else handleUpdate(event, message);
+  } else if (event.kind === "message_delete") {
+    if (event.room?.startsWith("discord:")) {
+      handleDelete(event);
+    }
+  } else if (event.kind === "room_selected") {
+    const room = event.room ?? asString(getField(event.payload, "id"));
+    if (room != null) {
+      retain(opened, (known) => known !== room);
+      opened.push(room);
+      while (opened.length > OPENED) {
+        opened.shift();
+      }
+      current = room;
+      if (room.startsWith("discord:")) {
+        const history = host.ask(
+          "messages.history",
+          {
+            room,
+            limit: 100,
+          },
+          "history",
+        );
+        if (hasField(history, "ok") && Array.isArray(history.ok)) {
+          for (const message of history.ok)
+            if (isMessage(message) && !Object.hasOwn(seen, message.id)) handleCreate(message);
+        }
+      }
+      banner();
+    }
+  } else {
+    if (event.kind === "server_join" && "server" in event.payload) {
+      serverNames[event.payload.server] = event.payload.name;
+    } else if (event.kind === "account_ready" && enabled("clear_logs_on_restart")) {
+      clearAll();
+      redecorate();
+    }
+  }
+}
+
+function handleInput(input: Input) {
+  if (!ensureLog()) return ui.toast("Couldn't read the log just now. Try again in a moment.");
+  if (input.kind === "dismissed" && input.slot === "dialog") {
+    windowOpen = false;
+    clearing = undefined;
+  } else if (input.kind === "menu") {
+    const action = input.action;
+    const target = input.target;
+    menu(action, target);
+  } else if (input.kind === "widget") {
+    const slot = input.slot;
+    const id = input.id;
+    const value = input.value;
+    if (slot === "settings.page") {
+      pageInput(id, value);
+    } else if (slot === "dialog") {
+      windowInput(id, value);
+    } else if (slot === "banner") {
+      if (id === "banner.toggle") {
+        const room = current;
+        if (room != null) {
+          if (!remove(expanded, room)) {
+            if (!expanded.includes(room)) expanded.push(room);
           }
         }
-        return rows;
-      };
-      if (mode === "line") {
-        const last = h.requireValue(h.last(versions));
-        return Decoration.annotation(`Before the edit: ${last}`, "muted").intoAnswer();
-      } else if (mode === "card") {
-        let rows = [uiLib.row([uiLib.caption("Earlier versions")])];
-        rows = h.extended(rows, lines(versions));
-        return Decoration.card(uiLib.tree(rows)).intoAnswer();
-      } else {
-        return Decoration.card(uiLib.tree(lines(versions))).intoAnswer();
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  decorate(request: DecorateRequest) {
-    try {
-      const id = request.message;
-      if (h.contains(this.hidden, id))
-        return Object.assign(new Decoration(), {
-          hide: true,
-        }).intoAnswer();
-      const at = h.requireValue(this.find(id));
-      const rec = this.withLog()[at];
-      if (rec.status !== "Edited" && this.on("collapse_deleted") && !h.contains(this.expanded, rec.room))
-        return Object.assign(new Decoration(), {
-          hide: true,
-        }).intoAnswer();
-      if (h.contains(this.cleared, id)) return;
-      return this.editsDecoration(rec, request.body);
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.log = this.loadLog();
-    this.white_scope.load(this.host);
-    this.black_scope.load(this.host);
-    this.white_people.load(this.host);
-    this.black_people.load(this.host);
-    this.applyLook();
-    this.clockOffset();
-    this.askServers();
-    this.drawPage();
-    this.banner();
-  }
-
-  deactivate() {
-    if (this.save_due) {
-      this.flush();
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag === "save") {
-      this.flush();
-    }
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = false;
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      const asStrResult = h.as_str(tag);
-      if (asStrResult === "servers") {
-        redraw = this.serversAnswered(answer) || redraw;
-      } else if (asStrResult === "import.opened" || asStrResult === "import.read") {
-        this.importReply(tag, answer);
-      } else if (h.starts_with(asStrResult, "export.saved.")) {
-        if (h.has(answer, "ok")) {
-          const done = answer.ok;
-          if (h.get(done, "saved") === true) {
-            const count = h.trim_start_matches(asStrResult, "export.saved.");
-            uiLib.toast(`Successfully exported ${count} logs`);
-          }
-        }
-      } else {
-        redraw =
-          [
-            this.white_scope.handleResults(asStrResult, answer),
-            this.black_scope.handleResults(asStrResult, answer),
-            this.white_people.handleResults(asStrResult, answer),
-            this.black_people.handleResults(asStrResult, answer),
-          ].some(Boolean) || redraw;
-      }
-    }
-    for (const key of h.items(answers.settings)) {
-      const asStrResult = h.as_str(key);
-      if (
-        asStrResult === "delete_style" ||
-        asStrResult === "strike_deleted" ||
-        asStrResult === "fade_deleted" ||
-        asStrResult === "deleted_tag"
-      ) {
-        this.applyLook();
-      } else if (asStrResult === "collapse_deleted") {
-        this.banner();
         redecorate();
-      } else if (
-        asStrResult === "inline_edits" ||
-        asStrResult === "max_edits" ||
-        asStrResult === "show_edit_diffs" ||
-        asStrResult === "separated_diffs"
-      ) {
-        redecorate();
-      } else if (
-        (asStrResult === "sort_newest" ||
-          asStrResult === "show_where_message_is_from" ||
-          asStrResult === "messages_to_display_at_once") &&
-        this.window_open
-      ) {
-        this.drawLog();
-      } else if (
-        asStrResult === "message_limit" ||
-        asStrResult === "time_cleanup_minutes" ||
-        asStrResult === "cache_limit"
-      ) {
-        this.last_cleanup = 0;
-        this.trimAndSave(appNowMs());
-      }
-    }
-    if (redraw) {
-      this.drawPage();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (!this.ensureLog()) return;
-    if (event?.kind === "message_create") {
-      const filterResult = h.filter(h.message(event), (message) => h.starts_with(message.room, "discord:"));
-      if (filterResult != null) {
-        const message = filterResult;
-        this.handleCreate(message);
-      }
-    } else if (event?.kind === "message_update") {
-      const filterResult = h.filter(h.message(event), (message) => h.starts_with(message.room, "discord:"));
-      if (filterResult != null) {
-        const message = filterResult;
-        this.handleUpdate(event, message);
-      }
-    } else if (event?.kind === "message_delete") {
-      if (h.is_some_and(event.room, (room) => room.startsWith("discord:"))) {
-        this.handleDelete(event);
-      }
-    } else if (event?.kind === "room_selected") {
-      const room = h.otherwise(event.room, () => h.as_str(h.get(event.payload, "id")));
-      if (room != null) {
-        h.retain(this.opened, (known) => known !== room);
-        h.push_back(this.opened, h.clone(room));
-        while (this.opened.length > OPENED) {
-          h.pop_front(this.opened);
-        }
-        this.current = h.clone(room);
-        let entry;
-        let messages;
-        if (
-          h.starts_with(room, "discord:") &&
-          ((entry = this.host.ask(
-            "messages.history",
-            {
-              room,
-              limit: 100,
-            },
-            "history",
-          )),
-          entry != null && h.has(entry, "ok") && Array.isArray(entry.ok)) &&
-          ((messages = h.get(entry, "ok")), true)
-        ) {
-          for (const item of h.items(h.filter_map(h.iter(messages), (message) => h.ok(message)))) {
-            const message = item;
-            const id = h.clone(message.id);
-            if (!h.contains_key(this.seen, id)) {
-              this.handleCreate(message);
-            }
-          }
-        }
-        this.banner();
-      }
-    } else {
-      const kind = event.kind;
-      if (kind === "server_join") {
-        const entry = [
-          h.as_str(h.get(event.payload, "server")),
-          h.as_str(h.get(event.payload, "name")),
-        ] as const;
-        if (entry[0] != null && entry[1] != null) {
-          const [server, name] = entry;
-          h.insert(this.server_names, server, name);
-        }
-      } else if (kind === "account_ready" && this.on("clear_logs_on_restart")) {
-        this.clearAll();
-        redecorate();
-      }
-    }
-  }
-
-  handleCommand(command: Command): Reply {
-    this.ensureLog();
-    this.openLog(h.as_str(command.options.search) ?? "");
-    return "none";
-  }
-
-  handleInput(input: Input) {
-    if (!this.ensureLog()) return uiLib.toast("Couldn't read the log just now. Try again in a moment.");
-    if (input.kind === "dismissed" && input.slot === "dialog") {
-      this.window_open = false;
-      this.clearing = undefined;
-    } else if (input.kind === "menu") {
-      const action = input.action;
-      const target = input.target;
-      this.menu(action, target);
-    } else if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      const value = input.value;
-      if (slot === "settings.page") {
-        this.pageInput(id, value);
-      } else if (slot === "dialog") {
-        this.windowInput(id, value);
-      } else if (slot === "banner") {
-        if (id === "banner.toggle") {
-          const cloneResult = h.clone(this.current);
-          if (cloneResult != null) {
-            const room = cloneResult;
-            if (!h.remove(this.expanded, room)) {
-              h.insert(this.expanded, room);
-            }
-          }
-          redecorate();
-          this.banner();
-        } else if (id === "banner.logs") {
-          const filter = h.map(this.current, (room) => `channel:${room}`) ?? "";
-          this.openLog(filter);
-        }
+        banner();
+      } else if (id === "banner.logs") {
+        const filter = mapOptional(current, (room) => `channel:${room}`) ?? "";
+        openLog(filter);
       }
     }
   }
@@ -2143,22 +1974,20 @@ export class Logger {
 export class Places {
   rooms: Record<string, RoomInfo> = Object.create(null);
   servers: Record<string, string> = Object.create(null);
-
   channel(room: string) {
-    return h.map(h.get(this.rooms, room), (info) => h.clone(info.name));
+    return this.rooms[room]?.name;
   }
-
   server(server: string) {
-    return h.clone(h.get(this.servers, server));
+    return this.servers[server];
   }
 }
 
-export class Msg {
-  id = "";
-  room = "";
-  author = "";
-  name = "";
-  avatar = "";
+export interface Msg {
+  id: string;
+  room: string;
+  author: string;
+  name: string;
+  avatar: string;
 }
 
 export class Kind {
@@ -2169,31 +1998,40 @@ export class Kind {
   }
 }
 
-const plugin = Logger.defaults();
 register({
   decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
+    return decorate(hydrate(new DecorateRequest(), request));
   },
-
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    currentLog = loadLog();
+    whiteScope.load(host);
+    blackScope.load(host);
+    whitePeople.load(host);
+    blackPeople.load(host);
+    applyLook();
+    clockOffset();
+    askServers();
+    drawPage();
+    banner();
   },
-
   deactivate() {
-    plugin.deactivate();
+    if (saveDue) {
+      flush();
+    }
   },
-
-  command(command) {
-    return plugin.handleCommand(command);
+  command(command: Command) {
+    ensureLog();
+    openLog(asString(command.options.search) ?? "");
+    return "none";
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    handleInput(input);
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

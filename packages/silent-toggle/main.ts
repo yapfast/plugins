@@ -1,7 +1,6 @@
 import { register, type Batch, type Event, type Hook, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
 import { migrate } from "../../kit/settings";
@@ -14,158 +13,120 @@ export const SECTIONS = [
 
 /** The draft with `@silent` in front, unless it is there already. */
 export function silenced(body: string) {
-  const trimmed = body.trimStart();
-  const already = h.is_some_and(
-    h.strip_prefix(trimmed, "@silent"),
-    (rest) => h.is_empty(rest) || h.starts_with(rest, h.is_whitespace),
-  );
-  if (already || body.trim().length === 0) return;
+  if (!body.trim() || /^\s*@silent(?:\s|$)/.test(body)) return;
   return `@silent ${body}`;
 }
+const host = new Host();
 
-export class Silent {
-  host = new Host();
+/** On everywhere, when not per conversation. */
+let currentOn = false;
 
-  /** On everywhere, when not per conversation. */
-  on = false;
+/** The conversations it is on in, when per conversation. */
+let currentRooms = new Set<string>();
+let currentRoom = "";
 
-  /** The conversations it is on in, when per conversation. */
-  rooms: string[] = [];
-  room = "";
+function isOn(room: string) {
+  if (host.boolean("per_channel")) return currentRooms.has(room);
+  return currentOn;
+}
 
-  isOn(room: string) {
-    if (this.host.boolean("per_channel")) return h.contains(this.rooms, room);
-    return this.on;
-  }
-
-  set(room: string, on: boolean) {
-    if (this.host.boolean("per_channel")) {
-      if (on) {
-        h.insert(this.rooms, room);
-      } else {
-        h.remove(this.rooms, room);
-      }
-      const rooms = h.clone(this.rooms);
-      putStored(this.host, "rooms", rooms);
-    } else {
-      this.on = on;
-      putStored(this.host, "on", on);
-    }
-    if (this.host.boolean("toast")) {
-      uiLib.toast(on ? "Silent sending is on" : "Silent sending is off");
-    }
-    this.draw();
-  }
-
-  draw() {
-    if (!this.host.boolean("show_button")) {
-      uiLib.clear_slot("composer");
-      return;
-    }
-    const on = this.isOn(this.room);
-    let button;
+function set(room: string, on: boolean) {
+  if (host.boolean("per_channel")) {
     if (on) {
-      button = uiLib.icon_button("toggle", "bell", "Disable Silent Message");
+      currentRooms.add(room);
     } else {
-      const off = uiLib.icon_button("toggle", "bell-off", "Enable Silent Message");
-      off.tone = "danger";
-      off.selected = true;
-      button = off;
+      currentRooms.delete(room);
     }
-    uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+    const rooms = [...currentRooms];
+    putStored(host, "rooms", rooms);
+  } else {
+    currentOn = on;
+    putStored(host, "on", on);
   }
-
-  activate() {
-    this.host.load(manifest);
-    showForm(undefined, SECTIONS);
-    migrate(this.host, "after_send", "auto_disable", (old: Json) => h.as_str(old) !== "stay");
-    const kept = this.host.string("persist") === "restarts" ? getStored(this.host, "on") : undefined;
-    this.on = kept ?? this.host.boolean("start_on");
-    this.rooms = getStored(this.host, "rooms") ?? [];
-    this.draw();
+  if (host.boolean("toast")) {
+    uiLib.toast(on ? "Silent sending is on" : "Silent sending is off");
   }
+  draw();
+}
 
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.draw();
-    }
+function draw() {
+  if (!host.boolean("show_button")) {
+    uiLib.clear_slot("composer");
+    return;
   }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      const room = event.room ?? "";
-      if (
-        room !== this.room &&
-        this.room.length !== 0 &&
-        this.host.string("persist") === "none" &&
-        !this.host.boolean("per_channel")
-      ) {
-        this.on = false;
-        putStored(this.host, "on", false);
-      }
-      this.room = room;
-      this.draw();
-    }
+  const on = isOn(currentRoom);
+  let button;
+  if (on) {
+    button = uiLib.icon_button("toggle", "bell", "Disable Silent Message");
+  } else {
+    const off = uiLib.icon_button("toggle", "bell-off", "Enable Silent Message");
+    off.tone = "danger";
+    off.selected = true;
+    button = off;
   }
+  uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+}
 
-  handleHook(hook: Hook) {
-    const filterResult = hook.hook === "message_pre_send" ? hook.subject.draft : undefined;
-    if (filterResult == null) return "unchanged";
-    const draft = filterResult;
-    if (!this.isOn(draft.room)) return "unchanged";
-    const silencedResult = silenced(draft.body);
-    if (silencedResult == null) return "unchanged";
-    const body = silencedResult;
-    const nextDraft = Object.assign(h.clone(draft), {
-      body,
-    });
-    if (this.host.boolean("auto_disable")) {
-      const room = h.clone(nextDraft.room);
-      this.set(room, false);
-    }
-    return {
-      changed: {
-        draft: nextDraft,
-      },
-    };
-  }
-
-  handleInput(input: Input) {
-    let room;
-    if (input.kind === "widget" && input.id === "toggle") {
-      const subject = input.subject;
-      if (subject.length === 0) {
-        room = this.room;
-      } else {
-        room = subject;
-      }
-    } else if (input.kind === "keybind" && input.action === "toggle") {
-      room = this.room;
-    } else {
-      return;
-    }
-    const on = !this.isOn(room);
-    this.set(room, on);
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  if (answers.touched()) {
+    draw();
   }
 }
 
-const plugin = new Silent();
+function handleEvent(event: Event) {
+  if (event?.kind === "room_selected") {
+    const room = event.room ?? "";
+    if (
+      room !== currentRoom &&
+      currentRoom.length !== 0 &&
+      host.string("persist") === "none" &&
+      !host.boolean("per_channel")
+    ) {
+      currentOn = false;
+      putStored(host, "on", false);
+    }
+    currentRoom = room;
+    draw();
+  }
+}
+
+function handleHook(hook: Hook) {
+  if (hook.hook !== "message_pre_send") return "unchanged";
+  const { draft } = hook.subject;
+  if (!isOn(draft.room)) return "unchanged";
+  const body = silenced(draft.body);
+  if (!body) return "unchanged";
+  if (host.boolean("auto_disable")) set(draft.room, false);
+  return {
+    changed: {
+      draft: {
+        ...draft,
+        body,
+      },
+    },
+  };
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    showForm(undefined, SECTIONS);
+    migrate(host, "after_send", "auto_disable", (old: Json) => old !== "stay");
+    const kept = host.string("persist") === "restarts" ? getStored(host, "on") : undefined;
+    currentOn = kept ?? host.boolean("start_on");
+    currentRooms = new Set(getStored(host, "rooms") ?? []);
+    draw();
   },
-
-  hook(hook) {
-    return plugin.handleHook(hook);
-  },
-
+  hook: handleHook,
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "widget" && input.id === "toggle") {
+      const room = input.subject || currentRoom;
+      set(room, !isOn(room));
+    } else if (input.kind === "keybind" && input.action === "toggle") set(currentRoom, !isOn(currentRoom));
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

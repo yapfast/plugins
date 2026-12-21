@@ -1,9 +1,26 @@
-import { register, type Batch } from "@yapfast/sdk";
+import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  as_bytes as asBytes,
+  as_str as asString,
+  chars,
+  contains,
+  entry as mapEntry,
+  find as findItem,
+  from_utf8 as fromUtf8,
+  hydrate,
+  is_whitespace as isWhitespace,
+  items,
+  len as lengthOf,
+  match_indices as matchIndices,
+  matches,
+  next_back as nextBack,
+  otherwise,
+  to_digit as toDigit,
+  trim_end_matches as trimEndMatches,
+} from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { DecorateRequest, Decoration, TextSwap, redecorate } from "../../kit/index";
-
 export const STARTS = [
   "https://cdn.discordapp.com/attachments/",
   "https://media.discordapp.net/attachments/",
@@ -11,29 +28,18 @@ export const STARTS = [
 
 /** The file name a link to a file sent in a Discord message shows as: for an address on Discord's CDN or media proxy under `/attachments/`, with two numeric ids before the name; none for any other. */
 export function attachmentName(address: string) {
-  try {
-    const path = h.requireValue(h.find_map(h.iter(STARTS), (start) => h.strip_prefix(address, start)));
-    const nextPath = h.split(path, ["?", "#"]).next() ?? "";
-    const parts = h.split(nextPath, "/");
-    const ids = [h.requireValue(parts.next()), h.requireValue(parts.next())];
-    const name = h.requireValue(parts.next());
-    return ids.every((id) => !h.is_empty(id) && /^[0-9]*$/.test(id)) &&
-      !h.is_empty(name) &&
-      parts.next() == null
-      ? name
-      : undefined;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const prefix = STARTS.find((start) => address.startsWith(start));
+  if (!prefix) return;
+  return /^\d+\/\d+\/([^/]+)$/.exec(address.slice(prefix.length).split(/[?#]/, 1)[0])?.[1];
 }
 
 /** `%20` and the like as the characters they spell; text that isn't valid UTF-8 once decoded stays as it was. */
 export function percentDecode(name: string) {
-  const bytes = h.as_bytes(name);
-  let out = [];
+  const bytes = asBytes(name);
+  const out = [];
   let at = 0;
   while (at < bytes.length) {
-    const hex = (b: number) => h.to_digit(String.fromCodePoint(b), 16);
+    const hex = (b: number) => toDigit(String.fromCodePoint(b), 16);
     if (bytes[at] === 37 && at + 2 < bytes.length) {
       const high = hex(bytes[at + 1]);
       const low = hex(bytes[at + 2]);
@@ -45,14 +51,14 @@ export function percentDecode(name: string) {
     }
     out.push(bytes[at++]);
   }
-  return h.otherwise(h.from_utf8(out), (item: unknown) => name);
+  return otherwise(fromUtf8(out), (item: unknown) => name);
 }
 
 /** Markdown characters in a name, backslashed so the name shows as it is. */
 export function escaped(name: string) {
   let out = "";
-  for (const ch of h.items(h.chars(name))) {
-    if (h.contains("\\`*_[]<>|~", ch)) {
+  for (const ch of Array.from(name)) {
+    if (contains("\\`*_[]<>|~", ch)) {
       out += "\\";
     }
     out += ch;
@@ -64,12 +70,12 @@ export function escaped(name: string) {
 export function addresses(text: string) {
   const found = Object.create(null);
   for (const start of STARTS) {
-    for (const nextItem of h.items(h.match_indices(text, start))) {
+    for (const nextItem of items(matchIndices(text, start))) {
       const at = nextItem[0];
       const tail = text.slice(at);
-      const end = h.find(tail, (c) => h.is_whitespace(c) || c === "<" || c === ">") ?? tail.length;
+      const end = findItem(tail, (c) => isWhitespace(c) || c === "<" || c === ">") ?? tail.length;
       const raw = tail.slice(0, end);
-      const address = h.trim_end_matches(raw, [
+      const address = trimEndMatches(raw, [
         ".",
         ",",
         ";",
@@ -86,12 +92,12 @@ export function addresses(text: string) {
         "|",
       ]);
       if (attachmentName(address) == null) continue;
-      const before = h.next_back(h.chars(text.slice(0, at)));
-      const after = h.chars(text.slice(at + h.len(address), undefined)).next();
-      const entry = h.entry(found, address).orInsertWith(() => [0, 0]);
+      const before = nextBack(chars(text.slice(0, at)));
+      const after = chars(text.slice(at + lengthOf(address), undefined)).next();
+      const entry = mapEntry(found, address).orInsertWith(() => [0, 0]);
       const tailClean =
-        h.equal(h.len(address), raw.length) ||
-        !h.contains(raw.slice(h.len(address), undefined), ["*", "_", "~", "|", "]"]);
+        lengthOf(address) === raw.length ||
+        !contains(raw.slice(lengthOf(address), undefined), ["*", "_", "~", "|", "]"]);
       const nextEntry = [before, after] as const;
       if (
         (nextEntry[0] == null ||
@@ -118,65 +124,52 @@ export function addresses(text: string) {
 }
 
 export function swaps(text: string, decode: boolean) {
-  if (!h.contains(text, "/attachments/")) return [];
-  let out = [];
-  for (const item of h.items(addresses(text))) {
+  if (!text.includes("/attachments/")) return [];
+  const out = [];
+  for (const item of items(addresses(text))) {
     const address = item[0];
     const bare = item[1][0];
     const bracketed = item[1][1];
-    const total = h.matches(text, h.as_str(address)).count();
+    const total = matches(text, asString(address)).count();
     let from;
-    const entry = [bare, bracketed] as const;
-    if (entry[1] === 0 && h.equal(entry[0], total)) {
-      from = h.clone(address);
-    } else if (entry[0] === 0 && h.equal(entry[1], total)) {
+
+    if (bracketed === 0 && bare === total) {
+      from = address;
+    } else if (bare === 0 && bracketed === total) {
       from = `<${address}>`;
     } else {
       continue;
     }
-    const attachmentNameResult = attachmentName(address);
-    if (attachmentNameResult == null) continue;
-    const name = attachmentNameResult;
+    const name = attachmentName(address);
+    if (name == null) continue;
     const nextName = decode ? percentDecode(name) : name;
-    const target = h.replace(h.replace(address, "(", "%28"), ")", "%29");
-    out = h.append(out, TextSwap.create(from, `[${escaped(nextName)}](${target})`));
+    const target = address.replaceAll("(", "%28").replaceAll(")", "%29");
+    out.push(TextSwap.create(from, `[${escaped(nextName)}](${target})`));
   }
   return out;
 }
 
-export class Pills {
-  host = new Host();
+const host = new Host();
 
-  decorate(request: DecorateRequest) {
-    const replace = swaps(request.body, this.host.boolean("decode"));
-    return Object.assign(new Decoration(), {
-      replace,
-    }).intoAnswer();
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-  }
-
-  handleResults(ctx: Batch) {
-    if (this.host.absorb(ctx).touched()) {
-      redecorate();
-    }
-  }
+function decorate(request: DecorateRequest) {
+  const replace = swaps(request.body, host.boolean("decode"));
+  return Object.assign(new Decoration(), {
+    replace,
+  }).intoAnswer();
 }
 
-const plugin = new Pills();
 register({
   decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
+    return decorate(hydrate(new DecorateRequest(), request));
   },
-
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (!batch.results.length) return;
+    if (host.absorb(batch).touched()) {
+      redecorate();
+    }
   },
 });

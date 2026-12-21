@@ -1,62 +1,43 @@
-import * as fileBytes from "../../kit/markers";
-import * as h from "../../kit/helpers";
+import { RIFF, WEBP, GIF87a, GIF89a } from "../../kit/markers";
+import { from_be_bytes as fromBeBytes, starts_with as startsWith, equal } from "../../kit/helpers";
 
 export function guess(name: string, contentType: string) {
   const lower = name.toLowerCase();
-  const extension = h.map(h.rsplit_once(lower, "."), (item) => item[1]) ?? "";
-  const nextContentType = contentType.toLowerCase();
+  const extension = lower.includes(".") ? lower.slice(lower.lastIndexOf(".") + 1) : "";
+  const mime = contentType.toLowerCase();
   if (
-    !!(
-      extension === "jpg" ||
-      extension === "jpeg" ||
-      extension === "jpe" ||
-      extension === "jfif" ||
-      extension === "png" ||
-      extension === "apng" ||
-      extension === "webp" ||
-      extension === "gif"
-    ) ||
-    nextContentType === "image/jpeg" ||
-    nextContentType === "image/jpg" ||
-    nextContentType === "image/png" ||
-    nextContentType === "image/apng" ||
-    nextContentType === "image/webp" ||
-    nextContentType === "image/gif"
+    ["jpg", "jpeg", "jpe", "jfif", "png", "apng", "webp", "gif"].includes(extension) ||
+    ["image/jpeg", "image/jpg", "image/png", "image/apng", "image/webp", "image/gif"].includes(mime)
   )
     return "Handled";
   if (
-    !!(
-      extension === "heic" ||
-      extension === "heif" ||
-      extension === "hif" ||
-      extension === "avif" ||
-      extension === "tif" ||
-      extension === "tiff" ||
-      extension === "jxl" ||
-      extension === "dng" ||
-      extension === "cr2" ||
-      extension === "cr3" ||
-      extension === "nef" ||
-      extension === "arw" ||
-      extension === "orf" ||
-      extension === "rw2" ||
-      extension === "raf" ||
-      extension === "srw" ||
-      extension === "pef"
-    ) ||
-    nextContentType === "image/heic" ||
-    nextContentType === "image/heif" ||
-    nextContentType === "image/avif" ||
-    nextContentType === "image/tiff" ||
-    nextContentType === "image/jxl" ||
-    nextContentType === "image/x-adobe-dng"
+    [
+      "heic",
+      "heif",
+      "hif",
+      "avif",
+      "tif",
+      "tiff",
+      "jxl",
+      "dng",
+      "cr2",
+      "cr3",
+      "nef",
+      "arw",
+      "orf",
+      "rw2",
+      "raf",
+      "srw",
+      "pef",
+    ].includes(extension) ||
+    ["image/heic", "image/heif", "image/avif", "image/tiff", "image/jxl", "image/x-adobe-dng"].includes(mime)
   )
     return "Unsupported";
   return "Other";
 }
 
 export function be32(b: number[]) {
-  return h.from_be_bytes([b[0], b[1], b[2], b[3]]);
+  return fromBeBytes([b[0], b[1], b[2], b[3]]);
 }
 
 export class Options {
@@ -70,7 +51,6 @@ export class Options {
 
   /** Take out what follows the picture's last byte (a motion photo's video). */
   trailing = false;
-
   static defaults() {
     return Object.assign(new Options(), {
       mode: "All",
@@ -101,14 +81,13 @@ export class Found {
 
   /** Bytes after the picture's end. */
   trailing = false;
-
   any() {
-    return !h.equal(this, new Found());
+    return Object.values(this).some(Boolean);
   }
 
   /** In words, for a toast or the question: "location, camera and date and XMP". */
   words() {
-    let parts = [];
+    const parts = [];
     if (this.location) {
       parts.push("location");
     }
@@ -133,10 +112,10 @@ export class Found {
     if (this.other) {
       parts.push("other hidden data");
     }
-    const lenResult = parts.length;
-    if (lenResult === 0) return "";
-    if (lenResult === 1) return parts[0];
-    const n = lenResult;
+    const len = parts.length;
+    if (len === 0) return "";
+    if (len === 1) return parts[0];
+    const n = len;
     return `${parts.slice(0, n - 1).join(", ")} and ${parts[n - 1]}`;
   }
 }
@@ -144,9 +123,9 @@ export class Found {
 export class Kind {
   /** By the first bytes of the file, never by its name. */
   static sniff(head: number[]) {
-    if (h.starts_with(head, [0xff, 0xd8, 0xff])) return "Jpeg";
+    if (startsWith(head, [0xff, 0xd8, 0xff])) return "Jpeg";
     if (
-      h.starts_with(head, [
+      startsWith(head, [
         0x89,
         "P".charCodeAt(0),
         "N".charCodeAt(0),
@@ -158,12 +137,7 @@ export class Kind {
       ])
     )
       return "Png";
-    if (
-      head.length >= 12 &&
-      h.equal(head.slice(0, 4), fileBytes.RIFF) &&
-      h.equal(head.slice(8, 12), fileBytes.WEBP)
-    )
-      return "Webp";
-    if (h.starts_with(head, fileBytes.GIF87a) || h.starts_with(head, fileBytes.GIF89a)) return "Gif";
+    if (head.length >= 12 && equal(head.slice(0, 4), RIFF) && equal(head.slice(8, 12), WEBP)) return "Webp";
+    if (startsWith(head, GIF87a) || startsWith(head, GIF89a)) return "Gif";
   }
 }

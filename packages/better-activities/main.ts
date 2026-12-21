@@ -1,98 +1,92 @@
-import { register, type Answer, type Batch } from "@yapfast/sdk";
+import { post, register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import { MemberRequest } from "../../kit/index";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_str as asString,
+  eq_ignore_ascii_case as eqIgnoreAsciiCase,
+  equal,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert,
+  iter as sequence,
+  parse as parseInteger,
+  position as findPosition,
+  remove,
+  retain,
+  sort_by_key as sortByKey,
+  strip_prefix as stripPrefix,
+  truncate,
+} from "../../kit/helpers";
 import { Host, getStored, putStored } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
-import { discord_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import { discord_id as discordId } from "../../kit/text";
+import * as ui from "../../kit/ui";
 
 export const FRESH_MS = 3000;
 
 /** The member list's line, `Playing Factorio` or `Listening to Spotify`, as what it is and its name; a custom status is no activity. */
 export function readLine(line: string) {
-  try {
-    const prefixes = [
-      ["Listening to ", "listening"],
-      ["Playing ", "playing"],
-      ["Streaming ", "streaming"],
-      ["Watching ", "watching"],
-      ["Competing in ", "competing"],
-    ];
-    const requireValueResult = h.requireValue(
-      h.find_map(h.iter(prefixes), (item) => {
-        try {
-          const [prefix, kind] = item;
-          return [h.requireValue(h.strip_prefix(line, prefix)), kind];
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-    const [rest, kind] = requireValueResult;
-    const name = rest.trim();
-    return !h.is_empty(name) ? [Kind.of(kind, name), name] : undefined;
-  } catch (error) {
-    return h.propagate(error);
+  const prefixes = [
+    ["Listening to ", "listening"],
+    ["Playing ", "playing"],
+    ["Streaming ", "streaming"],
+    ["Watching ", "watching"],
+    ["Competing in ", "competing"],
+  ];
+  for (const [prefix, kind] of prefixes) {
+    if (!line.startsWith(prefix)) continue;
+    const name = line.slice(prefix.length).trim();
+    if (name) return [Kind.of(kind, name), name] as const;
+    return;
   }
 }
 
 /** The badge: each activity's mark, the special ones first if asked, and the first one's name too when asked, within 16 characters. */
 export function badge(activities: [string, string][], specialFirst: boolean, names: boolean) {
-  try {
-    const sorted = [...activities];
-    if (specialFirst) {
-      h.sort_by_key(sorted, (item) => {
-        const kind = item[0];
-        return !Kind.special(kind);
-      });
-    }
-    const first = h.requireValue(h.first(sorted));
-    let marks = [];
-    for (const item of h.items(sorted)) {
+  const sorted = [...activities];
+  if (specialFirst) {
+    sortByKey(sorted, (item) => {
       const kind = item[0];
-      if (!h.contains(marks, Kind.mark(kind))) {
-        marks.push(Kind.mark(kind));
-      }
-    }
-    const text = names && marks.length === 1 ? `${first[0].mark()} ${first[1]}` : h.concat(marks);
-    return uiLib.clip(text, 16);
-  } catch (error) {
-    return h.propagate(error);
+      return !Kind.special(kind);
+    });
   }
+  const first = sorted?.[0];
+  if (first == null) return;
+  const marks = [...new Set(sorted.map(([kind]) => Kind.mark(kind)))];
+  const text = names && marks.length === 1 ? `${marks[0]} ${first[1]}` : marks.join("");
+  return ui.clip(text, 16);
 }
 
 /** The member list's mark as Yapfast draws it: the first activity's icon, with its name when asked (one kind only, within 16 characters) or `+N` for the other kinds. */
 export function badgeParts(activities: [string, string][], specialFirst: boolean, names: boolean) {
-  try {
-    const sorted = [...activities];
-    if (specialFirst) {
-      h.sort_by_key(sorted, (item) => {
-        const kind = item[0];
-        return !Kind.special(kind);
-      });
-    }
-    const first = h.requireValue(h.first(sorted));
-    const kinds: string[] = [];
-    for (const item of h.items(sorted)) {
+  const sorted = [...activities];
+  if (specialFirst) {
+    sortByKey(sorted, (item) => {
       const kind = item[0];
-      if (!kinds.some((seen) => h.equal(Kind.mark(seen), Kind.mark(kind)))) {
-        kinds.push(kind);
-      }
-    }
-    let text;
-    if (kinds.length > 1) {
-      text = `+${kinds.length - 1}`;
-    } else if (names) {
-      text = uiLib.clip(first[1], 16);
-    } else {
-      text = "";
-    }
-    return [Kind.withIcon(first[0]), text];
-  } catch (error) {
-    return h.propagate(error);
+      return !Kind.special(kind);
+    });
   }
+  const first = sorted?.[0];
+  if (first == null) return;
+  const kinds: string[] = [];
+  for (const item of sorted) {
+    const kind = item[0];
+    if (!kinds.some((seen) => Kind.mark(seen) === Kind.mark(kind))) {
+      kinds.push(kind);
+    }
+  }
+  let text;
+  if (kinds.length > 1) {
+    text = `+${kinds.length - 1}`;
+  } else if (names) {
+    text = ui.clip(first[1], 16);
+  } else {
+    text = "";
+  }
+  return [Kind.withIcon(first[0]), text];
 }
 
 export class Person {
@@ -110,382 +104,290 @@ export class Person {
   avatar = "";
 }
 
-export class Activities {
-  host = new Host();
-  started = false;
+const host = new Host();
 
-  /** The member list's lines by person. */
-  lines: Record<string, string> = Object.create(null);
-  names: Record<string, string> = Object.create(null);
-  avatars: Record<string, string> = Object.create(null);
+let started = false;
+/** The member list's lines by person. */
+let lines: Record<string, string> = Object.create(null);
+const currentNames: Record<string, string> = Object.create(null);
+const avatars: Record<string, string> = Object.create(null);
+/** Read within the last FRESH_MS: the timer read_members starts says when it isn't, so a member badge never asks the app for the time. */
+let fresh = false;
+let unsupported = false;
+/** Activity names seen, for the ignore picker. */
+const currentSeen: string[] = [];
+let ignoredPeople: Person[] = [];
+let ignoredActivities: string[] = [];
+let currentFriends: Person[] = [];
+let pickPerson = "";
+let pickActivity = "";
 
-  /** Read within the last FRESH_MS: the timer read_members starts says when it isn't, so a member badge never asks the app for the time. */
-  fresh = false;
-  unsupported = false;
+function start() {
+  if (started) return;
+  started = true;
+  host.load(manifest);
+  host.read_all();
+  ignoredPeople = getStored(host, "ignored_people") ?? [];
+  ignoredActivities = getStored(host, "ignored_activities") ?? [];
+  drawPage();
+}
 
-  /** Activity names seen, for the ignore picker. */
-  seen: string[] = [];
-  ignored_people: Person[] = [];
-  ignored_activities: string[] = [];
-  friends: Person[] = [];
-  pick_person = "";
-  pick_activity = "";
-
-  start() {
-    if (this.started) return;
-    this.started = true;
-    this.host.load(manifest);
-    this.host.read_all();
-    this.ignored_people = getStored(this.host, "ignored_people") ?? [];
-    this.ignored_activities = getStored(this.host, "ignored_activities") ?? [];
-    this.drawPage();
-  }
-
-  readMembers() {
-    if (this.unsupported || this.fresh) return;
-    this.fresh = true;
-    h.timers_after(FRESH_MS, "stale");
-    const askResult = this.host.ask("people.members", {}, "members");
-    if (askResult != null && h.has(askResult, "ok") && Array.isArray(askResult.ok)) {
-      const members = askResult.ok;
-      this.lines = h.clear(this.lines);
-      for (const member of h.items(members)) {
-        const asStrResult = h.as_str(member?.id);
-        if (asStrResult == null) continue;
-        const id = asStrResult;
-        const nextId = discord_id(id) ?? id;
-        const entry = h.as_str(member?.display_name) ?? h.as_str(member?.name);
-        if (entry != null) {
-          const name = entry;
-          h.insert(this.names, h.clone(nextId), name);
-        }
-        const filterResult = h.filter(h.as_str(member?.avatar), (avatar) => !h.is_empty(avatar));
-        if (filterResult != null) {
-          const avatar = filterResult;
-          h.insert(this.avatars, h.clone(nextId), avatar);
-        }
-        const line = h.as_str(member?.activity);
-        if (line != null) {
-          const readLineResult = readLine(line);
-          if (readLineResult != null) {
-            const name = readLineResult[1];
-            if (this.seen.length < 64) {
-              h.insert(this.seen, name);
-            }
+function readMembers() {
+  if (unsupported || fresh) return;
+  fresh = true;
+  post("timers.after", {
+    interval_ms: FRESH_MS,
+    tag: "stale",
+  });
+  const reply = host.ask("people.members", {}, "members");
+  if (reply != null && hasField(reply, "ok") && Array.isArray(reply.ok)) {
+    const members = reply.ok;
+    lines = Object.create(null);
+    for (const member of members) {
+      if (!member || typeof member !== "object" || Array.isArray(member)) continue;
+      const selectedId = asString(member?.id);
+      if (selectedId == null) continue;
+      const id = selectedId;
+      const nextId = discordId(id) ?? id;
+      const entry = asString(member?.display_name) ?? asString(member?.name);
+      if (entry != null) {
+        currentNames[nextId] = entry;
+      }
+      const match = asString(member?.avatar) || undefined;
+      if (match != null) {
+        avatars[nextId] = match;
+      }
+      const line = asString(member?.activity);
+      if (line != null) {
+        const activity = readLine(line);
+        if (activity != null) {
+          const name = activity[1];
+          if (currentSeen.length < 64) {
+            insert(currentSeen, name);
           }
-          h.insert(this.lines, nextId, line);
         }
+        lines[nextId] = line;
       }
-    } else if (askResult != null && askResult === "unsupported") {
-      this.unsupported = true;
     }
+  } else if (reply != null && reply === "unsupported") {
+    unsupported = true;
   }
+}
 
-  ignored(person: string) {
-    return this.ignored_people.some((ignored) => h.equal(discord_id(ignored.id) ?? ignored.id, person));
+function isIgnored(person: string) {
+  return ignoredPeople.some((ignored) => (discordId(ignored.id) ?? ignored.id) === person);
+}
+
+function wanted(kind: string, name: string) {
+  return (
+    host.boolean(Kind.setting(kind) ?? "") &&
+    !ignoredActivities.some((ignored) => eqIgnoreAsciiCase(ignored, name))
+  );
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "friends" && answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
+    currentFriends = answer.ok
+      .map((friend) => {
+        const id = asString(getField(friend, "id"));
+        if (id == null) return;
+        const name = asString(getField(friend, "name"));
+        if (name == null) return;
+        return Object.assign(new Person(), {
+          id,
+          name,
+          avatar: asString(getField(friend, "avatar")) ?? "",
+        });
+      })
+      .filter((value) => value != null);
+    drawPage();
   }
-
-  wanted(kind: string, name: string) {
-    return (
-      this.host.boolean(Kind.setting(kind) ?? "") &&
-      !this.ignored_activities.some((ignored) => h.eq_ignore_ascii_case(ignored, name))
-    );
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    try {
-      let friends;
-      if (
-        tag === "friends" &&
-        h.has(answer, "ok") &&
-        Array.isArray(answer.ok) &&
-        ((friends = answer.ok), true)
-      ) {
-        this.friends = h.collect(
-          h.filter_map(h.iter(friends), (friend) => {
-            try {
-              return Object.assign(new Person(), {
-                id: h.requireValue(h.as_str(h.get(friend, "id"))),
-                name: h.requireValue(h.as_str(h.get(friend, "name"))),
-                avatar: h.as_str(h.get(friend, "avatar")) ?? "",
-              });
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
-        this.drawPage();
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  /** The plugin's page: its settings in two cards (the member list, which activities get a mark), then who and what is left out, as list rows with Remove, each with a picker to add to it. */
-  drawPage() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = uiLib.group("Member list", [form(["member_list", "names", "special_first", "bots"])]);
-    rows = h.extended(
-      rows,
-      uiLib.group("Which activities get an icon", [
-        form(["playing", "spotify", "listening", "streaming", "watching", "competing", "hang"]),
+}
+/** The plugin's page: its settings in two cards (the member list, which activities get a mark), then who and what is left out, as list rows with Remove, each with a picker to add to it. */
+function drawPage() {
+  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const rows = ui.group("Member list", [form(["member_list", "names", "special_first", "bots"])]);
+  rows.push(
+    ...ui.group("Which activities get an icon", [
+      form(["playing", "spotify", "listening", "streaming", "watching", "competing", "hang"]),
+    ]),
+  );
+  const people = ignoredPeople.map((person, index) =>
+    ui.row([
+      ui.list_row(person.avatar, person.name, "", true, [ui.ghost(`remove.people.${index}`, "Remove")]),
+    ]),
+  );
+  if (people.length === 0) {
+    rows.push(
+      ...ui.group("People left out", [
+        ui.row([
+          ui.empty_state(
+            "users",
+            "Nobody is left out",
+            "Everyone's activities show. Pick someone below, or right-click them: Hide their activity icons.",
+          ),
+        ]),
       ]),
     );
-    const people = h.collect(
-      h.map(h.enumerate(h.iter(this.ignored_people)), (item) => {
-        const [index, person] = item;
-        return uiLib.row([
-          uiLib.list_row(person.avatar, person.name, "", true, [
-            uiLib.ghost(`remove.people.${index}`, "Remove"),
-          ]),
-        ]);
-      }),
-    );
-    if (people.length === 0) {
-      rows = h.extended(
-        rows,
-        uiLib.group("People left out", [
-          uiLib.row([
-            uiLib.empty_state(
-              "users",
-              "Nobody is left out",
-              "Everyone's activities show. Pick someone below, or right-click them: Hide their activity icons.",
-            ),
-          ]),
-        ]),
-      );
-    } else {
-      rows = h.extended(rows, uiLib.group(`People left out · ${people.length}`, people));
-    }
-    const candidates = this.personCandidates();
-    if (h.is_empty(candidates)) {
-      rows = h.append(
-        rows,
-        uiLib.row([uiLib.muted("Your friends and the open member list appear here to pick from.")]),
-      );
-    } else {
-      const options = h.collect(
-        h.map(h.iter(candidates), (person) => [h.clone(person.name), h.clone(person.avatar)]),
-      );
-      const chosen = h.any(h.iter(candidates), (person) => h.equal(person.name, this.pick_person))
-        ? this.pick_person
-        : h.as_str(options[0][0]);
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.setting_with("Leave someone out", "", [
-            uiLib.picker_with_icons("pick.people", "", options, chosen),
-            uiLib.small(uiLib.secondary("add.people", "Add")),
-          ]),
-        ]),
-      );
-    }
-    const activities = h.collect(
-      h.map(h.enumerate(h.iter(this.ignored_activities)), (item) => {
-        const [index, name] = item;
-        return uiLib.row([
-          uiLib.list_row("", name, "", false, [uiLib.ghost(`remove.activities.${index}`, "Remove")]),
-        ]);
-      }),
-    );
-    if (activities.length === 0) {
-      rows = h.extended(
-        rows,
-        uiLib.group("Activities left out", [
-          uiLib.row([
-            uiLib.empty_state(
-              "inbox",
-              "No activities are left out",
-              "Every activity shows. Pick one below to hide it everywhere.",
-            ),
-          ]),
-        ]),
-      );
-    } else {
-      rows = h.extended(rows, uiLib.group(`Activities left out · ${activities.length}`, activities));
-    }
-    const seen = h.collect(
-      h.map(
-        h.filter(h.iter(this.seen), (name) => !h.contains(this.ignored_activities, name)),
-        h.as_str,
-      ),
-    );
-    if (seen.length === 0) {
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.muted("Activities appear here to pick from once someone in the member list is doing one."),
-        ]),
-      );
-    } else {
-      const chosen = h.contains(seen, this.pick_activity) ? this.pick_activity : seen[0];
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.setting_with("Leave an activity out", "", [
-            uiLib.dropdown("pick.activities", "", seen, chosen),
-            uiLib.small(uiLib.secondary("add.activities", "Add")),
-          ]),
-        ]),
-      );
-    }
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+  } else {
+    rows.push(...ui.group(`People left out · ${people.length}`, people));
   }
-
-  personCandidates() {
-    let all = h.clone(this.friends);
-    for (const item of h.items(this.names)) {
-      const [id, name] = item;
-      if (!h.any(h.iter(all), (person) => h.equal(discord_id(person.id) ?? person.id, id))) {
-        all = h.append(
-          all,
-          Object.assign(new Person(), {
-            id: `discord:${id}`,
-            name: h.clone(name),
-            avatar: h.clone(h.get(this.avatars, id)) ?? "",
-          }),
-        );
-      }
-    }
-    h.retain(all, (person) => !this.ignored(discord_id(person.id) ?? person.id));
-    h.sort_by_key(all, (person) => person.name.toLowerCase());
-    h.truncate(all, 64);
-    return all;
+  const candidates = personCandidates();
+  if (!candidates?.length) {
+    rows.push(ui.row([ui.muted("Your friends and the open member list appear here to pick from.")]));
+  } else {
+    const options = candidates.map((person) => [person.name, person.avatar]);
+    const chosen = candidates.some((person) => person.name === pickPerson)
+      ? pickPerson
+      : asString(options[0][0]);
+    rows.push(
+      ui.row([
+        ui.setting_with("Leave someone out", "", [
+          ui.picker_with_icons("pick.people", "", options, chosen),
+          ui.small(ui.secondary("add.people", "Add")),
+        ]),
+      ]),
+    );
   }
-
-  saveLists() {
-    putStored(this.host, "ignored_people", this.ignored_people);
-    putStored(this.host, "ignored_activities", this.ignored_activities);
-    this.drawPage();
+  const activities = ignoredActivities.map((name, index) =>
+    ui.row([ui.list_row("", name, "", false, [ui.ghost(`remove.activities.${index}`, "Remove")])]),
+  );
+  if (activities.length === 0) {
+    rows.push(
+      ...ui.group("Activities left out", [
+        ui.row([
+          ui.empty_state(
+            "inbox",
+            "No activities are left out",
+            "Every activity shows. Pick one below to hide it everywhere.",
+          ),
+        ]),
+      ]),
+    );
+  } else {
+    rows.push(...ui.group(`Activities left out · ${activities.length}`, activities));
   }
+  const seen = currentSeen.filter((name) => !ignoredActivities.includes(name));
+  if (seen.length === 0) {
+    rows.push(
+      ui.row([ui.muted("Activities appear here to pick from once someone in the member list is doing one.")]),
+    );
+  } else {
+    const chosen = seen.includes(pickActivity) ? pickActivity : seen[0];
+    rows.push(
+      ui.row([
+        ui.setting_with("Leave an activity out", "", [
+          ui.dropdown("pick.activities", "", seen, chosen),
+          ui.small(ui.secondary("add.activities", "Add")),
+        ]),
+      ]),
+    );
+  }
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  pageInput(id: string, value: string) {
-    if (id === "#opened") {
-      this.readMembers();
-      const answer = this.host.ask("people.friends", {}, "friends");
-      if (answer != null) {
-        this.handleReply("friends", answer);
-      }
-      this.drawPage();
-    } else if (id === "pick.people") {
-      this.pick_person = value;
-    } else if (id === "pick.activities") {
-      this.pick_activity = value;
-    } else if (id === "add.people") {
-      const candidates = this.personCandidates();
-      const entry =
-        h.find(h.iter(candidates), (person) => h.equal(person.name, this.pick_person)) ?? h.first(candidates);
-      if (entry != null) {
-        const person = entry;
-        this.ignored_people = h.append(this.ignored_people, h.clone(person));
-        this.saveLists();
-      }
-    } else if (id === "add.activities") {
-      const seen = h.collect(
-        h.clone(h.filter(h.iter(this.seen), (name) => !h.contains(this.ignored_activities, name))),
+function personCandidates() {
+  const all = [...currentFriends];
+  for (const [id, name] of Object.entries(currentNames)) {
+    if (!all.some((person) => equal(discordId(person.id) ?? person.id, id))) {
+      all.push(
+        Object.assign(new Person(), {
+          id: `discord:${id}`,
+          name,
+          avatar: avatars[id] ?? "",
+        }),
       );
-      const entry = seen.find((name) => h.equal(name, this.pick_activity)) ?? h.first(seen);
-      if (entry != null) {
-        const name = entry;
-        this.ignored_activities = h.append(this.ignored_activities, h.clone(name));
-        this.saveLists();
+    }
+  }
+  retain(all, (person) => !isIgnored(discordId(person.id) ?? person.id));
+  sortByKey(all, (person) => person.name.toLowerCase());
+  truncate(all, 64);
+  return all;
+}
+
+function saveLists() {
+  putStored(host, "ignored_people", ignoredPeople);
+  putStored(host, "ignored_activities", ignoredActivities);
+  drawPage();
+}
+
+function pageInput(id: string, value: string) {
+  if (id === "#opened") {
+    readMembers();
+    const answer = host.ask("people.friends", {}, "friends");
+    if (answer != null) {
+      handleReply("friends", answer);
+    }
+    drawPage();
+  } else if (id === "pick.people") {
+    pickPerson = value;
+  } else if (id === "pick.activities") {
+    pickActivity = value;
+  } else if (id === "add.people") {
+    const candidates = personCandidates();
+    const entry = candidates.find((person) => person.name === pickPerson) ?? candidates?.[0];
+    if (entry != null) {
+      ignoredPeople.push(entry);
+      saveLists();
+    }
+  } else if (id === "add.activities") {
+    const seen = currentSeen.filter((name) => !ignoredActivities.includes(name));
+    const entry = seen.find((name) => name === pickActivity) ?? seen?.[0];
+    if (entry != null) {
+      ignoredActivities.push(entry);
+      saveLists();
+    }
+  } else {
+    const match = andThen(stripPrefix(id, "remove.people."), (index) => parseInteger(index));
+    if (match != null) {
+      const index = match;
+      if (index < ignoredPeople.length) {
+        remove(ignoredPeople, index);
+        saveLists();
       }
     } else {
-      const andThenResult = h.and_then(h.strip_prefix(id, "remove.people."), (index) => h.ok(h.parse(index)));
-      if (andThenResult != null) {
-        const index = andThenResult;
-        if (index < this.ignored_people.length) {
-          h.remove(this.ignored_people, index);
-          this.saveLists();
-        }
-      } else {
-        const nextAndThenResult = h.and_then(h.strip_prefix(id, "remove.activities."), (index) =>
-          h.ok(h.parse(index)),
-        );
-        if (nextAndThenResult != null) {
-          const index = nextAndThenResult;
-          if (index < this.ignored_activities.length) {
-            h.remove(this.ignored_activities, index);
-            this.saveLists();
-          }
+      const candidate = andThen(stripPrefix(id, "remove.activities."), (index) => parseInteger(index));
+      if (candidate != null) {
+        const index = candidate;
+        if (index < ignoredActivities.length) {
+          remove(ignoredActivities, index);
+          saveLists();
         }
       }
     }
   }
+}
 
-  member(request: MemberRequest) {
-    try {
-      this.start();
-      if (!this.host.boolean("member_list") || (request.bot && this.host.boolean("bots"))) return;
-      const person = discord_id(request.member) ?? request.member;
-      if (this.ignored(person)) return;
-      this.readMembers();
-      const requireValueResult = h.requireValue(readLine(h.requireValue(h.get(this.lines, person))));
-      const [kind, name] = requireValueResult;
-      if (!this.wanted(kind, name)) return;
-      const nextRequireValueResult = h.requireValue(
-        badgeParts([[kind, name]], this.host.boolean("special_first"), this.host.boolean("names")),
-      );
-      const [icon, text] = nextRequireValueResult;
-      return MemberBadge.create(text, "success").withIcon(icon).withLook("Plain").intoAnswer();
-    } catch (error) {
-      return h.propagate(error);
-    }
+function onMember(request: MemberRequest) {
+  start();
+  if (!host.boolean("member_list") || (request.bot && host.boolean("bots"))) return;
+  const person = discordId(request.member) ?? request.member;
+  if (isIgnored(person)) return;
+  readMembers();
+  const activity = lines[person] && readLine(lines[person]);
+  if (!activity) return;
+  const [kind, name] = activity;
+  if (!wanted(kind, name)) return;
+  const badge = badgeParts([[kind, name]], host.boolean("special_first"), host.boolean("names"));
+  if (!badge) return;
+  const [icon, text] = badge;
+  return MemberBadge.create(text, "success").withIcon(icon).withLook("Plain").intoAnswer();
+}
+
+function handleTimer(tag: string) {
+  if (tag === "stale") {
+    fresh = false;
   }
+}
 
-  activate() {
-    this.start();
+function handleResults(batch: Batch) {
+  start();
+  const answers = host.absorb(batch);
+  if (answers.touched()) {
+    drawPage();
   }
-
-  handleTimer(tag: string) {
-    if (tag === "stale") {
-      this.fresh = false;
-    }
-  }
-
-  handleResults(ctx: Batch) {
-    this.start();
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.drawPage();
-    }
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleInput(input: Input) {
-    this.start();
-    if (input.kind === "menu" && input.action === "hide") {
-      const target = input.target;
-      const id = discord_id(target) ?? target;
-      const index = h.position(h.iter(this.ignored_people), (person) =>
-        h.equal(discord_id(person.id) ?? person.id, id),
-      );
-      if (index != null) {
-        h.remove(this.ignored_people, index);
-        uiLib.toast("Their activity icons show again once the member list redraws");
-      } else {
-        this.readMembers();
-        const name = h.otherwise(h.clone(h.get(this.names, id)), () => "Someone");
-        uiLib.toast(`Hid ${name}'s activity icons, once the member list redraws`);
-        const avatar = h.clone(h.get(this.avatars, id)) ?? "";
-        this.ignored_people = h.append(
-          this.ignored_people,
-          Object.assign(new Person(), {
-            id: target,
-            name,
-            avatar,
-          }),
-        );
-      }
-      this.saveLists();
-    } else if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      const value = input.value;
-      this.pageInput(id, value);
-    }
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
   }
 }
 
@@ -499,7 +401,6 @@ export class Kind {
     if (kind === "hang") return "Hang";
     return "Playing";
   }
-
   static mark(kind: string) {
     if (kind === "Playing") return "🎮";
     if (kind === "Spotify") return "🎵";
@@ -531,28 +432,50 @@ export class Kind {
     if (kind === "Competing") return "competing";
     if (kind === "Hang") return "hang";
   }
-
   static special(kind: string) {
     return kind === "Spotify" || kind === "Streaming";
   }
 }
 
-const plugin = new Activities();
 register({
   member_decorate(request) {
-    return plugin.member(h.hydrate(new MemberRequest(), request));
+    return onMember(hydrate(new MemberRequest(), request));
   },
-
   activate() {
-    plugin.activate();
+    start();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    start();
+    if (input.kind === "menu" && input.action === "hide") {
+      const target = input.target;
+      const id = discordId(target) ?? target;
+      const index = findPosition(sequence(ignoredPeople), (person) =>
+        equal(discordId(person.id) ?? person.id, id),
+      );
+      if (index != null) {
+        ignoredPeople.splice(index, 1);
+        ui.toast("Their activity icons show again once the member list redraws");
+      } else {
+        readMembers();
+        const name = currentNames[id] ?? "Someone";
+        ui.toast(`Hid ${name}'s activity icons, once the member list redraws`);
+        const avatar = avatars[id] ?? "";
+        ignoredPeople.push(
+          Object.assign(new Person(), {
+            id: target,
+            name,
+            avatar,
+          }),
+        );
+      }
+      saveLists();
+    } else if (input.kind === "widget" && input.slot === "settings.page") {
+      const { id, value } = input;
+      pageInput(id, value);
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
   },
 });

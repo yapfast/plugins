@@ -1,11 +1,22 @@
 import { register, type Answer, type Batch, type Command, type Event, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  as_i64 as asInteger,
+  clamp,
+  clone,
+  contains,
+  find as findItem,
+  get as getField,
+  is_control as isControl,
+  rem_euclid as modulo,
+  wrapping_add as wrappingAdd,
+  wrapping_mul as wrappingMul,
+} from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs, integerSetting, putStored } from "../../kit/host";
-import * as scopeLib from "../../kit/scope";
-import * as uiLib from "../../kit/ui";
+import { EXCEPT, ONLY, Picker } from "../../kit/scope";
+import * as ui from "../../kit/ui";
 
 export const NAMING = [
   [
@@ -28,63 +39,54 @@ export const AFTER = [
   ["Spoilers", ["spoiler"]],
   ["The button and the menu", ["show_button", "composer_menu", "toast"]],
 ];
+
 export const READABLE = "0123456789bdfhjkmnpqrstvwxz";
 export const MIXED = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
 export const LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const DIGITS = "0123456789";
+
 export const HEX = "0123456789abcdef";
 export const SPOILER = "SPOILER_";
 
 export function extensionAt(name: string) {
   const lower = name.toLowerCase();
-  const at = h.rfind(lower, ".tar.");
-  if (at != null) {
-    const tail = lower.slice(at + 5);
-    if (tail.length !== 0 && h.all(h.chars(tail), (c) => h.is_ascii_alphanumeric(c) || c === "_")) return at;
-  }
-  return h.rfind(name, ".");
+  const at = lower.lastIndexOf(".tar.");
+  if (at >= 0 && /^\w+$/.test(lower.slice(at + 5))) return at;
+  const dot = name.lastIndexOf(".");
+  if (dot >= 0) return dot;
 }
 
 /** The name and its extension (with the dot). */
 export function splitName(name: string) {
   const at = extensionAt(name);
-  if (at != null) {
-    return h.split_at(name, at);
-  } else return [name, ""];
+  return at == null ? [name, ""] : [name.slice(0, at), name.slice(at)];
 }
 
 /** The extensions a setting lists: lowercase, no dot, split on commas, semicolons and spaces. */
 export function parseExtensions(text: string) {
-  return h.collect(
-    h.filter(
-      h.map(
-        h.split(text, (c: string) => c === "," || c === ";" || h.is_whitespace(c)),
-        (part) => h.trim_start_matches(part.trim(), ".").toLowerCase(),
-      ),
-      (part) => !h.is_empty(part),
-    ),
-  );
+  return text
+    .toLowerCase()
+    .split(/[,;\s]+/u)
+    .map((part) => part.replace(/^\.+/, ""))
+    .filter(Boolean);
 }
 
 /** Whether a file's extension is one the list picks: `mode` is `all`, `only` or `except`. A listed `tar.gz` matches a `.tar.gz`; a listed `gz` matches it too. */
 export function extensionWanted(mode: string, list: string[], ext: string) {
   if (mode !== "only" && mode !== "except") return true;
-  const full = h.trim_start_matches(ext, ".").toLowerCase();
-  const last = h.rsplit(full, ".").next() ?? "";
-  const listed = !h.is_empty(full) && list.some((item) => item === full || item === last);
-  if (mode === "only") return listed;
-  return !listed;
+  const full = ext.replace(/^\.+/, "").toLowerCase();
+  const listed = !!full && (list.includes(full) || list.includes(full.slice(full.lastIndexOf(".") + 1)));
+  return mode === "only" ? listed : !listed;
 }
 
 /** The date `ms` as the civil date and time in a zone `offset_minutes` from UTC: (year, month, day, hour, minute, second, millisecond). */
 export function civil(ms: number, offsetMinutes: number) {
   const local = Math.trunc(ms) + offsetMinutes * 60_000;
-  const entry = [h.div_euclid(local, 1000), h.rem_euclid(local, 1000)] as const;
-  const [secs, millis] = entry;
-  const nextEntry = [h.div_euclid(secs, 86_400), h.rem_euclid(secs, 86_400)] as const;
-  const [days, seconds] = nextEntry;
+  const [secs, millis] = [Math.floor(local / 1000), modulo(local, 1000)] as const;
+  const [days, seconds] = [Math.floor(secs / 86_400), modulo(secs, 86_400)] as const;
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
+  const era = Math.floor(z / 146_097);
   const doe = z - era * 146_097;
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
@@ -107,96 +109,70 @@ export function civil(ms: number, offsetMinutes: number) {
 
 /** `format` with YYYY, MM, DD, HH, mm, ss and SSS replaced (Equicord's Date method), everything else as written. */
 export function formatDate(format: string, ms: number, offsetMinutes: number) {
-  const civilResult = civil(ms, offsetMinutes);
-  const year = civilResult[0];
-  const month = civilResult[1];
-  const day = civilResult[2];
-  const hour = civilResult[3];
-  const minute = civilResult[4];
-  const second = civilResult[5];
-  const millis = civilResult[6];
-  const tokens = [
-    ["YYYY", h.to_string(year)],
-    ["MM", `${h.format(month, "02")}`],
-    ["DD", `${h.format(day, "02")}`],
-    ["HH", `${h.format(hour, "02")}`],
-    ["mm", `${h.format(minute, "02")}`],
-    ["ss", `${h.format(second, "02")}`],
-    ["SSS", `${h.format(millis, "03")}`],
-  ];
-  let out = "";
-  let rest = format;
-  while (rest.length !== 0) {
-    for (const item of tokens) {
-      const [token, value] = item;
-      const after = h.strip_prefix(rest, token);
-      if (after != null) {
-        out += value;
-        rest = after;
-        continue;
-      }
-    }
-    const chars = h.chars(rest);
-    out = h.extended(out, chars.next());
-    rest = h.as_str(chars);
-  }
-  return out;
+  const [year, month, day, hour, minute, second, millis] = civil(ms, offsetMinutes);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const values: Record<string, string> = {
+    YYYY: String(year),
+    MM: two(month),
+    DD: two(day),
+    HH: two(hour),
+    mm: two(minute),
+    ss: two(second),
+    SSS: String(millis).padStart(3, "0"),
+  };
+  return format.replace(/YYYY|MM|DD|HH|mm|ss|SSS/g, (token) => values[token]);
 }
 
 /** A name no file system or Discord would mind: the characters a path can't hold become `_`. */
 export function clean(name: string) {
-  return h
-    .joinText(
-      h.map(h.chars(name), (c) => {
-        if (h.is_control(c) || h.contains('/\\:*?"<>|', c)) return "_";
-        return c;
-      }),
-    )
+  return Array.from(name)
+    .map((c) => {
+      if (isControl(c) || contains('/\\:*?"<>|', c)) return "_";
+      return c;
+    })
+    .join("")
     .trim();
 }
 
-export function applyCase(text: string, case_: any) {
-  if (case_ === "lower") return text.toLowerCase();
-  if (case_ === "upper") return text.toUpperCase();
+export function applyCase(text: string, caseSensitive: string) {
+  if (caseSensitive === "lower") return text.toLowerCase();
+  if (caseSensitive === "upper") return text.toUpperCase();
   return text;
 }
 
 /** The new name for `original`. */
 export function anonymised(naming: Naming, original: string, rng: Rng, now: number, offsetMinutes: number) {
-  const splitNameResult = splitName(original);
-  const [stem, ext] = splitNameResult;
+  const [stem, ext] = splitName(original);
   let body;
   const nextMethod = naming.method;
   if (nextMethod === "Pattern") {
     let out = "";
     let rest = naming.pattern;
-    while (!h.is_empty(rest)) {
-      const findResult = h.find(rest, "{");
-      if (findResult == null) {
+    while (rest.length !== 0) {
+      const open = findItem(rest, "{");
+      if (open == null) {
         out += rest;
         break;
       }
-      const open = findResult;
       out += rest.slice(0, open);
       rest = rest.slice(open);
-      const nextFindResult = h.find(rest, "}");
-      if (nextFindResult == null) {
+      const close = findItem(rest, "}");
+      if (close == null) {
         out += rest;
         break;
       }
-      const close = nextFindResult;
-      const sliceResult = rest.slice(1, close);
-      if (sliceResult === "prefix") {
+      const part = rest.slice(1, close);
+      if (part === "prefix") {
         out += naming.prefix;
-      } else if (sliceResult === "suffix") {
+      } else if (part === "suffix") {
         out += naming.suffix;
-      } else if (sliceResult === "random") {
+      } else if (part === "random") {
         out += rng.string(naming.chars, naming.random_length);
-      } else if (sliceResult === "timestamp") {
+      } else if (part === "timestamp") {
         out += stamp(now, rng);
-      } else if (sliceResult === "date") {
+      } else if (part === "date") {
         out += formatDate(naming.pattern_date, now, offsetMinutes);
-      } else if (sliceResult === "original") {
+      } else if (part === "original") {
         out += stem;
       } else {
         out += rest.slice(0, close + 1);
@@ -216,7 +192,7 @@ export function anonymised(naming: Naming, original: string, rng: Rng, now: numb
       core = rng.string(naming.chars, naming.random_length);
     }
     let out = `${naming.prefix}${core}${naming.suffix}`;
-    if (naming.keep_original && !h.is_empty(stem)) {
+    if (naming.keep_original && !!stem?.length) {
       out += "_";
       out += stem;
     }
@@ -233,7 +209,7 @@ export function anonymised(naming: Naming, original: string, rng: Rng, now: numb
 /** The Unix time in milliseconds, or 13 digits if the clock didn't answer. */
 export function stamp(now: number, rng: Rng) {
   if (now === 0) return rng.string(DIGITS, 13);
-  return h.to_string(now);
+  return String(now);
 }
 
 export function tooltip(why: string, method: string) {
@@ -265,24 +241,23 @@ export class Naming {
   case = "";
   keep_original = false;
   lower_extension = false;
-
   static read(host: Host) {
     let pool;
-    const asStrResult = host.string("random_chars");
-    if (asStrResult === "mixed") {
+    const randomChars = host.string("random_chars");
+    if (randomChars === "mixed") {
       pool = MIXED;
-    } else if (asStrResult === "letters") {
+    } else if (randomChars === "letters") {
       pool = LETTERS;
-    } else if (asStrResult === "digits") {
+    } else if (randomChars === "digits") {
       pool = DIGITS;
-    } else if (asStrResult === "hex") {
+    } else if (randomChars === "hex") {
       pool = HEX;
     } else {
       pool = READABLE;
     }
     return Object.assign(new Naming(), {
       method: Method.parse(host.string("method")),
-      random_length: Math.trunc(h.clamp(integerSetting(host, "random_length"), 1, 64)),
+      random_length: Math.trunc(clamp(integerSetting(host, "random_length"), 1, 64)),
       chars: pool,
       consistent: host.string("consistent_name"),
       date_format: host.string("date_format"),
@@ -301,305 +276,200 @@ export class Rng {
   constructor(private seed: number) {}
   static seeded(now: number, upload: number, count: number) {
     return new Rng(
-      now ^ h.wrapping_mul(upload, 0x9e37_79b9_7f4a_7c15) ^ h.wrapping_mul(count, 0xd1b5_4a32_d192_ed03),
+      now ^ wrappingMul(upload, 0x9e37_79b9_7f4a_7c15) ^ wrappingMul(count, 0xd1b5_4a32_d192_ed03),
     );
   }
-
   next() {
-    this.seed = h.wrapping_add(this.seed, 0x9e37_79b9_7f4a_7c15);
+    this.seed = wrappingAdd(this.seed, 0x9e37_79b9_7f4a_7c15);
     let z = this.seed;
-    z = h.wrapping_mul(z ^ (z >> 30), 0xbf58_476d_1ce4_e5b9);
-    z = h.wrapping_mul(z ^ (z >> 27), 0x94d0_49bb_1331_11eb);
+    z = wrappingMul(z ^ (z >> 30), 0xbf58_476d_1ce4_e5b9);
+    z = wrappingMul(z ^ (z >> 27), 0x94d0_49bb_1331_11eb);
     return z ^ (z >> 31);
   }
-
   string(pool: string, length: number) {
-    const chars = h.collect(h.chars(pool));
-    return h.joinText(
-      h.map(h.range(0, length), (item) => chars[Math.trunc((this.next() >>> 0) % h.integer(chars.length))]),
-    );
+    const chars = Array.from(pool);
+    let text = "";
+    for (let i = 0; i < length; i++) text += chars[(this.next() >>> 0) % chars.length] ?? "";
+    return text;
   }
 }
 
-export class Anonymise {
-  host = new Host();
-  picker = scopeLib.Picker.defaults();
-  room = "";
+const currentHost = new Host();
+let picker = Picker.defaults();
+let currentRoom = "";
+/** The zone's distance from UTC, from `app.locale`, for dates. */
+let offset = 0;
+/** Uploads seen, to tell two names made in one millisecond apart. */
+let currentCount = 0;
+/** The last timestamp used and the last time seen, so names stay unique. */
+let lastStamp = 0;
+let lastNow = 0;
 
-  /** The zone's distance from UTC, from `app.locale`, for dates. */
-  offset = 0;
-
-  /** Uploads seen, to tell two names made in one millisecond apart. */
-  count = 0;
-
-  /** The last timestamp used and the last time seen, so names stay unique. */
-  last_stamp = 0;
-  last_now = 0;
-
-  why(room: string) {
-    if (!this.host.boolean("anonymise")) return "Off";
-    if (!this.picker.scope.covers(room)) return "NotHere";
-    return "Yes";
+function skipReason(room: string) {
+  if (!currentHost.boolean("anonymise")) return "Off";
+  if (!picker.scope.covers(room)) return "NotHere";
+  return "Yes";
+}
+/** The new name for a file, or `undefined` if it stays. */
+function rename(room: string, name: string, upload: number) {
+  let now = appNowMs();
+  if (now === 0) {
+    now = lastNow;
+  } else {
+    lastNow = now;
   }
-
-  /** The new name for a file, or `undefined` if it stays. */
-  rename(room: string, name: string, upload: number) {
-    let now = appNowMs();
-    if (now === 0) {
-      now = this.last_now;
-    } else {
-      this.last_now = now;
+  currentCount = wrappingAdd(currentCount, 1);
+  const parts = splitName(name);
+  const ext = parts[1];
+  const list = parseExtensions(currentHost.string("extensions"));
+  const wanted = extensionWanted(currentHost.string("extension_mode"), list, ext);
+  let out;
+  if (skipReason(room) === "Yes" && wanted) {
+    if (now > 0 && now <= lastStamp) {
+      now = lastStamp + 1;
     }
-    this.count = h.wrapping_add(this.count, 1);
-    const splitNameResult = splitName(name);
-    const ext = splitNameResult[1];
-    const list = parseExtensions(this.host.string("extensions"));
-    const wanted = extensionWanted(this.host.string("extension_mode"), list, ext);
-    let out;
-    if (this.why(room) === "Yes" && wanted) {
-      if (now > 0 && now <= this.last_stamp) {
-        now = this.last_stamp + 1;
-      }
-      this.last_stamp = now;
-      const rng = Rng.seeded(now, upload, this.count);
-      out = anonymised(Naming.read(this.host), name, rng, now, this.offset);
-    } else {
-      out = name;
-    }
-    if (this.host.boolean("spoiler") && !h.starts_with(out.toUpperCase(), SPOILER)) {
-      out = `${SPOILER}${out}`;
-    }
-    return out !== name ? out : undefined;
+    lastStamp = now;
+    const rng = Rng.seeded(now, upload, currentCount);
+    out = anonymised(Naming.read(currentHost), name, rng, now, offset);
+  } else {
+    out = name;
   }
-
-  draw() {
-    if (!this.host.boolean("show_button") || this.room.length === 0) {
-      uiLib.clear_slot("composer");
-      return;
-    }
-    const why = this.why(this.room);
-    const words = tooltip(why, methodName(Method.parse(this.host.string("method"))));
-    const button = uiLib.icon_button("toggle", "shield", words);
-    if (why !== "Yes") {
-      button.tone = "danger";
-      button.selected = true;
-    }
-    uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+  if (currentHost.boolean("spoiler") && !out.toUpperCase().startsWith(SPOILER)) {
+    out = `${SPOILER}${out}`;
   }
+  return out !== name ? out : undefined;
+}
 
-  say(words: string, icon: string) {
-    if (this.host.boolean("toast")) {
-      uiLib.toast_icon(words, icon);
-    }
+function draw() {
+  if (!currentHost.boolean("show_button") || currentRoom.length === 0) {
+    ui.clear_slot("composer");
+    return;
   }
-
-  save() {
-    const scope = h.clone(this.picker.scope);
-    putStored(this.host, this.picker.withName(), scope);
+  const why = skipReason(currentRoom);
+  const words = tooltip(why, methodName(Method.parse(currentHost.string("method"))));
+  const button = ui.icon_button("toggle", "shield", words);
+  if (why !== "Yes") {
+    button.tone = "danger";
+    button.selected = true;
   }
+  ui.set_slot("composer", ui.tree([ui.row([button])]));
+}
 
-  static labels() {
-    return {
-      mode: "Anonymise file names",
-      except: scopeLib.EXCEPT,
-      only: scopeLib.ONLY,
-      servers: "Servers",
-      channels: "Channels, DMs and people",
-      empty_except: "None yet, so file names are anonymised everywhere.",
-      empty_only: "None yet, so no file name is anonymised until you add one.",
-    };
+function say(words: string, icon: string) {
+  if (currentHost.boolean("toast")) {
+    ui.toast_icon(words, icon);
   }
+}
 
-  /** A made-up file, named as the settings would name it now. */
-  example() {
-    const now = Math.max(appNowMs(), this.last_now);
-    this.count = h.wrapping_add(this.count, 1);
-    const rng = Rng.seeded(now, 0, this.count);
-    return anonymised(Naming.read(this.host), "holiday photo.JPG", rng, now, this.offset);
-  }
+function save() {
+  const scope = clone(picker.scope);
+  putStored(currentHost, picker.withName(), scope);
+}
 
-  page() {
-    let rows = [
-      uiLib.row([
-        uiLib.muted(
-          "Yapfast renames each file as it goes up. Only the name changes: the file, and what you write with it, go as they were.",
-        ),
-      ]),
-    ];
-    rows = h.extended(rows, formSections(NAMING));
-    rows.push(uiLib.row([uiLib.caption("Where")]));
-    rows = h.extended(
-      rows,
-      this.picker.rows(
-        "File names are anonymised everywhere except what you list, or only in what you list.",
+function labels() {
+  return {
+    mode: "Anonymise file names",
+    except: EXCEPT,
+    only: ONLY,
+    servers: "Servers",
+    channels: "Channels, DMs and people",
+    empty_except: "None yet, so file names are anonymised everywhere.",
+    empty_only: "None yet, so no file name is anonymised until you add one.",
+  };
+}
+/** A made-up file, named as the settings would name it now. */
+function showExample() {
+  const now = Math.max(appNowMs(), lastNow);
+  currentCount = wrappingAdd(currentCount, 1);
+  const rng = Rng.seeded(now, 0, currentCount);
+  return anonymised(Naming.read(currentHost), "holiday photo.JPG", rng, now, offset);
+}
+
+function page() {
+  const rows = [
+    ui.row([
+      ui.muted(
+        "Yapfast renames each file as it goes up. Only the name changes: the file, and what you write with it, go as they were.",
       ),
-    );
-    rows.push(
-      uiLib.row([
-        uiLib.setting_with("Start over", "Takes every server, channel and DM off the list.", [
-          uiLib.secondary("reset", "Clear the list"),
-        ]),
+    ]),
+  ];
+  rows.push(...formSections(NAMING));
+  rows.push(ui.row([ui.caption("Where")]));
+  rows.push(
+    ...picker.rows("File names are anonymised everywhere except what you list, or only in what you list."),
+  );
+  rows.push(
+    ui.row([
+      ui.setting_with("Start over", "Takes every server, channel and DM off the list.", [
+        ui.secondary("reset", "Clear the list"),
       ]),
-    );
-    rows = h.extended(rows, formSections(AFTER));
-    const example = this.example();
-    rows.push(uiLib.row([uiLib.caption("Try it")]));
-    rows.push(
-      uiLib.row([
-        uiLib.setting_with(
-          `holiday photo.JPG becomes ${example}`,
-          "As the settings above name a file now, ignoring the list and the extensions.",
-          [uiLib.secondary("roll", "Try again")],
-        ),
-      ]),
-    );
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
+    ]),
+  );
+  rows.push(...formSections(AFTER));
+  const example = showExample();
+  rows.push(ui.row([ui.caption("Try it")]));
+  rows.push(
+    ui.row([
+      ui.setting_with(
+        `holiday photo.JPG becomes ${example}`,
+        "As the settings above name a file now, ignoring the list and the extensions.",
+        [ui.secondary("roll", "Try again")],
+      ),
+    ]),
+  );
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  refreshPage() {
-    this.picker.refresh(this.host);
-    this.page();
-  }
+function refreshPage() {
+  picker.refresh(currentHost);
+  page();
+}
 
-  flip(key: string) {
-    const value = !this.host.boolean(key);
-    this.host.set(key, value);
-    const entry = [key, value] as const;
-    if (entry[0] === "spoiler" && entry[1] === true) return "Your files go up as spoilers";
-    if (entry[0] === "spoiler" && entry[1] === false) return "Your files no longer go up as spoilers";
-    if (entry[1] === true) return "File names are anonymised";
-    return "File names stay as they are";
-  }
+function flip(key: string) {
+  const value = !currentHost.boolean(key);
+  currentHost.set(key, value);
+  if (key === "spoiler" && value === true) return "Your files go up as spoilers";
+  if (key === "spoiler" && value === false) return "Your files no longer go up as spoilers";
+  if (value === true) return "File names are anonymised";
+  return "File names stay as they are";
+}
 
-  act(key: string) {
-    const words = this.flip(key);
-    this.say(words, key === "spoiler" ? "eye-off" : "shield");
-    this.page();
-    this.draw();
-  }
+function act(key: string) {
+  const words = flip(key);
+  say(words, key === "spoiler" ? "eye-off" : "shield");
+  page();
+  draw();
+}
 
-  locale(answer: Answer) {
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      this.offset = h.as_i64(h.get(value, "utc_offset_minutes")) ?? 0;
+function locale(answer: Answer) {
+  if (answer !== "unsupported" && "ok" in answer) {
+    const value = answer.ok;
+    offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
+  }
+}
+
+function handleResults(batch: Batch) {
+  const answers = currentHost.absorb(batch);
+  let redraw = false;
+  for (const [tag, answer] of answers.replies) {
+    if (tag === "locale") {
+      locale(answer);
+    } else if (picker.handleResults(tag, answer)) {
+      redraw = true;
     }
   }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.picker = scopeLib.Picker.defaults().withLabels(Anonymise.labels());
-    this.picker.load(this.host);
-    const answer = this.host.ask("app.locale", {}, "locale");
-    if (answer != null) {
-      this.locale(answer);
-    }
-    this.refreshPage();
-    this.draw();
+  if (answers.touched()) {
+    page();
+    draw();
+  } else if (redraw) {
+    page();
   }
+}
 
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = false;
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (tag === "locale") {
-        this.locale(answer);
-      } else if (this.picker.handleResults(tag, answer)) {
-        redraw = true;
-      }
-    }
-    if (answers.touched()) {
-      this.page();
-      this.draw();
-    } else if (redraw) {
-      this.page();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-      this.draw();
-    }
-  }
-
-  handleHook(hook: Hook) {
-    const filterResult = hook.hook === "attachment_pre_upload" ? hook.subject.attachment : undefined;
-    if (filterResult == null) return "unchanged";
-    const file = filterResult;
-    const renameResult = this.rename(file.room, file.name, file.upload ?? 0);
-    if (renameResult != null) {
-      const name = renameResult;
-      return {
-        changed: {
-          attachment: Object.assign(h.clone(file), {
-            name,
-          }),
-        },
-      };
-    } else return "unchanged";
-  }
-
-  handleCommand(command: Command) {
-    const entry =
-      command.name === "spoiler"
-        ? ["spoiler", "Spoiler enabled!", "Spoiler disabled!"]
-        : ["anonymise", "Anonymising file names enabled!", "Anonymising file names disabled!"];
-    const key = entry[0];
-    const on = entry[1];
-    const off = entry[2];
-    const value = command.options.value ?? !this.host.boolean(key);
-    this.host.set(key, value);
-    this.page();
-    this.draw();
-    return {
-      notice: {
-        text: value ? on : off,
-      },
-    };
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      const value = input.value;
-      if (slot === "composer" && id === "toggle") {
-        this.act("anonymise");
-      } else if (slot === "settings.page") {
-        if (id === "#opened") {
-          this.refreshPage();
-        } else if (id === "roll") {
-          this.page();
-        } else if (id === "reset") {
-          this.picker.scope.servers = h.clear(this.picker.scope.servers);
-          this.picker.scope.channels = h.clear(this.picker.scope.channels);
-          this.save();
-          this.page();
-          this.draw();
-        } else if (this.picker.handleInput(this.host, id, value)) {
-          this.page();
-          this.draw();
-        } else if (this.picker.takeRedraw()) {
-          this.page();
-        }
-      }
-    } else if (input.kind === "menu") {
-      const action = input.action;
-      if (action === "toggle") {
-        this.act("anonymise");
-      } else if (action === "toggle_spoiler") {
-        this.act("spoiler");
-      }
-    } else if (input.kind === "keybind") {
-      const action = input.action;
-      if (action === "toggle") {
-        this.act("anonymise");
-      } else if (action === "toggle_spoiler") {
-        this.act("spoiler");
-      }
-    }
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentRoom = event.room ?? "";
+    draw();
   }
 }
 
@@ -613,26 +483,89 @@ export class Method {
   }
 }
 
-const plugin = new Anonymise();
 register({
   activate() {
-    plugin.activate();
+    currentHost.load(manifest);
+    currentHost.read_all();
+    picker = Picker.defaults().withLabels(labels());
+    picker.load(currentHost);
+    const answer = currentHost.ask("app.locale", {}, "locale");
+    if (answer != null) {
+      locale(answer);
+    }
+    refreshPage();
+    draw();
   },
-
-  hook(hook) {
-    return plugin.handleHook(hook);
+  hook(hook: Hook) {
+    const file = hook.hook === "attachment_pre_upload" ? hook.subject.attachment : undefined;
+    if (file == null) return "unchanged";
+    const renamed = rename(file.room, file.name, file.upload ?? 0);
+    if (renamed != null) {
+      return {
+        changed: {
+          attachment: Object.assign(clone(file), {
+            name: renamed,
+          }),
+        },
+      };
+    } else return "unchanged";
   },
-
-  command(command) {
-    return plugin.handleCommand(command);
+  command(command: Command) {
+    const [key, on, off] =
+      command.name === "spoiler"
+        ? ["spoiler", "Spoiler enabled!", "Spoiler disabled!"]
+        : ["anonymise", "Anonymising file names enabled!", "Anonymising file names disabled!"];
+    const value = command.options.value ?? !currentHost.boolean(key);
+    currentHost.set(key, value);
+    page();
+    draw();
+    return {
+      notice: {
+        text: value ? on : off,
+      },
+    };
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "widget") {
+      const { slot, id, value } = input;
+      if (slot === "composer" && id === "toggle") {
+        act("anonymise");
+      } else if (slot === "settings.page") {
+        if (id === "#opened") {
+          refreshPage();
+        } else if (id === "roll") {
+          page();
+        } else if (id === "reset") {
+          picker.scope.servers = [];
+          picker.scope.channels = [];
+          save();
+          page();
+          draw();
+        } else if (picker.handleInput(currentHost, id, value)) {
+          page();
+          draw();
+        } else if (picker.takeRedraw()) {
+          page();
+        }
+      }
+    } else if (input.kind === "menu") {
+      const action = input.action;
+      if (action === "toggle") {
+        act("anonymise");
+      } else if (action === "toggle_spoiler") {
+        act("spoiler");
+      }
+    } else if (input.kind === "keybind") {
+      const action = input.action;
+      if (action === "toggle") {
+        act("anonymise");
+      } else if (action === "toggle_spoiler") {
+        act("spoiler");
+      }
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

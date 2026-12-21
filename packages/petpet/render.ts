@@ -69,6 +69,7 @@ export function render(
   }
 }
 const bin = ([r, g, b]: number[]) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+
 type ColorBox = {
   colors: number[][];
   count: number;

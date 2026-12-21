@@ -1,82 +1,74 @@
-import { register, type Batch, type Command, type Event, type Hook } from "@yapfast/sdk";
+import { post, register, type Batch, type Command, type Event, type Hook } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, getStored, post, putStored, settingField, settingFlag, settingRows } from "../../kit/host";
+import {
+  and_then as andThen,
+  as_str as asString,
+  entry,
+  error as failure,
+  failed,
+  find as findItem,
+  get as getField,
+  insert,
+  is_ascii_alphanumeric as isAsciiAlphanumeric,
+  items,
+  ok as success,
+  remove,
+  replace as replaceText,
+  split_once as splitOnce,
+} from "../../kit/helpers";
+import { Host, getStored, putStored, settingField, settingFlag, settingRows } from "../../kit/host";
 
-export function arguments_(text: any) {
-  try {
-    return h.collect(
-      h.filter_map(h.split(text, ";"), (pair) => {
-        try {
-          const requireValueResult = h.requireValue(h.split_once(pair, "="));
-          const [name, value] = requireValueResult;
-          return [name.trim().toLowerCase(), value.trim()];
-        } catch (error) {
-          return h.propagate(error);
-        }
-      }),
-    );
-  } catch (error) {
-    return h.propagate(error);
+export function parseArguments(text: string) {
+  const entries: [string, string][] = [];
+  for (const pair of text.split(";")) {
+    const index = pair.indexOf("=");
+    if (index < 0) continue;
+    entries.push([pair.slice(0, index).trim().toLowerCase(), pair.slice(index + 1).trim()]);
   }
+  return entries;
 }
 
 export function fill(text: string, given: [string, string][]) {
   let out = "";
   let rest = text;
-  let entry;
-  let open;
-  while (((entry = h.find(rest, "{{")), entry != null) && ((open = entry), true)) {
+  while (true) {
+    const open = rest.indexOf("{{");
+    if (open < 0) break;
     out += rest.slice(0, open);
-    const findResult = h.find(rest.slice(open), "}}");
-    if (findResult == null) {
+    const close = findItem(rest.slice(open), "}}");
+    if (close == null) {
       out += rest.slice(open);
       rest = "";
       break;
     }
-    const close = findResult;
     const inside = rest.slice(open + 2, open + close);
-    const result = (() => {
-      const splitOnceResult = h.split_once(inside, "=");
-      if (splitOnceResult != null) {
-        const [name, default_] = splitOnceResult;
-        return [name.trim().toLowerCase(), default_.trim()];
-      } else return [inside.trim().toLowerCase(), undefined];
-    })();
-    const [name, default_] = result;
-    const nextFindResult = given.find((item) => {
-      const key = item[0];
-      return key === name;
-    });
-    if (nextFindResult != null) {
-      const value = nextFindResult[1];
-      out += value;
-    } else if (default_ != null) {
-      out += default_;
-    } else return h.error(`this tag needs \`${name}\`: /tag args:${name}=…`);
+    const [key, fallback] = splitOnce(inside, "=") ?? [inside, undefined];
+    const name = key.trim().toLowerCase();
+    const value = given.find(([key]) => key === name)?.[1] ?? fallback?.trim();
+    if (value == null) return failure(`this tag needs \`${name}\`: /tag args:${name}=…`);
+    out += value;
     rest = rest.slice(open + close + 2);
   }
   out += rest;
-  return h.replace(out, "\\n", "\n");
+  return replaceText(out, "\\n", "\n");
 }
 
 /** `;;name` replaced by each tag's text, for the inline prefix. */
 export function expand(body: string, prefix: string, tags: Record<string, Tag>) {
-  if (prefix.length === 0 || !h.contains(body, prefix)) return body;
+  if (prefix.length === 0 || !body.includes(prefix)) return body;
   let out = "";
   let rest = body;
-  let entry;
-  let at;
-  while (((entry = h.find(rest, prefix)), entry != null) && ((at = entry), true)) {
+  while (true) {
+    const at = rest.indexOf(prefix);
+    if (at < 0) break;
     out += rest.slice(0, at);
-    const after = rest.slice(at + prefix.length, undefined);
+    const after = rest.slice(at + prefix.length);
     const length =
-      h.find(after, (c) => !(h.is_ascii_alphanumeric(c) || c === "-" || c === "_")) ?? after.length;
+      findItem(after, (c) => !(isAsciiAlphanumeric(c) || c === "-" || c === "_")) ?? after.length;
     const name = after.slice(0, length).toLowerCase();
-    const andThenResult = h.and_then(h.get(tags, name), (tag) => h.ok(fill(tag.text, [])));
-    if (andThenResult != null) {
-      const text = andThenResult;
-      out += text;
+    const match = andThen(getField(tags, name), (tag) => success(fill(tag.text, [])));
+    if (match != null) {
+      out += match;
     } else {
       out += prefix;
       out += after.slice(0, length);
@@ -87,196 +79,162 @@ export function expand(body: string, prefix: string, tags: Record<string, Tag>) 
   return out;
 }
 
-export class Tags {
-  host = new Host();
-  room = "";
+const host = new Host();
 
-  openRoom() {
-    return this.room;
-  }
+let currentRoom = "";
 
-  /** Every tag: the settings' list, then the ones made with `/tag-add`. */
-  all() {
-    const all = Object.create(null);
-    for (const row of settingRows(this.host, "tags")) {
-      const name = settingField(row, "name").toLowerCase();
-      if (name.length !== 0) {
-        h.insert(
-          all,
-          name,
-          Object.assign(new Tag(), {
-            text: settingField(row, "text"),
-            private: settingFlag(row, "private", false),
-          }),
-        );
-      }
+function openRoom() {
+  return currentRoom;
+}
+/** Every tag: the settings' list, then the ones made with `/tag-add`. */
+function allTags() {
+  const all = Object.create(null);
+  for (const row of settingRows(host, "tags")) {
+    const name = settingField(row, "name").toLowerCase();
+    if (name.length !== 0) {
+      all[name] = {
+        text: settingField(row, "text"),
+        private: settingFlag(row, "private", false),
+      };
     }
-    const made = getStored(this.host, "made") ?? Object.create(null);
-    for (const item of h.items(made)) {
-      const name = item[0];
-      const text = item[1][0];
-      const private_ = item[1][1];
-      h.entry(all, name).orInsert(
-        Object.assign(new Tag(), {
-          text,
-          private: private_,
-        }),
-      );
-    }
-    return all;
   }
+  const made = getStored(host, "made") ?? Object.create(null);
+  for (const item of items(made)) {
+    const name = item[0];
+    const text = item[1][0];
+    const isPrivate = item[1][1];
+    entry(all, name).orInsert({
+      text,
+      private: isPrivate,
+    });
+  }
+  return all;
+}
 
+function handleResults(batch: Batch) {
+  host.absorb(batch);
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentRoom = event.room ?? "";
+  }
+}
+
+export type Tag = {
+  text: string;
+  private: boolean;
+};
+
+register({
   activate() {
-    this.host.load(manifest);
-  }
-
-  handleResults(ctx: Batch) {
-    this.host.absorb(ctx);
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-    }
-  }
-
-  handleHook(hook: Hook) {
-    const filterResult = hook.hook === "message_pre_send" ? hook.subject.draft : undefined;
-    if (filterResult == null) return "unchanged";
-    const draft = filterResult;
-    const body = expand(draft.body, this.host.string("inline"), this.all());
+    host.load(manifest);
+  },
+  hook(hook: Hook) {
+    const match = hook.hook === "message_pre_send" ? hook.subject.draft : undefined;
+    if (match == null) return "unchanged";
+    const draft = match;
+    const body = expand(draft.body, host.string("inline"), allTags());
     if (body === draft.body) return "unchanged";
     return {
       changed: {
-        draft: Object.assign(h.clone(draft), {
+        draft: {
+          ...draft,
           body,
-        }),
+        },
       },
     };
-  }
-
-  handleCommand(command: Command) {
-    try {
-      const name = (h.as_str(command.options.name) ?? "").trim().toLowerCase();
-      const asStrResult = command.name;
-      if (asStrResult === "tag") {
-        const removeResult = h.remove(this.all(), name);
-        if (removeResult == null)
-          return {
-            failed: {
-              message: `No tag called \`${name}\`. /tags lists them.`,
-            },
-          };
-        const tag = removeResult;
-        let nextText;
-        const fillResult = fill(tag.text, arguments_(command.options.args ?? ""));
-        if (!h.failed(fillResult)) {
-          const text = fillResult;
-          nextText = text;
-        } else if (h.failed(fillResult)) {
-          const why = fillResult.failure;
-          return {
-            failed: {
-              message: why,
-            },
-          };
-        }
-        if (command.options.private ?? tag.private)
-          return {
-            notice: {
-              text: nextText,
-            },
-          };
-        const room = h.otherwise(
-          h.filter(h.clone(command.room), (room) => !h.is_empty(room)),
-          () => this.openRoom(),
-        );
-        if (h.is_empty(room))
-          return {
-            failed: {
-              message: "Open a conversation first.",
-            },
-          };
-        post("messages.send", {
-          room,
-          body: nextText,
-        });
-        return "none";
-      } else if (asStrResult === "tag-add") {
-        if (
-          h.is_empty(name) ||
-          !h.all(h.chars(name), (c) => h.is_ascii_alphanumeric(c) || c === "-" || c === "_")
-        )
-          return {
-            failed: {
-              message: "A tag's name is letters, digits, - and _.",
-            },
-          };
-        const text = h.requireValue(command.options.text);
-        const made = getStored(this.host, "made") ?? Object.create(null);
-        h.insert(made, h.clone(name), [text, false]);
-        putStored(this.host, "made", made);
+  },
+  command(command: Command) {
+    const name = (asString(command.options.name) ?? "").trim().toLowerCase();
+    const selectedName = command.name;
+    if (selectedName === "tag") {
+      const tag = remove(allTags(), name);
+      if (tag == null)
         return {
-          notice: {
-            text: `Saved the tag \`${name}\`.`,
+          failed: {
+            message: `No tag called \`${name}\`. /tags lists them.`,
           },
         };
-      } else if (asStrResult === "tag-delete") {
-        const made = getStored(this.host, "made") ?? Object.create(null);
-        if (h.remove(made, name) == null)
-          return {
-            failed: {
-              message: `No tag \`${name}\` made with /tag-add; tags in settings are removed there.`,
-            },
-          };
-        putStored(this.host, "made", made);
+      let nextText;
+      const expanded = fill(tag.text, parseArguments(String(command.options.args ?? "")));
+      if (!failed(expanded)) {
+        nextText = expanded;
+      } else if (failed(expanded)) {
+        const why = expanded.failure;
         return {
-          notice: {
-            text: `Removed the tag \`${name}\`.`,
-          },
-        };
-      } else {
-        const all = this.all();
-        if (h.is_empty(all))
-          return {
-            notice: {
-              text: "No tags yet: /tag-add makes one.",
-            },
-          };
-        const names = h.collect(h.map(h.keys(all), (nextName) => `\`${nextName}\``));
-        return {
-          notice: {
-            text: `Your tags: ${names.join(", ")}`,
+          failed: {
+            message: why,
           },
         };
       }
-    } catch (error) {
-      return h.propagate(error);
+      if (command.options.private ?? tag.private)
+        return {
+          notice: {
+            text: nextText,
+          },
+        };
+      const room = (command.room || undefined) ?? openRoom();
+      if (!room?.length)
+        return {
+          failed: {
+            message: "Open a conversation first.",
+          },
+        };
+      post("messages.send", {
+        room,
+        body: nextText,
+      });
+      return "none";
+    } else if (selectedName === "tag-add") {
+      if (!name?.length || !Array.from(name).every((c) => isAsciiAlphanumeric(c) || c === "-" || c === "_"))
+        return {
+          failed: {
+            message: "A tag's name is letters, digits, - and _.",
+          },
+        };
+      const text = command.options.text;
+      if (typeof text !== "string") return "none" as const;
+      const made = getStored(host, "made") ?? Object.create(null);
+      insert(made, name, [text, false]);
+      putStored(host, "made", made);
+      return {
+        notice: {
+          text: `Saved the tag \`${name}\`.`,
+        },
+      };
+    } else if (selectedName === "tag-delete") {
+      const made = getStored(host, "made") ?? Object.create(null);
+      if (remove(made, name) == null)
+        return {
+          failed: {
+            message: `No tag \`${name}\` made with /tag-add; tags in settings are removed there.`,
+          },
+        };
+      putStored(host, "made", made);
+      return {
+        notice: {
+          text: `Removed the tag \`${name}\`.`,
+        },
+      };
+    } else {
+      const all = allTags();
+      if (Object.keys(all).length === 0)
+        return {
+          notice: {
+            text: "No tags yet: /tag-add makes one.",
+          },
+        };
+      const names = Object.keys(all).map((nextName) => `\`${nextName}\``);
+      return {
+        notice: {
+          text: `Your tags: ${names.join(", ")}`,
+        },
+      };
     }
-  }
-}
-
-export class Tag {
-  text = "";
-  private = false;
-}
-
-const plugin = new Tags();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  hook(hook) {
-    return plugin.handleHook(hook);
-  },
-
-  command(command) {
-    return plugin.handleCommand(command);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

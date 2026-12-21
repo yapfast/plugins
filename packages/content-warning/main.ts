@@ -1,11 +1,34 @@
 import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  Pattern,
+  as_str as asString,
+  chars as characters,
+  chunks,
+  clone,
+  contains,
+  error as failure,
+  escapePattern,
+  failed,
+  hydrate,
+  is_alphanumeric as isAlphanumeric,
+  is_some_and as matchesValue,
+  is_whitespace as isWhitespace,
+  iter as sequence,
+  joinText,
+  last,
+  lines,
+  map_err as mapErr,
+  sort_by_key as sortByKey,
+  split as splitText,
+  trim_matches as trimMatches,
+  trim_start_matches as trimStartMatches,
+} from "../../kit/helpers";
 import { Host, settingField, settingRows } from "../../kit/host";
 import { DecorateRequest, Decoration, Mark, redecorate } from "../../kit/index";
-import * as scopeLib from "../../kit/scope";
-import * as uiLib from "../../kit/ui";
+import { Picker, SERVERS_TAG } from "../../kit/scope";
+import * as ui from "../../kit/ui";
 
 export const MAX_CHARS = Mark.MAX_CHARS;
 export const MARKDOWN = ["*", "_", "~", "|", "`"];
@@ -13,39 +36,37 @@ export const MARKDOWN = ["*", "_", "~", "|", "`"];
 /** One trigger compiled: a pattern as it is or a word as written, a whole word when asked, with or without case. */
 export function compile(word: string, how: Matching) {
   const nextWord = word.trim();
-  if (nextWord.length === 0) return h.error("empty");
-  let source = how.regex ? `(?:${nextWord})` : h.escapePattern(nextWord);
+  if (nextWord.length === 0) return failure("empty");
+  let source = how.regex ? `(?:${nextWord})` : escapePattern(nextWord);
   if (how.whole_word) {
-    const wordy = (c: string) => h.is_some_and(c, (c3) => h.is_alphanumeric(c3) || c3 === "_");
-    if (how.regex || wordy(h.chars(nextWord).next())) {
+    const wordy = (c: string) => matchesValue(c, (c3) => isAlphanumeric(c3) || c3 === "_");
+    if (how.regex || wordy(characters(nextWord).next())) {
       source = `\\b${source}`;
     }
-    if (how.regex || wordy(h.last(h.chars(nextWord)))) {
+    if (how.regex || wordy(last(characters(nextWord)))) {
       source = `${source}\\b`;
     }
   }
-  return h.map_err(new h.Pattern(source).caseInsensitive(!how.case).build(), (why: string) =>
-    h.to_string(why),
-  );
+  return mapErr(new Pattern(source).caseInsensitive(!how.case).build(), (why: string) => why);
 }
 
 /** What a match names, as a mark can: one line, without markdown's own characters at its edges, 1 to 200 characters. */
 export function asMark(text: string) {
-  const nextText = h.trim_matches(text, (c: string) => h.is_whitespace(c) || h.contains(MARKDOWN, c));
-  return !h.is_empty(nextText) && !h.contains(nextText, "\n") && h.chars(nextText).count() <= MAX_CHARS
+  const nextText = trimMatches(text, (c: string) => isWhitespace(c) || MARKDOWN.includes(c));
+  return !!nextText?.length && !contains(nextText, "\n") && Array.from(nextText).length <= MAX_CHARS
     ? nextText
     : undefined;
 }
 
 /** Every distinct piece of `body` the triggers match, as marks name them. */
-export function found(body: string, triggers: any[]) {
-  let out = [];
-  for (const line of h.items(h.lines(body))) {
+export function found(body: string, triggers: Pattern[]) {
+  const out = [];
+  for (const line of lines(body)) {
     for (const trigger of triggers) {
-      for (const hit of h.items(trigger.findIter(line))) {
-        const text = asMark(h.as_str(hit));
+      for (const hit of trigger.findIter(line)) {
+        const text = asMark(asString(hit));
         if (text != null) {
-          if (!h.contains(out, text)) {
+          if (!contains(out, text)) {
             out.push(text);
           }
         }
@@ -68,35 +89,35 @@ export function special(token: string) {
 /** The whole message's plain runs, as best marks can name them: each line cut at markdown's characters and around links, mentions and emoji, longest first. */
 export function segments(body: string) {
   const out: string[] = [];
-  for (const line of h.items(h.lines(body))) {
-    const nextLine = h.trim_start_matches(line, [">", "#", "-", " "]);
-    for (const piece of h.items(h.split(nextLine, MARKDOWN))) {
-      let words = [];
+  for (const line of lines(body)) {
+    const nextLine = trimStartMatches(line, [">", "#", "-", " "]);
+    for (const piece of splitText(nextLine, MARKDOWN)) {
+      const words = [];
       const flush = (nextWords: string[], nextOut: string[]) => {
         const joined = nextWords.join(" ");
-        nextWords = h.clear(nextWords);
-        const chars = h.collect(h.chars(joined));
-        for (const chunk of h.items(h.chunks(chars, MAX_CHARS))) {
-          const nextChunk = h.joinText(h.iter(chunk));
+        nextWords = [];
+        const chars = Array.from(joined);
+        for (const chunk of chunks(chars, MAX_CHARS)) {
+          const nextChunk = joinText(sequence(chunk));
           const text = asMark(nextChunk);
           if (text != null) {
-            if (!h.contains(nextOut, text)) {
+            if (!contains(nextOut, text)) {
               nextOut.push(text);
             }
           }
         }
       };
-      for (const word of h.items(h.split(piece, " "))) {
+      for (const word of piece.split(" ")) {
         if (special(word)) {
           flush(words, out);
         } else {
-          words = h.append(words, word);
+          words.push(word);
         }
       }
       flush(words, out);
     }
   }
-  h.sort_by_key(out, (text) => -h.chars(text).count());
+  sortByKey(out, (text) => -Array.from(text).length);
   return out;
 }
 
@@ -108,11 +129,10 @@ export function answer(covered: string[], named: string[], notice: string, blur:
   if (notice === "warn") {
     line = "Covered: click to show";
   } else if (notice === "words") {
-    let words = [];
-    for (const item of h.items(h.map(h.iter(named), (word) => word.toLowerCase()))) {
-      const word = item;
-      if (!h.contains(words, word)) {
-        words = h.append(words, word);
+    const words = [];
+    for (const word of named.map((word) => word.toLowerCase())) {
+      if (!contains(words, word)) {
+        words.push(word);
       }
     }
     line = `Covered: ${words.join(", ")}`;
@@ -132,176 +152,144 @@ export function answer(covered: string[], named: string[], notice: string, blur:
   }).intoAnswer();
 }
 
-export class Matching {
-  regex = false;
-  whole_word = false;
-  case = false;
+export type Matching = {
+  regex: boolean;
+  whole_word: boolean;
+  case: boolean;
+};
+
+const host = new Host();
+const picker = Picker.defaults();
+let currentTriggers: Pattern[] = [];
+/** The words as listed, with what didn't compile and why. */
+let listed: [string, { failure: string } | undefined][] = [];
+let probe = "";
+
+function matching(): Matching {
+  return {
+    regex: host.boolean("regex"),
+    whole_word: host.boolean("whole_word"),
+    case: host.boolean("case"),
+  };
 }
 
-export class ContentWarning {
-  host = new Host();
-  picker = scopeLib.Picker.defaults();
-  triggers: any[] = [];
-
-  /** The words as listed, with what didn't compile and why. */
-  listed: any[] = [];
-  probe = "";
-
-  matching() {
-    return Object.assign(new Matching(), {
-      regex: this.host.boolean("regex"),
-      whole_word: this.host.boolean("whole_word"),
-      case: this.host.boolean("case"),
-    });
-  }
-
-  rebuild() {
-    const how = this.matching();
-    this.triggers = h.clear(this.triggers);
-    this.listed = h.clear(this.listed);
-    for (const row of settingRows(this.host, "words")) {
-      const word = settingField(row, "word");
-      if (word.trim().length === 0) continue;
-      const regex = compile(word, how);
-      if (!h.failed(regex)) {
-        this.triggers.push(regex);
-        this.listed.push([word, undefined]);
-      } else if (h.failed(regex)) {
-        const why = regex.failure;
-        this.listed.push([word, h.error(why)]);
-      }
+function rebuild() {
+  const how = matching();
+  currentTriggers = [];
+  listed = [];
+  for (const row of settingRows(host, "words")) {
+    const word = settingField(row, "word");
+    if (word.trim().length === 0) continue;
+    const regex = compile(word, how);
+    if (!failed(regex)) {
+      currentTriggers.push(regex);
+      listed.push([word, undefined]);
+    } else if (failed(regex)) {
+      const why = regex.failure;
+      listed.push([word, failure(why)]);
     }
   }
+}
 
-  page() {
-    let tried = [uiLib.row([uiLib.input("probe", "Type a message to see what is covered", this.probe)])];
-    if (this.listed.length === 0) {
-      tried.push(
-        uiLib.row([
-          uiLib.empty_state(
-            "search",
-            "No trigger words yet",
-            "Add some above, then type here to see what is covered.",
-          ),
-        ]),
-      );
-    }
-    for (const item of this.listed) {
-      const [word, state] = item;
-      const result = (() => {
-        if (h.failed(state)) {
-          const why = state.failure;
-          return [uiLib.clip(why, 60), "danger"];
-        } else return ["Works", "success"];
-      })();
-      const [said, tone] = result;
-      tried.push(uiLib.row([uiLib.code(word), uiLib.at_end(uiLib.badge(said, tone))]));
-    }
-    if (this.probe.trim().length !== 0 && this.listed.length !== 0) {
-      const covered = found(this.probe, this.triggers);
-      tried.push(
-        uiLib.card(
-          (() => {
-            if (covered.length === 0) return [uiLib.muted("Nothing in it would be covered.")];
-            const words = covered.map((word) => `\`${h.replace(word, "`", "'")}\``);
-            return [uiLib.muted("Would be covered"), uiLib.text(words.join("  "))];
-          })(),
+function page() {
+  const tried = [ui.row([ui.input("probe", "Type a message to see what is covered", probe)])];
+  if (listed.length === 0) {
+    tried.push(
+      ui.row([
+        ui.empty_state(
+          "search",
+          "No trigger words yet",
+          "Add some above, then type here to see what is covered.",
         ),
-      );
-    }
-    let rows = [uiLib.row([uiLib.settings_form(["words"])])];
-    rows = h.extended(
-      rows,
-      uiLib.group("Matching", [uiLib.row([uiLib.settings_form(["regex", "whole_word", "case"])])]),
-    );
-    rows = h.extended(
-      rows,
-      uiLib.group("What is covered", [
-        uiLib.row([uiLib.settings_form(["cover", "notice", "blur_media", "own"])]),
       ]),
     );
-    rows = h.extended(rows, this.picker.rows("Where trigger words are covered."));
-    rows = h.extended(rows, uiLib.group("Try it", tried));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
   }
-
-  refreshPage() {
-    this.picker.refresh(this.host);
-    this.page();
+  for (const [word, state] of listed) {
+    const [said, tone] = failed(state) ? [ui.clip(state.failure, 60), "danger"] : ["Works", "success"];
+    tried.push(ui.row([ui.code(word), ui.at_end(ui.badge(said, tone))]));
   }
-
-  decorate(request: DecorateRequest) {
-    if (request.body.length === 0 || this.triggers.length === 0) return;
-    if (request.own && !this.host.boolean("own")) return;
-    if (!this.picker.scope.covers(request.room)) return;
-    const named = found(request.body, this.triggers);
-    if (named.length === 0) return;
-    const covered = this.host.string("cover") === "message" ? segments(request.body) : h.clone(named);
-    return answer(covered, named, this.host.string("notice"), this.host.boolean("blur_media"));
+  if (probe.trim().length !== 0 && listed.length !== 0) {
+    const covered = found(probe, currentTriggers);
+    const words = covered.map((word) => "`" + word.replaceAll("`", "'") + "`");
+    tried.push(
+      ui.card(
+        words.length
+          ? [ui.muted("Would be covered"), ui.text(words.join("  "))]
+          : [ui.muted("Nothing in it would be covered.")],
+      ),
+    );
   }
+  const rows = [ui.row([ui.settings_form(["words"])])];
+  rows.push(...ui.group("Matching", [ui.row([ui.settings_form(["regex", "whole_word", "case"])])]));
+  rows.push(
+    ...ui.group("What is covered", [ui.row([ui.settings_form(["cover", "notice", "blur_media", "own"])])]),
+  );
+  rows.push(...picker.rows("Where trigger words are covered."));
+  rows.push(...ui.group("Try it", tried));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.picker.load(this.host);
-    this.rebuild();
-    this.refreshPage();
-  }
+function refreshPage() {
+  picker.refresh(host);
+  page();
+}
 
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let redraw = false;
-    for (const item of answers.replies) {
-      const [tag, nextAnswer] = item;
-      if (h.equal(tag, scopeLib.SERVERS_TAG) && this.picker.serversAnswered(nextAnswer)) {
-        redraw = true;
-      }
+function decorate(request: DecorateRequest) {
+  if (request.body.length === 0 || currentTriggers.length === 0) return;
+  if (request.own && !host.boolean("own")) return;
+  if (!picker.scope.covers(request.room)) return;
+  const named = found(request.body, currentTriggers);
+  if (named.length === 0) return;
+  const covered = host.string("cover") === "message" ? segments(request.body) : clone(named);
+  return answer(covered, named, host.string("notice"), host.boolean("blur_media"));
+}
+
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  let redraw = false;
+  for (const [tag, nextAnswer] of answers.replies) {
+    if (tag === SERVERS_TAG && picker.serversAnswered(nextAnswer)) {
+      redraw = true;
     }
-    if (answers.touched()) {
-      this.rebuild();
-      redecorate();
-      this.page();
-    }
-    if (redraw) {
-      this.page();
-    }
   }
-
-  handleInput(input: Input) {
-    if (input.kind !== "widget") return;
-    const slot = input.slot;
-    const id = input.id;
-    const value = input.value;
-    if (slot !== "settings.page") return;
-    if (id === "#opened") {
-      this.refreshPage();
-    } else if (id === "probe") {
-      this.probe = value;
-      this.page();
-    } else if (this.picker.handleInput(this.host, id, value)) {
-      redecorate();
-      this.page();
-    } else if (this.picker.takeRedraw()) {
-      this.page();
-    }
+  if (answers.touched()) {
+    rebuild();
+    redecorate();
+    page();
+  }
+  if (redraw) {
+    page();
   }
 }
 
-const plugin = new ContentWarning();
 register({
   decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
+    return decorate(hydrate(new DecorateRequest(), request));
   },
-
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    picker.load(host);
+    rebuild();
+    refreshPage();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind !== "widget") return;
+    const { slot, id, value } = input;
+    if (slot !== "settings.page") return;
+    if (id === "#opened") {
+      refreshPage();
+    } else if (id === "probe") {
+      probe = value;
+      page();
+    } else if (picker.handleInput(host, id, value)) {
+      redecorate();
+      page();
+    } else if (picker.takeRedraw()) {
+      page();
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

@@ -1,7 +1,7 @@
-import { watchSettings } from "../../kit/host";
+import { watchSettings, type Host } from "../../kit/host";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 
-watchSettings(manifest, (host) => {
+function applyOverrides(host: Host) {
   host.ask(
     "spotify.set_overrides",
     {
@@ -11,4 +11,5 @@ watchSettings(manifest, (host) => {
     },
     "overrides",
   );
-});
+}
+watchSettings(manifest, applyOverrides);

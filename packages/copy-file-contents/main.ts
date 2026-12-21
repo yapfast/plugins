@@ -1,12 +1,44 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  MAX,
+  as_array as asArray,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  base64_decode as base64Decode,
+  base64_encode as base64Encode,
+  chunks_exact as chunksExact,
+  collect,
+  contains,
+  error as failure,
+  failed,
+  format,
+  from_be_bytes as fromBeBytes,
+  from_le_bytes as fromLeBytes,
+  from_utf16 as fromUtf16,
+  from_utf8 as fromUtf8,
+  from_utf8_lossy as fromUtf8Lossy,
+  get as getField,
+  has as hasField,
+  integer as integerValue,
+  is_char_boundary as isCharBoundary,
+  json_to_string as jsonToString,
+  map as mapValue,
+  map_err as mapErr,
+  map_or as mapOr,
+  parse as parseInteger,
+  reason as answerReason,
+  replace as replaceText,
+  rfind,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const MOST_READ = Math.trunc(((1 << 20) - 4096) / 4) * 3;
 export const MOST_COPIED = (1 << 20) - 16 * 1024 - 256;
+
 export const TEXT = [
   "txt",
   "md",
@@ -174,78 +206,69 @@ export const TEXT = [
 /** Whether a file reads as text by its name or type, or one of `more`. */
 export function isText(name: string, kind: string | undefined, more: string[]) {
   const lower = name.toLowerCase();
-  const extension = h.map_or(h.rsplit_once(lower, "."), lower, (item) => item[1]);
-  if (h.contains(TEXT, extension) || more.some((one) => one === extension)) return true;
-  return h.is_some_and(
-    kind,
-    (nextKind) =>
-      nextKind.startsWith("text/") ||
-      h.contains(nextKind, "json") ||
-      h.contains(nextKind, "xml") ||
-      h.contains(nextKind, "javascript") ||
-      h.contains(nextKind, "yaml"),
+  const extension = lower.slice(lower.lastIndexOf(".") + 1);
+  return (
+    TEXT.includes(extension) ||
+    more.includes(extension) ||
+    (!!kind && /^(?:text\/)|json|xml|javascript|yaml/.test(kind))
   );
 }
 
 /** The extensions a setting lists, without dots or spaces, lowercase. */
 export function extensions(list: string) {
-  return h.collect(
-    h.filter(
-      h.map(h.split(list, [",", " ", ";", "\n"]), (one) =>
-        h.trim_start_matches(one.trim(), ".").toLowerCase(),
-      ),
-      (one) => !h.is_empty(one),
-    ),
-  );
+  return list
+    .split(/[, ;\n]/)
+    .map((part) => part.trim().replace(/^\.+/, "").toLowerCase())
+    .filter(Boolean);
 }
 
 /** A file's bytes as text: UTF-8 (a byte order mark dropped), UTF-16 with its byte order mark, or what `binary` says for anything else. */
 export function decoded(bytes: number[], binary: string) {
   {
-    const rest = h.strip_prefix(bytes, [0xef, 0xbb, 0xbf]);
+    const rest = stripPrefix(bytes, [0xef, 0xbb, 0xbf]);
     if (rest != null) return decoded(rest, binary);
   }
   const utf = (rest: Uint8Array, big: boolean) => {
-    const units = h.collect(
-      h.map(h.chunks_exact(rest, 2), (pair) => {
-        if (big) return h.from_be_bytes([pair[0], pair[1]]);
-        return h.from_le_bytes([pair[0], pair[1]]);
+    const units = collect(
+      mapValue(chunksExact(rest, 2), (pair) => {
+        if (big) return fromBeBytes([pair[0], pair[1]]);
+        return fromLeBytes([pair[0], pair[1]]);
       }),
     );
-    return h.map_err(h.from_utf16(units), (item: unknown) => "it says it's UTF-16 but isn't");
+    return mapErr(fromUtf16(units), (item: unknown) => "it says it's UTF-16 but isn't");
   };
   {
-    const rest = h.strip_prefix(bytes, [0xff, 0xfe]);
+    const rest = stripPrefix(bytes, [0xff, 0xfe]);
     if (rest != null) return utf(rest, false);
   }
   {
-    const rest = h.strip_prefix(bytes, [0xfe, 0xff]);
+    const rest = stripPrefix(bytes, [0xfe, 0xff]);
     if (rest != null) return utf(rest, true);
   }
-  const text = h.from_utf8(bytes);
-  if (!h.failed(text) && !h.contains(text, "\0")) {
+  const text = fromUtf8(bytes);
+  if (!failed(text) && !contains(text, "\0")) {
     return text;
   } else {
-    if (binary === "Refuse") return h.error("it isn't text");
-    if (binary === "Lossy") return h.replace(h.from_utf8_lossy(bytes), "\0", "");
-    if (binary === "Base64") return h.base64_encode(bytes);
+    if (binary === "Refuse") return failure("it isn't text");
+    if (binary === "Lossy") return replaceText(fromUtf8Lossy(bytes), "\0", "");
+    if (binary === "Base64") return base64Encode(bytes);
   }
 }
 
 /** 1.4 MB style sizes. */
 export function sized(bytes: number) {
   if (bytes >= 0 && bytes <= 1023) return `${bytes} B`;
-  if (bytes >= 1024 && bytes <= 1_048_575) return `${h.format(bytes / 1024.0, ".1")} KB`;
-  return `${h.format(bytes / 1_048_576.0, ".1")} MB`;
+  if (bytes >= 1024 && bytes <= 1_048_575) return `${format(bytes / 1024.0, ".1")} KB`;
+  return `${format(bytes / 1_048_576.0, ".1")} MB`;
 }
 
 /** How many bytes `text` takes as a `clipboard.write` payload's JSON. */
 export function payloadSize(text: string) {
-  return h.map_or(
-    h.json_to_string({
+  return mapOr(
+    jsonToString({
       text,
     }),
-    h.MAX,
+    MAX,
     (out) => out.length,
   );
 }
@@ -253,12 +276,11 @@ export function payloadSize(text: string) {
 /** The longest start of `text` that fits a `clipboard.write`, cut at a line end where one is near. */
 export function fitting(text: string) {
   if (payloadSize(text) <= MOST_COPIED) return text;
-  const entry = [0, text.length];
-  let [low, high] = entry;
+  let [low, high] = [0, text.length];
   while (low < high) {
-    const mid = h.div_ceil(low + high, 2);
+    const mid = Math.ceil((low + high) / 2);
     let cut = mid;
-    while (!h.is_char_boundary(text, cut)) {
+    while (!isCharBoundary(text, cut)) {
       cut -= 1;
     }
     if (payloadSize(text.slice(0, cut)) <= MOST_COPIED) {
@@ -268,11 +290,11 @@ export function fitting(text: string) {
     }
   }
   let cut = low;
-  while (!h.is_char_boundary(text, cut)) {
+  while (!isCharBoundary(text, cut)) {
     cut -= 1;
   }
   const start = text.slice(0, cut);
-  const line = h.rfind(start, "\n");
+  const line = rfind(start, "\n");
   if (line != null && line > Math.trunc(cut / 2)) {
     return text.slice(0, line + 1);
   } else {
@@ -280,310 +302,276 @@ export function fitting(text: string) {
   }
 }
 
-export class File {
-  name = "";
-  bytes = 0;
-  media = "";
+export type File = {
+  name: string;
+  bytes: number;
+  media: string;
+};
+
+const host = new Host();
+let currentRoom = "";
+/** The text files of the message the menu was about. */
+let files: File[] = [];
+/** What was read and is waiting to be copied (a dialog's Copy). */
+let ready: [string, string] | undefined;
+/** The page: the manifest's settings in groups. */
+function page() {
+  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const rows = ui.group("Which files", [form(["extensions", "any_file", "binary"])]);
+  rows.push(...ui.group("Copying", [form(["preview", "unix_lines", "toast"])]));
+  ui.set_slot("settings.page", ui.tree(rows));
 }
 
-export class CopyFile {
-  host = new Host();
-  room = "";
+function onBinary() {
+  const binary = host.string("binary");
+  if (binary === "lossy") return "Lossy";
+  if (binary === "base64") return "Base64";
+  return "Refuse";
+}
+/** The open conversation: the last one selected (a plugin that starts with one open hears of it first, with `start: true`). */
+function openRoom() {
+  return currentRoom;
+}
 
-  /** The text files of the message the menu was about. */
-  files: File[] = [];
-
-  /** What was read and is waiting to be copied (a dialog's Copy). */
-  ready: [string, string] | undefined = undefined;
-
-  /** The page: the manifest's settings in groups. */
-  page() {
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = uiLib.group("Which files", [form(["extensions", "any_file", "binary"])]);
-    rows = h.extended(rows, uiLib.group("Copying", [form(["preview", "unix_lines", "toast"])]));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+function onStart(message: string) {
+  const room = openRoom();
+  const answer = host.ask(
+    "messages.get",
+    {
+      room,
+      message,
+    },
+    "message",
+  );
+  if (answer != null) {
+    handleReply("message", answer);
   }
+}
 
-  binary() {
-    const asStrResult = this.host.string("binary");
-    if (asStrResult === "lossy") return "Lossy";
-    if (asStrResult === "base64") return "Base64";
-    return "Refuse";
-  }
-
-  /** The open conversation: the last one selected (a plugin that starts with one open hears of it first, with `start: true`). */
-  openRoom() {
-    return this.room;
-  }
-
-  start(message: string) {
-    const room = this.openRoom();
-    const answer = this.host.ask(
-      "messages.get",
-      {
-        room,
-        message,
-      },
-      "message",
-    );
-    if (answer != null) {
-      this.handleReply("message", answer);
-    }
-  }
-
-  listed(message: Json) {
-    try {
-      const more = extensions(this.host.string("extensions"));
-      const every = this.host.boolean("any_file");
-      this.files = h.collect(
-        h.filter(
-          h.filter_map(
-            h.filter(
-              h.iter(h.as_array(h.get(message, "attachments"))),
-              (file) => every || isText(h.as_str(file?.name) ?? "", h.as_str(file?.content_type), more),
-            ),
-            (file) => {
-              try {
-                return Object.assign(new File(), {
-                  name: h.requireValue(h.as_str(file?.name)),
-                  bytes: h.as_u64(file?.bytes) ?? 0,
-                  media: h.requireValue(h.as_str(file?.media)),
-                });
-              } catch (error) {
-                return h.propagate(error);
-              }
-            },
-          ),
-          (file) => !h.is_empty(file.media),
-        ),
-      );
-      const lenResult = this.files.length;
-      if (lenResult === 0 && every) {
-        uiLib.toast("That message has no file");
-      } else if (lenResult === 0) {
-        uiLib.toast("That message has no text file; turn on Offer every file for others");
-      } else if (lenResult === 1) {
-        this.read(0);
-      } else {
-        let rows = [uiLib.row([uiLib.title("Copy which file?")])];
-        for (const item of h.items(h.enumerate(h.iter(this.files)))) {
-          const [index, file] = item;
-          rows.push(
-            uiLib.row([
-              uiLib.list_row("", uiLib.clip(file.name, 120), sized(file.bytes), false, [
-                uiLib.ghost(`file.${index}`, "Copy"),
-              ]),
-            ]),
-          );
-        }
-        uiLib.dialog(uiLib.tree(rows));
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  read(index: number) {
-    const cloneResult = h.clone(h.get(this.files, index));
-    if (cloneResult == null) return;
-    const file = cloneResult;
-    if (file.bytes > MOST_READ) {
-      uiLib.dialog(
-        uiLib.tree([
-          uiLib.row([uiLib.title(uiLib.clip(file.name, 120))]),
-          uiLib.row([
-            uiLib.text(
-              `This file is ${sized(file.bytes)}, and Yapfast hands a plugin at most ${sized(MOST_READ)} of a file in one answer, so it can't be copied from here. Open it from the message instead.`,
-            ),
+function listed(message: Json) {
+  const more = extensions(host.string("extensions"));
+  const every = host.boolean("any_file");
+  files = (asArray(getField(message, "attachments")) ?? [])
+    .filter((file) => every || isText(asString(file?.name) ?? "", asString(file?.content_type), more))
+    .map((file) => {
+      const name = asString(file?.name);
+      if (name == null) return;
+      const media = asString(file?.media);
+      if (media == null) return;
+      return {
+        name,
+        bytes: asUnsigned(file?.bytes) ?? 0,
+        media,
+      };
+    })
+    .filter((value) => value != null)
+    .filter((file) => !!file.media?.length);
+  const count = files.length;
+  if (count === 0 && every) {
+    ui.toast("That message has no file");
+  } else if (count === 0) {
+    ui.toast("That message has no text file; turn on Offer every file for others");
+  } else if (count === 1) {
+    read(0);
+  } else {
+    const rows = [ui.row([ui.title("Copy which file?")])];
+    for (const [index, file] of files.entries()) {
+      rows.push(
+        ui.row([
+          ui.list_row("", ui.clip(file.name, 120), sized(file.bytes), false, [
+            ui.ghost(`file.${index}`, "Copy"),
           ]),
         ]),
       );
-      return;
     }
-    const tag = `file:${index}`;
-    const answer = this.host.ask(
-      "media.get",
-      {
-        url: file.media,
-      },
-      tag,
-    );
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
+    ui.dialog(ui.tree(rows));
   }
+}
 
-  got(index: number, answer: Answer) {
-    const name = h.map(h.get(this.files, index), (file) => h.clone(file.name)) ?? "";
-    let bytes;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      bytes = h.and_then(h.as_str(h.get(value, "bytes_base64")), h.base64_decode);
-    } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-      const reason = h.reason(answer);
-      uiLib.toast(`Couldn't read ${name}: ${reason}`);
-      return;
-    } else {
-      bytes = undefined;
-    }
-    const entry = bytes;
-    if (entry == null) {
-      uiLib.toast(`Couldn't read ${name}`);
-      return;
-    }
-    let nextText;
-    const text = decoded(entry, this.binary());
-    if (!h.failed(text)) {
-      nextText = text;
-    } else if (h.failed(text)) {
-      const why = text.failure;
-      uiLib.toast(`Couldn't copy ${name}: ${why}; the plugin's settings can copy such files too`);
-      return;
-    }
-    if (this.host.boolean("unix_lines")) {
-      nextText = h.replace(nextText, "\r\n", "\n");
-    }
-    if (this.host.boolean("preview")) {
-      this.show(name, nextText, false);
-      return;
-    }
-    this.copy(name, nextText);
-  }
-
-  /** Copies, or, when the copy is refused (the click was too long ago) or too big, shows the file with a button that copies. */
-  copy(name: string, text: string) {
-    const part = fitting(text);
-    if (part.length < text.length) {
-      this.show(name, text, true);
-      return;
-    }
-    const askResult = this.host.ask(
-      "clipboard.write",
-      {
-        text,
-      },
-      "copy",
-    );
-    if (askResult != null && h.has(askResult, "denied")) {
-      this.show(name, text, false);
-    } else if (askResult != null && h.has(askResult, "error")) {
-      const message = h.reason(askResult);
-      uiLib.toast(`Couldn't copy ${name}: ${message}`);
-    } else if (this.host.boolean("toast")) {
-      uiLib.toast("Copied to clipboard!");
-    }
-  }
-
-  /** Discord's text file preview, with Vencord's button: the contents in a code block under the file's name, and under it the size with the copy icon at the end (tooltip Copy File Contents). */
-  show(name: string, text: string, tooBig: boolean) {
-    let rows = [
-      uiLib.row([uiLib.title(uiLib.clip(name, 120))]),
-      uiLib.row([uiLib.code(uiLib.clip(text, 3000))]),
-    ];
-    let footer = [uiLib.muted(sized(h.integer(text.length)))];
-    if (tooBig) {
-      const part = fitting(text).length;
-      rows.push(
-        uiLib.row([
-          uiLib.muted(
-            `File too large to copy whole: the first ${sized(h.integer(part))} of ${sized(h.integer(text.length))} fit in one copy from a plugin.`,
+function read(index: number) {
+  const file = files[index];
+  if (file == null) return;
+  if (file.bytes > MOST_READ) {
+    ui.dialog(
+      ui.tree([
+        ui.row([ui.title(ui.clip(file.name, 120))]),
+        ui.row([
+          ui.text(
+            `This file is ${sized(file.bytes)}, and Yapfast hands a plugin at most ${sized(MOST_READ)} of a file in one answer, so it can't be copied from here. Open it from the message instead.`,
           ),
         ]),
-      );
-      footer.push(uiLib.at_end(uiLib.icon_button("copy.ready", "copy", "Copy the first part")));
+      ]),
+    );
+    return;
+  }
+  const tag = `file:${index}`;
+  const answer = host.ask(
+    "media.get",
+    {
+      url: file.media,
+    },
+    tag,
+  );
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+function got(index: number, answer: Answer) {
+  const name = files[index]?.name ?? "";
+  let bytes;
+  if (answer !== "unsupported" && "ok" in answer) {
+    const value = answer.ok;
+    bytes = mapValue(asString(getField(value, "bytes_base64")), base64Decode);
+  } else if (
+    (answer !== "unsupported" && "denied" in answer) ||
+    (answer !== "unsupported" && "error" in answer)
+  ) {
+    const reason = answerReason(answer);
+    ui.toast(`Couldn't read ${name}: ${reason}`);
+    return;
+  } else {
+    bytes = undefined;
+  }
+  const entry = bytes;
+  if (entry == null) {
+    ui.toast(`Couldn't read ${name}`);
+    return;
+  }
+  let nextText;
+  const text = decoded(entry, onBinary());
+  if (!failed(text)) {
+    nextText = text;
+  } else if (failed(text)) {
+    const why = text.failure;
+    ui.toast(`Couldn't copy ${name}: ${why}; the plugin's settings can copy such files too`);
+    return;
+  }
+  if (host.boolean("unix_lines")) {
+    nextText = replaceText(nextText, "\r\n", "\n");
+  }
+  if (host.boolean("preview")) {
+    show(name, nextText, false);
+    return;
+  }
+  copy(name, nextText);
+}
+/** Copies, or, when the copy is refused (the click was too long ago) or too big, shows the file with a button that copies. */
+function copy(name: string, text: string) {
+  const part = fitting(text);
+  if (part.length < text.length) {
+    show(name, text, true);
+    return;
+  }
+  const reply = host.ask(
+    "clipboard.write",
+    {
+      text,
+    },
+    "copy",
+  );
+  if (reply != null && hasField(reply, "denied")) {
+    show(name, text, false);
+  } else if (reply != null && hasField(reply, "error")) {
+    const message = answerReason(reply);
+    ui.toast(`Couldn't copy ${name}: ${message}`);
+  } else if (host.boolean("toast")) {
+    ui.toast("Copied to clipboard!");
+  }
+}
+/** Discord's text file preview, with Vencord's button: the contents in a code block under the file's name, and under it the size with the copy icon at the end (tooltip Copy File Contents). */
+function show(name: string, text: string, tooBig: boolean) {
+  const rows = [ui.row([ui.title(ui.clip(name, 120))]), ui.row([ui.code(ui.clip(text, 3000))])];
+  const footer = [ui.muted(sized(text.length))];
+  if (tooBig) {
+    const part = fitting(text).length;
+    rows.push(
+      ui.row([
+        ui.muted(
+          `File too large to copy whole: the first ${sized(integerValue(part))} of ${sized(text.length)} fit in one copy from a plugin.`,
+        ),
+      ]),
+    );
+    footer.push(ui.at_end(ui.icon_button("copy.ready", "copy", "Copy the first part")));
+  } else {
+    footer.push(ui.at_end(ui.icon_button("copy.ready", "copy", "Copy File Contents")));
+  }
+  rows.push(ui.row(footer));
+  ready = [name, text];
+  ui.dialog(ui.tree(rows));
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "message") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      const message = answer.ok;
+      listed(message);
+    } else if (
+      (answer !== "unsupported" && "error" in answer) ||
+      (answer !== "unsupported" && "denied" in answer)
+    ) {
+      const message = answerReason(answer);
+      ui.toast(`Couldn't read that message: ${message}`);
+    }
+  } else {
+    const index = parseInteger(stripPrefix(tag, "file:"));
+    if (index != null) {
+      got(index, answer);
     } else {
-      footer.push(uiLib.at_end(uiLib.icon_button("copy.ready", "copy", "Copy File Contents")));
-    }
-    rows.push(uiLib.row(footer));
-    this.ready = [name, text];
-    uiLib.dialog(uiLib.tree(rows));
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    if (tag === "message") {
-      if (h.has(answer, "ok")) {
-        const message = answer.ok;
-        this.listed(message);
-      } else if (h.has(answer, "error") || h.has(answer, "denied")) {
-        const message = h.reason(answer);
-        uiLib.toast(`Couldn't read that message: ${message}`);
-      }
-    } else {
-      const index = h.and_then(h.strip_prefix(tag, "file:"), (n) => h.ok(h.parse(n)));
-      if (index != null) {
-        this.got(index, answer);
-      } else {
-        let entry;
-        let reason;
-        if (
-          tag === "copy" &&
-          ((entry = answer), h.has(entry, "denied") || h.has(entry, "error")) &&
-          ((reason = h.reason(entry)), true)
-        ) {
-          uiLib.toast(`Couldn't copy: ${reason}`);
-        }
-      }
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    for (const item of this.host.absorb(ctx).replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      if (id === "#opened") {
-        this.page();
-      }
-    } else if (input.kind === "menu" && input.action === "copy") {
-      const target = input.target;
-      this.start(target);
-    } else if (input.kind === "widget" && input.slot === "dialog") {
-      const id = input.id;
-      if (id === "copy.ready") {
-        const takeResult = h.take(this.ready, (v) => (this.ready = undefined));
-        if (takeResult != null) {
-          const [name, text] = takeResult;
-          const part = fitting(text);
-          this.copy(name, part);
-        }
-      } else {
-        const index = h.and_then(h.strip_prefix(id, "file."), (n) => h.ok(h.parse(n)));
-        if (index != null) {
-          this.read(index);
-        }
+      const reason = tag === "copy" ? answerReason(answer) : undefined;
+      if (reason != null) {
+        ui.toast(`Couldn't copy: ${reason}`);
       }
     }
   }
 }
 
-const plugin = new CopyFile();
+function handleResults(batch: Batch) {
+  for (const [tag, answer] of host.absorb(batch).replies) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentRoom = event.room ?? "";
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    page();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "widget" && input.slot === "settings.page") {
+      const id = input.id;
+      if (id === "#opened") {
+        page();
+      }
+    } else if (input.kind === "menu" && input.action === "copy") {
+      const target = input.target;
+      onStart(target);
+    } else if (input.kind === "widget" && input.slot === "dialog") {
+      const id = input.id;
+      if (id === "copy.ready") {
+        const previous = ready;
+        ready = undefined;
+        if (previous != null) {
+          const [name, text] = previous;
+          const part = fitting(text);
+          copy(name, part);
+        }
+      } else {
+        const index = parseInteger(stripPrefix(id, "file."));
+        if (index != null) {
+          read(index);
+        }
+      }
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

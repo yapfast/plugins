@@ -154,3 +154,24 @@ test("lists_a_zip_with_a_full_preview_sized_file", async () => {
   assert(includes(words(f.slots.dialog), "full.txt"));
   f.assert_clean();
 });
+
+test("previews deflated text and refuses entries over the size limit", async () => {
+  const { zipSync, strToU8 } = await import("fflate");
+  const text = "Café 🌱".repeat(100);
+  const bytes = zipSync({ "note.txt": strToU8(text), "big.txt": new Uint8Array(65_537) });
+  const fake = await new Builder("zip-preview")
+    .answer("messages.get", () =>
+      ok({ attachments: [{ name: "notes.zip", media: "discord://attachment/1" }] }),
+    )
+    .answer("media.get", () => ok({ bytes: bytes.length, bytes_base64: base64(bytes) }))
+    .start();
+  await fake.event("room_selected", "discord:1:2", null, true, {});
+  await fake.menu("zip", "d:9");
+  await fake.click("dialog", "file.0", "");
+  assert(words(fake.slots.dialog).includes(text));
+  await fake.click("dialog", "back", "");
+  await fake.click("dialog", "file.1", "");
+  assert.match(words(fake.slots.dialog), /too large to preview/i);
+  assert.doesNotMatch(words(fake.slots.dialog), /Copy/);
+  fake.assert_clean();
+});

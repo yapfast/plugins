@@ -1,5 +1,13 @@
-import * as h from "../../kit/helpers";
-import * as filterLib from "./filter";
+import {
+  requireValue,
+  checkResult,
+  ok_or as okOr,
+  clone,
+  propagate,
+  error as failure,
+  extend_from_slice as appendBytes,
+} from "../../kit/helpers";
+import { Options, Kind } from "./filter";
 import { Gif } from "./gif";
 import { Jpeg } from "./jpeg";
 import { Png } from "./png";
@@ -9,7 +17,7 @@ export const PIECE = 128 * 1024;
 
 export class Job {
   upload = 0;
-  options = new filterLib.Options();
+  options = new Options();
 
   /** Which kinds are on: JPEG, PNG, WebP, GIF. */
   kinds: boolean[] = [];
@@ -23,55 +31,43 @@ export class Job {
         variant: "Scan";
         data: Scan;
       } = "Sniff";
-  kind: any = undefined;
-  filter: any = undefined;
-  read_at = 0;
+  kind?: string;
+  filter?: Gif | Jpeg | Webp | Png;
+  readAt = 0;
   wrote = 0;
   size = 0;
   out: number[] = [];
-
-  static create(upload: any, options: any, kinds: any, dry: any) {
+  static create(upload: number, options: Options, kinds: boolean[], dry: boolean) {
     return Object.assign(new Job(), {
       upload,
       options,
       kinds,
       dry,
-      phase: "Sniff",
-      kind: undefined,
-      filter: undefined,
-      read_at: 0,
-      wrote: 0,
-      size: 0,
-      out: [],
     });
   }
-
-  on(kind: any) {
-    return this.kinds[
-      (() => {
-        if (kind === "Jpeg") return 0;
-        if (kind === "Png") return 1;
-        if (kind === "Webp") return 2;
-        return 3;
-      })()
-    ];
+  on(kind: string) {
+    return this.kinds[["Jpeg", "Png", "Webp", "Gif"].indexOf(kind)];
   }
-
   /** Up to `pieces` pieces, or 30 chunk headers. */
-  step(io: any, pieces: number) {
+  step(
+    io: {
+      read(offset: number, length: number): readonly [number[], number, boolean] | undefined;
+      write(offset: number, bytes: number[]): unknown;
+    },
+    pieces: number,
+  ) {
     try {
       const phase = this.phase;
       if (phase === "Sniff") {
-        const requireValueResult = h.requireValue(io.read(0, 16));
-        const [head, size] = requireValueResult;
+        const [head, size] = requireValue(io.read(0, 16));
         this.size = size;
-        const sniffResult = filterLib.Kind.sniff(head);
-        if (sniffResult == null)
+        const sniff = Kind.sniff(head);
+        if (sniff == null)
           return {
             variant: "Done",
             data: "Unknown",
           };
-        const kind = sniffResult;
+        const kind = sniff;
         if (!this.on(kind))
           return {
             variant: "Done",
@@ -87,20 +83,20 @@ export class Job {
             data: Scan.create(this.options, size),
           };
         } else {
-          this.filter = (() => {
-            if (kind === "Jpeg") return Jpeg.create(this.options);
-            if (kind === "Png") return Png.create(this.options);
-            return Gif.create(this.options);
-          })();
+          this.filter =
+            kind === "Jpeg"
+              ? Jpeg.create(this.options)
+              : kind === "Png"
+                ? Png.create(this.options)
+                : Gif.create(this.options);
           this.phase = "Copy";
         }
         return "More";
       }
-      const nextPhase = this.phase;
-      if (typeof nextPhase !== "string" && nextPhase?.variant === "Scan") {
-        const scan = nextPhase.data;
-        const read = (offset: number, length: number) => h.map(io.read(offset, length), (item) => item[0]);
-        h.checkResult(scan.step(read, 30));
+      if (typeof phase !== "string" && phase?.variant === "Scan") {
+        const scan = phase.data;
+        const read = (offset: number, length: number) => io.read(offset, length)?.[0];
+        checkResult(scan.step(read, 30));
         if (scan.done) {
           const plan = scan.plan;
           this.filter = Webp.create(this.options, plan);
@@ -108,38 +104,33 @@ export class Job {
         }
         return "More";
       }
-      const kind = h.requireValue(h.ok_or(this.kind, "no kind"));
+      const kind = requireValue(okOr(this.kind, "no kind"));
       for (let remaining = pieces; remaining > 0; remaining--) {
-        const requireValueResult = h.requireValue(io.read(this.read_at, PIECE));
-        const piece = requireValueResult[0];
-        const size = requireValueResult[1];
-        const eof = requireValueResult[2];
+        const [piece, size, eof] = requireValue(io.read(this.readAt, PIECE));
         this.size = size;
-        const filter = h.requireValue(h.ok_or(this.filter, "no filter"));
-        this.out = h.clear(this.out);
-        h.checkResult(filter.feed(piece, this.out));
-        this.read_at += h.integer(h.len(piece));
-        const last = eof || h.is_empty(piece);
+        const filter = requireValue(okOr(this.filter, "no filter"));
+        this.out = [];
+        checkResult(filter.feed(piece, this.out));
+        this.readAt += piece.length;
+        const last = eof || !piece.length;
         if (last) {
-          h.checkResult(filter.finish(this.out));
+          checkResult(filter.finish(this.out));
         }
         if (!this.dry && this.out.length !== 0) {
-          h.checkResult(io.write(this.wrote, this.out));
+          checkResult(io.write(this.wrote, this.out));
         }
-        this.wrote += h.integer(this.out.length);
+        this.wrote += this.out.length;
         if (last) {
-          const found = h.clone(filter.withFound());
+          const found = clone(filter.withFound());
           return {
             variant: "Done",
             data: found.any()
               ? {
                   variant: "Cleaned",
-                  ...{
-                    kind,
-                    found,
-                    before: this.size,
-                    after: this.wrote,
-                  },
+                  kind,
+                  found,
+                  before: this.size,
+                  after: this.wrote,
                 }
               : {
                   variant: "Nothing",
@@ -150,7 +141,7 @@ export class Job {
       }
       return "More";
     } catch (error) {
-      return h.propagate(error);
+      return propagate(error);
     }
   }
 }
@@ -159,25 +150,21 @@ export class Memory {
   file: number[] = [];
   written: number[] = [];
   reads = 0;
-
-  static create(file: any) {
+  static create(file: number[]) {
     return Object.assign(new Memory(), {
       file,
       written: [],
       reads: 0,
     });
   }
-
   read(offset: number, length: number) {
     this.reads += 1;
     const start = Math.min(Math.trunc(offset), this.file.length);
     const end = Math.min(start + Math.trunc(length), this.file.length);
-    return [h.clone(this.file.slice(start, end)), h.integer(this.file.length), end >= this.file.length];
+    return [this.file.slice(start, end), this.file.length, end >= this.file.length] as const;
   }
-
   write(offset: number, bytes: number[]) {
-    if (offset !== h.integer(this.written.length))
-      return h.error("a piece was not written where the last ended");
-    h.extend_from_slice(this.written, bytes);
+    if (offset !== this.written.length) return failure("a piece was not written where the last ended");
+    appendBytes(this.written, bytes);
   }
 }

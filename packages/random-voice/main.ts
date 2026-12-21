@@ -1,11 +1,42 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_deref as asDeref,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  clone,
+  contains_key as containsKey,
+  decimal,
+  discord_person_id as discordPersonId,
+  discord_room_parts as discordRoomParts,
+  discord_server_id as discordServerId,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  insert,
+  integer,
+  is_some_and as matchesValue,
+  items,
+  map as mapValue,
+  retain,
+  sort_by_key as sortByKey,
+  strip_prefix as stripPrefix,
+  timers_after as timersAfter,
+} from "../../kit/helpers";
 import { Host, appNowMs, numericSetting } from "../../kit/host";
 import { Request, refusal } from "../../kit/request";
-import * as uiLib from "../../kit/ui";
-import * as voiceLib from "../../kit/voice";
+import * as ui from "../../kit/ui";
+import {
+  go_live as goLive,
+  join,
+  set_camera as setCamera,
+  set_deafened as setDeafened,
+  set_muted as setMuted,
+} from "../../kit/voice";
 
 export const SLOT = "account.panel";
 export const AFTER_MS = 400;
@@ -13,7 +44,7 @@ export const AFTER_TRIES = 30;
 export const NO_LIMIT = 99;
 
 export function bare(id: string) {
-  return h.discord_server_id(id);
+  return discordServerId(id);
 }
 
 /** The original's `matchesOperation`: `more` is the channel having more people than the amount. */
@@ -41,7 +72,7 @@ export function hasStateFilters(rules: Rules) {
 export function passes(channel: Channel, rules: Rules) {
   const limit = channel.user_limit ?? NO_LIMIT;
   if (
-    !compares(rules.spaces_op, h.saturating_sub(limit, channel.people.length), rules.spaces) ||
+    !compares(rules.spaces_op, Math.max(0, limit - channel.people.length), rules.spaces) ||
     !compares(rules.op, channel.people.length, rules.amount) ||
     !compares(rules.limit_op, limit, rules.limit)
   )
@@ -53,79 +84,63 @@ export function passes(channel: Channel, rules: Rules) {
 }
 
 export function inScope(server: string, rules: Rules) {
-  const asStrResult = rules.mode;
-  if (asStrResult === "only") return rules.servers.some((s) => bare(s) === server);
-  if (asStrResult === "except") return !rules.servers.some((s) => bare(s) === server);
+  const mode = rules.mode;
+  if (mode === "only") return rules.servers.some((s) => bare(s) === server);
+  if (mode === "except") return !rules.servers.some((s) => bare(s) === server);
   return true;
 }
 
 /** The channels of `rooms` (what `rooms.list` answers) a join may pick, before the AFK test. */
-export function candidates(rooms: Json[], rules: Rules, current: string | undefined) {
-  try {
-    return h.collect(
-      h.filter(
-        h.filter(
-          h.filter_map(h.iter(rooms), (r) => {
-            try {
-              const room = h.requireValue(
-                h.otherwise(h.as_str(h.get(r, "room")), () => h.as_str(h.get(r, "id"))),
-              );
-              const requireValueResult = h.requireValue(h.discord_room_parts(room));
-              const [server, channel] = requireValueResult;
-              if (
-                server === "@me" ||
-                (h.as_bool(h.get(r, "dm")) ?? false) ||
-                (h.as_bool(h.get(r, "group")) ?? false)
-              )
-                return;
-              const people = h.collect(
-                h.filter_map(h.iter(h.requireValue(h.as_array(h.get(r, "voice")))), (p) => {
-                  try {
-                    return Object.assign(new Who(), {
-                      id: h.requireValue(h.as_str(p?.id)),
-                      own: h.as_bool(p?.own) ?? false,
-                      muted: h.as_bool(p?.muted) ?? false,
-                      deafened: h.as_bool(p?.deafened) ?? false,
-                      streaming: h.as_bool(p?.streaming) ?? false,
-                      video: h.as_bool(p?.video) ?? false,
-                    });
-                  } catch (error) {
-                    return h.propagate(error);
-                  }
-                }),
-              );
-              if (people.length === 0 || people.some((p) => p.own) || h.equal(current, room)) return;
-              return Object.assign(new Channel(), {
-                room,
-                server,
-                channel,
-                people,
-                user_limit: h.filter(
-                  h.map(h.as_u64(h.get(r, "user_limit")), (n) => h.integer(n)),
-                  (n) => n > 0,
-                ),
-                stage: h.as_str(h.get(r, "kind")) === "stage",
-              });
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-          (c) => inScope(c.server, rules),
+export function candidates(rooms: Json[], rules: Rules, current: string | undefined): Channel[] {
+  return rooms
+    .map((r) => {
+      const room = asString(getField(r, "room")) ?? asString(getField(r, "id"));
+      if (room == null) return;
+      const result = discordRoomParts(room);
+      if (result == null) return;
+      const [server, channel] = result;
+      if (
+        server === "@me" ||
+        (asBoolean(getField(r, "dm")) ?? false) ||
+        (asBoolean(getField(r, "group")) ?? false)
+      )
+        return;
+      const people = (asArray(getField(r, "voice")) ?? [])
+        .map((p) => {
+          const identifier = asString(p?.id);
+          if (identifier == null) return;
+          return Object.assign(new Who(), {
+            id: identifier,
+            own: asBoolean(p?.own) ?? false,
+            muted: asBoolean(p?.muted) ?? false,
+            deafened: asBoolean(p?.deafened) ?? false,
+            streaming: asBoolean(p?.streaming) ?? false,
+            video: asBoolean(p?.video) ?? false,
+          });
+        })
+        .filter((value) => value != null);
+      if (people.length === 0 || people.some((p) => p.own) || current === room) return;
+      return Object.assign(new Channel(), {
+        room,
+        server,
+        channel,
+        people,
+        user_limit: filterValue(
+          mapValue(asUnsigned(getField(r, "user_limit")), (n) => integer(n)),
+          (n) => n > 0,
         ),
-        (c) => passes(c, rules),
-      ),
-    );
-  } catch (error) {
-    return h.propagate(error);
-  }
+        stage: asString(getField(r, "kind")) === "stage",
+      });
+    })
+    .filter((value) => value != null)
+    .filter((c) => inScope(c.server, rules))
+    .filter((c) => passes(c, rules));
 }
 
 /** The pool a random pick is made from: channels with friends first, when that is wanted and there are some. */
 export function pool(found: Channel[], rules: Rules, friends: string[]) {
   if (rules.friends_first) {
-    const with_ = found.filter((c) =>
-      c.people.some((p) => friends.some((f) => f === h.discord_person_id(p.id))),
-    );
+    const with_ = found.filter((c) => c.people.some((p) => friends.some((f) => f === discordPersonId(p.id))));
     if (with_.length !== 0) return with_;
   }
   return [...found];
@@ -176,553 +191,465 @@ export class Rules {
   limit = 0;
   avoid_stages = false;
 }
+const host = new Host();
+let currentFriends: string[] = [];
 
-export class RandomVoice {
-  host = new Host();
-  friends: string[] = [];
+/** The account's servers: (bare id, name). */
+let currentServers: [string, string][] = [];
 
-  /** The account's servers: (bare id, name). */
-  servers: [string, string][] = [];
+/** A server's AFK channel (bare id), once asked; `undefined` for none. */
+const currentAfk: Record<string, string | undefined> = Object.create(null);
 
-  /** A server's AFK channel (bare id), once asked; `undefined` for none. */
-  afk: Record<string, string | undefined> = Object.create(null);
+/** A search waiting for AFK channels: what it found, and the servers still to answer. */
+let waiting: [Channel[], string[]] | undefined = undefined;
 
-  /** A search waiting for AFK channels: what it found, and the servers still to answer. */
-  waiting: [Channel[], string[]] | undefined = undefined;
+/** A joined channel's follow-ups, and how many times they were looked for. */
+let after: [string, number] | undefined = undefined;
 
-  /** A joined channel's follow-ups, and how many times they were looked for. */
-  after: [string, number] | undefined = undefined;
+/** How many others were in the call this account is in, to tell when it emptied. */
+let currentOthers = 0;
+let seed = 0;
 
-  /** How many others were in the call this account is in, to tell when it emptied. */
-  others = 0;
-  seed = 0;
-
-  rules() {
-    let servers;
-    const list = this.host.setting("servers");
-    if (list != null && Array.isArray(list)) {
-      servers = h.collect(h.filter_map(h.iter(list), (v) => h.as_str(v)));
-    } else {
-      servers = [];
-    }
-    return Object.assign(new Rules(), {
-      mode: this.host.string("servers_mode"),
-      servers,
-      op: this.host.string("user_amount_operation"),
-      amount: Math.trunc(Math.max(numericSetting(this.host, "user_amount"), 0.0)),
-      friends_first: this.host.boolean("prioritize_friends"),
-      avoid_afk: this.host.boolean("avoid_afk"),
-      video: this.host.boolean("video"),
-      stream: this.host.boolean("stream"),
-      mute: this.host.boolean("mute"),
-      deafen: this.host.boolean("deafen"),
-      include: this.host.boolean("include_states"),
-      avoid: this.host.boolean("avoid_states"),
-      spaces_op: this.host.string("spaces_left_operation"),
-      spaces: Math.trunc(Math.max(numericSetting(this.host, "spaces_left"), 0.0)),
-      limit_op: this.host.string("vc_limit_operation"),
-      limit: Math.trunc(Math.max(numericSetting(this.host, "vc_limit"), 0.0)),
-      avoid_stages: this.host.boolean("avoid_stages"),
-    });
+function readRules() {
+  let servers;
+  const list = host.setting("servers");
+  if (list != null && Array.isArray(list)) {
+    servers = list.map((v) => asString(v)).filter((value) => value != null);
+  } else {
+    servers = [];
   }
+  return Object.assign(new Rules(), {
+    mode: host.string("servers_mode"),
+    servers,
+    op: host.string("user_amount_operation"),
+    amount: Math.trunc(Math.max(numericSetting(host, "user_amount"), 0.0)),
+    friends_first: host.boolean("prioritize_friends"),
+    avoid_afk: host.boolean("avoid_afk"),
+    video: host.boolean("video"),
+    stream: host.boolean("stream"),
+    mute: host.boolean("mute"),
+    deafen: host.boolean("deafen"),
+    include: host.boolean("include_states"),
+    avoid: host.boolean("avoid_states"),
+    spaces_op: host.string("spaces_left_operation"),
+    spaces: Math.trunc(Math.max(numericSetting(host, "spaces_left"), 0.0)),
+    limit_op: host.string("vc_limit_operation"),
+    limit: Math.trunc(Math.max(numericSetting(host, "vc_limit"), 0.0)),
+    avoid_stages: host.boolean("avoid_stages"),
+  });
+}
 
-  withRandom(below: number) {
-    if (this.seed === 0) {
-      this.seed = appNowMs() | 1;
-    }
-    this.seed ^= this.seed << 13;
-    this.seed ^= this.seed >> 7;
-    this.seed ^= this.seed << 17;
-    return Math.trunc((this.seed >>> 0) % Math.trunc(Math.max(below, 1)));
+function withRandom(below: number) {
+  if (seed === 0) {
+    seed = appNowMs() | 1;
   }
+  seed ^= seed << 13;
+  seed ^= seed >> 7;
+  seed ^= seed << 17;
+  return Math.trunc((seed >>> 0) % Math.trunc(Math.max(below, 1)));
+}
 
-  panel() {
-    uiLib.set_slot(
-      SLOT,
-      uiLib.tree([
-        uiLib.row([
-          uiLib.at_end(uiLib.icon_button("random", "shuffle", "Random Voice")),
-          uiLib.at_end(uiLib.icon_button("filters", "settings", "Random Voice filters")),
-        ]),
+function panel() {
+  ui.set_slot(
+    SLOT,
+    ui.tree([
+      ui.row([
+        ui.at_end(ui.icon_button("random", "shuffle", "Random Voice")),
+        ui.at_end(ui.icon_button("filters", "settings", "Random Voice filters")),
       ]),
-    );
-  }
+    ]),
+  );
+}
 
-  /** The button: look for a channel and join it. */
-  joinRandom() {
-    const rules = this.rules();
-    let current;
-    const callResult = Request.create("voice.state", {}).call();
-    if (h.has(callResult, "ok") && callResult.ok != null) {
-      const v = callResult.ok;
-      current = h.as_str(h.get(v, "room"));
-    } else {
-      current = undefined;
-    }
-    let nextRooms: Json[];
-    const nextCallResult = Request.create("rooms.list", {
-      limit: 2000,
-    }).call();
-    if (h.has(nextCallResult, "ok") && Array.isArray(nextCallResult.ok)) {
-      const rooms = nextCallResult.ok;
-      nextRooms = rooms;
-    } else {
-      nextRooms = [];
-    }
-    const found = candidates(nextRooms, rules, current);
-    if (rules.avoid_afk) {
-      const missing = h.fold(
-        h.filter(
-          h.map(h.iter(found), (c) => h.clone(c.server)),
-          (s) => !h.contains_key(this.afk, s),
-        ),
-        [],
-        (item, s) => {
-          let all = item;
-          if (!h.contains(all, s)) {
-            all = h.append(all, s);
-          }
-          return all;
-        },
-      );
-      if (missing.length !== 0) {
-        for (const item of h.items(missing)) {
-          const server = item;
-          const answer = this.host.ask(
-            "servers.details",
-            {
-              server,
-            },
-            `afk:${server}`,
-          );
-          if (answer != null) {
-            this.afkKnown(server, answer);
-          }
-        }
-        if (missing.some((s) => !h.contains_key(this.afk, s))) {
-          this.waiting = [found, missing];
-          return;
-        }
-      }
-    }
-    this.pick(found, rules);
+/** The button: look for a channel and join it. */
+function joinRandom() {
+  const rules = readRules();
+  let current;
+  const reply = Request.create("voice.state", {}).call();
+  if (hasField(reply, "ok") && reply.ok != null) {
+    const v = reply.ok;
+    current = asString(getField(v, "room"));
+  } else {
+    current = undefined;
   }
-
-  afkKnown(server: string, answer: Answer) {
-    let afk;
-    if (h.has(answer, "ok")) {
-      const details = answer.ok;
-      afk = h.map(h.as_str(h.get(details, "afk_channel")), (c) => h.rsplit(c, ":").next() ?? c);
-    } else {
-      afk = undefined;
-    }
-    h.insert(this.afk, server, afk);
-    const takeResult = h.take(this.waiting, (v) => (this.waiting = undefined));
-    if (takeResult != null) {
-      const [found, servers] = takeResult;
-      if (h.all(h.iter(servers), (s) => h.contains_key(this.afk, s))) {
-        const rules = this.rules();
-        this.pick(found, rules);
-      } else {
-        this.waiting = [found, servers];
-      }
-    }
+  let nextRooms: Json[];
+  const nextReply = Request.create("rooms.list", {
+    limit: 2000,
+  }).call();
+  if (hasField(nextReply, "ok") && Array.isArray(nextReply.ok)) {
+    const rooms = nextReply.ok;
+    nextRooms = rooms;
+  } else {
+    nextRooms = [];
   }
-
-  pick(found: Channel[], rules: Rules) {
-    const nextFound = found.filter(
-      (c) => !(rules.avoid_afk && h.equal(h.and_then(h.get(this.afk, c.server), h.as_deref), c.channel)),
-    );
-    const friends = h.clone(this.friends);
-    let chosen;
-    const nextPool = pool(nextFound, rules, friends);
-    if (nextPool.length === 0) {
-      chosen = undefined;
-    } else {
-      const at = this.withRandom(nextPool.length);
-      chosen = h.clone(nextPool[at]);
-    }
-    const entry = chosen;
-    if (entry == null) {
-      uiLib.toast_icon("Failed to find a voice channel.", "close");
-      return;
-    }
-    const channel = entry;
-    const answer = voiceLib.join(channel.room, false).ask(this.host, `join:${channel.room}`);
-    if (answer != null) {
-      this.joined(channel.room, answer);
-    }
-  }
-
-  /** Yapfast's answer to the join, at once or later. */
-  joined(room: string, answer: Answer) {
-    const why = refusal(answer);
-    if (why != null) {
-      uiLib.toast_icon(`Couldn't join: ${why}`, "close");
-    } else {
-      if (this.host.boolean("self_deafen")) {
-        voiceLib.set_deafened(true);
-      } else if (this.host.boolean("self_mute")) {
-        voiceLib.set_muted(true);
-      }
-      if (this.host.boolean("notify_join")) {
-        uiLib.toast_icon("Joining a random voice channel", "shuffle");
-      }
-      if (this.host.boolean("auto_navigate")) {
-        Request.create("discord.open_room", {
-          room,
-        }).post();
-      }
-      if (this.host.boolean("auto_camera") || this.host.boolean("auto_stream")) {
-        this.after = [room, 0];
-        h.timers_after(AFTER_MS, "after");
-      }
-    }
-  }
-
-  /** The camera and the share, once the call is joined (the original's `runAfterVoiceJoin`). */
-  followUp() {
-    const cloneResult = h.clone(this.after);
-    if (cloneResult == null) return;
-    const [room, tries] = cloneResult;
-    const joined = (() => {
-      const callResult = Request.create("voice.state", {}).call();
-      if (
-        h.has(callResult, "ok") &&
-        h.equal(h.as_str(h.get(callResult.ok, "room")), h.as_str(room)) &&
-        h.as_str(h.get(callResult.ok, "phase")) === "connected"
-      ) {
-        return true;
-      } else {
-        return false;
-      }
-    })();
-    if (!joined) {
-      if (tries < AFTER_TRIES) {
-        this.after = [room, tries + 1];
-        h.timers_after(AFTER_MS, "after");
-      } else {
-        this.after = undefined;
-      }
-      return;
-    }
-    this.after = undefined;
-    {
-      let entry;
-      let answer;
-      if (
-        this.host.boolean("auto_camera") &&
-        ((entry = voiceLib.set_camera(true).ask(this.host, "camera")), entry != null) &&
-        ((answer = entry), true)
-      ) {
-        this.followed("camera", answer);
-      }
-    }
-    {
-      let entry;
-      let answer;
-      if (
-        this.host.boolean("auto_stream") &&
-        ((entry = voiceLib.go_live(undefined, undefined).ask(this.host, "golive")), entry != null) &&
-        ((answer = entry), true)
-      ) {
-        this.followed("golive", answer);
-      }
-    }
-  }
-
-  /** The camera's or the share's answer: a refusal says why. */
-  followed(tag: string, answer: Answer) {
-    const why = refusal(answer);
-    if (why != null) {
-      const what = tag === "camera" ? "turn the camera on" : "go live";
-      uiLib.toast_icon(`Couldn't ${what}: ${why}`, "close");
-    }
-  }
-
-  voiceState(payload: Json) {
-    const people = h.clone(h.as_array(h.get(payload, "people"))) ?? [];
-    const others = h.filter(h.iter(people), (p) => !(h.as_bool(p?.own) ?? false)).count();
-    const inCall = h.is_some_and(h.as_str(h.get(payload, "room")), (r) => !h.is_empty(r));
-    const emptied = inCall && this.others > 0 && others === 0;
-    this.others = inCall ? others : 0;
-    if (emptied && this.host.boolean("leave_empty")) {
-      uiLib.set_slot(
-        "toast",
-        uiLib.tree([
-          uiLib.row([
-            uiLib.list_row("", "Everyone left", "Find another voice channel?", false, [
-              uiLib.small(uiLib.primary("again", "Find one")),
-            ]),
-          ]),
-        ]),
-      );
-    }
-  }
-
-  /** The original's right-click menu, as a dialog. */
-  dialog() {
-    const rules = this.rules();
-    let rows = [uiLib.row([uiLib.title("Random Voice")])];
-    rows = h.append(rows, uiLib.row([uiLib.caption("Servers")]));
-    const modes = ["All servers", "Only these", "All but these"];
-    let mode;
-    const asStrResult = rules.mode;
-    if (asStrResult === "only") {
-      mode = modes[1];
-    } else if (asStrResult === "except") {
-      mode = modes[2];
-    } else {
-      mode = modes[0];
-    }
-    rows = h.append(rows, uiLib.row([uiLib.segmented("mode", modes, mode)]));
-    if (rules.mode !== "all") {
-      for (const item of h.items(this.servers)) {
-        const [id, name] = item;
-        const on = h.any(h.iter(rules.servers), (s) => bare(s) === id);
-        rows = h.append(rows, uiLib.row([uiLib.toggle(`srv:${id}`, uiLib.clip(name, 60), on)]));
-      }
-    }
-    rows = h.append(rows, uiLib.row([uiLib.caption("State filters")]));
-    for (const item of h.items([
-      ["mute", "Muted"],
-      ["deafen", "Deafened"],
-      ["video", "Camera"],
-      ["stream", "Stream"],
-    ])) {
-      const [key, label] = item;
-      rows = h.append(rows, uiLib.row([uiLib.toggle(`t:${key}`, label, this.host.boolean(key))]));
-    }
-    rows = h.append(rows, uiLib.row([uiLib.toggle("t:include_states", "Include filters", rules.include)]));
-    rows = h.append(rows, uiLib.row([uiLib.toggle("t:avoid_states", "Avoid filters", rules.avoid)]));
-    rows = h.append(rows, uiLib.row([uiLib.caption("User amount")]));
-    rows = h.append(
-      rows,
-      uiLib.row([
-        uiLib.slider(
-          "amount",
-          `${rules.amount} user${rules.amount === 1 ? "" : "s"}`,
-          rules.amount,
-          0.0,
-          15.0,
-        ),
-      ]),
-    );
-    const ops = ["More than", "Less than", "Equal to"];
-    const pick = (op: string) => {
-      if (op === "less") return ops[1];
-      if (op === "equal") return ops[2];
-      return ops[0];
-    };
-    rows = h.append(rows, uiLib.row([uiLib.segmented("op", ops, pick(rules.op))]));
-    rows = h.append(rows, uiLib.row([uiLib.caption("Spaces left")]));
-    rows = h.append(
-      rows,
-      uiLib.row([
-        uiLib.slider(
-          "spaces",
-          `${rules.spaces} space${rules.spaces === 1 ? "" : "s"}`,
-          rules.spaces,
-          0.0,
-          15.0,
-        ),
-      ]),
-    );
-    rows = h.append(rows, uiLib.row([uiLib.segmented("spaces_op", ops, pick(rules.spaces_op))]));
-    rows = h.append(rows, uiLib.row([uiLib.caption("Voice limit")]));
-    rows = h.append(
-      rows,
-      uiLib.row([uiLib.slider("limit", `limit of ${rules.limit}`, rules.limit, 1.0, 15.0)]),
-    );
-    rows = h.append(rows, uiLib.row([uiLib.segmented("limit_op", ops, pick(rules.limit_op))]));
-    rows = h.append(rows, uiLib.row([uiLib.caption("Join settings")]));
-    for (const item of h.items([
-      ["auto_camera", "Auto camera"],
-      ["auto_stream", "Auto stream"],
-      ["self_mute", "Auto mute"],
-      ["self_deafen", "Auto deafen"],
-      ["leave_empty", "Leave when empty"],
-      ["auto_navigate", "Auto navigate"],
-      ["prioritize_friends", "Prioritize friends"],
-      ["avoid_stages", "Avoid stage"],
-      ["avoid_afk", "Avoid AFK"],
-    ])) {
-      const [key, label] = item;
-      rows = h.append(rows, uiLib.row([uiLib.toggle(`t:${key}`, label, this.host.boolean(key))]));
-    }
-    uiLib.set_slot("dialog", uiLib.tree(rows));
-  }
-
-  dialogInput(id: string, value: string) {
-    const key = h.strip_prefix(id, "t:");
-    if (key != null) {
-      this.host.set(key, value === "true");
-    } else {
-      const server = h.strip_prefix(id, "srv:");
-      if (server != null) {
-        let list = h.collect(h.map(h.iter(this.rules().servers), (s) => `discord:${bare(s)}`));
-        const full = `discord:${server}`;
-        if (value === "true") {
-          if (!h.contains(list, full)) {
-            list = h.append(list, full);
-          }
-        } else {
-          h.retain(list, (s) => !h.equal(s, full));
-        }
-        this.host.set("servers", list);
-      } else if (id === "mode") {
-        let mode;
-        if (value === "Only these") {
-          mode = "only";
-        } else if (value === "All but these") {
-          mode = "except";
-        } else {
-          mode = "all";
-        }
-        this.host.set("servers_mode", mode);
-      } else {
-        const result = (() => {
-          if (id === "op") return "user_amount_operation";
-          if (id === "spaces_op") return "spaces_left_operation";
-          if (id === "limit_op") return "vc_limit_operation";
-        })();
-        if (result != null) {
-          let op;
-          if (value === "Less than") {
-            op = "less";
-          } else if (value === "Equal to") {
-            op = "equal";
-          } else {
-            op = "more";
-          }
-          this.host.set(result, op);
-        } else {
-          const nextResult = (() => {
-            if (id === "amount") return "user_amount";
-            if (id === "spaces") return "spaces_left";
-            if (id === "limit") return "vc_limit";
-          })();
-          if (nextResult != null) {
-            const key = nextResult;
-            this.host.set(key, Math.round(h.decimal(value) ?? 0.0));
-          }
-        }
-      }
-    }
-    this.dialog();
-  }
-
-  handleReply(tag: string, answer: Answer) {
-    try {
-      const server = h.strip_prefix(tag, "afk:");
-      if (server != null) return this.afkKnown(server, answer);
-      const room = h.strip_prefix(tag, "join:");
-      if (room != null) return this.joined(room, answer);
-      if (tag === "camera" || tag === "golive") return this.followed(tag, answer);
-      const entry = [tag, answer] as const;
-      if (entry[0] === "friends" && h.has(entry[1], "ok") && Array.isArray(entry[1].ok)) {
-        const list = entry[1].ok;
-        this.friends = h.collect(
-          h.map(
-            h.filter_map(h.iter(list), (f) => h.as_str(h.get(f, "id"))),
-            (id) => h.discord_person_id(id),
-          ),
+  const found = candidates(nextRooms, rules, current);
+  if (rules.avoid_afk) {
+    const missing = [
+      ...new Set(found.map((c) => c.server).filter((server) => !Object.hasOwn(currentAfk, server))),
+    ];
+    if (missing.length !== 0) {
+      for (const server of items(missing)) {
+        const answer = host.ask(
+          "servers.details",
+          {
+            server,
+          },
+          `afk:${server}`,
         );
-      } else if (entry[0] === "servers" && h.has(entry[1], "ok") && Array.isArray(entry[1].ok)) {
-        const list = entry[1].ok;
-        this.servers = h.collect(
-          h.filter_map(h.iter(list), (s) => {
-            try {
-              return [
-                bare(h.requireValue(h.as_str(h.get(s, "id")))),
-                h.requireValue(h.as_str(h.get(s, "name"))),
-              ];
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
-        h.sort_by_key(this.servers, (item) => {
-          const n = item[1];
-          return n.toLowerCase();
-        });
+        if (answer != null) {
+          afkKnown(server, answer);
+        }
       }
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.panel();
-    for (const item of h.items([
-      ["people.friends", "friends"],
-      ["servers.list", "servers"],
-    ])) {
-      const [method, tag] = item;
-      const answer = this.host.ask(method, {}, tag);
-      if (answer != null) {
-        this.handleReply(tag, answer);
+      if (missing.some((s) => !containsKey(currentAfk, s))) {
+        waiting = [found, missing];
+        return;
       }
     }
   }
+  pickChannel(found, rules);
+}
 
-  handleResults(ctx: Batch) {
-    for (const item of h.items(this.host.absorb(ctx).replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
+function afkKnown(server: string, answer: Answer) {
+  let afk;
+  if (hasField(answer, "ok")) {
+    const details = answer.ok;
+    afk = mapValue(asString(getField(details, "afk_channel")), (c) => c.split(":").at(-1) ?? c);
+  } else {
+    afk = undefined;
   }
-
-  handleEvent(event: Event) {
-    if (event.kind === "voice_state") {
-      const payload = h.clone(event.payload);
-      this.voiceState(payload);
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag === "after") {
-      this.followUp();
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "keybind" && input.action === "random") {
-      this.joinRandom();
-    } else if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      const value = input.value;
-      const entry = [slot, id] as const;
-      if (entry[0] === SLOT && entry[1] === "random") {
-        this.joinRandom();
-      } else if (entry[0] === SLOT && entry[1] === "filters") {
-        this.dialog();
-      } else if (entry[0] === "toast" && entry[1] === "again") {
-        uiLib.clear_slot("toast");
-        this.joinRandom();
-      } else if (entry[0] === "dialog") {
-        this.dialogInput(id, value);
-      }
+  insert(currentAfk, server, afk);
+  const pending = waiting;
+  waiting = undefined;
+  if (pending != null) {
+    const [found, servers] = pending;
+    if (servers.every((s) => containsKey(currentAfk, s))) {
+      const rules = readRules();
+      pickChannel(found, rules);
+    } else {
+      waiting = [found, servers];
     }
   }
 }
 
-const plugin = new RandomVoice();
+function pickChannel(found: Channel[], rules: Rules) {
+  const nextFound = found.filter(
+    (c) => !(rules.avoid_afk && andThen(getField(currentAfk, c.server), asDeref) === c.channel),
+  );
+  const friends = currentFriends;
+  let chosen;
+  const nextPool = pool(nextFound, rules, friends);
+  if (nextPool.length === 0) {
+    chosen = undefined;
+  } else {
+    const at = withRandom(nextPool.length);
+    chosen = clone(nextPool[at]);
+  }
+  const entry = chosen;
+  if (entry == null) {
+    ui.toast_icon("Failed to find a voice channel.", "close");
+    return;
+  }
+  const channel = entry;
+  const answer = join(channel.room, false).ask(host, `join:${channel.room}`);
+  if (answer != null) {
+    joinedChannel(channel.room, answer);
+  }
+}
+
+/** Yapfast's answer to the join, at once or later. */
+function joinedChannel(room: string, answer: Answer) {
+  const why = refusal(answer);
+  if (why != null) {
+    ui.toast_icon(`Couldn't join: ${why}`, "close");
+  } else {
+    if (host.boolean("self_deafen")) {
+      setDeafened(true);
+    } else if (host.boolean("self_mute")) {
+      setMuted(true);
+    }
+    if (host.boolean("notify_join")) {
+      ui.toast_icon("Joining a random voice channel", "shuffle");
+    }
+    if (host.boolean("auto_navigate")) {
+      Request.create("discord.open_room", {
+        room,
+      }).post();
+    }
+    if (host.boolean("auto_camera") || host.boolean("auto_stream")) {
+      after = [room, 0];
+      timersAfter(AFTER_MS, "after");
+    }
+  }
+}
+
+/** The camera and the share, once the call is joined (the original's `runAfterVoiceJoin`). */
+function followUp() {
+  const saved = clone(after);
+  if (saved == null) return;
+  const [room, tries] = saved;
+  const state = Request.create("voice.state", {}).call();
+  const joined =
+    hasField(state, "ok") &&
+    getField(state.ok, "room") === room &&
+    getField(state.ok, "phase") === "connected";
+  if (!joined) {
+    if (tries < AFTER_TRIES) {
+      after = [room, tries + 1];
+      timersAfter(AFTER_MS, "after");
+    } else {
+      after = undefined;
+    }
+    return;
+  }
+  after = undefined;
+  if (host.boolean("auto_camera")) {
+    const answer = setCamera(true).ask(host, "camera");
+    if (answer) followed("camera", answer);
+  }
+  if (host.boolean("auto_stream")) {
+    const answer = goLive(undefined, undefined).ask(host, "golive");
+    if (answer) followed("golive", answer);
+  }
+}
+
+/** The camera's or the share's answer: a refusal says why. */
+function followed(tag: string, answer: Answer) {
+  const why = refusal(answer);
+  if (why != null) {
+    const what = tag === "camera" ? "turn the camera on" : "go live";
+    ui.toast_icon(`Couldn't ${what}: ${why}`, "close");
+  }
+}
+
+function voiceState(payload: Json) {
+  const people = asArray(getField(payload, "people")) ?? [];
+  const others = people.filter((p) => !(asBoolean(p?.own) ?? false)).length;
+  const inCall = matchesValue(asString(getField(payload, "room")), (r) => !!r?.length);
+  const emptied = inCall && currentOthers > 0 && others === 0;
+  currentOthers = inCall ? others : 0;
+  if (emptied && host.boolean("leave_empty")) {
+    ui.set_slot(
+      "toast",
+      ui.tree([
+        ui.row([
+          ui.list_row("", "Everyone left", "Find another voice channel?", false, [
+            ui.small(ui.primary("again", "Find one")),
+          ]),
+        ]),
+      ]),
+    );
+  }
+}
+
+/** The original's right-click menu, as a dialog. */
+function dialog() {
+  const rules = readRules();
+  const rows = [ui.row([ui.title("Random Voice")])];
+  rows.push(ui.row([ui.caption("Servers")]));
+  const modes = ["All servers", "Only these", "All but these"];
+  let mode;
+  const textValue = rules.mode;
+  if (textValue === "only") {
+    mode = modes[1];
+  } else if (textValue === "except") {
+    mode = modes[2];
+  } else {
+    mode = modes[0];
+  }
+  rows.push(ui.row([ui.segmented("mode", modes, mode)]));
+  if (rules.mode !== "all") {
+    for (const [id, name] of currentServers) {
+      const on = rules.servers.some((s) => bare(s) === id);
+      rows.push(ui.row([ui.toggle(`srv:${id}`, ui.clip(name, 60), on)]));
+    }
+  }
+  rows.push(ui.row([ui.caption("State filters")]));
+  for (const [key, label] of [
+    ["mute", "Muted"],
+    ["deafen", "Deafened"],
+    ["video", "Camera"],
+    ["stream", "Stream"],
+  ]) {
+    rows.push(ui.row([ui.toggle(`t:${key}`, label, host.boolean(key))]));
+  }
+  rows.push(ui.row([ui.toggle("t:include_states", "Include filters", rules.include)]));
+  rows.push(ui.row([ui.toggle("t:avoid_states", "Avoid filters", rules.avoid)]));
+  rows.push(ui.row([ui.caption("User amount")]));
+  rows.push(
+    ui.row([
+      ui.slider("amount", `${rules.amount} user${rules.amount === 1 ? "" : "s"}`, rules.amount, 0.0, 15.0),
+    ]),
+  );
+  const ops = ["More than", "Less than", "Equal to"];
+  const pick = (op: string) => {
+    if (op === "less") return ops[1];
+    if (op === "equal") return ops[2];
+    return ops[0];
+  };
+  rows.push(ui.row([ui.segmented("op", ops, pick(rules.op))]));
+  rows.push(ui.row([ui.caption("Spaces left")]));
+  rows.push(
+    ui.row([
+      ui.slider("spaces", `${rules.spaces} space${rules.spaces === 1 ? "" : "s"}`, rules.spaces, 0.0, 15.0),
+    ]),
+  );
+  rows.push(ui.row([ui.segmented("spaces_op", ops, pick(rules.spaces_op))]));
+  rows.push(ui.row([ui.caption("Voice limit")]));
+  rows.push(ui.row([ui.slider("limit", `limit of ${rules.limit}`, rules.limit, 1.0, 15.0)]));
+  rows.push(ui.row([ui.segmented("limit_op", ops, pick(rules.limit_op))]));
+  rows.push(ui.row([ui.caption("Join settings")]));
+  for (const [key, label] of [
+    ["auto_camera", "Auto camera"],
+    ["auto_stream", "Auto stream"],
+    ["self_mute", "Auto mute"],
+    ["self_deafen", "Auto deafen"],
+    ["leave_empty", "Leave when empty"],
+    ["auto_navigate", "Auto navigate"],
+    ["prioritize_friends", "Prioritize friends"],
+    ["avoid_stages", "Avoid stage"],
+    ["avoid_afk", "Avoid AFK"],
+  ]) {
+    rows.push(ui.row([ui.toggle(`t:${key}`, label, host.boolean(key))]));
+  }
+  ui.set_slot("dialog", ui.tree(rows));
+}
+
+function dialogInput(id: string, value: string) {
+  const key = stripPrefix(id, "t:");
+  if (key != null) {
+    host.set(key, value === "true");
+  } else {
+    const server = stripPrefix(id, "srv:");
+    if (server != null) {
+      const list = readRules().servers.map((s) => `discord:${bare(s)}`);
+      const full = `discord:${server}`;
+      if (value === "true") {
+        if (!list.includes(full)) {
+          list.push(full);
+        }
+      } else {
+        retain(list, (s) => s !== full);
+      }
+      host.set("servers", list);
+    } else if (id === "mode") {
+      let mode;
+      if (value === "Only these") {
+        mode = "only";
+      } else if (value === "All but these") {
+        mode = "except";
+      } else {
+        mode = "all";
+      }
+      host.set("servers_mode", mode);
+    } else {
+      const operations: Record<string, string> = {
+        op: "user_amount_operation",
+        spaces_op: "spaces_left_operation",
+        limit_op: "vc_limit_operation",
+      };
+      const counts: Record<string, string> = {
+        amount: "user_amount",
+        spaces: "spaces_left",
+        limit: "vc_limit",
+      };
+      if (Object.hasOwn(operations, id))
+        host.set(operations[id], value === "Less than" ? "less" : value === "Equal to" ? "equal" : "more");
+      else if (Object.hasOwn(counts, id)) host.set(counts[id], Math.round(decimal(value) ?? 0));
+    }
+  }
+  dialog();
+}
+
+function handleReply(tag: string, answer: Answer) {
+  const server = stripPrefix(tag, "afk:");
+  if (server != null) return afkKnown(server, answer);
+  const room = stripPrefix(tag, "join:");
+  if (room != null) return joinedChannel(room, answer);
+  if (tag === "camera" || tag === "golive") return followed(tag, answer);
+  if (tag === "friends" && hasField(answer, "ok") && Array.isArray(answer.ok)) {
+    const list = answer.ok;
+    currentFriends = list
+      .map((f) => asString(getField(f, "id")))
+      .filter((value) => value != null)
+      .map((id) => discordPersonId(id));
+  } else if (tag === "servers" && hasField(answer, "ok") && Array.isArray(answer.ok)) {
+    const list = answer.ok;
+    currentServers = list
+      .map((s): [string, string] | undefined => {
+        const identifier = asString(getField(s, "id"));
+        if (identifier == null) return;
+        const displayName = asString(getField(s, "name"));
+        if (displayName == null) return;
+        return [bare(identifier), displayName];
+      })
+      .filter((value) => value != null);
+    sortByKey(currentServers, (item) => {
+      const n = item[1];
+      return n.toLowerCase();
+    });
+  }
+}
+
+function activate(): undefined {
+  host.load(manifest);
+  host.read_all();
+  panel();
+  for (const [method, tag] of [
+    ["people.friends", "friends"],
+    ["servers.list", "servers"],
+  ]) {
+    const answer = host.ask(method, {}, tag);
+    if (answer != null) {
+      handleReply(tag, answer);
+    }
+  }
+}
+
+function handleResults(ctx: Batch) {
+  for (const [tag, answer] of host.absorb(ctx).replies) {
+    handleReply(tag, answer);
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "voice_state") {
+    const payload = event.payload;
+    voiceState(payload);
+  }
+}
+
+function handleTimer(tag: string) {
+  if (tag === "after") {
+    followUp();
+  }
+}
+
+function handleInput(input: Input): undefined {
+  if (input.kind === "keybind" && input.action === "random") {
+    joinRandom();
+  } else if (input.kind === "widget") {
+    const slot = input.slot;
+    const id = input.id;
+    const value = input.value;
+    if (slot === SLOT && id === "random") {
+      joinRandom();
+    } else if (slot === SLOT && id === "filters") {
+      dialog();
+    } else if (slot === "toast" && id === "again") {
+      ui.clear_slot("toast");
+      joinRandom();
+    } else if (slot === "dialog") {
+      dialogInput(id, value);
+    }
+  }
+}
+
 register({
-  activate() {
-    plugin.activate();
-  },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
+  activate,
+  input: handleInput,
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

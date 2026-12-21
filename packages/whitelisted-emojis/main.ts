@@ -1,14 +1,65 @@
 import { register, type Answer, type Batch, type Json, type Row } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  append,
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_slice as asSlice,
+  as_str as asString,
+  as_u64 as asUnsigned,
+  base64_decode as base64Decode,
+  clone,
+  collect,
+  contains,
+  dedup,
+  discord_emoji_url as discordEmojiUrl,
+  entry as kitEntry,
+  enumerate,
+  equal,
+  error as failure,
+  extend_from_slice as extendFromSlice,
+  extended,
+  failed,
+  filter as filterValue,
+  find as findItem,
+  from_utf8_lossy as fromUtf8Lossy,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert as kitInsert,
+  is_empty as isEmpty,
+  is_some_and as matchesValue,
+  items as kitItems,
+  iter as sequence,
+  json,
+  json_to_string_pretty as jsonToStringPretty,
+  len as lengthOf,
+  map as mapValue,
+  map_err as mapErr,
+  ok as success,
+  ok_or as okOr,
+  otherwise,
+  parse as parseInteger,
+  position,
+  reason as answerReason,
+  remove,
+  retain,
+  sort_by_key as sortByKey,
+  split_once as splitOnce,
+  take,
+  trim_end_matches as trimEndMatches,
+  trim_matches as trimMatches,
+  trim_start_matches as trimStartMatches,
+  unique,
+} from "../../kit/helpers";
 import { base, scan, unicodeIn } from "./emoji";
 import { Host, getStored, post, putStored } from "../../kit/host";
 import { PickerOptions, Suggestion, suggestions } from "../../kit/picker";
 import { migrate } from "../../kit/settings";
 import { discord_id } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const COMMON = [
   "😂",
   "😭",
@@ -51,7 +102,7 @@ export const PICTURES = 4000;
 /** The suggestions the plugin offers for the custom emoji on the list: each as Discord writes it. Names Yapfast takes are 2 to 32 letters, digits, `_`, `-` or `+`; shorter ones are left out. */
 export function suggested(list: Allowed[]) {
   const out: Suggestion[] = [];
-  for (const item of h.items(h.filter(h.iter(list), (entry) => entry.id.length !== 0))) {
+  for (const item of list.filter((entry) => entry.id.length !== 0)) {
     const insert = `<${item.animated ? "a" : ""}:${item.name}:${item.id}>`;
     const suggestion = Suggestion.create(item.name, insert).withDetail(item.server_name);
     if (suggestion.usable() && !out.some((known) => known.insert === suggestion.insert)) {
@@ -63,87 +114,76 @@ export function suggested(list: Allowed[]) {
 
 /** An emoji as a menu or a reaction names it: `name:id`, `<:name:id>` or the character. */
 export function reaction(key: string) {
-  const nextKey = key.trim();
-  const nextResult = h.iter(scan(nextKey)).next();
-  if (nextResult != null && nextResult?.variant === "Custom") {
-    const id = nextResult.id;
-    const name = nextResult.name;
-    const animated = nextKey.startsWith("<a:");
-    return Object.assign(Allowed.custom(id, name, "", ""), {
-      animated,
-    });
+  const text = key.trim();
+  const first = scan(text)[0];
+  const animated = text.startsWith("<a:");
+  if (first?.variant === "Custom") {
+    return Object.assign(Allowed.custom(first.id, first.name, "", ""), { animated });
   }
-  const rsplitOnceResult = h.rsplit_once(h.trim_start_matches(nextKey, "a:"), ":");
-  if (rsplitOnceResult != null) {
-    const [name, id] = rsplitOnceResult;
-    if (!h.is_empty(id) && /^[0-9]*$/.test(id))
-      return Object.assign(Allowed.custom(id, name, "", ""), {
-        animated: nextKey.startsWith("a:"),
+  const split = text.lastIndexOf(":");
+  if (split >= 0) {
+    const id = text.slice(split + 1);
+    const name = text.slice(0, split).replace(/^(?:a:)+/, "");
+    if (/^[0-9]+$/.test(id)) return Object.assign(Allowed.custom(id, name, "", ""), { animated });
+  }
+  if (first) return Allowed.unicode(first.data);
+}
+export function importEmojis(text: string) {
+  const value = mapErr(json(text), (error: unknown) => `it isn't JSON: ${error}`);
+  if (value == null) return failure("Missing emoji data");
+  if (failed(value)) return value;
+  const items = okOr(asArray(value?.emojis), "it has no `emojis` list");
+  if (failed(items)) return items;
+  const out: Allowed[] = [];
+  for (const item of kitItems(items)) {
+    const surrogates = asString(item?.surrogates) ?? asString(item?.text) ?? "";
+    const id = asString(item?.id) ?? "";
+    let entry;
+    if (!isEmpty(surrogates)) {
+      entry = Object.assign(Allowed.unicode(surrogates), {
+        name: asString(item?.name) ?? "",
       });
-  }
-  return h.map(h.iter(unicodeIn(nextKey)).next(), (text) => Allowed.unicode(text));
-}
-
-export function import_(text: string) {
-  try {
-    const value = h.requireValue(h.map_err(h.json(text), (error: unknown) => `it isn't JSON: ${error}`));
-    const items = h.requireValue(h.ok_or(h.as_array(value?.emojis), "it has no `emojis` list"));
-    const out: Allowed[] = [];
-    for (const item of h.items(items)) {
-      const surrogates = h.as_str(item?.surrogates) ?? h.as_str(item?.text) ?? "";
-      const id = h.as_str(item?.id) ?? "";
-      let entry;
-      if (!h.is_empty(surrogates)) {
-        entry = Object.assign(Allowed.unicode(surrogates), {
-          name: h.as_str(item?.name) ?? "",
-        });
-      } else if (!h.is_empty(id) && /^[0-9]*$/.test(id)) {
-        entry = Object.assign(
-          Allowed.custom(
-            id,
-            h.as_str(item?.name) ?? "emoji",
-            h.as_str(item?.guildId) ?? h.as_str(item?.server) ?? "",
-            h.as_str(item?.guildName) ?? "",
-          ),
-          {
-            animated: h.as_bool(item?.animated) ?? false,
-          },
-        );
-      } else {
-        continue;
-      }
-      if (!out.some((known) => known.same(entry))) {
-        out.push(entry);
-      }
+    } else if (!isEmpty(id) && /^[0-9]*$/.test(id)) {
+      entry = Object.assign(
+        Allowed.custom(
+          id,
+          asString(item?.name) ?? "emoji",
+          asString(item?.guildId) ?? asString(item?.server) ?? "",
+          asString(item?.guildName) ?? "",
+        ),
+        {
+          animated: item?.animated === true,
+        },
+      );
+    } else {
+      continue;
     }
-    return out;
-  } catch (error) {
-    return h.propagate(error);
+    if (!out.some((known) => known.same(entry))) {
+      out.push(entry);
+    }
   }
+  return out;
 }
-
-export function export_(list: any) {
-  const emojis = h.collect(
-    h.map(h.iter(list), (entry) => {
-      if (h.is_empty(entry.id))
-        return {
-          type: "emoji",
-          id: "",
-          name: entry.name,
-          surrogates: entry.text,
-        };
+export function exportEmojis(list: Allowed[]) {
+  const emojis = list.map((entry) => {
+    if (isEmpty(entry.id))
       return {
         type: "emoji",
-        id: entry.id,
+        id: "",
         name: entry.name,
-        guildId: entry.server,
-        guildName: entry.server_name,
-        animated: entry.animated,
+        surrogates: entry.text,
       };
-    }),
-  );
+    return {
+      type: "emoji",
+      id: entry.id,
+      name: entry.name,
+      guildId: entry.server,
+      guildName: entry.server_name,
+      animated: entry.animated,
+    };
+  });
   return (
-    h.json_to_string_pretty({
+    jsonToStringPretty({
       emojis,
     }) ?? ""
   );
@@ -151,38 +191,34 @@ export function export_(list: any) {
 
 /** Servers named by their channels, for a Yapfast without `servers.list`. */
 export function serversOfRooms(rooms: Json[]) {
-  let servers = [];
-  for (const room of h.items(rooms)) {
-    const asStrResult = h.as_str(room?.server);
-    if (asStrResult == null) continue;
-    const server = asStrResult;
-    if (server === "@me" || h.any(h.iter(servers), (entry) => h.equal(entry.id, server))) continue;
-    const names = h.collect(
-      h.filter_map(
-        h.filter(h.iter(rooms), (other) => h.equal(h.get(other, "server"), server)),
-        (other) => h.as_str(h.get(other, "name")),
-      ),
-    );
+  const servers: Named[] = [];
+  for (const room of rooms) {
+    if (!room || typeof room !== "object" || Array.isArray(room)) continue;
+    const textValue = asString(room?.server);
+    if (textValue == null) continue;
+    if (textValue === "@me" || servers.some((entry) => equal(entry.id, textValue))) continue;
+    const names = rooms
+      .filter((other) => equal(getField(other, "server"), textValue))
+      .map((other) => asString(getField(other, "name")))
+      .filter((item) => item != null);
     let nextName;
     const more = names.length;
     if (more === 0) {
-      nextName = `Server ${server}`;
+      nextName = `Server ${textValue}`;
     } else if (more === 1 || more === 2) {
       nextName = `Server · ${names.map((name) => `#${name}`).join(", ")}`;
     } else {
       nextName = `Server · #${names[0]}, #${names[1]} +${more - 2}`;
     }
-    servers = h.append(
-      servers,
+    servers.push(
       Object.assign(new Named(), {
-        id: server,
+        id: textValue,
         name: nextName,
       }),
     );
   }
   return servers;
 }
-
 export class Allowed {
   id = "";
   name = "";
@@ -192,7 +228,6 @@ export class Allowed {
 
   /** A custom emoji that moves, which Discord writes `<a:name:id>`. */
   animated = false;
-
   static custom(id: string, name: string, server: string, serverName: string) {
     return Object.assign(new Allowed(), {
       id,
@@ -201,808 +236,725 @@ export class Allowed {
       server_name: serverName,
     });
   }
-
   static unicode(text: string) {
     return Object.assign(new Allowed(), {
       text,
     });
   }
-
   same(other: Allowed) {
     if (this.id.length === 0 && other.id.length === 0) return base(this.text) === base(other.text);
     return this.id === other.id;
   }
 }
-
 export class Named {
   id = "";
   name = "";
 }
-
-export class Whitelist {
-  host = new Host();
-  list: Allowed[] = [];
-  servers: Named[] = [];
-
-  /** Each server's emoji as `(id, name)`, once read. */
-  emojis: Record<string, [string, string][]> = Object.create(null);
-
-  /** The ids of the custom emoji seen that move. */
-  moving: string[] = [];
-  chosen: Record<string, string> = Object.create(null);
-
-  /** What each picker's search holds. */
-  finding: Record<string, string> = Object.create(null);
-  typed = "";
-
-  /** Pictures for the pickers, by id: servers' icons and emoji's own. */
-  pictures: Record<string, string> = Object.create(null);
-  page_open = false;
-
-  /** An imported file's body as it is read, piece by piece. */
-  reading: [number, number[]] | undefined = undefined;
-
-  /** What the `:` suggestions do: with Server Emojis on, no server's emoji (Unicode's alone), and the allowed custom ones as the plugin's own. A refused call is quiet: the suggestions stay as Yapfast has them. */
-  apply() {
-    if (this.host.boolean("custom")) {
-      PickerOptions.create().withSuggest("Unicode").send();
-      suggestions(suggested(this.list)).done();
-    } else {
-      PickerOptions.create().send();
-      suggestions([]).done();
+const host = new Host();
+let allowed: Allowed[] = [];
+let currentServers: Named[] = [];
+/** Each server's emoji as `(id, name)`, once read. */
+const currentEmojis: Record<string, [string, string][]> = Object.create(null);
+/** The ids of the custom emoji seen that move. */
+const moving: string[] = [];
+const currentChosen: Record<string, string> = Object.create(null);
+/** What each picker's search holds. */
+const currentFinding: Record<string, string> = Object.create(null);
+let typed = "";
+/** Pictures for the pickers, by id: servers' icons and emoji's own. */
+const pictures: Record<string, string> = Object.create(null);
+let pageOpen = false;
+/** An imported file's body as it is read, piece by piece. */
+let currentReading: [number, number[]] | undefined = undefined;
+/** What the `:` suggestions do: with Server Emojis on, no server's emoji (Unicode's alone), and the allowed custom ones as the plugin's own. A refused call is quiet: the suggestions stay as Yapfast has them. */
+function apply() {
+  if (host.boolean("custom")) {
+    PickerOptions.create().withSuggest("Unicode").send();
+    suggestions(suggested(allowed)).done();
+  } else {
+    PickerOptions.create().send();
+    suggestions([]).done();
+  }
+}
+function toast(text: string) {
+  if (!host.boolean("disable_toasts")) {
+    uiLib.toast(text);
+  }
+}
+function save() {
+  const list = clone(allowed);
+  putStored(host, "list", list);
+  apply();
+  if (pageOpen) {
+    drawPage();
+  }
+}
+function addMany(entries: Allowed[]) {
+  let added = 0;
+  for (const entry of entries) {
+    if (!allowed.some((known) => known.same(entry))) {
+      allowed.push(entry);
+      added += 1;
     }
   }
-
-  toast(text: string) {
-    if (!this.host.boolean("disable_toasts")) {
-      uiLib.toast(text);
-    }
+  return added;
+}
+/** An older version's Show Toasts, turned off, becomes Disable Toasts on, once (the original's switch is the other way round). */
+function migrateToasts() {
+  migrate(host, "toasts", "disable_toasts", (old: Json) => mapValue(asBoolean(old), (show) => !show));
+}
+function ask(method: string, payload: Json, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
   }
-
-  save() {
-    const list = h.clone(this.list);
-    putStored(this.host, "list", list);
-    this.apply();
-    if (this.page_open) {
-      this.drawPage();
-    }
-  }
-
-  addMany(entries: Allowed[]) {
-    let added = 0;
-    for (const entry of h.items(entries)) {
-      if (!this.list.some((known) => known.same(entry))) {
-        this.list = h.append(this.list, entry);
-        added += 1;
-      }
-    }
-    return added;
-  }
-
-  /** An older version's Show Toasts, turned off, becomes Disable Toasts on, once (the original's switch is the other way round). */
-  migrateToasts() {
-    migrate(this.host, "toasts", "disable_toasts", (old: Json) => h.map(h.as_bool(old), (show) => !show));
-  }
-
-  ask(method: string, payload: Json, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
-  }
-
-  serverName(id: string) {
-    return h.otherwise(
-      h.map(
-        this.servers.find((server) => server.id === id),
-        (server) => h.clone(server.name),
-      ),
-      () => `Server ${id}`,
-    );
-  }
-
-  details(server: string, tag: string) {
-    this.ask(
-      "servers.details",
+}
+function getServerName(id: string) {
+  return otherwise(
+    mapValue(
+      currentServers.find((server) => server.id === id),
+      (server) => server.name,
+    ),
+    () => `Server ${id}`,
+  );
+}
+function details(server: string, tag: string) {
+  ask(
+    "servers.details",
+    {
+      server,
+    },
+    `${tag}:${server}`,
+  );
+}
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "servers" && answer === "unsupported") {
+    ask(
+      "rooms.list",
       {
-        server,
+        limit: 400,
       },
-      `${tag}:${server}`,
+      "rooms",
     );
+    return;
   }
-
-  handleReply(tag: string, answer: Answer) {
-    try {
-      if (tag === "servers" && answer === "unsupported") {
-        this.ask(
-          "rooms.list",
-          {
-            limit: 400,
-          },
-          "rooms",
-        );
-        return;
-      }
-      if (tag === "opened" || tag === "read") {
-        this.importReply(tag, answer);
-        return;
-      }
-      if (tag === "saved") {
-        if (h.has(answer, "ok") && h.get(answer.ok, "saved") === true) {
-          this.toast("Successfully exported emojis");
-        } else if (!h.has(answer, "ok"))
-          if (h.has(answer, "denied") || h.has(answer, "error")) {
-            const reason = h.reason(answer);
-            uiLib.toast(`Couldn't export: ${reason}`);
-          } else {
-            uiLib.toast("Couldn't export: this Yapfast can't save files");
-          }
-        return;
-      }
-      let nextEntry;
-      if (h.has(answer, "ok")) {
-        const value = answer.ok;
-        nextEntry = value;
-      } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-        const reason = h.reason(answer);
-        if (tag.startsWith("allow:")) {
-          uiLib.toast(`Couldn't read that server's emoji: ${reason}`);
-        }
-        return;
+  if (tag === "opened" || tag === "read") {
+    importReply(tag, answer);
+    return;
+  }
+  if (tag === "saved") {
+    if (hasField(answer, "ok") && getField(answer.ok, "saved") === true) {
+      toast("Successfully exported emojis");
+    } else if (!hasField(answer, "ok"))
+      if (hasField(answer, "denied") || hasField(answer, "error")) {
+        const reason = answerReason(answer);
+        uiLib.toast(`Couldn't export: ${reason}`);
       } else {
-        return;
+        uiLib.toast("Couldn't export: this Yapfast can't save files");
       }
-      if (tag === "servers") {
-        this.servers = h.collect(
-          h.filter_map(h.iter(h.as_array(nextEntry)), (server) => {
-            try {
-              return Object.assign(new Named(), {
-                id: h.requireValue(h.as_str(server?.id)),
-                name: h.as_str(server?.name) ?? "Server",
-              });
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
-        h.sort_by_key(this.servers, (server) => server.name.toLowerCase());
-        for (const item of h.items(h.iter(h.as_array(nextEntry)))) {
-          const server = item;
-          this.keepPicture(h.as_str(server?.id), h.as_str(server?.icon));
-        }
-      } else if (tag === "rooms") {
-        this.servers = serversOfRooms(h.map(h.as_array(nextEntry), h.as_slice) ?? []);
-      } else {
-        const splitOnceResult = h.split_once(tag, ":");
-        if (splitOnceResult == null) return;
-        const [kind, server] = splitOnceResult;
-        const list = h.collect(
-          h.filter_map(h.iter(h.as_array(h.get(nextEntry, "emojis"))), (emoji) => {
-            try {
-              return [h.requireValue(h.as_str(emoji?.id)), h.as_str(emoji?.name) ?? "emoji"];
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
-        h.insert(this.emojis, server, h.clone(list));
-        for (const item of h.items(h.iter(h.as_array(h.get(nextEntry, "emojis"))))) {
-          const emoji = item;
-          const entry = [h.as_str(emoji?.id), h.as_bool(emoji?.animated)] as const;
-          if (entry[0] != null && entry[1] != null && entry[1] === true) {
-            const id = entry[0];
-            h.insert(this.moving, id);
-          }
-        }
-        for (const item of h.items(h.iter(h.as_array(h.get(nextEntry, "emojis"))))) {
-          const emoji = item;
-          this.keepPicture(h.as_str(emoji?.id), h.as_str(emoji?.url));
-        }
-        const serverName = this.serverName(server);
-        if (kind === "allow") {
-          const added = this.addMany(
-            list.map((item) => {
-              const [id, name] = item;
-              return Object.assign(Allowed.custom(id, name, server, serverName), {
-                animated: h.contains(this.moving, id),
-              });
-            }),
-          );
-          this.toast(`Added ${added} emojis to the list, ${list.length - added} already in the list`);
-          this.save();
-          return;
-        } else if (kind === "remove") {
-          const before = this.list.length;
-          const ids = h.unique(h.map(h.iter(list), (item) => item[0]));
-          h.retain(this.list, (entry) => entry.server !== server && !h.contains(ids, entry.id));
-          this.toast(`Removed ${before - this.list.length} emojis from the list`);
-          this.save();
-          return;
-        }
+    return;
+  }
+  let nextEntry;
+  if (hasField(answer, "ok")) {
+    const value = answer.ok;
+    nextEntry = value;
+  } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+    const reason = answerReason(answer);
+    if (tag.startsWith("allow:")) {
+      uiLib.toast(`Couldn't read that server's emoji: ${reason}`);
+    }
+    return;
+  } else {
+    return;
+  }
+  if (tag === "servers") {
+    currentServers = (asArray(nextEntry) ?? [])
+      .map((server) => {
+        const id = asString(server?.id);
+        if (id == null) return;
+        return Object.assign(new Named(), {
+          id,
+          name: asString(server?.name) ?? "Server",
+        });
+      })
+      .filter((item) => item != null);
+    sortByKey(currentServers, (server) => server.name.toLowerCase());
+    for (const server of asArray(nextEntry) ?? []) {
+      keepPicture(asString(server?.id), asString(server?.icon));
+    }
+  } else if (tag === "rooms") {
+    currentServers = serversOfRooms(mapValue(asArray(nextEntry), asSlice) ?? []);
+  } else {
+    const parts = splitOnce(tag, ":");
+    if (parts == null) return;
+    const [kind, server] = parts;
+    const list = (asArray(getField(nextEntry, "emojis")) ?? [])
+      .map((emoji) => {
+        const id = asString(emoji?.id);
+        if (id == null) return;
+        return [id, asString(emoji?.name) ?? "emoji"];
+      })
+      .filter((item) => item != null);
+    currentEmojis[server] = clone(list);
+    for (const emoji of asArray(getField(nextEntry, "emojis")) ?? []) {
+      const entry = [asString(emoji?.id), asBoolean(emoji?.animated)] as const;
+      if (entry[0] != null && entry[1] != null && entry[1] === true) {
+        const id = entry[0];
+        kitInsert(moving, id);
       }
-      if (this.page_open) {
-        this.drawPage();
-      }
-    } catch (error) {
-      return h.propagate(error);
+    }
+    for (const emoji of asArray(getField(nextEntry, "emojis")) ?? []) {
+      keepPicture(asString(emoji?.id), asString(emoji?.url));
+    }
+    const serverName = getServerName(server);
+    if (kind === "allow") {
+      const added = addMany(
+        list.map((item) => {
+          const [id, name] = item;
+          return Object.assign(Allowed.custom(id, name, server, serverName), {
+            animated: contains(moving, id),
+          });
+        }),
+      );
+      toast(`Added ${added} emojis to the list, ${list.length - added} already in the list`);
+      save();
+      return;
+    }
+    if (kind === "remove") {
+      const before = allowed.length;
+      const ids = unique(mapValue(sequence(list), (item) => item[0]));
+      retain(allowed, (entry) => entry.server !== server && !ids.includes(entry.id));
+      toast(`Removed ${before - allowed.length} emojis from the list`);
+      save();
+      return;
     }
   }
-
-  importReply(tag: string, answer: Answer) {
-    let entry;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      entry = value;
-    } else if (answer === "unsupported") {
-      uiLib.toast("Couldn't import: this Yapfast can't open files for plugins yet");
-      this.reading = undefined;
-      return;
-    } else if (h.has(answer, "denied") || h.has(answer, "error")) {
-      const reason = h.reason(answer);
-      uiLib.toast(`Couldn't import: ${reason}`);
-      this.reading = undefined;
-      return;
-    } else if (h.has(answer, "pending")) return;
-    if (tag === "opened") {
-      if (h.get(entry, "opened") !== true) return;
-      const asU64Result = h.as_u64(h.get(entry, "body"));
-      if (asU64Result == null) return;
-      const body = asU64Result;
-      this.reading = [body, []];
-      this.readMore();
-      return;
-    }
-    const takeResult = h.take(this.reading, (v) => (this.reading = undefined));
-    if (takeResult == null) return;
-    const [body, bytes] = takeResult;
-    const piece = h.and_then(h.as_str(h.get(entry, "data_base64")), h.base64_decode) ?? "";
-    h.extend_from_slice(bytes, piece);
-    if (h.get(entry, "eof") === true || h.is_empty(piece)) {
-      post("http.release", {
-        body,
-      });
-      const import_Result = import_(h.from_utf8_lossy(bytes));
-      if (!h.failed(import_Result)) {
-        const list = import_Result;
-        this.list = list;
-        this.toast("Successfully imported emojis");
-        this.save();
-      } else if (h.failed(import_Result)) {
-        const why = import_Result.failure;
-        uiLib.toast(`Failed to import emojis: ${why}`);
-      }
-      return;
-    }
-    this.reading = [body, bytes];
-    this.readMore();
+  if (pageOpen) {
+    drawPage();
   }
-
-  readMore() {
-    const reading = this.reading;
-    if (reading == null) return;
-    const [body, bytes] = reading;
-    const payload = {
+}
+function importReply(tag: string, answer: Answer) {
+  let entry;
+  if (hasField(answer, "ok")) {
+    const value = answer.ok;
+    entry = value;
+  } else if (answer === "unsupported") {
+    uiLib.toast("Couldn't import: this Yapfast can't open files for plugins yet");
+    currentReading = undefined;
+    return;
+  } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+    const reason = answerReason(answer);
+    uiLib.toast(`Couldn't import: ${reason}`);
+    currentReading = undefined;
+    return;
+  } else if (hasField(answer, "pending")) return;
+  if (tag === "opened") {
+    if (getField(entry, "opened") !== true) return;
+    const number = asUnsigned(getField(entry, "body"));
+    if (number == null) return;
+    currentReading = [number, []];
+    readMore();
+    return;
+  }
+  const pending = take(currentReading, (v) => (currentReading = undefined));
+  if (pending == null) return;
+  const [body, bytes] = pending;
+  const piece = andThen(asString(getField(entry, "data_base64")), base64Decode) ?? "";
+  extendFromSlice(bytes, piece);
+  if (getField(entry, "eof") === true || isEmpty(piece)) {
+    post("http.release", {
       body,
-      offset: bytes.length,
-      length: 512 * 1024,
-    };
-    this.ask("http.read", payload, "read");
+    });
+    const imported = importEmojis(fromUtf8Lossy(bytes));
+    if (!failed(imported)) {
+      allowed = imported;
+      toast("Successfully imported emojis");
+      save();
+    } else if (failed(imported)) {
+      const why = imported.failure;
+      uiLib.toast(`Failed to import emojis: ${why}`);
+    }
+    return;
   }
-
-  openPage() {
-    this.page_open = true;
-    this.ask("servers.list", {}, "servers");
-    this.drawPage();
+  currentReading = [body, bytes];
+  readMore();
+}
+function readMore() {
+  const reading = currentReading;
+  if (reading == null) return;
+  const [body, bytes] = reading;
+  const payload = {
+    body,
+    offset: bytes.length,
+    length: 512 * 1024,
+  };
+  ask("http.read", payload, "read");
+}
+function openPage() {
+  pageOpen = true;
+  ask("servers.list", {}, "servers");
+  drawPage();
+}
+/** The servers the picker offers under its search, a drop-down's worth, and how many more match. */
+function offeredServers() {
+  const find = mapValue(currentFinding?.server, (find) => find.trim().toLowerCase()) ?? "";
+  const matching = currentServers.filter((server) => !find || server.name.toLowerCase().includes(find));
+  const more = Math.max(0, matching.length - OPTIONS);
+  return [matching.slice(0, OPTIONS), more] as const;
+}
+/** A server's emoji under the emoji search, a drop-down's worth, and how many more match. */
+function offeredEmojis(server: string) {
+  const find = mapValue(currentFinding?.emoji, (find) => trimMatches(find.trim(), ":").toLowerCase()) ?? "";
+  const matching = collect(
+    clone(
+      filterValue(sequence(getField(currentEmojis, server)), (item) => {
+        const name = item[1];
+        return isEmpty(find) || contains(name.toLowerCase(), find);
+      }),
+    ),
+  );
+  const more = Math.max(0, matching.length - OPTIONS);
+  return [matching.slice(0, OPTIONS), more] as const;
+}
+/** A search field over a picker with more than a drop-down takes, or one already searched. */
+function searchRows(key: string, more: number, what: string) {
+  const finding = clone(getField(currentFinding, key)) ?? "";
+  const rows = [];
+  if (more > 0 || !isEmpty(finding)) {
+    rows.push(uiLib.row([uiLib.input(`find.${key}`, `Search for ${what}`, finding)]));
   }
-
-  /** The servers the picker offers under its search, a drop-down's worth, and how many more match. */
-  offeredServers() {
-    const find = h.map(h.get(this.finding, "server"), (find) => find.trim().toLowerCase()) ?? "";
-    const matching = h.collect(
-      h.clone(
-        h.filter(
-          h.iter(this.servers),
-          (server) => h.is_empty(find) || h.contains(server.name.toLowerCase(), find),
-        ),
-      ),
-    );
-    const more = h.saturating_sub(matching.length, OPTIONS);
-    return [h.collect(h.iter(matching).take(OPTIONS)), more] as const;
+  if (more > 0) {
+    rows.push(uiLib.row([uiLib.muted(`${more} more: search to find them.`)]));
   }
-
-  /** A server's emoji under the emoji search, a drop-down's worth, and how many more match. */
-  offeredEmojis(server: string) {
-    const find =
-      h.map(h.get(this.finding, "emoji"), (find) => h.trim_matches(find.trim(), ":").toLowerCase()) ?? "";
-    const matching = h.collect(
-      h.clone(
-        h.filter(h.iter(h.get(this.emojis, server)), (item) => {
-          const name = item[1];
-          return h.is_empty(find) || h.contains(name.toLowerCase(), find);
+  return rows;
+}
+/** The server the custom picker shows, its emoji asked for once. */
+function pickedServer() {
+  const label = currentChosen?.server;
+  const offeredServersResult = offeredServers();
+  const servers = offeredServersResult[0];
+  const server = servers.find((server) => server.name === label) ?? servers[0];
+  if (server == null) return;
+  if (!Object.hasOwn(currentEmojis, server.id)) {
+    kitInsert(currentEmojis, clone(server.id), []);
+    details(server.id, "emojis");
+  }
+  return server;
+}
+/** Keeps an `https://` picture for `id`, at most `PICTURES` of them. */
+function keepPicture(id: string | undefined, picture: string | undefined) {
+  const entry = [id, picture] as const;
+  if (!(entry[0] != null && entry[1] != null)) return;
+  const [nextId, nextPicture] = entry;
+  if (
+    nextPicture.startsWith("https://") &&
+    (Object.keys(pictures).length < PICTURES || Object.hasOwn(pictures, nextId))
+  ) {
+    pictures[nextId] = nextPicture;
+  }
+}
+function getPicture(id: string) {
+  return clone(getField(pictures, id)) ?? "";
+}
+/** A group's header as the original's: its name, and a small Remove all at the end. */
+function groupHead(name: string, id: string) {
+  return uiLib.row([uiLib.heading(name), uiLib.at_end(uiLib.small(uiLib.secondary(id, "Remove all")))]);
+}
+/** One whitelisted emoji as the original's item: its picture (a custom one's) and name, and Remove at the row's end. */
+function emojiItem(index: number, entry: Allowed) {
+  const [picture, name] = (() => {
+    if (entry.id.length === 0) return ["", entry.text];
+    const known = getPicture(entry.id);
+    const nextPicture = isEmpty(known) ? `${discordEmojiUrl(entry.id, false)}?size=64` : known;
+    return [nextPicture, entry.name];
+  })();
+  return uiLib.list_row(picture, name, "", false, [uiLib.ghost(`rm.${index}`, "Remove")]);
+}
+function drawPage() {
+  let rows = [uiLib.row([uiLib.settings_form(["unicode", "custom", "disable_toasts"])])];
+  let shown = 0;
+  const defaults = Array.from(allowed.entries()).filter((item) => {
+    const entry = item[1];
+    return entry.server.length === 0;
+  });
+  const groups = Object.create(null);
+  for (const [index, entry] of Array.from(allowed.entries()).filter((nextItem) => {
+    const entry = nextItem[1];
+    return entry.server.length !== 0;
+  })) {
+    append(kitEntry(groups, entry.server).orDefault(), [index, entry]);
+  }
+  const sections = [];
+  if (defaults.length !== 0) {
+    sections.push(["Default emojis", "rmgroup.default", defaults]);
+  }
+  for (const item of kitItems(enumerate(sequence(groups)))) {
+    const group = item[0];
+    const server = item[1][0];
+    const entries = item[1][1];
+    const name = otherwise(
+      mapValue(
+        findItem(sequence(entries), (nextItem) => {
+          const entry = nextItem[1];
+          return !isEmpty(entry.server_name);
         }),
+        (nextItem) => {
+          const entry = nextItem[1];
+          return clone(entry.server_name);
+        },
       ),
+      () => getServerName(server),
     );
-    const more = h.saturating_sub(matching.length, OPTIONS);
-    return [h.collect(h.iter(matching).take(OPTIONS)), more] as const;
+    sections.push([`${name} emojis`, `rmgroup.${group}`, entries]);
   }
-
-  /** A search field over a picker with more than a drop-down takes, or one already searched. */
-  searchRows(key: string, more: number, what: string) {
-    const finding = h.clone(h.get(this.finding, key)) ?? "";
-    let rows = [];
-    if (more > 0 || !h.is_empty(finding)) {
-      rows.push(uiLib.row([uiLib.input(`find.${key}`, `Search for ${what}`, finding)]));
-    }
-    if (more > 0) {
-      rows.push(uiLib.row([uiLib.muted(`${more} more: search to find them.`)]));
-    }
-    return rows;
-  }
-
-  /** The server the custom picker shows, its emoji asked for once. */
-  pickedServer() {
-    try {
-      const label = h.clone(h.get(this.chosen, "server"));
-      const offeredServersResult = this.offeredServers();
-      const servers = offeredServersResult[0];
-      const server = h.requireValue(
-        h.otherwise(
-          h.and_then(label, (nextLabel) =>
-            h.clone(servers.find((server) => h.equal(server.name, nextLabel))),
-          ),
-          () => h.clone(h.first(servers)),
-        ),
-      );
-      if (!h.contains_key(this.emojis, server.id)) {
-        h.insert(this.emojis, h.clone(server.id), []);
-        this.details(server.id, "emojis");
-      }
-      return server;
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  /** Keeps an `https://` picture for `id`, at most `PICTURES` of them. */
-  keepPicture(id: string | undefined, picture: string | undefined) {
-    const entry = [id, picture] as const;
-    if (!(entry[0] != null && entry[1] != null)) return;
-    const [nextId, nextPicture] = entry;
-    if (
-      nextPicture.startsWith("https://") &&
-      (h.len(this.pictures) < PICTURES || h.contains_key(this.pictures, nextId))
-    ) {
-      h.insert(this.pictures, nextId, nextPicture);
-    }
-  }
-
-  picture(id: string) {
-    return h.clone(h.get(this.pictures, id)) ?? "";
-  }
-
-  /** A group's header as the original's: its name, and a small Remove all at the end. */
-  static group_head(name: string, id: string) {
-    return uiLib.row([uiLib.heading(name), uiLib.at_end(uiLib.small(uiLib.secondary(id, "Remove all")))]);
-  }
-
-  /** One whitelisted emoji as the original's item: its picture (a custom one's) and name, and Remove at the row's end. */
-  emojiItem(index: number, entry: Allowed) {
-    const result = (() => {
-      if (entry.id.length === 0) return ["", entry.text];
-      const known = this.picture(entry.id);
-      const nextPicture = h.is_empty(known) ? `${h.discord_emoji_url(entry.id, false)}?size=64` : known;
-      return [nextPicture, entry.name];
-    })();
-    const [picture, name] = result;
-    return uiLib.list_row(picture, name, "", false, [uiLib.ghost(`rm.${index}`, "Remove")]);
-  }
-
-  drawPage() {
-    let rows = [uiLib.row([uiLib.settings_form(["unicode", "custom", "disable_toasts"])])];
-    let shown = 0;
-    const defaults = h.collect(
-      h.filter(h.enumerate(h.iter(this.list)), (item) => {
-        const entry = item[1];
-        return h.is_empty(entry.server);
+  for (const item of sections) {
+    const name = item[0];
+    const removeAll = item[1];
+    const entries = item[2];
+    const room = Math.max(0, SHOWN - shown);
+    const cells = collect(
+      mapValue(sequence(entries).take(room), (nextItem) => {
+        const [index, entry] = nextItem;
+        return emojiItem(index, entry);
       }),
     );
-    const groups = Object.create(null);
-    for (const item of h.items(
-      h.filter(h.enumerate(h.iter(this.list)), (nextItem) => {
-        const entry = nextItem[1];
-        return !h.is_empty(entry.server);
-      }),
-    )) {
-      const [index, entry] = item;
-      h.append(h.entry(groups, h.clone(entry.server)).orDefault(), [index, entry]);
+    shown += cells.length;
+    rows.push(groupHead(name, removeAll));
+    rows = extended(
+      rows,
+      mapValue(sequence(cells), (cell) => uiLib.row([cell])),
+    );
+    if (lengthOf(entries) > room) {
+      rows.push(uiLib.row([uiLib.muted(`${lengthOf(entries) - room} more`)]));
     }
-    let sections = [];
-    if (defaults.length !== 0) {
-      sections.push(["Default emojis", "rmgroup.default", defaults]);
-    }
-    for (const item of h.items(h.enumerate(h.iter(groups)))) {
-      const group = item[0];
-      const server = item[1][0];
-      const entries = item[1][1];
-      const name = h.otherwise(
-        h.map(
-          h.find(h.iter(entries), (nextItem) => {
-            const entry = nextItem[1];
-            return !h.is_empty(entry.server_name);
-          }),
-          (nextItem) => {
-            const entry = nextItem[1];
-            return h.clone(entry.server_name);
-          },
-        ),
-        () => this.serverName(server),
-      );
-      sections.push([`${name} emojis`, `rmgroup.${group}`, entries]);
-    }
-    for (const item of h.items(sections)) {
-      const name = item[0];
-      const removeAll = item[1];
-      const entries = item[2];
-      const room = h.saturating_sub(SHOWN, shown);
-      const cells = h.collect(
-        h.map(h.iter(entries).take(room), (nextItem) => {
-          const [index, entry] = nextItem;
-          return this.emojiItem(index, entry);
-        }),
-      );
-      shown += cells.length;
-      rows.push(Whitelist.group_head(name, removeAll));
-      rows = h.extended(
-        rows,
-        h.map(h.iter(cells), (cell) => uiLib.row([cell])),
-      );
-      if (h.len(entries) > room) {
-        rows.push(uiLib.row([uiLib.muted(`${h.len(entries) - room} more`)]));
-      }
-    }
-    if (this.list.length === 0) {
-      rows.push(
-        uiLib.row([
-          uiLib.empty_state(
-            "image",
-            "No emojis in the whitelist",
-            "Add them below, or from a reaction's or a server's menu.",
-          ),
-        ]),
-      );
-    }
+  }
+  if (allowed.length === 0) {
     rows.push(
-      uiLib.end_buttons([
-        uiLib.secondary("export", "Export emojis"),
-        uiLib.secondary("import", "Import emojis"),
-        uiLib.secondary("reset", "Reset emojis"),
+      uiLib.row([
+        uiLib.empty_state(
+          "image",
+          "No emojis in the whitelist",
+          "Add them below, or from a reaction's or a server's menu.",
+        ),
       ]),
     );
-    let custom: Row[] = [];
-    const offeredServersResult = this.offeredServers();
-    const [servers, moreServers] = offeredServersResult;
-    custom = h.extended(custom, this.searchRows("server", moreServers, "a server"));
-    const pickedServerResult = this.pickedServer();
-    if (pickedServerResult == null && this.servers.length === 0) {
+  }
+  rows.push(
+    uiLib.end_buttons([
+      uiLib.secondary("export", "Export emojis"),
+      uiLib.secondary("import", "Import emojis"),
+      uiLib.secondary("reset", "Reset emojis"),
+    ]),
+  );
+  const custom: Row[] = [];
+  const [servers, moreServers] = offeredServers();
+  custom.push(...searchRows("server", moreServers, "a server"));
+  const pickedServerResult = pickedServer();
+  if (pickedServerResult == null && currentServers.length === 0) {
+    custom.push(
+      uiLib.row([
+        uiLib.muted(
+          "Your servers load here. You can also right-click a server for Add all guild emojis, or a reaction to add or remove it.",
+        ),
+      ]),
+    );
+  } else if (pickedServerResult == null) {
+    custom.push(uiLib.row([uiLib.muted("No server matches the search.")]));
+  } else {
+    const options = servers.map((nextServer) => [clone(nextServer.name), getPicture(nextServer.id)]);
+    custom.push(
+      uiLib.row([
+        uiLib.setting(
+          "Server",
+          "",
+          uiLib.picker_with_icons("pick.server", "", options, pickedServerResult.name),
+        ),
+      ]),
+    );
+    const [emojis, moreEmoji] = offeredEmojis(pickedServerResult.id);
+    custom.push(...searchRows("emoji", moreEmoji, "an emoji"));
+    if (emojis.length === 0) {
+      const searched = matchesValue(currentFinding?.emoji, (find) => !(find.trim().length === 0));
       custom.push(
         uiLib.row([
           uiLib.muted(
-            "Your servers load here. You can also right-click a server for Add all guild emojis, or a reaction to add or remove it.",
+            searched
+              ? "No emoji matches the search."
+              : "No custom emoji in this server, or they are still loading.",
           ),
         ]),
       );
-    } else if (pickedServerResult == null) {
-      custom.push(uiLib.row([uiLib.muted("No server matches the search.")]));
     } else {
-      const server = pickedServerResult;
-      const options = servers.map((nextServer) => [h.clone(nextServer.name), this.picture(nextServer.id)]);
-      custom.push(
-        uiLib.row([
-          uiLib.setting("Server", "", uiLib.picker_with_icons("pick.server", "", options, server.name)),
-        ]),
-      );
-      const offeredEmojisResult = this.offeredEmojis(server.id);
-      const [emojis, moreEmoji] = offeredEmojisResult;
-      custom = h.extended(custom, this.searchRows("emoji", moreEmoji, "an emoji"));
-      if (emojis.length === 0) {
-        const searched = h.is_some_and(h.get(this.finding, "emoji"), (find) => !h.is_empty(find.trim()));
-        custom.push(
-          uiLib.row([
-            uiLib.muted(
-              searched
-                ? "No emoji matches the search."
-                : "No custom emoji in this server, or they are still loading.",
-            ),
-          ]),
-        );
-      } else {
-        const nextOptions = emojis.map((item) => {
-          const [id, name] = item;
-          const mark = this.list.some((entry) => entry.id === id) ? ALLOWED_MARK : "";
-          return [`:${name}:${mark}`, this.picture(id)];
-        });
-        const chosen = h.otherwise(
-          h.clone(
-            h.filter(h.get(this.chosen, "emoji"), (label) =>
-              nextOptions.some((item) => {
-                const name = item[0];
-                return h.equal(name, label);
-              }),
-            ),
-          ),
-          () => h.clone(nextOptions[0][0]),
-        );
-        custom.push(
-          uiLib.row([
-            uiLib.setting_with("Emoji", "", [
-              uiLib.picker_with_icons("pick.emoji", "", nextOptions, chosen),
-              uiLib.small(uiLib.secondary("add.emoji", "Add")),
-            ]),
-          ]),
-        );
-      }
-      custom.push(
-        uiLib.row([
-          uiLib.setting_with("All guild emojis", "", [
-            uiLib.small(uiLib.secondary("remove.server", "Remove all")),
-            uiLib.small(uiLib.secondary("add.server", "Add all")),
-          ]),
-        ]),
-      );
-    }
-    rows = h.extended(rows, uiLib.group("Add custom emojis", custom));
-    const picks = h.collect(
-      h.map(
-        h.filter(h.enumerate(h.iter(COMMON)), (item) => {
-          const text = item[1];
-          return !this.list.some((entry) => entry.id.length === 0 && base(entry.text) === base(text));
-        }),
-        (item) => {
-          const [index, text] = item;
-          return uiLib.tip(uiLib.small(uiLib.ghost(`common.${index}`, text)), "Add to Whitelist");
-        },
-      ),
-    );
-    let unicodeRows = [];
-    if (picks.length !== 0) {
-      unicodeRows.push(uiLib.row([uiLib.grid(8, picks)]));
-    }
-    unicodeRows.push(
-      uiLib.row([
-        uiLib.input("typed", "Type or paste emoji", this.typed),
-        uiLib.small(uiLib.secondary("add.typed", "Add these")),
-      ]),
-    );
-    rows = h.extended(rows, uiLib.group("Add Unicode emojis", unicodeRows));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  /** The original's "Are you sure?" alert before Import and Reset. */
-  confirm(body: string, yes: [string, string]) {
-    uiLib.dialog(
-      uiLib.tree([
-        uiLib.row([uiLib.title("Are you sure?")]),
-        uiLib.row([uiLib.text(body)]),
-        uiLib.dialog_buttons(["confirm.cancel", "Cancel"], yes, "danger"),
-      ]),
-    );
-  }
-
-  pageInput(id: string, value: string) {
-    if (id === "#opened") return this.openPage();
-    if (id === "find.server" || id === "find.emoji") {
-      h.insert(this.finding, h.trim_start_matches(id, "find."), value);
-    } else if (id === "pick.server") {
-      h.insert(this.chosen, "server", value);
-      h.remove(this.chosen, "emoji");
-    } else if (id === "pick.emoji") {
-      h.insert(this.chosen, "emoji", value);
-      return;
-    } else if (id === "typed") {
-      this.typed = value;
-      return;
-    } else if (id === "add.emoji") {
-      const pickedServerResult = this.pickedServer();
-      if (pickedServerResult == null) return;
-      const server = pickedServerResult;
-      const offeredEmojisResult = this.offeredEmojis(server.id);
-      const emojis = offeredEmojisResult[0];
-      const chosen = h.map(h.get(this.chosen, "emoji"), (label) =>
-        h.trim_matches(h.trim_end_matches(label, ALLOWED_MARK), ":"),
-      );
-      const found = h.otherwise(
-        h.and_then(chosen, (name) =>
-          h.clone(
-            emojis.find((item) => {
-              const n = item[1];
-              return h.equal(n, name);
-            }),
-          ),
-        ),
-        () => h.clone(h.first(emojis)),
-      );
-      if (found == null) return;
-      const [emoji, name] = found;
-      if (
-        this.addMany([
-          Object.assign(Allowed.custom(emoji, name, server.id, server.name), {
-            animated: h.contains(this.moving, emoji),
+      const nextOptions = emojis.map((item) => {
+        const [id, name] = item;
+        const mark = allowed.some((entry) => entry.id === id) ? ALLOWED_MARK : "";
+        return [`:${name}:${mark}`, getPicture(id)];
+      });
+      const chosen = otherwise(
+        filterValue(currentChosen?.emoji, (label) =>
+          nextOptions.some((item) => {
+            const name = item[0];
+            return name === label;
           }),
-        ]) > 0
-      ) {
-        this.toast(`Added \":${name}:\" to the list`);
-      } else {
-        this.toast(`\":${name}:\" is already in the list`);
-      }
-      return this.save();
-    } else if (id === "add.server" || id === "remove.server") {
-      const pickedServerResult = this.pickedServer();
-      if (pickedServerResult == null) return;
-      const server = pickedServerResult;
-      const kind = id === "add.server" ? "allow" : "remove";
-      return this.details(server.id, kind);
-    } else if (id === "add.typed") {
-      const found = unicodeIn(this.typed);
-      if (found.length === 0) {
-        uiLib.toast("Couldn't allow them: there's no emoji in what you typed");
-        return;
-      }
-      const added = this.addMany(found.map((text) => Allowed.unicode(text)));
-      this.toast(`Added ${added} emojis to the list, ${found.length - added} already in the list`);
-      this.typed = h.clear(this.typed);
-      return this.save();
-    } else if (id === "export") {
-      const text = export_(this.list);
-      const answer = this.host.ask(
-        "files.save",
-        {
-          name: "whitelisted-emojis.json",
-          text,
-        },
-        "saved",
+        ),
+        () => clone(nextOptions[0][0]),
       );
-      if (answer != null) {
-        this.handleReply("saved", answer);
-      }
-      return;
-    } else if (id === "import") {
-      return this.confirm("This will overwrite your current whitelist.", ["import.yes", "Import"]);
-    } else if (id === "reset") {
-      return this.confirm("This will remove all emojis from your whitelist.", ["reset.yes", "Reset"]);
-    } else if (id === "confirm.cancel") {
-      return uiLib.clear_slot("dialog");
-    } else if (id === "import.yes") {
-      uiLib.clear_slot("dialog");
-      this.ask(
-        "files.open",
-        {
-          title: "Import Emojis",
-          extensions: ["json"],
-        },
-        "opened",
+      custom.push(
+        uiLib.row([
+          uiLib.setting_with("Emoji", "", [
+            uiLib.picker_with_icons("pick.emoji", "", nextOptions, chosen),
+            uiLib.small(uiLib.secondary("add.emoji", "Add")),
+          ]),
+        ]),
       );
-      return;
-    } else if (id === "reset.yes") {
-      uiLib.clear_slot("dialog");
-      this.list = h.clear(this.list);
-      this.toast("Reset emojis");
-      return this.save();
+    }
+    custom.push(
+      uiLib.row([
+        uiLib.setting_with("All guild emojis", "", [
+          uiLib.small(uiLib.secondary("remove.server", "Remove all")),
+          uiLib.small(uiLib.secondary("add.server", "Add all")),
+        ]),
+      ]),
+    );
+  }
+  rows.push(...uiLib.group("Add custom emojis", custom));
+  const picks = Array.from(COMMON.entries())
+    .filter((item) => {
+      const text = item[1];
+      return !allowed.some((entry) => entry.id.length === 0 && base(entry.text) === base(text));
+    })
+    .map((item) => {
+      const [index, text] = item;
+      return uiLib.tip(uiLib.small(uiLib.ghost(`common.${index}`, text)), "Add to Whitelist");
+    });
+  const unicodeRows = [];
+  if (picks.length !== 0) {
+    unicodeRows.push(uiLib.row([uiLib.grid(8, picks)]));
+  }
+  unicodeRows.push(
+    uiLib.row([
+      uiLib.input("typed", "Type or paste emoji", typed),
+      uiLib.small(uiLib.secondary("add.typed", "Add these")),
+    ]),
+  );
+  rows.push(...uiLib.group("Add Unicode emojis", unicodeRows));
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
+}
+/** The original's "Are you sure?" alert before Import and Reset. */
+function confirm(body: string, yes: [string, string]) {
+  uiLib.dialog(
+    uiLib.tree([
+      uiLib.row([uiLib.title("Are you sure?")]),
+      uiLib.row([uiLib.text(body)]),
+      uiLib.dialog_buttons(["confirm.cancel", "Cancel"], yes, "danger"),
+    ]),
+  );
+}
+function pageInput(id: string, value: string) {
+  if (id === "#opened") return openPage();
+  if (id === "find.server" || id === "find.emoji") {
+    currentFinding[trimStartMatches(id, "find.")] = value;
+  } else if (id === "pick.server") {
+    currentChosen["server"] = value;
+    delete currentChosen["emoji"];
+  } else if (id === "pick.emoji") {
+    currentChosen["emoji"] = value;
+    return;
+  } else if (id === "typed") {
+    typed = value;
+    return;
+  } else if (id === "add.emoji") {
+    const pickedServerResult = pickedServer();
+    if (pickedServerResult == null) return;
+    const offeredEmojisResult = offeredEmojis(pickedServerResult.id);
+    const emojis = offeredEmojisResult[0];
+    const chosen = mapValue(currentChosen?.emoji, (label) =>
+      trimMatches(trimEndMatches(label, ALLOWED_MARK), ":"),
+    );
+    const found = otherwise(
+      andThen(chosen, (name) =>
+        clone(
+          emojis.find((item) => {
+            const n = item[1];
+            return equal(n, name);
+          }),
+        ),
+      ),
+      () => clone(emojis[0]),
+    );
+    if (found == null) return;
+    const [emoji, name] = found;
+    if (
+      addMany([
+        Object.assign(Allowed.custom(emoji, name, pickedServerResult.id, pickedServerResult.name), {
+          animated: contains(moving, emoji),
+        }),
+      ]) > 0
+    ) {
+      toast(`Added \":${name}:\" to the list`);
     } else {
-      const andThenResult = h.and_then(h.strip_prefix(id, "rm."), (n) => h.ok(h.parse(n)));
-      if (andThenResult != null) {
-        const index = andThenResult;
-        if (index < this.list.length) {
-          const gone = h.remove(this.list, index);
-          this.toast(`Removed \"${h.is_empty(gone.id) ? gone.text : `:${gone.name}:`}\" from the list`);
-        }
-        return this.save();
+      toast(`\":${name}:\" is already in the list`);
+    }
+    return save();
+  } else if (id === "add.server" || id === "remove.server") {
+    const pickedServerResult = pickedServer();
+    if (pickedServerResult == null) return;
+    const kind = id === "add.server" ? "allow" : "remove";
+    return details(pickedServerResult.id, kind);
+  } else if (id === "add.typed") {
+    const found = unicodeIn(typed);
+    if (found.length === 0) {
+      uiLib.toast("Couldn't allow them: there's no emoji in what you typed");
+      return;
+    }
+    const added = addMany(found.map((text) => Allowed.unicode(text)));
+    toast(`Added ${added} emojis to the list, ${found.length - added} already in the list`);
+    typed = "";
+    return save();
+  } else if (id === "export") {
+    const text = exportEmojis(allowed);
+    const answer = host.ask(
+      "files.save",
+      {
+        name: "whitelisted-emojis.json",
+        text,
+      },
+      "saved",
+    );
+    if (answer != null) {
+      handleReply("saved", answer);
+    }
+    return;
+  } else if (id === "import") {
+    return confirm("This will overwrite your current whitelist.", ["import.yes", "Import"]);
+  } else if (id === "reset") {
+    return confirm("This will remove all emojis from your whitelist.", ["reset.yes", "Reset"]);
+  } else if (id === "confirm.cancel") {
+    return uiLib.clear_slot("dialog");
+  } else if (id === "import.yes") {
+    uiLib.clear_slot("dialog");
+    ask(
+      "files.open",
+      {
+        title: "Import Emojis",
+        extensions: ["json"],
+      },
+      "opened",
+    );
+    return;
+  } else if (id === "reset.yes") {
+    uiLib.clear_slot("dialog");
+    allowed = [];
+    toast("Reset emojis");
+    return save();
+  } else {
+    const index = andThen(id.startsWith("rm.") ? id.slice("rm.".length) : undefined, (n) =>
+      success(parseInteger(n)),
+    );
+    if (index != null) {
+      if (index < allowed.length) {
+        const gone = remove(allowed, index);
+        toast(`Removed \"${isEmpty(gone.id) ? gone.text : `:${gone.name}:`}\" from the list`);
       }
-      const group = h.strip_prefix(id, "rmgroup.");
-      if (group != null) {
-        const before = this.list.length;
-        if (group === "default") {
-          h.retain(this.list, (entry) => entry.server.length !== 0);
-        } else {
-          const nextGroup = h.parse(group);
-          if (nextGroup != null) {
-            const servers = h.collect(
-              h.map(
-                h.filter(h.iter(this.list), (entry) => entry.server.length !== 0),
-                (entry) => entry.server,
-              ),
-            );
-            servers.sort();
-            h.dedup(servers);
-            {
-              const server = h.clone(h.get(servers, nextGroup));
-              if (server != null) {
-                h.retain(this.list, (entry) => entry.server !== server);
-              }
+      return save();
+    }
+    const group = id.startsWith("rmgroup.") ? id.slice("rmgroup.".length) : undefined;
+    if (group != null) {
+      const before = allowed.length;
+      if (group === "default") {
+        retain(allowed, (entry) => entry.server.length !== 0);
+      } else {
+        const nextGroup = parseInteger(group);
+        if (nextGroup != null) {
+          const servers = allowed.filter((entry) => entry.server.length !== 0).map((entry) => entry.server);
+          servers.sort();
+          dedup(servers);
+          {
+            const server = clone(servers[nextGroup]);
+            if (server != null) {
+              retain(allowed, (entry) => entry.server !== server);
             }
           }
         }
-        this.toast(`Removed ${before - this.list.length} emojis from the list`);
-        return this.save();
       }
-      const nextAndThenResult = h.and_then(h.strip_prefix(id, "common."), (n) => h.ok(h.parse(n)));
-      if (nextAndThenResult != null) {
-        const index = nextAndThenResult;
-        const getResult = h.get(COMMON, index);
-        if (getResult == null) return;
-        const text = getResult;
-        const entry = Allowed.unicode(text);
-        const at = h.position(h.iter(this.list), (known) => known.same(entry));
-        if (at != null) {
-          h.remove(this.list, at);
-        } else {
-          this.list = h.append(this.list, entry);
-        }
-        return this.save();
+      toast(`Removed ${before - allowed.length} emojis from the list`);
+      return save();
+    }
+    const common = andThen(id.startsWith("common.") ? id.slice("common.".length) : undefined, (n) =>
+      success(parseInteger(n)),
+    );
+    if (common != null) {
+      const field = getField(COMMON, common);
+      if (field == null) return;
+      const entry = Allowed.unicode(field);
+      const at = position(sequence(allowed), (known) => known.same(entry));
+      if (at != null) {
+        remove(allowed, at);
+      } else {
+        allowed.push(entry);
       }
+      return save();
+    }
+    return;
+  }
+  drawPage();
+}
+function menu(action: string, target: string) {
+  if (action === "emoji") {
+    const reactionResult = reaction(target);
+    if (reactionResult == null) {
+      uiLib.toast("Couldn't read that emoji");
       return;
     }
-    this.drawPage();
+    reactionResult.animated ||= contains(moving, reactionResult.id);
+    const label = isEmpty(reactionResult.id) ? clone(reactionResult.text) : `:${reactionResult.name}:`;
+    const at = position(sequence(allowed), (known) => known.same(reactionResult));
+    if (at != null) {
+      remove(allowed, at);
+      toast(`Removed \"${label}\" from the list`);
+    } else {
+      allowed.push(reactionResult);
+      toast(`Added \"${label}\" to the list`);
+    }
+    save();
+  } else if (action === "allow-server") {
+    const server = discord_id(target) ?? target;
+    details(server, "allow");
+  } else if (action === "remove-server") {
+    const server = discord_id(target) ?? target;
+    details(server, "remove");
   }
-
-  menu(action: string, target: string) {
-    if (action === "emoji") {
-      const reactionResult = reaction(target);
-      if (reactionResult == null) {
-        uiLib.toast("Couldn't read that emoji");
-        return;
-      }
-      reactionResult.animated ||= h.contains(this.moving, reactionResult.id);
-      const label = h.is_empty(reactionResult.id) ? h.clone(reactionResult.text) : `:${reactionResult.name}:`;
-      const at = h.position(h.iter(this.list), (known) => known.same(reactionResult));
-      if (at != null) {
-        h.remove(this.list, at);
-        this.toast(`Removed \"${label}\" from the list`);
-      } else {
-        this.list = h.append(this.list, reactionResult);
-        this.toast(`Added \"${label}\" to the list`);
-      }
-      this.save();
-    } else if (action === "allow-server") {
-      const server = discord_id(target) ?? target;
-      this.details(server, "allow");
-    } else if (action === "remove-server") {
-      const server = discord_id(target) ?? target;
-      this.details(server, "remove");
+}
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  if (answers.touched()) {
+    apply();
+    if (pageOpen) {
+      drawPage();
     }
   }
-
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+}
+register({
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.list = (getStored(this.host, "list") ?? []).map((item: Json) => h.hydrate(new Allowed(), item));
-    this.migrateToasts();
-    this.apply();
-    this.ask("servers.list", {}, "servers");
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    if (answers.touched()) {
-      this.apply();
-      if (this.page_open) {
-        this.drawPage();
-      }
-    }
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    host.read_all();
+    allowed = (getStored(host, "list") ?? []).map((item: Json) => hydrate(new Allowed(), item));
+    migrateToasts();
+    apply();
+    ask("servers.list", {}, "servers");
+  },
+  input(input: Input) {
     if (input.kind === "menu") {
       const action = input.action;
       const target = input.target;
-      this.menu(action, target);
+      menu(action, target);
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;
       const value = input.value;
-      this.pageInput(id, value);
+      pageInput(id, value);
     } else if (
       input.kind === "widget" &&
       (() => {
@@ -1013,22 +965,10 @@ export class Whitelist {
     ) {
       const id = input.id;
       const value = input.value;
-      this.pageInput(id, value);
+      pageInput(id, value);
     }
-  }
-}
-
-const plugin = new Whitelist();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
+    if (batch.results.length) handleResults(batch);
   },
 });

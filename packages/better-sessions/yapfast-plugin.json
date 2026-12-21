@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-sessions",
   "name": "Better Sessions",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Your signed-in devices with their exact last-used time, your own name for each, a NEW mark on ones you haven't seen, and a notification when a new device signs in to your account, checked at start and, if you want, every few minutes. A port of Vencord's and Equicord's BetterSessions. It only reads the list; it never signs a device out.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

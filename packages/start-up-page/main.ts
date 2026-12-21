@@ -1,9 +1,7 @@
-import { register, type Batch, type Event, type Json } from "@yapfast/sdk";
+import { call, post, register, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
-import { Request } from "../../kit/request";
 import * as uiLib from "../../kit/ui";
 
 export const GIVE_UP_MS = 50_000;
@@ -41,7 +39,7 @@ export function target(page: string, dm: string, server: string, channel: string
   if (page === "dm") return room(dm, "a direct message or group");
   if (page === "server") return room(server, "a server");
   if (page === "channel") return room(channel, "a channel");
-  if (page === "friends" || page === "requests" || page === "dms" || page === "favorites")
+  if (["friends", "requests", "dms"].includes(page) || page === "favorites")
     return {
       variant: "Page",
       data: page,
@@ -77,200 +75,151 @@ export function firstText(value: Json) {
   const first = Array.isArray(value) ? value[0] : value;
   return typeof first === "string" ? first : "";
 }
+const host = new Host();
 
-export class StartUpPage {
-  host = new Host();
+/** Done for this run: opened, or nothing to open (original `hasNavigated`). */
+let done = false;
 
-  /** Done for this run: opened, or nothing to open (original `hasNavigated`). */
-  done = false;
+/** When the tries began, in the plugin's own clock. */
+let began = 0;
 
-  /** When the tries began, in the plugin's own clock. */
-  began = 0;
+/** The sidebar's direct messages and groups: (room, name), for the page's drop-down. */
+let dms: [string, string][] = [];
 
-  /** The sidebar's direct messages and groups: (room, name), for the page's drop-down. */
-  dms: [string, string][] = [];
-
-  say(words: string, icon: string) {
-    if (this.host.boolean("notify")) {
-      uiLib.toast_icon(words, icon);
-    }
+function say(words: string, icon: string) {
+  if (host.boolean("notify")) {
+    uiLib.toast_icon(words, icon);
   }
+}
 
-  readDms() {
-    try {
-      const callResult = Request.create("rooms.list", {
-        limit: 1000,
-      }).call();
-      if (h.has(callResult, "ok") && Array.isArray(callResult.ok)) {
-        const rooms = callResult.ok;
-        this.dms = h.collect(
-          h.filter_map(
-            h.filter(
-              h.iter(rooms),
-              (r) => (h.as_bool(h.get(r, "dm")) ?? false) || (h.as_bool(h.get(r, "group")) ?? false),
-            ),
-            (r) => {
-              try {
-                return [h.requireValue(h.as_str(h.get(r, "id"))), h.requireValue(h.as_str(h.get(r, "name")))];
-              } catch (error) {
-                return h.propagate(error);
-              }
-            },
-          ),
-        );
-      }
-    } catch (error) {
-      return h.propagate(error);
-    }
+function readDms() {
+  const reply = call("rooms.list", {
+    limit: 1000,
+  });
+  if (reply === "unsupported" || !("ok" in reply) || !Array.isArray(reply.ok)) return;
+  dms = [];
+  for (const { dm, group, id, name } of reply.ok) {
+    if ((dm || group) && typeof id === "string" && typeof name === "string") dms.push([id, name]);
   }
+}
 
-  /** One try at opening the page, now. */
-  open() {
-    if (this.done) return;
-    const page = this.host.string("startup_page");
-    const wanted = target(
-      page,
-      this.host.string("dm_room"),
-      firstText(this.host.setting("server") ?? ""),
-      firstText(this.host.setting("channel") ?? ""),
-      this.host.string("settings_page"),
+/** One try at opening the page, now. */
+function open() {
+  if (done) return;
+  const page = host.string("startup_page");
+  const wanted = target(
+    page,
+    host.string("dm_room"),
+    firstText(host.setting("server") ?? ""),
+    firstText(host.setting("channel") ?? ""),
+    host.string("settings_page"),
+  );
+  if (wanted === "Own" || wanted.variant === "Missing") {
+    done = true;
+    if (wanted !== "Own") say(wanted.data, "close");
+    return;
+  }
+  const opened =
+    wanted.variant === "Page"
+      ? call("ui.open_page", {
+          page: wanted.data,
+        })
+      : call("discord.open_room", {
+          room: wanted.data,
+        });
+  if (opened !== "unsupported" && "ok" in opened) {
+    done = true;
+    say(`Opened ${pageName(page)}`, "check");
+  } else if (Math.max(0, appNowMs() - began) < GIVE_UP_MS) {
+    post("timers.after", {
+      interval_ms: RETRY_MS,
+      tag: "retry",
+    });
+  } else {
+    done = true;
+    say("Couldn't open the startup page", "close");
+  }
+}
+
+function getPage() {
+  readDms();
+  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const rows = uiLib.group("Startup page", [form(["startup_page"])]);
+  const startupPage = host.string("startup_page");
+  if (startupPage === "dm") {
+    const options = dms.map(([, name]) => [name, ""]);
+    const current = host.string("dm_room");
+    const value = dms.find(([room]) => room === current)?.[1] ?? "";
+    rows.push(
+      uiLib.row([
+        uiLib.setting(
+          "Direct message or group",
+          "Opens it when Yapfast starts. Only used when the startup page is Direct message or group.",
+          uiLib.picker_with_icons("dm", "Direct message or group", options, value),
+        ),
+      ]),
     );
-    let opened;
-    if (wanted === "Own") {
-      this.done = true;
-      return;
-    } else if (wanted?.variant === "Missing") {
-      const why = wanted.data;
-      this.done = true;
-      this.say(why, "close");
-      return;
-    } else if (wanted?.variant === "Page") {
-      const nextPage = wanted.data;
-      opened = Request.create("ui.open_page", {
-        page: nextPage,
-      }).call();
-    } else if (wanted?.variant === "Room") {
-      const room = wanted.data;
-      opened = Request.create("discord.open_room", {
-        room,
-      }).call();
-    }
-    const entry = opened;
-    if (h.has(entry, "ok")) {
-      this.done = true;
-      this.say(`Opened ${pageName(page)}`, "check");
-    } else if (h.saturating_sub(appNowMs(), this.began) < GIVE_UP_MS) {
-      h.timers_after(RETRY_MS, "retry");
-    } else {
-      this.done = true;
-      this.say("Couldn't open the startup page", "close");
-    }
+  } else if (startupPage === "server") {
+    rows.push(form(["server"]));
+  } else if (startupPage === "channel") {
+    rows.push(form(["channel"]));
+  } else if (startupPage === "settings") {
+    rows.push(form(["settings_page"]));
   }
+  rows.push(...uiLib.group("Notices", [form(["notify"])]));
+  uiLib.set_slot("settings.page", uiLib.tree(rows));
+}
 
-  page() {
-    this.readDms();
-    const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-    let rows = uiLib.group("Startup page", [form(["startup_page"])]);
-    const asStrResult = this.host.string("startup_page");
-    if (asStrResult === "dm") {
-      const options = this.dms.map((item) => {
-        const name = item[1];
-        return [name, ""];
-      });
-      const current = this.host.string("dm_room");
-      const value =
-        h.map(
-          this.dms.find((item) => {
-            const room = item[0];
-            return room === current;
-          }),
-          (item) => {
-            const name = item[1];
-            return h.as_str(name);
-          },
-        ) ?? "";
-      rows.push(
-        uiLib.row([
-          uiLib.setting(
-            "Direct message or group",
-            "Opens it when Yapfast starts. Only used when the startup page is Direct message or group.",
-            uiLib.picker_with_icons("dm", "Direct message or group", options, value),
-          ),
-        ]),
-      );
-    } else if (asStrResult === "server") {
-      rows.push(form(["server"]));
-    } else if (asStrResult === "channel") {
-      rows.push(form(["channel"]));
-    } else if (asStrResult === "settings") {
-      rows.push(form(["settings_page"]));
-    }
-    rows = h.extended(rows, uiLib.group("Notices", [form(["notify"])]));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
+function handleResults(ctx: Batch) {
+  if (host.absorb(ctx).touched()) {
+    getPage();
   }
+}
 
+function handleEvent(event: Event) {
+  if (event.kind === "account_ready") {
+    open();
+  }
+}
+
+function handleTimer(tag: string) {
+  if (tag === "retry") {
+    open();
+  }
+}
+
+register({
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.began = appNowMs();
-    this.page();
-    this.open();
-  }
-
-  handleResults(ctx: Batch) {
-    if (this.host.absorb(ctx).touched()) {
-      this.page();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event.kind === "account_ready") {
-      this.open();
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag === "retry") {
-      this.open();
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    host.read_all();
+    began = appNowMs();
+    getPage();
+    open();
+  },
+  input(input: Input) {
     if (input.kind === "widget") {
       const slot = input.slot;
       const id = input.id;
       const value = input.value;
       if (slot === "settings.page") {
         if (id === "dm") {
-          const findResult = this.dms.find((item) => {
+          const match = dms.find((item) => {
             const name = item[1];
             return name === value;
           });
-          if (findResult != null) {
-            const room = findResult[0];
-            const nextRoom = h.clone(room);
-            this.host.set("dm_room", nextRoom);
+          if (match != null) {
+            const room = match[0];
+            const nextRoom = room;
+            host.set("dm_room", nextRoom);
           }
         }
-        this.page();
+        getPage();
       }
     }
-  }
-}
-
-const plugin = new StartUpPage();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

@@ -1,13 +1,24 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_array as asArray,
+  as_str as asString,
+  difference,
+  get as getField,
+  insert,
+  is_some_and as matchesValue,
+  replace as replaceText,
+  rsplit,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host } from "../../kit/host";
 import { BadgeLook, MemberBadge } from "../../kit/look";
-import * as rowsLib from "../../kit/rows";
-import { discord_id } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import { RowMark, clear } from "../../kit/rows";
+import { discord_id as discordId } from "../../kit/text";
+import * as ui from "../../kit/ui";
 
 export const TYPES = [
   ["text", "Text", "Text", "accent"],
@@ -34,68 +45,51 @@ export const TITLES = [
 
 /** The settings page: one section per badge, its three settings. */
 export function sections() {
-  let parts = [["Badges", ["one_badge", "follow_theme", "badge_look", "show_tooltip"]]];
-  for (const item of h.items(TYPES)) {
-    const [key, name] = item;
-    parts = h.append(parts, [`${name} badge`, [`show_${key}`, `label_${key}`, `colour_${key}`]]);
+  const parts = [["Badges", ["one_badge", "follow_theme", "badge_look", "show_tooltip"]]];
+  for (const [key, name] of TYPES) {
+    parts.push([`${name} badge`, [`show_${key}`, `label_${key}`, `colour_${key}`]]);
   }
   return parts;
 }
 
 /** The badge a room's `kind` word names; a word nobody knows is Unknown, no word is none. */
 export function kindOf(room: Json) {
-  const word = h.replace((h.as_str(h.get(room, "kind")) ?? "").trim().toLowerCase(), [" ", "-"], "_");
+  const word = replaceText((asString(getField(room, "kind")) ?? "").trim().toLowerCase(), [" ", "-"], "_");
   let key;
-  const asStrResult = h.as_str(word);
-  if (asStrResult === "")
-    return h.is_some_and(h.as_array(h.get(room, "voice")), (people) => people.length !== 0)
+  const text = asString(word);
+  if (text === "")
+    return matchesValue(asArray(getField(room, "voice")), (people) => people.length !== 0)
       ? "voice"
       : undefined;
-  if (
-    asStrResult === "text" ||
-    asStrResult === "guild_text" ||
-    asStrResult === "channel" ||
-    asStrResult === "rules"
-  ) {
+  if (text === "text" || text === "guild_text" || text === "channel" || text === "rules") {
     key = "text";
-  } else if (asStrResult === "voice" || asStrResult === "guild_voice") {
+  } else if (text === "voice" || text === "guild_voice") {
     key = "voice";
-  } else if (asStrResult === "category" || asStrResult === "guild_category") {
+  } else if (text === "category" || text === "guild_category") {
     key = "category";
-  } else if (
-    asStrResult === "announcement" ||
-    asStrResult === "news" ||
-    asStrResult === "guild_announcement"
-  ) {
+  } else if (text === "announcement" || text === "news" || text === "guild_announcement") {
     key = "announcement";
-  } else if (asStrResult === "announcement_thread" || asStrResult === "news_thread") {
+  } else if (text === "announcement_thread" || text === "news_thread") {
     key = "announcement_thread";
-  } else if (asStrResult === "thread" || asStrResult === "public_thread") {
+  } else if (text === "thread" || text === "public_thread") {
     key = "public_thread";
-  } else if (asStrResult === "private_thread") {
+  } else if (text === "private_thread") {
     key = "private_thread";
-  } else if (
-    asStrResult === "stage" ||
-    asStrResult === "stage_voice" ||
-    asStrResult === "guild_stage_voice"
-  ) {
+  } else if (text === "stage" || text === "stage_voice" || text === "guild_stage_voice") {
     key = "stage";
-  } else if (asStrResult === "directory" || asStrResult === "guild_directory") {
+  } else if (text === "directory" || text === "guild_directory") {
     key = "directory";
-  } else if (asStrResult === "forum" || asStrResult === "guild_forum") {
+  } else if (text === "forum" || text === "guild_forum") {
     key = "forum";
-  } else if (asStrResult === "media" || asStrResult === "guild_media") {
+  } else if (text === "media" || text === "guild_media") {
     key = "media";
   } else {
     key = "unknown";
   }
-  return h.map(
-    TYPES.find((item) => {
-      const one = item[0];
-      return one === key;
-    }),
-    (item) => item[0],
-  );
+  return TYPES.find((item) => {
+    const one = item[0];
+    return one === key;
+  })?.[0];
 }
 
 /** The badges of one channel, in the original's order: the conditions that hold and are on, then its type; with `one` only the first condition, or the type when none holds. */
@@ -107,254 +101,192 @@ export function plan(
   on: (value: string) => boolean,
   one: boolean,
 ) {
-  const conditions = h.collect(
-    h.map(
-      h.filter(
-        h.iter([
-          ["locked", locked],
-          ["nsfw", nsfw],
-          ["rules", rules],
-        ] as const),
-        (item) => {
-          const [key, holds] = item;
-          return holds && on(key);
-        },
-      ),
-      (item) => item[0],
-    ),
-  );
-  const typed = h.filter(kind, (key) => on(key));
-  if (one) return h.collect(h.iter(h.first(conditions) ?? typed));
-  let out = conditions;
-  out = h.extended(out, typed);
-  return out;
+  const badges: string[] = [];
+  if (locked && on("locked")) badges.push("locked");
+  if (nsfw && on("nsfw")) badges.push("nsfw");
+  if (rules && on("rules")) badges.push("rules");
+  if (kind && on(kind)) badges.push(kind);
+  return one ? badges.slice(0, 1) : badges;
 }
 
 /** A room's bare channel id. */
 export function bare(id: string) {
-  return h.rsplit(id, ":").next() ?? id;
+  return rsplit(id, ":").next() ?? id;
 }
 
-export class ChannelBadges {
-  host = new Host();
-  started = false;
+const host = new Host();
+let started = false;
+/** The open server's bare id, and its rules channel's. */
+let currentServer = "";
+let currentRules: string | undefined;
+let rulesFor = "";
+/** The rooms carrying a mark now. */
+let marked: string[] = [];
 
-  /** The open server's bare id, and its rules channel's. */
-  server = "";
-  rules: string | undefined = undefined;
-  rules_for = "";
+function start() {
+  if (started) return;
+  started = true;
+  host.load(manifest);
+  host.read_all();
+  const answer = host.ask("rooms.selected", {}, "selected");
+  if (answer != null) {
+    handleReply("selected", answer);
+  }
+  refresh();
+}
 
-  /** The rooms carrying a mark now. */
-  marked: string[] = [];
+function page() {
+  showForm(
+    "Each channel's kind, NSFW, lock and the server's rules channel come from Yapfast; Category and Directory badges have no row to go on, and archived threads aren't listed.",
+    sections(),
+  );
+}
 
-  start() {
-    if (this.started) return;
-    this.started = true;
-    this.host.load(manifest);
-    this.host.read_all();
-    const answer = this.host.ask("rooms.selected", {}, "selected");
-    if (answer != null) {
-      this.handleReply("selected", answer);
+function isEnabled(key: string) {
+  return host.boolean(`show_${key}`);
+}
+
+function makeBadge(key: string) {
+  const reply = TYPES.find((item) => {
+    const one = item[0];
+    return one === key;
+  });
+  if (reply == null) return;
+  const fallback = reply[2];
+  const tone = reply[3];
+  const label = host.string(`label_${key}`);
+  const words = label.trim().length === 0 ? fallback : label.trim();
+  let badge = MemberBadge.create(words, tone);
+  if (!host.boolean("follow_theme")) {
+    const colour = ui.hex_colour(host.string(`colour_${key}`));
+    if (colour != null) badge = badge.withColour(colour);
+  }
+  const look = BadgeLook.parse(host.string("badge_look"));
+  if (look != null) {
+    badge = badge.withLook(look);
+  }
+  return badge;
+}
+
+function readRules() {
+  if (currentServer.length === 0 || rulesFor === currentServer) return;
+  rulesFor = currentServer;
+  currentRules = undefined;
+  const tag = `about:${currentServer}`;
+  const answer = host.ask(
+    "servers.details",
+    {
+      server: currentServer,
+    },
+    tag,
+  );
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+/** An answer, at once or later. */
+function handleReply(tag: string, answer: Answer) {
+  if (!(answer !== "unsupported" && "ok" in answer)) return;
+  const list = answer.ok;
+  if (tag === "selected") {
+    currentServer = andThen(asString(getField(list, "server")), discordId) ?? "";
+  } else if (tag === "rooms") {
+    if (Array.isArray(list)) {
+      apply(list);
     }
-    this.refresh();
-  }
-
-  page() {
-    const parts = sections();
-    const borrowed = parts.map((item) => {
-      const [title, keys] = item;
-      return [h.as_str(title), h.collect(h.map(h.iter(keys), h.as_str))];
-    });
-    const slices = borrowed.map((item) => {
-      const [title, keys] = item;
-      return [title, keys];
-    });
-    showForm(
-      "Each channel's kind, NSFW, lock and the server's rules channel come from Yapfast; Category and Directory badges have no row to go on, and archived threads aren't listed.",
-      slices,
-    );
-  }
-
-  on(key: string) {
-    return this.host.boolean(`show_${key}`);
-  }
-
-  badge(key: string) {
-    try {
-      const requireValueResult = h.requireValue(
-        TYPES.find((item) => {
-          const one = item[0];
-          return one === key;
-        }),
-      );
-      const default_ = requireValueResult[2];
-      const tone = requireValueResult[3];
-      const label = this.host.string(`label_${key}`);
-      const words = label.trim().length === 0 ? default_ : label.trim();
-      let badge = MemberBadge.create(words, tone);
-      let entry;
-      let colour;
-      if (
-        !this.host.boolean("follow_theme") &&
-        ((entry = uiLib.hex_colour(this.host.string(`colour_${key}`))), entry != null) &&
-        ((colour = entry), true)
-      ) {
-        badge = badge.withColour(colour);
-      }
-      const look = BadgeLook.parse(this.host.string("badge_look"));
-      if (look != null) {
-        badge = badge.withLook(look);
-      }
-      return badge;
-    } catch (error) {
-      return h.propagate(error);
-    }
-  }
-
-  readRules() {
-    if (this.server.length === 0 || this.rules_for === this.server) return;
-    this.rules_for = this.server;
-    this.rules = undefined;
-    const tag = `about:${this.server}`;
-    const answer = this.host.ask(
-      "servers.details",
-      {
-        server: this.server,
-      },
-      tag,
-    );
-    if (answer != null) {
-      this.handleReply(tag, answer);
-    }
-  }
-
-  /** An answer, at once or later. */
-  handleReply(tag: string, answer: Answer) {
-    if (!h.has(answer, "ok")) return;
-    const list = answer.ok;
-    if (tag === "selected") {
-      this.server = h.and_then(h.as_str(h.get(list, "server")), discord_id) ?? "";
-    } else if (tag === "rooms") {
-      if (Array.isArray(list)) {
-        this.apply(list);
-      }
-    } else if (h.equal(h.strip_prefix(tag, "about:"), this.server)) {
-      this.rules = h.map(h.as_str(h.get(list, "rules_channel")), (id) => bare(id));
-      this.roomsAgain();
-    }
-  }
-
-  roomsAgain() {
-    const answer = this.host.ask("rooms.list", {}, "rooms");
-    if (answer != null) {
-      this.handleReply("rooms", answer);
-    }
-  }
-
-  /** Marks every channel of the open server, and takes the marks of the rooms that went. */
-  refresh() {
-    this.readRules();
-    this.roomsAgain();
-  }
-
-  apply(rooms: Json[]) {
-    const one = this.host.boolean("one_badge");
-    const tooltips = this.host.boolean("show_tooltip");
-    const now: string[] = [];
-    for (const item of h.items(rooms)) {
-      const room = item;
-      const asStrResult = h.as_str(room?.id);
-      if (asStrResult == null) continue;
-      const id = asStrResult;
-      const here = h.equal(h.and_then(h.as_str(room?.server), discord_id), this.server);
-      if (!here || (h.as_bool(room?.dm) ?? false) || (h.as_bool(room?.category) ?? false)) continue;
-      const locked = (h.as_bool(room?.locked) ?? false) || (h.as_bool(room?.archived) ?? false);
-      const nsfw = h.as_bool(room?.nsfw) ?? false;
-      const rules = h.equal(this.rules, bare(id));
-      const keys = plan(locked, nsfw, rules, kindOf(room), (key) => this.on(key), one);
-      if (keys.length === 0) continue;
-      let mark = rowsLib.RowMark.room(id);
-      let lines = [];
-      for (const nextItem of h.items(keys)) {
-        const key = nextItem;
-        const badgeResult = this.badge(key);
-        if (badgeResult != null) {
-          const badge = badgeResult;
-          mark = mark.badge(badge);
-        }
-        const title = h.map_or_else(
-          TITLES.find((arg26) => {
-            const nextOne = arg26[0];
-            return nextOne === key;
-          }),
-          () => this.host.string(`label_${key}`),
-          (arg25) => arg25[1],
-        );
-        lines.push(title);
-      }
-      if (tooltips) {
-        mark = mark.withTooltip(lines.join("\n"));
-      }
-      mark.send();
-      h.insert(now, id);
-    }
-    for (const gone of h.items(h.difference(this.marked, now))) {
-      rowsLib.clear(gone).call();
-    }
-    this.marked = now;
-  }
-
-  activate() {
-    this.start();
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    this.start();
-    const answers = this.host.absorb(ctx);
-    for (const item of h.items(answers.replies)) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-    if (answers.touched()) {
-      this.refresh();
-    }
-  }
-
-  handleEvent(event: Event) {
-    this.start();
-    if (event?.kind === "room_selected") {
-      const server = h.and_then(h.as_str(h.get(event.payload, "server")), discord_id) ?? "";
-      if (!h.is_empty(server) && !h.equal(server, this.server)) {
-        this.server = server;
-      }
-      this.refresh();
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "widget") {
-      const slot = input.slot;
-      const id = input.id;
-      if (slot === "settings.page" && id === "#opened") {
-        this.page();
-      }
-    }
+  } else if (stripPrefix(tag, "about:") === currentServer) {
+    currentRules = andThen(asString(getField(list, "rules_channel")), bare);
+    roomsAgain();
   }
 }
 
-const plugin = new ChannelBadges();
+function roomsAgain() {
+  const answer = host.ask("rooms.list", {}, "rooms");
+  if (answer != null) {
+    handleReply("rooms", answer);
+  }
+}
+/** Marks every channel of the open server, and takes the marks of the rooms that went. */
+function refresh() {
+  readRules();
+  roomsAgain();
+}
+
+function apply(rooms: Json[]) {
+  const one = host.boolean("one_badge");
+  const tooltips = host.boolean("show_tooltip");
+  const now: string[] = [];
+  for (const room of rooms) {
+    if (!room || typeof room !== "object" || Array.isArray(room)) continue;
+    const selectedId = asString(room?.id);
+    if (selectedId == null) continue;
+    const id = selectedId;
+    const here = andThen(asString(room?.server), discordId) === currentServer;
+    if (!here || room?.dm === true || room?.category === true) continue;
+    const locked = room?.locked === true || room?.archived === true;
+    const nsfw = room?.nsfw === true;
+    const rules = currentRules === bare(id);
+    const keys = plan(locked, nsfw, rules, kindOf(room), (key) => isEnabled(key), one);
+    if (keys.length === 0) continue;
+    let mark = RowMark.room(id);
+    const lines = [];
+    for (const key of keys) {
+      const badge = makeBadge(key);
+      if (badge != null) {
+        mark = mark.badge(badge);
+      }
+      const title = TITLES.find(([id]) => id === key)?.[1] ?? host.string(`label_${key}`);
+      lines.push(title);
+    }
+    if (tooltips) {
+      mark = mark.withTooltip(lines.join("\n"));
+    }
+    mark.send();
+    insert(now, id);
+  }
+  for (const gone of difference(marked, now)) {
+    clear(gone).call();
+  }
+  marked = now;
+}
+
+function handleResults(batch: Batch) {
+  start();
+  const answers = host.absorb(batch);
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+  if (answers.touched()) {
+    refresh();
+  }
+}
+
+function handleEvent(event: Event) {
+  start();
+  if (event.kind === "room_selected") {
+    const server = andThen(asString(getField(event.payload, "server")), discordId) ?? "";
+    if (!!server?.length && server !== currentServer) {
+      currentServer = server;
+    }
+    refresh();
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    start();
+    page();
   },
-
   input(input: Input) {
-    plugin.handleInput(input);
+    if (input.kind === "widget") {
+      const { slot, id } = input;
+      if (slot === "settings.page" && id === "#opened") {
+        page();
+      }
+    }
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

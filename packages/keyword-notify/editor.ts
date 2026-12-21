@@ -1,9 +1,22 @@
 import type { Answer, Json } from "@yapfast/sdk";
 import { getStored, putStored, type Host } from "../../kit/host";
-import * as h from "../../kit/helpers";
+import {
+  as_array as asArray,
+  as_str as asString,
+  clone,
+  cmp,
+  filter as filterValue,
+  get as getField,
+  has as hasField,
+  map as mapValue,
+  parse as parseInteger,
+  remove,
+  split_once as splitOnce,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
 import { ids_in } from "../../kit/settings";
 import { discord_id, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const MOST = 100;
 export const OPTIONS = 64;
@@ -15,31 +28,28 @@ export function plain(id: string) {
 
 /** The old manifest list's rows (typed ids) as entries. */
 export function fromRows(rows: Json) {
-  try {
-    const named = (text: string) =>
-      ids_in(text).map((id) =>
-        Object.assign(new Named(), {
-          name: h.clone(id),
-          id,
-        }),
-      );
-    const entries = h.collect(
-      h.map(h.iter(h.requireValue(h.as_array(rows))), (row) =>
-        Object.assign(new Entry(), {
-          find: h.as_str(row?.find) ?? "",
-          ignore_case: row?.ignore_case === true,
-          ignore_bots: row?.bots !== false,
-          whitelist: named(h.as_str(row?.only_in) ?? ""),
-          blacklist: named(h.as_str(row?.never_in) ?? ""),
-          whitelist_first: row?.priority === "whitelist",
-        }),
-      ),
+  const named = (text: string) =>
+    ids_in(text).map((id) =>
+      Object.assign(new Named(), {
+        name: id,
+        id,
+      }),
     );
-    return entries;
-  } catch (error) {
-    return h.propagate(error);
-  }
+  const list = asArray(rows);
+  if (!list) return;
+  const entries = list.map((row) =>
+    Object.assign(new Entry(), {
+      find: asString(row?.find) ?? "",
+      ignore_case: row?.ignore_case === true,
+      ignore_bots: row?.bots !== false,
+      whitelist: named(asString(row?.only_in) ?? ""),
+      blacklist: named(asString(row?.never_in) ?? ""),
+      whitelist_first: row?.priority === "whitelist",
+    }),
+  );
+  return entries;
 }
+
 export const TAGS = ["kn.me", "kn.friends", "kn.members", "kn.rooms", "kn.servers"];
 
 export class Named {
@@ -70,7 +80,6 @@ export class Entry {
 
   /** List priority (Advanced): the whitelist wins when a message is on both. */
   whitelist_first = false;
-
   static defaults() {
     return Object.assign(new Entry(), {
       find: "",
@@ -94,17 +103,14 @@ export class Editor {
   /** Each list's search and pick, by `<entry>.<list>`. */
   finding: Record<string, string> = Object.create(null);
   choosing: Record<string, string> = Object.create(null);
-
   load(host: Host) {
     this.entries = getStored(host, "entries") ?? [];
   }
-
   save(host: Host) {
     putStored(host, "entries", this.entries);
   }
-
   refresh(host: Host) {
-    const calls = [
+    const calls: [string, object, string][] = [
       ["account.me", {}, TAGS[0]],
       ["people.friends", {}, TAGS[1]],
       ["people.members", {}, TAGS[2]],
@@ -117,10 +123,7 @@ export class Editor {
       ],
       ["servers.list", {}, TAGS[4]],
     ];
-    for (const item of h.items(calls)) {
-      const call = item[0];
-      const payload = item[1];
-      const tag = item[2];
+    for (const [call, payload, tag] of calls) {
       const answer = host.ask(call, payload, tag);
       if (answer != null) {
         this.take(tag, answer);
@@ -128,67 +131,55 @@ export class Editor {
     }
     this.build();
   }
-
   handleResults(tag: string, answer: Answer) {
-    if (!h.contains(TAGS, tag)) return false;
+    if (!TAGS.includes(tag)) return false;
     this.take(tag, answer);
     this.build();
     return true;
   }
-
   take(tag: string, answer: Answer) {
-    try {
-      if (!h.has(answer, "ok")) return;
-      const value = answer.ok;
-      const person = (item: Json) => {
-        try {
-          const id = plain(h.requireValue(h.as_str(h.get(item, "id"))));
-          const name = h.as_str(h.get(item, "display_name")) ?? h.as_str(h.get(item, "name")) ?? id;
-          const icon = h.filter(h.as_str(h.get(item, "avatar")), (a) => h.starts_with(a, "https://")) ?? "";
-          return Object.assign(new Named(), {
-            id,
-            name,
-            kind: "person",
-            icon,
-          });
-        } catch (error) {
-          return h.propagate(error);
-        }
-      };
-      if (tag === "kn.me") {
-        const me = person(value);
-        if (me != null) {
-          this.seenPerson(me);
-        }
-      } else if (tag === "kn.friends" || tag === "kn.members") {
-        const items =
-          h.otherwise(h.clone(h.as_array(value)), () => h.clone(h.as_array(h.get(value, "members")))) ?? [];
-        for (const nextItem of h.items(items)) {
-          const found = h.otherwise(person(nextItem), () => person(nextItem?.person));
-          if (found != null) {
-            this.seenPerson(found);
-          }
-        }
-      } else if (tag === "kn.rooms") {
-        this.rooms = h.clone(h.as_array(value)) ?? [];
-      } else if (tag === "kn.servers") {
-        this.servers = h.collect(
-          h.filter_map(h.iter(h.as_array(value)), (server) => {
-            try {
-              return Object.assign(new Named(), {
-                id: h.requireValue(h.as_str(server?.id)),
-                name: h.requireValue(h.as_str(server?.name)),
-                kind: "server",
-                icon: h.filter(h.as_str(server?.icon), (i) => h.starts_with(i, "https://")) ?? "",
-              });
-            } catch (error) {
-              return h.propagate(error);
-            }
-          }),
-        );
+    if (!hasField(answer, "ok")) return;
+    const value = answer.ok;
+    const person = (item: Json) => {
+      const raw = asString(getField(item, "id"));
+      if (raw == null) return;
+      const id = plain(raw);
+      const name = asString(getField(item, "display_name")) ?? asString(getField(item, "name")) ?? id;
+      const icon = filterValue(asString(getField(item, "avatar")), (a) => a.startsWith("https://")) ?? "";
+      return Object.assign(new Named(), {
+        id,
+        name,
+        kind: "person",
+        icon,
+      });
+    };
+    if (tag === "kn.me") {
+      const me = person(value);
+      if (me != null) {
+        this.seenPerson(me);
       }
-    } catch (error) {
-      return h.propagate(error);
+    } else if (tag === "kn.friends" || tag === "kn.members") {
+      const items = asArray(value) ?? asArray(getField(value, "members")) ?? [];
+      for (const nextItem of items) {
+        const found = person(nextItem) ?? person(nextItem?.person);
+        if (found != null) {
+          this.seenPerson(found);
+        }
+      }
+    } else if (tag === "kn.rooms") {
+      this.rooms = asArray(value) ?? [];
+    } else if (tag === "kn.servers") {
+      this.servers = (asArray(value) ?? [])
+        .map((server) => {
+          if (typeof server?.id !== "string" || typeof server?.name !== "string") return;
+          return Object.assign(new Named(), {
+            id: server.id,
+            name: server.name,
+            kind: "server",
+            icon: filterValue(asString(server?.icon), (i) => i.startsWith("https://")) ?? "",
+          });
+        })
+        .filter((value) => value != null);
     }
   }
 
@@ -208,31 +199,26 @@ export class Editor {
       this.build();
     }
   }
-
   seenPerson(person: Named) {
     if (person.id.length === 0 || this.people.some((known) => known.id === person.id)) return false;
     if (this.people.length >= 500) {
-      h.remove(this.people, 0);
+      remove(this.people, 0);
     }
-    this.people = h.append(this.people, person);
+    this.people.push(person);
     return true;
   }
-
   build() {
-    const serverName = (id: string) =>
-      h.map(
-        this.servers.find((server) => server.id === id),
-        (server) => h.clone(server.name),
-      );
-    let candidates = h.clone(this.people);
-    h.sort_by(candidates, (a, b) => h.cmp(a.name.toLowerCase(), b.name.toLowerCase()));
-    for (const room of h.items(this.rooms)) {
+    const serverName = (id: string) => this.servers.find((server) => server.id === id)?.name;
+    const candidates = this.people.slice();
+    candidates.sort((a, b) => cmp(a.name.toLowerCase(), b.name.toLowerCase()));
+    for (const room of this.rooms) {
+      if (!room || typeof room !== "object" || Array.isArray(room)) continue;
       if (room?.dm === true) continue;
-      const entry = [h.as_str(room?.id), h.as_str(room?.server)] as const;
+      const entry = [asString(room?.id), asString(room?.server)] as const;
       if (!(entry[0] != null && entry[1] != null)) continue;
       const [id, server] = entry;
-      const channel = h.map(room_parts(id), (nextItem) => nextItem[1]) ?? id;
-      const name = h.as_str(room?.name) ?? channel;
+      const channel = room_parts(id)?.[1] ?? id;
+      const name = asString(room?.name) ?? channel;
       let label;
       const nextServer = serverName(server);
       if (nextServer != null) {
@@ -240,13 +226,8 @@ export class Editor {
       } else {
         label = `#${name}`;
       }
-      const icon =
-        h.map(
-          this.servers.find((s) => s.id === server),
-          (s) => h.clone(s.icon),
-        ) ?? "";
-      candidates = h.append(
-        candidates,
+      const icon = this.servers.find((s) => s.id === server)?.icon ?? "";
+      candidates.push(
         Object.assign(new Named(), {
           id: channel,
           name: label,
@@ -255,9 +236,9 @@ export class Editor {
         }),
       );
     }
-    const servers = h.clone(this.servers);
-    h.sort_by(servers, (a, b) => h.cmp(a.name.toLowerCase(), b.name.toLowerCase()));
-    candidates = h.extended(candidates, servers);
+    const servers = this.servers.slice();
+    servers.sort((a, b) => cmp(a.name.toLowerCase(), b.name.toLowerCase()));
+    candidates.push(...servers);
     this.candidates = candidates;
   }
 
@@ -267,24 +248,20 @@ export class Editor {
       (c) => c.id === named.id && (named.kind.length === 0 || c.kind === named.kind),
     );
     if (known != null) {
-      return h.clone(known);
+      return clone(known);
     } else if (known == null && named.kind.length === 0) {
-      return Object.assign(h.clone(named), {
+      return Object.assign(clone(named), {
         name: `ID ${named.id}`,
       });
-    } else if (known == null) return h.clone(named);
+    } else if (known == null) return clone(named);
   }
-
   offered(key: string, taken: Named[]) {
-    const find = h.map(h.get(this.finding, key), (f) => f.trim().toLowerCase()) ?? "";
-    const matching = h.collect(
-      h.filter(
-        h.filter(h.iter(this.candidates), (c) => !taken.some((t) => t.id === c.id)),
-        (c) => h.is_empty(find) || h.contains(c.name.toLowerCase(), find),
-      ),
-    );
-    const more = h.saturating_sub(matching.length, OPTIONS);
-    return [h.collect(h.iter(matching).take(OPTIONS)), more] as const;
+    const find = mapValue(this.finding[key], (f) => f.trim().toLowerCase()) ?? "";
+    const matching = this.candidates
+      .filter((c) => !taken.some((t) => t.id === c.id))
+      .filter((c) => !find?.length || c.name.toLowerCase().includes(find));
+    const more = Math.max(0, matching.length - OPTIONS);
+    return [matching.slice(0, OPTIONS), more] as const;
   }
 
   /** The label a candidate's option shows: a person by name, a channel by `#name · Server`, a server by its name and "(server)". */
@@ -292,80 +269,69 @@ export class Editor {
     if (named.kind === "server") return `${named.name} (server)`;
     return named.name;
   }
-
   listRows(index: number, list: string, title: string, taken: Named[]) {
     const key = `${index}.${list}`;
     const caption = taken.length === 0 ? title : `${title} · ${taken.length}`;
-    let rows = [uiLib.row([uiLib.caption(caption)])];
-    for (const item of h.items(h.enumerate(h.iter(taken)))) {
-      const [at, named] = item;
+    const rows = [ui.row([ui.caption(caption)])];
+    for (const [at, named] of taken.entries()) {
       const shown = this.withShown(named);
       let sub;
-      const asStrResult = h.as_str(shown.kind);
-      if (asStrResult === "person") {
+      const kind = asString(shown.kind);
+      if (kind === "person") {
         sub = "Person";
-      } else if (asStrResult === "channel") {
+      } else if (kind === "channel") {
         sub = "Channel";
-      } else if (asStrResult === "server") {
+      } else if (kind === "server") {
         sub = "Server";
       } else {
         sub = "Typed in an older version";
       }
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.list_row(shown.icon, shown.name, sub, shown.kind === "person", [
-            uiLib.ghost(`kw.${key}.remove.${at}`, "Remove"),
+      rows.push(
+        ui.row([
+          ui.list_row(shown.icon, shown.name, sub, shown.kind === "person", [
+            ui.ghost(`kw.${key}.remove.${at}`, "Remove"),
           ]),
         ]),
       );
     }
-    const offeredResult = this.offered(key, taken);
-    const [free, more] = offeredResult;
-    const finding = h.clone(h.get(this.finding, key)) ?? "";
+    const [free, more] = this.offered(key, taken);
+    const finding = this.finding[key] ?? "";
     if (this.candidates.length > 12) {
-      rows = h.append(
-        rows,
-        uiLib.row([uiLib.input(`kw.${key}.find`, "Search for a person, channel or server", finding)]),
-      );
+      rows.push(ui.row([ui.input(`kw.${key}.find`, "Search for a person, channel or server", finding)]));
     }
     if (free.length === 0) {
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.muted(
-            (() => {
-              if (!h.is_empty(finding)) return "Nothing matches the search.";
-              if (this.candidates.length === 0) return "Your friends, channels and servers load here.";
-              return "Nothing more to add.";
-            })(),
+      rows.push(
+        ui.row([
+          ui.muted(
+            (finding?.length ?? 0) > 0
+              ? "Nothing matches the search."
+              : this.candidates.length === 0
+                ? "Your friends, channels and servers load here."
+                : "Nothing more to add.",
           ),
         ]),
       );
     } else {
-      const options = free.map((c) => [Editor.option(c), h.clone(c.icon)]);
-      const chosen = h.otherwise(
-        h.clone(
-          h.filter(h.get(this.choosing, key), (chosen) =>
+      const options = free.map((c) => [Editor.option(c), c.icon]);
+      const chosen =
+        clone(
+          filterValue(this.choosing[key], (chosen) =>
             options.some((item) => {
               const name = item[0];
-              return h.equal(name, chosen);
+              return name === chosen;
             }),
           ),
-        ),
-        () => h.clone(options[0][0]),
-      );
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.setting_with("Add", "", [
-            uiLib.picker_with_icons(`kw.${key}.pick`, "", options, chosen),
-            uiLib.small(uiLib.secondary(`kw.${key}.add`, "Add")),
+        ) ?? options[0][0];
+      rows.push(
+        ui.row([
+          ui.setting_with("Add", "", [
+            ui.picker_with_icons(`kw.${key}.pick`, "", options, chosen),
+            ui.small(ui.secondary(`kw.${key}.add`, "Add")),
           ]),
         ]),
       );
       if (more > 0) {
-        rows = h.append(rows, uiLib.row([uiLib.muted(`${more} more: search to find them.`)]));
+        rows.push(ui.row([ui.muted(`${more} more: search to find them.`)]));
       }
     }
     return rows;
@@ -373,17 +339,14 @@ export class Editor {
 
   /** The Keywords part of the page: the entries, then Add keyword entry. */
   rows() {
-    let rows = [
-      uiLib.row([
-        uiLib.caption(this.entries.length === 0 ? "Keywords" : `Keywords · ${this.entries.length}`),
-      ]),
+    const rows = [
+      ui.row([ui.caption(this.entries.length === 0 ? "Keywords" : `Keywords · ${this.entries.length}`)]),
     ];
-    rows = h.append(rows, uiLib.row([uiLib.muted("Manage keywords")]));
+    rows.push(ui.row([ui.muted("Manage keywords")]));
     if (this.entries.length === 0) {
-      rows = h.append(
-        rows,
-        uiLib.row([
-          uiLib.empty_state(
+      rows.push(
+        ui.row([
+          ui.empty_state(
             "search",
             "No keywords yet",
             "Add a keyword entry, then a word or a regular expression to be told about.",
@@ -391,29 +354,25 @@ export class Editor {
         ]),
       );
     }
-    for (const item of h.items(h.enumerate(h.iter(this.entries)))) {
-      const [index, entry] = item;
+    for (const [index, entry] of this.entries.entries()) {
       const title = `Keyword Entry ${index + 1}`;
-      if (!h.equal(this.open, index)) {
-        const find = h.is_empty(entry.find) ? "No keyword yet" : h.clone(entry.find);
-        const sub = `${title} · Whitelist ${h.len(entry.whitelist)} · Blacklist ${h.len(entry.blacklist)}`;
-        rows = h.append(
-          rows,
-          uiLib.row([uiLib.list_row("", find, sub, false, [uiLib.ghost(`kw.${index}.open`, "Edit")])]),
-        );
+      if (this.open !== index) {
+        const find = !entry.find?.length ? "No keyword yet" : entry.find;
+        const sub = `${title} · Whitelist ${entry.whitelist.length} · Blacklist ${entry.blacklist.length}`;
+        rows.push(ui.row([ui.list_row("", find, sub, false, [ui.ghost(`kw.${index}.open`, "Edit")])]));
         continue;
       }
-      let part = [
-        uiLib.row([
-          uiLib.setting_with(title, "", [
-            uiLib.small(uiLib.ghost(`kw.${index}.close`, "Close")),
-            uiLib.small(uiLib.ghost(`kw.${index}.delete`, "Delete")),
+      const part = [
+        ui.row([
+          ui.setting_with(title, "", [
+            ui.small(ui.ghost(`kw.${index}.close`, "Close")),
+            ui.small(ui.ghost(`kw.${index}.delete`, "Delete")),
           ]),
         ]),
-        uiLib.row([uiLib.input(`kw.${index}.find`, "example|regex", entry.find)]),
-        uiLib.row([uiLib.switch_(`kw.${index}.ignore_case`, "Ignore Case", "", entry.ignore_case)]),
-        uiLib.row([
-          uiLib.switch_(
+        ui.row([ui.input(`kw.${index}.find`, "example|regex", entry.find)]),
+        ui.row([ui.switch_(`kw.${index}.ignore_case`, "Ignore Case", "", entry.ignore_case)]),
+        ui.row([
+          ui.switch_(
             `kw.${index}.ignore_bots`,
             "Ignore Bots",
             "Ignore messages from bots",
@@ -421,15 +380,14 @@ export class Editor {
           ),
         ]),
       ];
-      part = h.extended(part, this.listRows(index, "white", "Whitelist", entry.whitelist));
-      part = h.extended(part, this.listRows(index, "black", "Blacklist", entry.blacklist));
-      part = h.append(
-        part,
-        uiLib.row([
-          uiLib.setting(
+      part.push(...this.listRows(index, "white", "Whitelist", entry.whitelist));
+      part.push(...this.listRows(index, "black", "Blacklist", entry.blacklist));
+      part.push(
+        ui.row([
+          ui.setting(
             "List priority (Advanced)",
             "Which list to prioritize in case a message triggers both lists. If you are not sure, in most common scenarios it is usually set to Blacklist",
-            uiLib.segmented(
+            ui.segmented(
               `kw.${index}.priority`,
               ["Whitelist", "Blacklist"],
               entry.whitelist_first ? "Whitelist" : "Blacklist",
@@ -437,93 +395,84 @@ export class Editor {
           ),
         ]),
       );
-      rows = h.append(
-        rows,
-        uiLib.card(h.flat_map(h.iter(part), (row) => h.clone(h.as_array(row?.cells)) ?? [])),
-      );
+      rows.push(ui.card(part.flatMap((row) => asArray(row?.cells) ?? [])));
     }
     if (this.entries.length < MOST) {
-      rows = h.append(rows, uiLib.row([uiLib.secondary("kw.new", "Add keyword entry")]));
+      rows.push(ui.row([ui.secondary("kw.new", "Add keyword entry")]));
     }
     return rows;
   }
-
   handleInput(id: string, value: string) {
-    const stripPrefixResult = h.strip_prefix(id, "kw.");
-    if (stripPrefixResult == null) return "None";
-    const rest = stripPrefixResult;
+    const rest = stripPrefix(id, "kw.");
+    if (rest == null) return "None";
     if (rest === "new") {
       if (this.entries.length >= MOST) return "None";
-      this.entries = h.append(this.entries, Entry.defaults());
+      this.entries.push(Entry.defaults());
       this.open = this.entries.length - 1;
       return "Changed";
     }
-    const splitOnceResult = h.split_once(rest, ".");
-    if (splitOnceResult == null) return "None";
-    const [index, what] = splitOnceResult;
-    const parseResult = h.parse(index);
-    if (parseResult == null) return "None";
-    if (parseResult >= this.entries.length) return "None";
+    const parts = splitOnce(rest, ".");
+    if (parts == null) return "None";
+    const [index, what] = parts;
+    const parsedIndex = parseInteger(index);
+    if (parsedIndex == null) return "None";
+    if (parsedIndex >= this.entries.length) return "None";
     const on = value === "true";
     if (what === "open") {
-      this.open = parseResult;
+      this.open = parsedIndex;
       return "Redraw";
     } else if (what === "close") {
       this.open = undefined;
       return "Redraw";
     } else if (what === "delete") {
-      h.remove(this.entries, parseResult);
+      remove(this.entries, parsedIndex);
       this.open = undefined;
       return "Changed";
     } else if (what === "find") {
-      this.entries[parseResult].find = h.joinText(h.chars(value).take(300));
+      this.entries[parsedIndex].find = [...value].slice(0, 300).join("");
       return "Typed";
     } else if (what === "ignore_case") {
-      this.entries[parseResult].ignore_case = on;
+      this.entries[parsedIndex].ignore_case = on;
     } else if (what === "ignore_bots") {
-      this.entries[parseResult].ignore_bots = on;
+      this.entries[parsedIndex].ignore_bots = on;
     } else if (what === "priority") {
-      this.entries[parseResult].whitelist_first = value === "Whitelist";
+      this.entries[parsedIndex].whitelist_first = value === "Whitelist";
     } else {
-      const nextSplitOnceResult = h.split_once(what, ".");
-      if (nextSplitOnceResult == null) return "None";
-      const [list, action] = nextSplitOnceResult;
+      const fields = splitOnce(what, ".");
+      if (fields == null) return "None";
+      const [list, action] = fields;
       if (list !== "white" && list !== "black") return "None";
-      const key = `${parseResult}.${list}`;
+      const key = `${parsedIndex}.${list}`;
       const taken =
         list === "white"
-          ? h.clone(this.entries[parseResult].whitelist)
-          : h.clone(this.entries[parseResult].blacklist);
-      let changed = h.clone(taken);
+          ? clone(this.entries[parsedIndex].whitelist)
+          : clone(this.entries[parsedIndex].blacklist);
+      const changed = taken.slice();
       if (action === "find") {
-        h.insert(this.finding, key, value);
+        this.finding[key] = value;
         return "Redraw";
       } else if (action === "pick") {
-        h.insert(this.choosing, key, value);
+        this.choosing[key] = value;
         return "None";
       } else if (action === "add") {
-        const chosen = h.clone(h.get(this.choosing, key));
-        const offeredResult = this.offered(key, taken);
-        const free = offeredResult[0];
-        const mapResult = h.map(free.find((c) => h.equal(Editor.option(c), chosen)) ?? h.first(free), (c) =>
-          h.clone(c),
-        );
-        if (mapResult == null) return "None";
-        const pick = mapResult;
-        changed = h.append(changed, pick);
+        const chosen = this.choosing[key];
+        const [free] = this.offered(key, taken);
+        const pick = mapValue(free.find((c) => Editor.option(c) === chosen) ?? free[0], (c) => clone(c));
+        if (pick == null) return "None";
+        changed.push(pick);
       } else {
-        const filterResult = h.filter(
-          h.and_then(h.strip_prefix(action, "remove."), (n) => h.ok(h.parse(n))),
-          (at) => at < h.len(changed),
+        const match = filterValue(
+          parseInteger(stripPrefix(action, "remove.") ?? ""),
+          (at) => at < changed.length,
         );
-        if (filterResult == null) return "None";
-        const at = filterResult;
-        h.remove(changed, at);
+        if (match == null) return "None";
+        const at = match;
+        remove(changed, at);
       }
       if (list === "white") {
-        this.entries[parseResult].whitelist = changed;
+        this.entries[parsedIndex].whitelist = changed;
       } else {
-        this.entries[parseResult].blacklist = changed;
+        this.entries[parsedIndex].blacklist = changed;
       }
     }
     return "Changed";

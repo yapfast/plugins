@@ -1,200 +1,94 @@
-import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
-import type { Input } from "../../kit/input";
-import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, post } from "../../kit/host";
-import { Request, refusal } from "../../kit/request";
-import * as uiLib from "../../kit/ui";
-import * as voiceLib from "../../kit/voice";
+import { call, post, register, setting, ui } from "@yapfast/sdk";
+import { base64_encode as base64, http_body as readBody, reason as answerReason } from "../../kit/helpers";
+import { replies, value, settingsChanges } from "../../kit/replies";
+import { clip, toast_icon as toast } from "../../kit/ui";
 
-export const NOTIFICATION =
+const soundUrl =
   "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/waitForSlot/notification.mp3";
+const { receive, event: dispatch } = replies();
+let waiting: string | undefined;
+let sound: string | undefined;
+let downloading = false;
+let settingsChanged: ReturnType<typeof settingsChanges>;
 
-export function spot(room: string) {
-  const callResult = Request.create("rooms.get", {
-    room,
-  }).call();
-  if (h.has(callResult, "ok")) {
-    const v = callResult.ok;
-    return Spot.read(v);
-  } else {
-    return Object.assign(new Spot(), {
-      name: "the channel",
-    });
-  }
+function channel(room: string) {
+  const view = value(call("rooms.get", { room }));
+  const count = view?.voice?.length ?? 0;
+  const limit = view?.user_limit ?? 0;
+  return {
+    name: view?.name ?? "the channel",
+    full: limit > 0 && count >= limit,
+    occupancy: limit > 0 ? `${count} of ${limit} in` : `${count} in, no limit`,
+  };
 }
 
-export class WaitForSlot {
-  host = new Host();
-  waiting: string | undefined = undefined;
-
-  /** The notification sound, base64, once downloaded. */
-  sound: string | undefined = undefined;
-  asked = false;
-
-  /** Fetches the notification sound when it is wanted and isn't here yet. */
-  download() {
-    if (this.sound != null || this.asked || !this.host.boolean("notification_sound")) return;
-    this.asked = true;
-    const answer = this.host.ask("http.fetch", h.http_HttpRequest_get(NOTIFICATION), "sound");
-    if (answer != null) {
-      this.soundArrived(answer);
+function downloadSound() {
+  if (sound || downloading || !setting("notification_sound", true)) return;
+  downloading = true;
+  receive(call("http.fetch", { method: "GET", url: soundUrl, headers: [] }), (reply) => {
+    downloading = false;
+    const response = value(reply);
+    if (response && response.status >= 200 && response.status < 300) {
+      const bytes = readBody(response);
+      if ((Array.isArray(bytes) || bytes instanceof Uint8Array) && bytes.length) sound = base64(bytes);
     }
-  }
-
-  soundArrived(answer: Answer) {
-    this.asked = false;
-    let body;
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      body = h.and_then(h.filter(h.ok(value), h.http_HttpResponse_is_success), (response) =>
-        h.ok(h.http_body(response)),
-      );
-    } else {
-      body = undefined;
-    }
-    const filterResult = h.filter(body, (nextBody) => !h.is_empty(nextBody));
-    if (filterResult != null) {
-      this.sound = h.base64_encode(filterResult);
-    } else {
-      uiLib.toast_icon("Wait For Slot couldn't download its sound from GitHub", "close");
-    }
-  }
-
-  /** The sound of a slot opening, as the original plays it. */
-  chime() {
-    const entry = [this.host.boolean("notification_sound"), this.sound] as const;
-    if (entry[0] === true && entry[1] != null) {
-      const sound = entry[1];
-      post("audio.play", {
-        sound_base64: sound,
-      });
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.download();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (tag === "sound") {
-        this.soundArrived(answer);
-      }
-    }
-    if (answers.settings.some((key) => key === "notification_sound")) {
-      this.download();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event.kind !== "voice_leave") return;
-    const cloneResult = h.clone(this.waiting);
-    if (cloneResult == null) return;
-    const queued = cloneResult;
-    if (!h.equal(h.as_str(h.get(event.payload, "room")), h.as_str(queued))) return;
-    const now = spot(queued);
-    if (now.full()) return;
-    this.chime();
-    if (!this.host.boolean("keep_waiting")) {
-      this.waiting = undefined;
-    }
-    if (this.host.boolean("notification_notice")) {
-      const name = now.name;
-      uiLib.set_slot(
-        "toast",
-        uiLib.tree([
-          uiLib.row([
-            uiLib.list_row(
-              "",
-              uiLib.clip(`A spot may have opened in ${name}`, 80),
-              "Someone just left",
-              false,
-              [uiLib.small(uiLib.primary(`join:${queued}`, "Join"))],
-            ),
-          ]),
-        ]),
-      );
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "menu" && input.action === "vc-wait-for-slot") {
-      const target = input.target;
-      if (h.equal(this.waiting, target)) {
-        this.waiting = undefined;
-        uiLib.toast_icon("Left the queue", "close");
-      } else {
-        const now = spot(target);
-        if (!now.full() && !this.host.boolean("queue_any")) {
-          uiLib.toast_icon(`${now.name} isn't full (${now.count()}): join it from its row`, "headphones");
-          return;
-        }
-        this.waiting = target;
-        uiLib.toast_icon(`Waiting for a spot in ${now.name} (${now.count()})`, "headphones");
-      }
-    } else if (input.kind === "widget" && input.slot === "toast") {
-      const id = input.id;
-      const room = h.strip_prefix(id, "join:");
-      if (room != null) {
-        uiLib.clear_slot("toast");
-        const why = refusal(voiceLib.join(room, false).call());
-        if (why != null) {
-          uiLib.toast_icon(`Couldn't join: ${why}`, "close");
-        } else if (h.equal(this.waiting, room)) {
-          this.waiting = undefined;
-        }
-      }
-    }
-  }
+    if (!sound) toast("Wait For Slot couldn't download its sound from GitHub", "close");
+  });
 }
 
-export class Spot {
-  name = "";
-  people = 0;
-  limit: number | undefined = undefined;
-
-  static read(room: any) {
-    return Object.assign(new Spot(), {
-      name: h.as_str(room?.name) ?? "the channel",
-      people: h.map_or(h.as_array(room?.voice), 0, h.len),
-      limit: h.filter(
-        h.map(h.as_u64(room?.user_limit), (n) => h.integer(n)),
-        (n) => n > 0,
-      ),
-    });
+function toggle(room: string) {
+  if (waiting === room) {
+    waiting = undefined;
+    toast("Left the queue", "close");
+    return;
   }
-
-  /** Full as the original tells it: a limit, and as many people as it allows. */
-  full() {
-    return h.is_some_and(this.limit, (limit) => this.people >= limit);
+  const { name, full, occupancy } = channel(room);
+  if (!full && !setting("queue_any", false)) {
+    toast(`${name} isn't full (${occupancy}): join it from its row`, "headphones");
+    return;
   }
-
-  /** "4 of 5 in" or "4 in, no limit". */
-  count() {
-    const nextLimit = this.limit;
-    if (nextLimit != null) {
-      return `${this.people} of ${nextLimit} in`;
-    } else return `${this.people} in, no limit`;
-  }
+  waiting = room;
+  toast(`Waiting for a spot in ${name} (${occupancy})`, "headphones");
 }
 
-const plugin = new WaitForSlot();
+function checkSlot(room: string) {
+  const { name, full } = channel(room);
+  if (full) return;
+  if (sound && setting("notification_sound", true)) post("audio.play", { sound_base64: sound });
+  if (!setting("keep_waiting", false)) waiting = undefined;
+  if (!setting("notification_notice", true)) return;
+
+  const tree = ui.row({
+    kind: "item",
+    src: "",
+    text: clip(`A spot may have opened in ${name}`, 80),
+    description: "Someone just left",
+    cells: [ui.button(`join:${room}`, "Join", { variant: "primary", small: true })],
+  });
+  post("ui.set_slot", { slot: "toast", tree });
+}
+
 register({
   activate() {
-    plugin.activate();
+    settingsChanged = settingsChanges();
+    downloadSound();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    dispatch(batch);
+    if (settingsChanged(batch, "notification_sound")) downloadSound();
+    for (const { kind, payload } of batch.events) {
+      if (waiting && kind === "voice_leave" && "room" in payload && payload.room === waiting)
+        checkSlot(waiting);
+    }
+  },
+  input({ kind, action, target, slot, id }) {
+    if (kind === "menu" && action === "vc-wait-for-slot" && target) toggle(target);
+    if (kind !== "widget" || slot !== "toast" || !id?.startsWith("join:")) return;
+    const room = id.slice("join:".length);
+    post("ui.clear_slot", { slot: "toast" });
+    const reply = call("voice.join", { room, video: false });
+    if (!value(reply))
+      toast(`Couldn't join: ${answerReason(reply) ?? "Voice calls are unavailable"}`, "close");
+    else if (waiting === room) waiting = undefined;
   },
 });

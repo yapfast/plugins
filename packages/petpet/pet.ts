@@ -1,7 +1,7 @@
 import { rgba } from "./png";
 import hands from "./frames.js";
 import { readSheet, checkSize } from "../../kit/image";
-import { base64_decode, error } from "../../kit/helpers";
+import { base64_decode, error as failure } from "../../kit/helpers";
 import jpeg from "jpeg-js/lib/decoder";
 import { decode as webp } from "@stacksjs/ts-webp";
 import { GifWriter } from "omggif";
@@ -46,9 +46,9 @@ export function* decode(bytes: Uint8Array | number[]) {
       }
       return webp(bytes);
     }
-    return error("that isn't a PNG, JPEG, GIF or WebP picture");
+    return failure("that isn't a PNG, JPEG, GIF or WebP picture");
   } catch (e) {
-    return error(e instanceof Error ? e.message : String(e));
+    return failure(e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -71,7 +71,6 @@ export type Options = {
 export const Shape = {
   parse: (value: string) => value,
 };
-
 const handAt = (frame: number) => readSheet(base64_decode(hands[frame]));
 
 // Spread the ten hand poses across timer ticks to keep the worker responsive.
@@ -87,7 +86,6 @@ export class Maker {
   private index: ReturnType<typeof quantize>["index"];
   private writer: GifWriter;
   private hand!: ReturnType<typeof handAt>;
-
   constructor(
     private picture: Picture,
     private options: Options,
@@ -141,7 +139,7 @@ export class Maker {
         return this.bytes.subarray(0, used);
       }
     } catch (e) {
-      return error(e instanceof Error ? e.message : String(e));
+      return failure(e instanceof Error ? e.message : String(e));
     }
   }
 }

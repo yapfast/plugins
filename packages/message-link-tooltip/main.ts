@@ -1,106 +1,87 @@
-import { register, type Answer, type Batch, type Event, type Json, type MessageView } from "@yapfast/sdk";
+import {
+  register,
+  type Answer,
+  type Batch,
+  type Event,
+  type Json,
+  type MessageView,
+  post,
+} from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, integerSetting, post } from "../../kit/host";
+import {
+  as_array as asArray,
+  as_i64 as asInteger,
+  as_str as asString,
+  clamp,
+  clone,
+  div_euclid as floorDivide,
+  failed as dataFailed,
+  filter as filterValue,
+  format,
+  get as getField,
+  has as hasField,
+  hydrate,
+  insert,
+  isMessage,
+  is_ascii as isAscii,
+  is_control as isControl,
+  rem_euclid as modulo,
+  remove,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
+import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, Tooltip, redecorate } from "../../kit/index";
 import { discord_id, is_snowflake, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 export const HELD = 2000;
 export const FETCHES = 8;
 
 /** The web addresses a text holds, cut where Yapfast cuts them when it makes them links: at a space or `<>"`, without a sentence's punctuation or a bracket it was written in. */
 export function addresses(text: string) {
-  const lower = text.toLowerCase();
-  let found = [];
-  let from = 0;
-  let entry;
-  let offset;
-  while (((entry = h.find(lower.slice(from), "http")), entry != null) && ((offset = entry), true)) {
-    const start = from + offset;
-    const scheme = ["https://", "http://"].find((scheme) => h.starts_with(lower.slice(start), scheme));
-    const inWord = h.is_some_and(h.next_back(h.chars(text.slice(0, start))), h.is_alphanumeric);
-    const filterResult = h.filter(scheme, (item) => !inWord);
-    if (filterResult == null) {
-      from = start + 4;
-      continue;
-    }
-    const length =
-      h.find(
-        text.slice(start),
-        (c) => h.is_whitespace(c) || h.is_control(c) || !!(c === "<" || c === ">" || c === '"'),
-      ) ?? text.length - start;
-    let end = start + length;
-    const count = (slice: string, wanted: string) => h.matches(slice, wanted).count();
-    let nextEntry;
-    let last;
-    while (
-      ((nextEntry = h.next_back(h.chars(text.slice(start, end)))), nextEntry != null) &&
-      ((last = nextEntry), true)
-    ) {
-      const slice = text.slice(start, end);
+  const found: string[] = [];
+  for (const match of text.matchAll(/https?:\/\/[^\s\p{Cc}<>"]*/giu)) {
+    const at = match.index ?? 0;
+    if (at && /[\p{L}\p{N}]$/u.test(text.slice(0, at))) continue;
+    let url = match[0];
+    const count = (char: string) => url.split(char).length - 1;
+    while (url) {
+      const last = url.at(-1);
+      if (!last) break;
       if (
-        last === "." ||
-        last === "," ||
-        last === ":" ||
-        last === ";" ||
-        last === "!" ||
-        last === "?" ||
-        last === "'" ||
-        last === "*" ||
-        last === "~" ||
-        last === "|" ||
-        (last === ")" && count(slice, "(") < count(slice, ")")) ||
-        (last === "]" && count(slice, "[") < count(slice, "]"))
-      ) {
-        end -= h.len_utf8(last);
-      } else {
-        break;
-      }
+        ".,:;!?'*~|".includes(last) ||
+        (last === ")" && count("(") < count(")")) ||
+        (last === "]" && count("[") < count("]"))
+      )
+        url = url.slice(0, -1);
+      else break;
     }
-    if (end > start + h.len(filterResult)) {
-      found = h.append(found, text.slice(start, end));
-    }
-    from = Math.max(end, start + h.len(filterResult));
+    if (url.length > url.indexOf("//") + 2) found.push(url);
   }
   return found;
 }
 
-/** The links to Discord messages a text holds, once each. */
 export function links(body: string) {
-  let out = [];
-  for (const item of h.items(addresses(body))) {
-    const url = item;
-    const lower = url.toLowerCase();
-    const rest = h.map(
-      [
-        "https://discord.com/channels/",
-        "https://canary.discord.com/channels/",
-        "https://ptb.discord.com/channels/",
-        "https://discordapp.com/channels/",
-        "https://www.discord.com/channels/",
-      ].find((prefix) => h.starts_with(lower, prefix)),
-      (prefix) => url.slice(h.len(prefix), undefined),
-    );
-    if (rest == null) continue;
-    const parts = h.collect(h.split(rest, ["/", "?", "#"]));
+  const out: Link[] = [];
+  for (const url of addresses(body)) {
+    const match =
+      /^https:\/\/(?:(?:canary\.|ptb\.|www\.)?discord\.com|discordapp\.com)\/channels\/(.*)$/i.exec(url);
+    if (!match) continue;
+    const [server, channel, message] = match[1].split(/[/?#]/);
     if (
-      parts.length < 3 ||
-      !(parts[0] === "@me" || is_snowflake(parts[0])) ||
-      !is_snowflake(parts[1]) ||
-      !is_snowflake(parts[2])
+      !message ||
+      !(server === "@me" || is_snowflake(server)) ||
+      !is_snowflake(channel) ||
+      !is_snowflake(message)
     )
       continue;
-    if (h.any(h.iter(out), (link) => h.equal(link.url, url))) continue;
-    out = h.append(
-      out,
-      Object.assign(new Link(), {
+    if (!out.some((link) => link.url === url))
+      out.push({
         url,
-        room: `discord:${parts[0]}:${parts[1]}`,
-        server: parts[0],
-        message: parts[2],
-      }),
-    );
+        room: "discord:" + server + ":" + channel,
+        server,
+        message,
+      });
   }
   return out;
 }
@@ -112,11 +93,10 @@ export function bare(id: string) {
 
 /** Text as one line a tooltip may carry: breaks and control characters become spaces, characters that hide or turn text are dropped, and runs of space are one. */
 export function oneLine(text: string) {
-  const chars = h.collect(h.chars(text));
+  const chars = [...text];
   let out = "";
-  for (const item of h.items(h.enumerate(h.iter(chars)))) {
-    const [at, c] = item;
-    if (h.is_control(c) || !!(c === "\u{2028}" || c === "\u{2029}")) {
+  for (const [at, c] of chars.entries()) {
+    if (isControl(c) || !!(c === "\u{2028}" || c === "\u{2029}")) {
       out += " ";
       continue;
     }
@@ -124,12 +104,12 @@ export function oneLine(text: string) {
       c === "\u{200D}" &&
       at > 0 &&
       at + 1 < chars.length &&
-      !h.is_ascii(chars[at - 1]) &&
-      !h.is_ascii(chars[at + 1]);
+      !isAscii(chars[at - 1]) &&
+      !isAscii(chars[at + 1]);
     if (invisible(c) && !joins) continue;
     out += c;
   }
-  return h.collect(h.split_whitespace(out)).join(" ");
+  return out.split(/\s+/u).filter(Boolean).join(" ");
 }
 
 export function invisible(c: string) {
@@ -156,16 +136,16 @@ export function invisible(c: string) {
 
 /** At most `most` characters, cut with an ellipsis. */
 export function clip(text: string, most: number) {
-  return uiLib.clip(text, Math.max(most, 1));
+  return ui.clip(text, Math.max(most, 1));
 }
 
 /** A Unix time in milliseconds as `12 Jan 2026, 14:03`, `offset` minutes east. */
 export function when(atMs: number, offset: number) {
-  const seconds = Math.trunc(Math.trunc(atMs / 1000)) + offset * 60;
-  const days = h.div_euclid(seconds, 86_400);
-  const ofDay = h.rem_euclid(seconds, 86_400);
+  const seconds = Math.trunc(atMs / 1000) + offset * 60;
+  const days = floorDivide(seconds, 86_400);
+  const ofDay = modulo(seconds, 86_400);
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
+  const era = floorDivide(z, 146_097);
   const doe = z - era * 146_097;
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
@@ -176,87 +156,26 @@ export function when(atMs: number, offset: number) {
   const month = mp < 10 ? mp + 3 : mp - 9;
   const year = yoe + era * 400 + Number(month <= 2);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}, ${h.format(Math.trunc(ofDay / 3600), "02")}:${h.format(Math.trunc((ofDay % 3600) / 60), "02")}`;
+  return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}, ${format(Math.trunc(ofDay / 3600), "02")}:${format(Math.trunc((ofDay % 3600) / 60), "02")}`;
 }
 
 export function readable(text: string, names: Record<string, string>, time: (value: number) => string) {
-  let out = "";
-  let rest = text;
-  let entry;
-  let open;
-  while (((entry = h.find(rest, "<")), entry != null) && ((open = entry), true)) {
-    out += rest.slice(0, open);
-    const after = rest.slice(open + 1);
-    const filterResult = h.filter(h.find(after, ">"), (close) => close <= 64);
-    if (filterResult == null) {
-      out += "<";
-      rest = after;
-      continue;
-    }
-    const close = filterResult;
-    const inside = after.slice(0, close);
-    const digits = (s: string) => s.length !== 0 && /^[0-9]*$/.test(s);
-    let replaced;
-    const nextFilterResult = h.filter(h.strip_prefix(inside, "@&"), (id) => digits(id));
-    if (nextFilterResult != null) {
-      replaced = "@role";
-    } else {
-      const value19 = h.filter(
-        h.map(h.strip_prefix(inside, "@"), (id) => h.strip_prefix(id, "!") ?? id),
-        (id) => digits(id),
-      );
-      if (value19 != null) {
-        const id = value19;
-        replaced = h.map_or_else(
-          h.get(names, id),
-          () => "@user",
-          (name) => `@${name}`,
-        );
-      } else if (h.is_some_and(h.strip_prefix(inside, "#"), digits)) {
-        replaced = "#channel";
-      } else {
-        const emoji = h.otherwise(h.strip_prefix(inside, "a:"), () => h.strip_prefix(inside, ":"));
-        if (emoji != null) {
-          replaced = h.map(
-            h.filter(h.split_once(emoji, ":"), (item) => {
-              const [name, id] = item;
-              return !h.is_empty(name) && digits(id);
-            }),
-            (item) => {
-              const name = item[0];
-              return `:${name}:`;
-            },
-          );
-        } else {
-          const stamp = h.strip_prefix(inside, "t:");
-          if (stamp != null) {
-            replaced = h.map(
-              h.and_then(h.split(stamp, ":").next(), (unix) => h.ok(h.parse(unix))),
-              time,
-            );
-          } else {
-            replaced = undefined;
-          }
-        }
-      }
-    }
-    const words = replaced;
-    if (words != null) {
-      out += words;
-    } else {
-      out += "<";
-      out += inside;
-      out += ">";
-    }
-    rest = after.slice(close + 1);
-  }
-  out += rest;
-  return out;
+  return text.replace(/<([^>]{0,64})>/g, (original, token: string) => {
+    if (/^@&\d+$/.test(token)) return "@role";
+    const user = /^@!?(\d+)$/.exec(token);
+    if (user) return "@" + (names[user[1]] ?? "user");
+    if (/^#\d+$/.test(token)) return "#channel";
+    const emoji = /^a?:([^:]+):\d+$/.exec(token);
+    if (emoji) return ":" + emoji[1] + ":";
+    const clock = /^t:([+-]?\d+)(?::|$)/.exec(token);
+    if (clock) return time(Number(clock[1]));
+    return original;
+  });
 }
 
 /** The tooltip's line for `message`. */
 export function describe(message: MessageView, shape: Shape) {
-  let head = [];
+  const head = [];
   const nextPlace = shape.place;
   if (nextPlace != null) {
     head.push(oneLine(nextPlace));
@@ -271,8 +190,8 @@ export function describe(message: MessageView, shape: Shape) {
   }
   if (shape.author) {
     const name =
-      h.filter(h.clone(message.author.display_name), (name) => !h.is_empty(name.trim())) ??
-      h.clone(message.author.name);
+      filterValue(message.author.display_name, (name) => (name.trim()?.length ?? 0) > 0) ??
+      message.author.name;
     const nextName = oneLine(name);
     if (nextName.length !== 0) {
       line += `${clip(nextName, 40)}: `;
@@ -280,8 +199,8 @@ export function describe(message: MessageView, shape: Shape) {
   }
   const body = oneLine(message.body);
   let files = "";
-  if (shape.attachments && !h.is_empty(message.attachments)) {
-    const names = h.collect(h.map(h.iter(message.attachments), (file) => oneLine(file.name)));
+  if (shape.attachments && (message.attachments?.length ?? 0) > 0) {
+    const names = (message.attachments ?? []).map((file) => oneLine(file.name));
     files = `📎 ${clip(names.join(", "), 80)}`;
   }
   if (body.length === 0 && files.length === 0) {
@@ -300,15 +219,14 @@ export function describe(message: MessageView, shape: Shape) {
 
 /** The settings page: the manifest's form in two groups. */
 export function page() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
-  let rows = uiLib.group("Tooltips", [form(["on_link", "own", "loading"])]);
-  rows = h.extended(
-    rows,
-    uiLib.group("What a tooltip shows", [
+  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const rows = ui.group("Tooltips", [form(["on_link", "own", "loading"])]);
+  rows.push(
+    ...ui.group("What a tooltip shows", [
       form(["length", "author", "channel", "server", "time", "attachments"]),
     ]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  ui.set_slot("settings.page", ui.tree(rows));
 }
 
 export class Link {
@@ -321,309 +239,294 @@ export class Link {
   message = "";
 }
 
-export class Shape {
-  length = 0;
-  author = false;
-  place: string | undefined = undefined;
-  time: string | undefined = undefined;
-  attachments = false;
+export interface Shape {
+  length: number;
+  author: boolean;
+  place: string | undefined;
+  time: string | undefined;
+  attachments: boolean;
 }
 
-export class Tooltips {
-  host = new Host();
-  held: Record<string, any> = Object.create(null);
-  order: string[] = [];
+const host = new Host();
+const held: Record<string, MessageView> = Object.create(null);
+const order: string[] = [];
 
-  /** Asked for and not answered yet. */
-  asked: string[] = [];
+/** Asked for and not answered yet. */
+const asked: string[] = [];
 
-  /** Linked messages waiting to be asked for, as (room, message). */
-  wanted: [string, string][] = [];
+/** Linked messages waiting to be asked for, as (room, message). */
+const currentWanted: [string, string][] = [];
 
-  /** Whether the timer that asks for them is set. */
-  fetching = false;
+/** Whether the timer that asks for them is set. */
+let fetching = false;
 
-  /** Asked for and refused: deleted, or a conversation the account can't read. */
-  failed: string[] = [];
-  rooms: Record<string, string> = Object.create(null);
-  servers: Record<string, string> = Object.create(null);
+/** Asked for and refused: deleted, or a conversation the account can't read. */
+const failed: string[] = [];
+const rooms: Record<string, string> = Object.create(null);
+const servers: Record<string, string> = Object.create(null);
 
-  /** Names of authors seen, by snowflake, to read a mention of them. */
-  names: Record<string, string> = Object.create(null);
+/** Names of authors seen, by snowflake, to read a mention of them. */
+const currentNames: Record<string, string> = Object.create(null);
 
-  /** The open conversation, whose server needs no name. */
-  open = "";
-  offset = 0;
+/** The open conversation, whose server needs no name. */
+let currentOpen = "";
+let currentOffset = 0;
 
-  hold(message: MessageView) {
-    const id = bare(message.id);
-    const discordIdResult = discord_id(message.author.id);
-    if (discordIdResult != null) {
-      const author = discordIdResult;
-      const name =
-        h.filter(h.clone(message.author.display_name), (name) => !h.is_empty(name.trim())) ??
-        h.clone(message.author.name);
-      if (!h.is_empty(name) && h.len(this.names) < 4000) {
-        h.insert(this.names, author, name);
-      }
+function hold(message: MessageView) {
+  const id = bare(message.id);
+  const authorId = discord_id(message.author.id);
+  if (authorId != null) {
+    const author = authorId;
+    const name =
+      filterValue(message.author.display_name, (name) => (name.trim()?.length ?? 0) > 0) ??
+      message.author.name;
+    if ((name?.length ?? 0) > 0 && Object.keys(currentNames).length < 4000) {
+      currentNames[author] = name;
     }
-    h.remove(this.asked, id);
-    h.remove(this.failed, id);
-    if (h.insert(this.held, h.clone(id), message) == null) {
-      h.push_back(this.order, id);
-      while (this.order.length > HELD) {
-        const old = h.pop_front(this.order);
-        if (old != null) {
-          h.remove(this.held, old);
-        }
+  }
+  remove(asked, id);
+  remove(failed, id);
+  if (insert(held, id, message) == null) {
+    order.push(id);
+    while (order.length > HELD) {
+      const old = order.shift();
+      if (old != null) {
+        delete held[old];
       }
     }
   }
+}
 
-  ask(method: string, payload: Json, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.handleReply(tag, answer);
+function ask(method: string, payload: Json, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+
+/** An answer, at once or later; whether a linked message came with it. */
+function handleReply(tag: string, answer: Answer) {
+  const id = stripPrefix(tag, "get:");
+  if (id != null) {
+    if (hasField(answer, "ok") && isMessage(answer.ok)) hold(answer.ok);
+    else {
+      remove(asked, id);
+      if (!failed.includes(id)) failed.push(id);
+    }
+    return true;
+  }
+  if (!hasField(answer, "ok")) return false;
+  const value = answer.ok;
+  if (tag === "history") {
+    for (const message of asArray(value) ?? []) {
+      if (!dataFailed(message)) {
+        hold(message);
+      }
+    }
+    return false;
+  } else if (tag === "rooms") {
+    for (const room of asArray(value) ?? []) {
+      const entry = [asString(room?.id), asString(room?.name)] as const;
+      if (entry[0] != null && entry[1] != null) {
+        const [id, name] = entry;
+        rooms[id] = name;
+      }
+    }
+    return false;
+  } else if (tag === "servers") {
+    for (const server of asArray(value) ?? []) {
+      const entry = [asString(server?.id), asString(server?.name)] as const;
+      if (entry[0] != null && entry[1] != null) {
+        const [id, name] = entry;
+        servers[id] = name;
+      }
+    }
+    return true;
+  } else if (tag === "locale") {
+    currentOffset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
+    return false;
+  } else {
+    return false;
+  }
+}
+
+/** Where a linked message is: `#general`, and the server's name when it isn't the open one. */
+function place(link: Link) {
+  const channel = host.boolean("channel");
+  const server = host.boolean("server");
+  const parts: string[] = [];
+  if (channel) {
+    const stored = rooms[link.room];
+    if (stored != null && link.server === "@me") {
+      const name = stored;
+      parts.push(name);
+    } else if (stored != null) {
+      const name = stored;
+      parts.push(`#${name}`);
+    } else if (stored == null && link.server === "@me") {
+      parts.push("a DM");
+    } else if (stored == null) {
     }
   }
-
-  /** An answer, at once or later; whether a linked message came with it. */
-  handleReply(tag: string, answer: Answer) {
-    const id = h.strip_prefix(tag, "get:");
-    if (id != null) {
-      if (h.has(answer, "ok") && h.isMessage(answer.ok)) this.hold(answer.ok);
-      else {
-        h.remove(this.asked, id);
-        h.insert(this.failed, id);
-      }
-      return true;
-    }
-    if (!h.has(answer, "ok")) return false;
-    const value = answer.ok;
-    if (tag === "history") {
-      for (const item of h.items(h.clone(h.as_array(value)) ?? [])) {
-        const message = item;
-        if (!h.failed(message)) {
-          this.hold(message);
-        }
-      }
-      return false;
-    } else if (tag === "rooms") {
-      for (const room of h.items(h.iter(h.as_array(value)))) {
-        const entry = [h.as_str(room?.id), h.as_str(room?.name)] as const;
-        if (entry[0] != null && entry[1] != null) {
-          const [id, name] = entry;
-          h.insert(this.rooms, id, name);
-        }
-      }
-      return false;
-    } else if (tag === "servers") {
-      for (const server of h.items(h.iter(h.as_array(value)))) {
-        const entry = [h.as_str(server?.id), h.as_str(server?.name)] as const;
-        if (entry[0] != null && entry[1] != null) {
-          const [id, name] = entry;
-          h.insert(this.servers, id, name);
-        }
-      }
-      return true;
-    } else if (tag === "locale") {
-      this.offset = h.as_i64(h.get(value, "utc_offset_minutes")) ?? 0;
-      return false;
+  const openServer = room_parts(currentOpen)?.[0] ?? "";
+  if (server && link.server !== "@me" && link.server !== openServer) {
+    const name = servers[link.server];
+    if (name != null) {
+      parts.push(name);
     } else {
-      return false;
+      parts.push("another server");
     }
   }
+  return parts.length !== 0 ? parts.join(" in ") : undefined;
+}
 
-  /** Where a linked message is: `#general`, and the server's name when it isn't the open one. */
-  place(link: Link) {
-    const channel = this.host.boolean("channel");
-    const server = this.host.boolean("server");
-    let parts: string[] = [];
-    if (channel) {
-      const getResult = h.get(this.rooms, link.room);
-      if (getResult != null && link.server === "@me") {
-        const name = getResult;
-        parts.push(h.clone(name));
-      } else if (getResult != null) {
-        const name = getResult;
-        parts.push(`#${name}`);
-      } else if (getResult == null && link.server === "@me") {
-        parts.push("a DM");
-      } else if (getResult == null) {
-      }
-    }
-    const openServer = h.map(room_parts(this.open), (item) => item[0]) ?? "";
-    if (server && link.server !== "@me" && link.server !== openServer) {
-      const name = h.get(this.servers, link.server);
-      if (name != null) {
-        parts.push(h.clone(name));
-      } else {
-        parts.push("another server");
-      }
-    }
-    return parts.length !== 0 ? parts.join(" in ") : undefined;
-  }
-
-  decorate(request: DecorateRequest) {
-    if (!this.host.boolean("on_link") || (request.own && !this.host.boolean("own"))) return;
-    const found = links(request.body);
-    if (h.is_empty(found)) return;
-    const shape = Object.assign(new Shape(), {
-      length: Math.trunc(h.clamp(integerSetting(this.host, "length"), 20, 280)),
-      author: this.host.boolean("author"),
-      attachments: this.host.boolean("attachments"),
-    });
-    const time = this.host.boolean("time");
-    const loading = this.host.boolean("loading");
-    let tips = [];
-    for (const item of h.items(h.iter(found).take(16))) {
-      const link = item;
-      if (
-        !h.contains_key(this.held, link.message) &&
-        !h.contains(this.failed, link.message) &&
-        h.insert(this.asked, h.clone(link.message))
-      ) {
-        h.push_back(this.wanted, [h.clone(link.room), h.clone(link.message)]);
-        if (!this.fetching) {
-          this.fetching = true;
-          post("timers.after", {
-            interval_ms: 50,
-            tag: "fetch",
-          });
-        }
-      }
-      let text;
-      const getResult = h.get(this.held, link.message);
-      if (getResult != null) {
-        const message = getResult;
-        const nextShape = Object.assign(h.clone(shape), {
-          place: this.place(link),
-          time: time ? when(message.at, this.offset) : undefined,
+function decorate(request: DecorateRequest) {
+  if (!host.boolean("on_link") || (request.own && !host.boolean("own"))) return;
+  const found = links(request.body);
+  if (!found?.length) return;
+  const shape = {
+    place: undefined,
+    time: undefined,
+    length: Math.trunc(clamp(integerSetting(host, "length"), 20, 280)),
+    author: host.boolean("author"),
+    attachments: host.boolean("attachments"),
+  } satisfies Shape;
+  const time = host.boolean("time");
+  const loading = host.boolean("loading");
+  const tips = [];
+  for (const link of found.slice(0, 16)) {
+    if (!Object.hasOwn(held, link.message) && !failed.includes(link.message) && insert(asked, link.message)) {
+      currentWanted.push([link.room, link.message]);
+      if (!fetching) {
+        fetching = true;
+        post("timers.after", {
+          interval_ms: 50,
+          tag: "fetch",
         });
-        const offset = this.offset;
-        const shown = h.clone(message);
-        shown.body = readable(message.body, this.names, (unix) =>
-          when(Math.trunc(Math.max(unix, 0)) * 1000, offset),
-        );
-        text = describe(shown, nextShape);
-      } else if (getResult == null && h.contains(this.failed, link.message)) {
-        text = "Yapfast can't read this message: it may be deleted, or somewhere this account can't see";
-      } else if (getResult == null && loading) {
-        text = "Loading the linked message…";
-      } else if (getResult == null) continue;
-      tips.push(Tooltip.link(link.url, text));
+      }
     }
-    return Object.assign(new Decoration(), {
-      tooltips: tips,
-    }).intoAnswer();
+    let text;
+    const linkedMessage = held[link.message];
+    if (linkedMessage != null) {
+      const message = linkedMessage;
+      const nextShape = Object.assign(clone(shape), {
+        place: place(link),
+        time: time ? when(message.at, currentOffset) : undefined,
+      });
+      const offset = currentOffset;
+      const shown = message;
+      shown.body = readable(message.body, currentNames, (unix) =>
+        when(Math.trunc(Math.max(unix, 0)) * 1000, offset),
+      );
+      text = describe(shown, nextShape);
+    } else if (linkedMessage == null && failed.includes(link.message)) {
+      text = "Yapfast can't read this message: it may be deleted, or somewhere this account can't see";
+    } else if (linkedMessage == null && loading) {
+      text = "Loading the linked message…";
+    } else if (linkedMessage == null) continue;
+    tips.push(Tooltip.link(link.url, text));
   }
+  return Object.assign(new Decoration(), {
+    tooltips: tips,
+  }).intoAnswer();
+}
 
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    page();
-    this.ask("app.locale", {}, "locale");
-    this.ask(
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  let changed = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    changed = handleReply(tag, answer) || changed;
+  }
+  if (changed) {
+    redecorate();
+  }
+}
+
+function handleTimer(tag: string) {
+  if (tag !== "fetch") return;
+  fetching = false;
+  let changed = false;
+  for (let remaining = FETCHES; remaining > 0; remaining--) {
+    const request = currentWanted.shift();
+    if (request == null) break;
+    const [room, message] = request;
+    const nextTag = `get:${message}`;
+    const answer = host.ask(
+      "messages.get",
+      {
+        room,
+        message,
+      },
+      nextTag,
+    );
+    if (answer != null) {
+      changed = handleReply(nextTag, answer) || changed;
+    }
+  }
+  if (currentWanted.length !== 0) {
+    fetching = true;
+    post("timers.after", {
+      interval_ms: 50,
+      tag: "fetch",
+    });
+  }
+  if (changed) {
+    redecorate();
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "room_selected") {
+    currentOpen = event.room ?? "";
+    ask(
       "rooms.list",
       {
         limit: 1000,
       },
       "rooms",
     );
-    this.ask("servers.list", {}, "servers");
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    let changed = answers.touched();
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      changed = this.handleReply(tag, answer) || changed;
-    }
-    if (changed) {
-      redecorate();
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag !== "fetch") return;
-    this.fetching = false;
-    let changed = false;
-    for (let remaining = FETCHES; remaining > 0; remaining--) {
-      const popFrontResult = h.pop_front(this.wanted);
-      if (popFrontResult == null) break;
-      const [room, message] = popFrontResult;
-      const nextTag = `get:${message}`;
-      const answer = this.host.ask(
-        "messages.get",
-        {
-          room,
-          message,
-        },
-        nextTag,
-      );
-      if (answer != null) {
-        changed = this.handleReply(nextTag, answer) || changed;
-      }
-    }
-    if (this.wanted.length !== 0) {
-      this.fetching = true;
-      post("timers.after", {
-        interval_ms: 50,
-        tag: "fetch",
-      });
-    }
-    if (changed) {
-      redecorate();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.open = event.room ?? "";
-      this.ask(
-        "rooms.list",
-        {
-          limit: 1000,
-        },
-        "rooms",
-      );
-      const room = this.open;
-      this.ask(
-        "messages.history",
-        {
-          room,
-          limit: 100,
-        },
-        "history",
-      );
-    } else if (event?.kind === "message_create" || event?.kind === "message_update") {
-      const messageResult = h.message(event);
-      if (messageResult != null) {
-        const message = messageResult;
-        const linked = h.contains_key(this.held, bare(message.id));
-        this.hold(message);
-        if (linked && event?.kind === "message_update") {
-          redecorate();
-        }
+    const room = currentOpen;
+    ask(
+      "messages.history",
+      {
+        room,
+        limit: 100,
+      },
+      "history",
+    );
+  } else if (event.kind === "message_create" || event.kind === "message_update") {
+    const message = "author" in event.payload ? event.payload : undefined;
+    if (message != null) {
+      const linked = Object.hasOwn(held, bare(message.id));
+      hold(message);
+      if (linked && event.kind === "message_update") {
+        redecorate();
       }
     }
   }
 }
 
-const plugin = new Tooltips();
 register({
   decorate(request) {
-    return plugin.decorate(h.hydrate(new DecorateRequest(), request));
+    return decorate(hydrate(new DecorateRequest(), request));
   },
-
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
+    page();
+    ask("app.locale", {}, "locale");
+    ask(
+      "rooms.list",
+      {
+        limit: 1000,
+      },
+      "rooms",
+    );
+    ask("servers.list", {}, "servers");
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

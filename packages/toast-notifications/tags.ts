@@ -1,21 +1,40 @@
-import * as h from "../../kit/helpers";
+import {
+  and_then as andThen,
+  as_str as asString,
+  clone,
+  div_euclid as divEuclid,
+  filter as filterValue,
+  format,
+  get as getField,
+  has as hasField,
+  insert,
+  is_empty as isEmpty,
+  is_some_and as matchesValue,
+  len as lengthOf,
+  map as mapValue,
+  map_or_else as mapOrElse,
+  ok as success,
+  parse as parseInteger,
+  rem_euclid as remEuclid,
+  split as splitText,
+  split_once as splitOnce,
+} from "../../kit/helpers";
 
 /** The name in a `people.get` / `rooms.get` answer. */
 export function nameIn(found: any) {
-  return h.find(
-    h.filter_map(h.iter(["display_name", "name"]), (key) => h.as_str(found[key])),
-    (name) => !h.is_empty(name),
-  );
+  return ["display_name", "name"]
+    .map((key) => asString(found[key]))
+    .filter((item) => item != null)
+    .find((name) => !isEmpty(name));
 }
 
 /** `unix` seconds in `style` (Discord's letter) as local words: "18:02", "28 Nov 2026" or "28 Nov 2026, 18:02". */
 export function stamp(unix: number, style: string, offsetMinutes: number) {
   const seconds = unix + offsetMinutes * 60;
-  const entry = [h.div_euclid(seconds, 86_400), h.rem_euclid(seconds, 86_400)] as const;
-  const [days, day] = entry;
+  const [days, day] = [divEuclid(seconds, 86_400), remEuclid(seconds, 86_400)] as const;
   const z = days + 719_468;
-  const era = h.div_euclid(z, 146_097);
-  const doe = h.rem_euclid(z, 146_097);
+  const era = divEuclid(z, 146_097);
+  const doe = remEuclid(z, 146_097);
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
   );
@@ -27,7 +46,7 @@ export function stamp(unix: number, style: string, offsetMinutes: number) {
   const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
     Math.trunc(month - 1)
   ];
-  const time = `${h.format(Math.trunc(day / 3600), "02")}:${h.format(Math.trunc((day % 3600) / 60), "02")}`;
+  const time = `${format(Math.trunc(day / 3600), "02")}:${format(Math.trunc((day % 3600) / 60), "02")}`;
   const on = `${date} ${name} ${year}`;
   if (style === "t" || style === "T") return time;
   if (style === "d" || style === "D") return on;
@@ -38,61 +57,62 @@ export function stamp(unix: number, style: string, offsetMinutes: number) {
 export function readable(body: string, names: any) {
   let out = "";
   let rest = body;
-  let entry;
-  let open;
-  while (((entry = h.find(rest, "<")), entry != null) && ((open = entry), true)) {
+  while (rest) {
+    const open = rest.indexOf("<");
+    if (open < 0) break;
     out += rest.slice(0, open);
     const after = rest.slice(open + 1);
-    const findResult = h.find(after, ">");
-    if (findResult == null) {
+    const match = after.indexOf(">");
+    if (match < 0) {
       out += rest.slice(open);
       return out;
     }
-    const close = findResult;
-    const inner = after.slice(0, close);
+    const inner = after.slice(0, match);
     const digits = (text: string) => text.length !== 0 && /^[0-9]*$/.test(text);
     let words;
-    if (h.is_some_and(h.strip_prefix(inner, "@&"), digits)) {
+    if (matchesValue(inner.startsWith("@&") ? inner.slice("@&".length) : undefined, digits)) {
       words = "@role";
     } else {
-      const filterResult = h.filter(
-        h.otherwise(h.strip_prefix(inner, "@!"), () => h.strip_prefix(inner, "@")),
+      const id = filterValue(
+        (inner.startsWith("@!") ? inner.slice("@!".length) : undefined) ??
+          (inner.startsWith("@") ? inner.slice("@".length) : undefined),
         (id) => digits(id),
       );
-      if (filterResult != null) {
-        const id = filterResult;
-        words = h.map_or_else(
+      if (id != null) {
+        words = mapOrElse(
           names.user(id),
           () => "@user",
           (name) => `@${name}`,
         );
       } else {
-        const nextFilterResult = h.filter(h.strip_prefix(inner, "#"), (id) => digits(id));
-        if (nextFilterResult != null) {
-          const id = nextFilterResult;
-          words = h.map_or_else(
+        const id = filterValue(inner.startsWith("#") ? inner.slice("#".length) : undefined, (id) =>
+          digits(id),
+        );
+        if (id != null) {
+          words = mapOrElse(
             names.channel(id),
             () => "#channel",
             (name) => `#${name}`,
           );
         } else {
-          const time = h.strip_prefix(inner, "t:");
+          const time = inner.startsWith("t:") ? inner.slice("t:".length) : undefined;
           if (time != null) {
-            const parts = h.split(time, ":");
-            words = h.map(
-              h.and_then(parts.next(), (unix) => h.ok(h.parse(unix))),
+            const parts = splitText(time, ":");
+            words = mapValue(
+              andThen(parts.next(), (unix) => success(parseInteger(unix))),
               (unix) => stamp(unix, parts.next() ?? "f", names.withOffset()),
             );
           } else {
-            words = h.map(
-              h.filter(
-                h.and_then(
-                  h.otherwise(h.strip_prefix(inner, "a:"), () => h.strip_prefix(inner, ":")),
-                  (emoji) => h.split_once(emoji, ":"),
+            words = mapValue(
+              filterValue(
+                andThen(
+                  (inner.startsWith("a:") ? inner.slice("a:".length) : undefined) ??
+                    (inner.startsWith(":") ? inner.slice(":".length) : undefined),
+                  (emoji) => splitOnce(emoji, ":"),
                 ),
                 (item) => {
                   const [name, id] = item;
-                  return !h.is_empty(name) && digits(id);
+                  return !isEmpty(name) && digits(id);
                 },
               ),
               (item) => {
@@ -108,14 +128,13 @@ export function readable(body: string, names: any) {
     if (nextWords != null) {
       out += nextWords;
     } else {
-      out += rest.slice(open, open + close + 2);
+      out += rest.slice(open, open + match + 2);
     }
-    rest = after.slice(close + 1);
+    rest = after.slice(match + 1);
   }
   out += rest;
   return out;
 }
-
 export class Lookup {
   host: any = undefined;
   users: any = undefined;
@@ -123,55 +142,47 @@ export class Lookup {
   /** The server the message came from, bare, for a channel's room id. */
   server: string | undefined = undefined;
   offset = 0;
-
   user(id: string) {
-    try {
-      const name = h.get(this.users, id);
-      if (name != null) return h.clone(name);
-      const answer = this.host.ask(
-        "people.get",
-        {
-          person: id,
-        },
-        `person:${id}`,
-      );
-      let nextName;
-      if (answer != null && h.has(answer, "ok")) {
-        const found = answer.ok;
-        nextName = h.requireValue(nameIn(found));
-      } else {
-        return;
-      }
-      if (h.len(this.users) < 4000) {
-        h.insert(this.users, id, h.clone(nextName));
-      }
-      return nextName;
-    } catch (error) {
-      return h.propagate(error);
+    const name = getField(this.users, id);
+    if (name != null) return clone(name);
+    const answer = this.host.ask(
+      "people.get",
+      {
+        person: id,
+      },
+      `person:${id}`,
+    );
+    let nextName;
+    if (answer != null && hasField(answer, "ok")) {
+      const found = answer.ok;
+      const namein = nameIn(found);
+      if (namein == null) return;
+      nextName = namein;
+    } else {
+      return;
     }
+    if (lengthOf(this.users) < 4000) {
+      insert(this.users, id, clone(nextName));
+    }
+    return nextName;
   }
-
   channel(id: string) {
-    try {
-      const room = `discord:${h.requireValue(this.server)}:${id}`;
-      const askResult = this.host.ask(
-        "rooms.get",
-        {
-          room,
-        },
-        "channel",
-      );
-      if (askResult != null && h.has(askResult, "ok")) {
-        const found = askResult.ok;
-        return h.filter(h.as_str(h.get(found, "name")), (name) => !h.is_empty(name));
-      } else {
-        return;
-      }
-    } catch (error) {
-      return h.propagate(error);
+    const value = this.server;
+    if (value == null) return;
+    const room = `discord:${value}:${id}`;
+    const reply = this.host.ask(
+      "rooms.get",
+      {
+        room,
+      },
+      "channel",
+    );
+    if (reply != null && hasField(reply, "ok")) {
+      const found = reply.ok;
+      return filterValue(asString(getField(found, "name")), (name) => !isEmpty(name));
     }
+    return;
   }
-
   withOffset() {
     return this.offset;
   }

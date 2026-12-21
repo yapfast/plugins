@@ -9,18 +9,28 @@ import {
 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  as_str as asString,
+  discord_message_id as discordMessageId,
+  discord_person_id as personId,
+  format as formatNumber,
+  get as getField,
+  is_empty as isEmpty,
+  json_to_string_pretty as jsonToStringPretty,
+  log_warn as logWarn,
+  reason as answerReason,
+  rem_euclid as remEuclid,
+} from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
-import * as uiLib from "../../kit/ui";
+import * as ui from "../../kit/ui";
 
 /** `YYYY-MM-DD HH:MM:SS` in UTC for Unix milliseconds. */
 export function stamp(ms: number) {
   const secs = Math.trunc(ms / 1000);
-  const entry = [Math.trunc(secs / 86_400), secs % 86_400] as const;
-  const [days, rest] = entry;
+  const [days, rest] = [Math.trunc(secs / 86_400), secs % 86_400];
   const z = Math.trunc(days) + 719_468;
-  const era = h.div_euclid(z, 146_097);
-  const doe = h.rem_euclid(z, 146_097);
+  const era = Math.floor(z / 146_097);
+  const doe = remEuclid(z, 146_097);
   const yoe = Math.trunc(
     (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
   );
@@ -29,7 +39,7 @@ export function stamp(ms: number) {
   const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
   const month = mp < 10 ? mp + 3 : mp - 9;
   const year = yoe + era * 400 + Number(month <= 2);
-  return `${h.format(year, "04")}-${h.format(month, "02")}-${h.format(day, "02")} ${h.format(Math.trunc(rest / 3600), "02")}:${h.format(Math.trunc((rest % 3600) / 60), "02")}:${h.format(rest % 60, "02")}`;
+  return `${formatNumber(year, "04")}-${formatNumber(month, "02")}-${formatNumber(day, "02")} ${formatNumber(Math.trunc(rest / 3600), "02")}:${formatNumber(Math.trunc((rest % 3600) / 60), "02")}:${formatNumber(rest % 60, "02")}`;
 }
 
 export function author(message: MessageView) {
@@ -38,16 +48,16 @@ export function author(message: MessageView) {
 
 /** Discord's own id for a message row (`d:<snowflake>`), without the prefix. */
 export function messageId(id: string) {
-  return h.discord_message_id(id);
+  return discordMessageId(id);
 }
 
 /** The author's Discord id. */
 export function authorId(message: MessageView) {
-  return h.discord_person_id(message.author.id);
+  return personId(message.author.id);
 }
 
 /** The messages as the file's text, oldest first. */
-export function render(messages: any[], format: string, ids: boolean, attachments: boolean) {
+export function render(messages: MessageView[], format: string, ids: boolean, attachments: boolean) {
   if (format === "json") {
     const items = messages.map((m) => {
       const item: Fields = {
@@ -63,38 +73,28 @@ export function render(messages: any[], format: string, ids: boolean, attachment
         }
         item.author_id = authorId(m);
       }
-      if (attachments && !h.is_empty(m.attachments)) {
-        item.attachments = h.collect(h.map(h.iter(m.attachments), (a) => a.name));
+      if (attachments && m.attachments?.length) {
+        item.attachments = m.attachments.map((file) => file.name);
       }
       if (m.edited) {
         item.edited = true;
       }
       return item;
     });
-    return h.json_to_string_pretty(items) ?? "";
+    return jsonToStringPretty(items) ?? "";
   }
   let out = "";
-  for (const item of messages) {
-    const m = item;
+  for (const m of messages) {
     const who = author(m);
-    let tag;
-    const entry = [ids, messageId(m.id)] as const;
-    if (entry[0] === false) {
-      tag = "";
-    } else if (entry[0] === true && entry[1] != null) {
-      const id = entry[1];
-      tag = ` [${authorId(m)} / ${id}]`;
-    } else if (entry[0] === true && entry[1] == null) {
-      tag = ` [${authorId(m)}]`;
-    }
+    const id = messageId(m.id);
+    const tag = ids ? ` [${authorId(m)}${id != null ? " / " + id : ""}]` : "";
     if (format === "markdown") {
       out += `**${who}** · ${stamp(m.at)}${tag}\n\n${m.body}\n`;
     } else {
       out += `[${stamp(m.at)}] ${who}${tag}: ${m.body}\n`;
     }
     if (attachments) {
-      for (const nextItem of h.items(m.attachments)) {
-        const a = nextItem;
+      for (const a of m.attachments ?? []) {
         out += format === "markdown" ? `\n- attachment: ${a.name}\n` : `    attachment: ${a.name}\n`;
       }
     }
@@ -113,15 +113,15 @@ export function extension(format: string) {
 
 /** Usernames from `people.friends` or `people.blocked`. */
 export function usernames(answer: Answer) {
-  if (!(h.has(answer, "ok") && Array.isArray(answer.ok))) return [];
+  if (!(answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok))) return [];
   const people = answer.ok;
-  return h.collect(h.filter_map(h.iter(people), (person) => h.as_str(h.get(person, "name"))));
+  return people.map((person) => asString(getField(person, "name"))).filter((value) => value != null);
 }
 
 /** The original's contact list, as JSON. */
 export function contactsJson(friends: string[], blocked: string[]) {
   return (
-    h.json_to_string_pretty({
+    jsonToStringPretty({
       friendsAdded: friends,
       blockedUsers: blocked,
       incomingFriendRequests: [],
@@ -130,178 +130,156 @@ export function contactsJson(friends: string[], blocked: string[]) {
   );
 }
 
-export class Export {
-  host = new Host();
-  room = "";
-
-  /** The message the menu was opened on, as the menu named it. */
-  target = "";
-
-  /** The file being saved, and how many messages it holds, for the toast. */
-  saving: any[] = [];
-
-  /** Export Contacts: the friends and the blocked, as they come. */
-  contacts: any[] = [];
-
-  /** The settings page: the manifest's rows, then Export Contacts' button while it is on. */
-  page() {
-    let rows = [uiLib.row([uiLib.settings_form([])])];
-    if (this.host.boolean("export_contacts")) {
-      rows.push(
-        uiLib.row([
-          uiLib.setting(
-            "Contacts",
-            "Your friends and the people you blocked, as a JSON file.",
-            uiLib.primary("contacts", "Export"),
-          ),
-        ]),
-      );
-    }
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  exportContacts() {
-    this.contacts = [undefined, undefined];
-    for (const item of [
-      ["people.friends", "contacts.friends"],
-      ["people.blocked", "contacts.blocked"],
-    ]) {
-      const [method, tag] = item;
-      const answer = this.host.ask(method, {}, tag);
-      if (answer != null) {
-        this.handleReply(tag, answer);
-      }
-    }
-  }
-
-  contactsReady() {
-    const contacts = this.contacts;
-    if (!(contacts[0] != null && contacts[1] != null)) return;
-    const [friends, blocked] = contacts;
-    if (h.is_empty(friends) && h.is_empty(blocked)) {
-      this.contacts = [undefined, undefined];
-      return uiLib.toast("Couldn't export contacts: Yapfast hasn't loaded your friends list");
-    }
-    const text = contactsJson(friends, blocked);
-    this.contacts = [undefined, undefined];
-    const answer = this.host.ask(
-      "files.save",
-      {
-        name: "contacts.json",
-        text,
-      },
-      "contacts.saved",
+const host = new Host();
+let currentRoom = "";
+/** The message the menu was opened on, as the menu named it. */
+let currentTarget = "";
+/** The file being saved, and how many messages it holds, for the toast. */
+let currentSaving: [string, number] = ["", 0];
+/** Export Contacts: the friends and the blocked, as they come. */
+let currentContacts: [string[]?, string[]?] = [];
+/** The settings page: the manifest's rows, then Export Contacts' button while it is on. */
+function page() {
+  const rows = [ui.row([ui.settings_form([])])];
+  if (host.boolean("export_contacts")) {
+    rows.push(
+      ui.row([
+        ui.setting(
+          "Contacts",
+          "Your friends and the people you blocked, as a JSON file.",
+          ui.primary("contacts", "Export"),
+        ),
+      ]),
     );
+  }
+  ui.set_slot("settings.page", ui.tree(rows));
+}
+
+function exportContacts() {
+  currentContacts = [undefined, undefined];
+  for (const [method, tag] of [
+    ["people.friends", "contacts.friends"],
+    ["people.blocked", "contacts.blocked"],
+  ]) {
+    const answer = host.ask(method, {}, tag);
     if (answer != null) {
-      this.handleReply("contacts.saved", answer);
+      handleReply(tag, answer);
     }
   }
+}
 
-  save(messages: any[], name: string) {
-    if (messages.length === 0) {
-      uiLib.toast("Failed to export message");
-      return;
-    }
-    const format = this.host.string("format");
-    const text = render(messages, format, this.host.boolean("ids"), this.host.boolean("attachments"));
-    const file = `${name}.${extension(format)}`;
-    this.saving = [file, messages.length];
-    const answer = this.host.ask(
-      "files.save",
-      {
-        name: file,
-        text,
-      },
-      "saved",
-    );
-    if (answer != null) {
-      this.handleReply("saved", answer);
-    }
+function contactsReady() {
+  const contacts = currentContacts;
+  if (!(contacts[0] != null && contacts[1] != null)) return;
+  const [friends, blocked] = contacts;
+  if (isEmpty(friends) && isEmpty(blocked)) {
+    currentContacts = [undefined, undefined];
+    return ui.toast("Couldn't export contacts: Yapfast hasn't loaded your friends list");
   }
-
-  handleReply(tag: string, answer: Answer) {
-    const entry = [tag, answer] as const;
-    if (entry[0] !== "selected")
-      if (entry[0] === "contacts.friends") {
-        const nextAnswer = entry[1];
-        this.contacts[0] = usernames(nextAnswer);
-        this.contactsReady();
-      } else if (entry[0] === "contacts.blocked") {
-        const nextAnswer = entry[1];
-        this.contacts[1] = usernames(nextAnswer);
-        this.contactsReady();
-      } else if (entry[0] === "contacts.saved" && h.has(entry[1], "ok")) {
-        const value = entry[1].ok;
-        if (h.as_bool(h.get(value, "saved")) ?? true) {
-          uiLib.toast("Contacts exported successfully as contacts.json");
-        }
-      } else if (entry[0] === "contacts.saved" && (h.has(entry[1], "error") || h.has(entry[1], "denied"))) {
-        const why = h.reason(entry[1]);
-        uiLib.toast(`Couldn't export contacts: ${why}`);
-      } else if (entry[0] === "saved" && h.has(entry[1], "ok")) {
-        const value = entry[1].ok;
-        const saved = h.as_bool(h.get(value, "saved")) ?? true;
-        if (saved) {
-          const saving = this.saving;
-          const [file, count] = saving;
-          const what = count === 1 ? "Message" : "Messages";
-          uiLib.toast(`${what} exported successfully as ${file}`);
-        }
-      } else if (entry[0] === "saved" && (h.has(entry[1], "error") || h.has(entry[1], "denied"))) {
-        uiLib.toast("Failed to export message");
-      } else if (entry[0] === "get" && h.has(entry[1], "ok")) {
-        const message = entry[1].ok;
-        if (!h.failed(message)) {
-          const now = appNowMs();
-          const day = stamp(now > 0 ? now : h.get(message, "at"));
-          const id = h.otherwise(messageId(this.target), () => messageId(h.get(message, "id"))) ?? "export";
-          const name = `message-${id}-${day.slice(0, 10)}`;
-          this.save([message], name);
-        }
-      } else if (entry[0] === "history" && h.has(entry[1], "ok")) {
-        const value = entry[1].ok;
-        const list = h.clone(h.get(value, "messages")) ?? value;
-        const messages = list ?? [];
-        h.sort_by_key(messages, (m) => m.at);
-        this.save(messages, "messages");
-      } else {
-        const [nextTag, other] = entry;
-        h.log_warn(`${nextTag}: ${h.format(other, "?")}`);
-      }
+  const text = contactsJson(friends, blocked);
+  currentContacts = [undefined, undefined];
+  const answer = host.ask(
+    "files.save",
+    {
+      name: "contacts.json",
+      text,
+    },
+    "contacts.saved",
+  );
+  if (answer != null) {
+    handleReply("contacts.saved", answer);
   }
+}
 
+function save(messages: MessageView[], name: string) {
+  if (messages.length === 0) {
+    ui.toast("Failed to export message");
+    return;
+  }
+  const format = host.string("format");
+  const text = render(messages, format, host.boolean("ids"), host.boolean("attachments"));
+  const file = `${name}.${extension(format)}`;
+  currentSaving = [file, messages.length];
+  const answer = host.ask(
+    "files.save",
+    {
+      name: file,
+      text,
+    },
+    "saved",
+  );
+  if (answer != null) {
+    handleReply("saved", answer);
+  }
+}
+
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "selected") return;
+  if (tag === "contacts.friends" || tag === "contacts.blocked") {
+    currentContacts[tag === "contacts.friends" ? 0 : 1] = usernames(answer);
+    contactsReady();
+    return;
+  }
+  if (answer === "unsupported" || !("ok" in answer)) {
+    const why = answerReason(answer);
+    if (tag === "contacts.saved" && why != null) ui.toast(`Couldn't export contacts: ${why}`);
+    else if (tag === "saved" && why != null) ui.toast("Failed to export message");
+    else logWarn(`${tag}: ${JSON.stringify(answer)}`);
+    return;
+  }
+  const value = answer.ok;
+  if (tag === "contacts.saved" || tag === "saved") {
+    if (getField(value, "saved") === false) return;
+    if (tag === "contacts.saved") ui.toast("Contacts exported successfully as contacts.json");
+    else {
+      const [file, count] = currentSaving;
+      ui.toast(`${count === 1 ? "Message" : "Messages"} exported successfully as ${file}`);
+    }
+  } else if (tag === "get" && value && typeof value === "object" && !Array.isArray(value)) {
+    const message = getField(answer, "ok");
+    const now = appNowMs();
+    const day = stamp(now > 0 ? now : message.at).slice(0, 10);
+    const id = messageId(currentTarget) ?? messageId(message.id) ?? "export";
+    save([message], `message-${id}-${day}`);
+  } else if (tag === "history") {
+    const list = getField(value, "messages") ?? value;
+    const messages: MessageView[] = Array.isArray(list) ? list : [];
+    messages.sort((a, b) => a.at - b.at);
+    save(messages, "messages");
+  }
+}
+
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  const touched = answers.touched();
+  for (const [tag, answer] of answers.replies) {
+    handleReply(tag, answer);
+  }
+  if (touched) {
+    page();
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event?.kind === "room_selected") {
+    currentRoom = event.room ?? "";
+  }
+}
+
+register({
   activate() {
-    this.host.load(manifest);
-    this.page();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    const touched = answers.touched();
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      this.handleReply(tag, answer);
-    }
-    if (touched) {
-      this.page();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-    }
-  }
-
-  handleInput(input: Input) {
+    host.load(manifest);
+    page();
+  },
+  input(input: Input) {
     if (input.kind === "widget") {
       const slot = input.slot;
       const id = input.id;
       if (slot === "settings.page") {
         if (id === "contacts") {
-          this.exportContacts();
+          exportContacts();
         } else if (id === "#opened") {
-          this.page();
+          page();
         }
         return;
       }
@@ -310,10 +288,10 @@ export class Export {
     const action = input.action;
     const target = input.target;
     if (action !== "export") return;
-    if (this.room.length === 0) return;
-    this.target = target;
-    const room = this.room;
-    const answer = this.host.ask(
+    if (currentRoom.length === 0) return;
+    currentTarget = target;
+    const room = currentRoom;
+    const answer = host.ask(
       "messages.get",
       {
         room,
@@ -322,20 +300,19 @@ export class Export {
       "get",
     );
     if (answer != null) {
-      this.handleReply("get", answer);
+      handleReply("get", answer);
     }
-  }
-
-  handleCommand(command: Command) {
-    const room = h.otherwise(h.clone(command.room), () => this.room);
-    if (h.is_empty(room))
+  },
+  command(command: Command) {
+    const room = command.room ?? currentRoom;
+    if (isEmpty(room))
       return {
         failed: {
           message: "Open a conversation first.",
         },
       };
-    const count = h.clamp(command.options.count ?? 100, 1, 500);
-    const answer = this.host.ask(
+    const count = Math.min(500, Math.max(1, Number(command.options.count ?? 100)));
+    const answer = host.ask(
       "messages.history",
       {
         room,
@@ -344,28 +321,12 @@ export class Export {
       "history",
     );
     if (answer != null) {
-      this.handleReply("history", answer);
+      handleReply("history", answer);
     }
     return "none";
-  }
-}
-
-const plugin = new Export();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
-  command(command) {
-    return plugin.handleCommand(command);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
   },
 });

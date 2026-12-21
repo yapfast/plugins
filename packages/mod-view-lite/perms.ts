@@ -1,4 +1,4 @@
-export const GROUPS = [
+export const GROUPS: [string, [number, string, string][]][] = [
   [
     "General Server Permissions",
     [

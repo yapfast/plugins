@@ -1,130 +1,64 @@
-import { register, type Batch, type Event } from "@yapfast/sdk";
-import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host } from "../../kit/host";
+import { call, register, setting } from "@yapfast/sdk";
 import { BadgeLook, MemberBadge } from "../../kit/look";
-import { Request } from "../../kit/request";
-import * as rowsLib from "../../kit/rows";
+import { value, settingsChanges } from "../../kit/replies";
+import { RowMark, clear } from "../../kit/rows";
 
-/** What the badge says: the count, capped at `99+` when asked, `1+` for a room that was unread before the count began. */
-export function label(counted: number, limit: boolean) {
-  if (counted === 0) return "1+";
-  if (limit && counted > 99) {
-    return "99+";
-  } else {
-    return h.to_string(counted);
-  }
+const counts = new Map<string, number>();
+const marked = new Set<string>();
+let open: string | undefined;
+let settingsChanged: ReturnType<typeof settingsChanges>;
+
+function unmark(room: string) {
+  if (marked.delete(room)) clear(room).done();
 }
 
-/** Whether a room gets a badge at all. */
-export function wanted(muted: boolean, showMuted: boolean, direct: boolean, dms: boolean) {
-  return (showMuted || !muted) && (dms || !direct);
+function mark(room: string, direct = false, muted = false) {
+  if (room === open || (muted && !setting("show_muted", false)) || (direct && !setting("dms", true))) {
+    return unmark(room);
+  }
+
+  // A room may already have been unread when we started counting.
+  const count = counts.get(room);
+  const label = !count ? "1+" : count > 99 && setting("limit", false) ? "99+" : String(count);
+  const look = BadgeLook.parse(setting("look", "solid")) ?? "Solid";
+  const badge = MemberBadge.create(label, setting("tone", "accent")).withLook(look);
+  if (RowMark.room(room).badge(badge).send()) marked.add(room);
 }
 
-export class Unread {
-  host = new Host();
-
-  /** Messages seen arriving per unread room. */
-  counted: Record<string, number> = Object.create(null);
-
-  /** The rooms carrying a badge now. */
-  marked: string[] = [];
-  open = "";
-
-  withLook() {
-    return BadgeLook.parse(this.host.string("look")) ?? "Solid";
-  }
-
-  mark(room: string, direct: boolean, muted: boolean) {
-    const show = wanted(muted, this.host.boolean("show_muted"), direct, this.host.boolean("dms"));
-    if (!show || room === this.open) return this.unmark(room);
-    const text = label(h.get(this.counted, room) ?? 0, this.host.boolean("limit"));
-    const badge = MemberBadge.create(text, this.host.string("tone")).withLook(this.withLook());
-    if (rowsLib.RowMark.room(room).badge(badge).send()) {
-      h.insert(this.marked, room);
-    }
-  }
-
-  unmark(room: string) {
-    if (h.remove(this.marked, room)) {
-      rowsLib.clear(room).done();
-    }
-  }
-
-  /** Looks at the sidebar's rooms: an unread one gets its badge, one that was read elsewhere loses its count. */
-  refresh() {
-    const callResult = Request.create("rooms.list", {}).call();
-    if (!(h.has(callResult, "ok") && Array.isArray(callResult.ok))) return;
-    const list = callResult.ok;
-    for (const room of h.items(list)) {
-      const asStrResult = h.as_str(room?.id);
-      if (asStrResult == null) continue;
-      const id = asStrResult;
-      const unread = (h.as_u64(room?.unread) ?? 0) > 0 || (h.as_u64(room?.mentions) ?? 0) > 0;
-      if (unread) {
-        this.mark(id, h.as_bool(room?.dm) ?? false, h.as_bool(room?.muted) ?? false);
-      } else {
-        h.remove(this.counted, id);
-        this.unmark(id);
-      }
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    const callSendResult = h.call_send("rooms.selected");
-    if (!h.failed(callSendResult) && h.has(callSendResult, "ok")) {
-      const room = callSendResult.ok;
-      this.open = h.as_str(room?.id) ?? "";
-    }
-    this.refresh();
-  }
-
-  handleResults(ctx: Batch) {
-    if (this.host.absorb(ctx).touched()) {
-      this.refresh();
-    }
-  }
-
-  handleEvent(event: Event) {
-    const kind = event.kind;
-    if (kind === "room_selected") {
-      this.open = event.room ?? "";
-      h.remove(this.counted, this.open);
-      const open = this.open;
-      this.unmark(open);
-      this.refresh();
-    } else if (kind === "message_create") {
-      const nextRoom = event.room;
-      if (nextRoom == null) return;
-      if (event.own || nextRoom === this.open) return;
-      h.increment(this.counted, nextRoom, 1);
-      const result = (() => {
-        const callSendResult = h.call_send("rooms.get", {
-          room: nextRoom,
-        });
-        if (!h.failed(callSendResult) && h.has(callSendResult, "ok")) {
-          const view = callSendResult.ok;
-          return [h.as_bool(view?.dm) ?? false, h.as_bool(view?.muted) ?? false];
-        } else {
-          return [nextRoom.startsWith("discord:@me"), false];
-        }
-      })();
-      const [direct, muted] = result;
-      this.mark(nextRoom, direct, muted);
+function refresh() {
+  const rooms = value(call("rooms.list", {}));
+  if (!Array.isArray(rooms)) return;
+  for (const { id, unread, mentions, dm, muted } of rooms) {
+    if ((unread ?? 0) > 0 || (mentions ?? 0) > 0) {
+      mark(id, dm, muted);
+    } else {
+      counts.delete(id);
+      unmark(id);
     }
   }
 }
 
-const plugin = new Unread();
 register({
   activate() {
-    plugin.activate();
+    settingsChanged = settingsChanges();
+    open = value(call("rooms.selected"))?.id;
+    refresh();
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (settingsChanged(batch)) refresh();
+    for (const { kind, room, own } of batch.events) {
+      if (kind === "room_selected") {
+        open = room;
+        if (room) {
+          counts.delete(room);
+          unmark(room);
+        }
+        refresh();
+      } else if (kind === "message_create" && room && !own && room !== open) {
+        counts.set(room, (counts.get(room) ?? 0) + 1);
+        const view = value(call("rooms.get", { room }));
+        mark(room, view === undefined ? room.startsWith("discord:@me") : view?.dm, view?.muted);
+      }
+    }
   },
 });

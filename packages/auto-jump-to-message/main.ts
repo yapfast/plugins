@@ -1,12 +1,35 @@
-import { register, type Answer, type Batch, type Event, type Json, type MessageView } from "@yapfast/sdk";
+import {
+  post,
+  register,
+  type Answer,
+  type Batch,
+  type Event,
+  type Json,
+  type MessageView,
+} from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
-import { Host, appNowMs, integerSetting, post } from "../../kit/host";
-import * as scopeLib from "../../kit/scope";
+import {
+  as_array as asArray,
+  as_bool as asBoolean,
+  as_i64 as asInteger,
+  as_str as asString,
+  error as failure,
+  get as getField,
+  has as hasField,
+  is_err as isErr,
+  is_string as isString,
+  iter as sequence,
+  message as messageFromEvent,
+  position as findPosition,
+  remove,
+  strip_prefix as stripPrefix,
+} from "../../kit/helpers";
+import { Host, appNowMs, integerSetting } from "../../kit/host";
+import { Picker, SERVERS_TAG } from "../../kit/scope";
 import { Lookup, nameIn, readable } from "./tags";
-import { discord_id, is_dm, room_parts } from "../../kit/text";
-import * as uiLib from "../../kit/ui";
+import { discord_id as discordId, is_dm as isDm, room_parts as roomParts } from "../../kit/text";
+import * as ui from "../../kit/ui";
 
 export const KEPT = 64;
 
@@ -18,328 +41,283 @@ export function offered(
   muted: Muted,
   last: number | undefined,
 ) {
-  if (message.author.own) return h.error("your own");
-  if (rules.skip_bots && (message.author.bot || message.webhook)) return h.error("a bot");
-  const dm = is_dm(message.room);
-  if (rules.which !== "all" && !(dm || message.mentions_me)) return h.error("nothing you'd be told about");
-  if (!now.focused && !rules.when_away) return h.error("Yapfast's own notification covers it");
-  if (now.open === message.room) return h.error("already open");
-  if (rules.skip_muted && muted.holds(message.room)) return h.error("muted");
+  if (message.author.own) return failure("your own");
+  if (rules.skip_bots && (message.author.bot || message.webhook)) return failure("a bot");
+  const dm = isDm(message.room);
+  if (rules.which !== "all" && !(dm || message.mentions_me)) return failure("nothing you'd be told about");
+  if (!now.focused && !rules.when_away) return failure("Yapfast's own notification covers it");
+  if (now.open === message.room) return failure("already open");
+  if (rules.skip_muted && muted.holds(message.room)) return failure("muted");
   if (last != null) {
-    if (h.saturating_sub(now.at, last) < rules.quiet_secs * 1000) return h.error("offered a moment ago");
+    if (Math.max(0, now.at - last) < rules.quiet_secs * 1000) return failure("offered a moment ago");
   }
 }
 
 /** The offer's words: who, where, and what they said when asked. */
-export function words(message: MessageView, place: string, preview: boolean, names: any) {
-  const name = h.otherwise(
-    h.filter(h.clone(message.author.display_name), (n) => !h.is_empty(n)),
-    () => h.clone(message.author.name),
-  );
+export function words(message: MessageView, place: string, preview: boolean, names: Lookup) {
+  const name = (message.author.display_name || undefined) ?? message.author.name;
   const who = place.length === 0 ? name : `${name} in ${place}`;
-  const said = h.collect(h.split_whitespace(readable(message.body, names))).join(" ");
-  if (preview && said.length !== 0) return `${who}: ${uiLib.clip(said, 140)}`;
+  const said = readable(message.body, names).trim().replace(/\s+/gu, " ");
+  if (preview && said.length !== 0) return `${who}: ${ui.clip(said, 140)}`;
   return `New message from ${who}.`;
 }
 
-export class Rules {
-  /** `notify`: mentions of you and DMs; `all`: every message. */
-  which = "";
+export type Rules = {
+  /** `notify`: mentions of you and DMs; `all`: every message. */ which: string /** Also offer while Yapfast isn't in front (its own notification covers that). */;
+  when_away: boolean;
+  skip_muted: boolean;
+  skip_bots: boolean /** Seconds one conversation stays quiet after an offer. */;
+  quiet_secs: number;
+};
 
-  /** Also offer while Yapfast isn't in front (its own notification covers that). */
-  when_away = false;
-  skip_muted = false;
-  skip_bots = false;
-
-  /** Seconds one conversation stays quiet after an offer. */
-  quiet_secs = 0;
-}
-
-export class Now {
-  focused = false;
-
-  /** The conversation on screen. */
-  open = "";
-  at = 0;
-}
+export type Now = {
+  focused: boolean /** The conversation on screen. */;
+  open: string;
+  at: number;
+};
 
 export class Muted {
   servers: string[] = [];
   channels: string[] = [];
-
   static of(answer: Json) {
     const muted = new Muted();
-    for (const server of h.items(h.iter(h.as_array(answer)))) {
-      const asStrResult = h.as_str(server?.id);
-      if (asStrResult == null) continue;
-      const id = asStrResult;
+    for (const server of asArray(answer) ?? []) {
+      const id = asString(server?.id);
+      if (id == null) continue;
       if (server?.muted === true) {
         muted.servers.push(id);
       }
-      for (const channel of h.items(h.filter_map(h.iter(h.as_array(server?.muted_channels)), h.as_str))) {
+      for (const channel of (asArray(server?.muted_channels) ?? [])
+        .map(asString)
+        .filter((value) => value != null)) {
         muted.channels.push(channel);
       }
     }
     return muted;
   }
-
   holds(room: string) {
-    const roomPartsResult = room_parts(room);
-    if (roomPartsResult == null) return false;
-    const [server, channel] = roomPartsResult;
+    const parts = roomParts(room);
+    if (parts == null) return false;
+    const [server, channel] = parts;
     return this.servers.some((muted) => muted === server) || this.channels.some((muted) => muted === channel);
   }
 }
 
-export class AutoJump {
-  host = new Host();
-  picker = scopeLib.Picker.defaults();
-  focused = false;
-  open = "";
-  muted = new Muted();
+const host = new Host();
+const picker = Picker.defaults();
+let focused = false;
+let open = "";
+let currentMuted = new Muted();
+/** Each offer by its id: the room and message a click goes to. */
+const offers: [string, string, string][] = [];
+/** When each conversation was last offered. */
+const currentLast: Record<string, number> = Object.create(null);
+let next = 0;
+/** Names by bare id, from the authors seen and `people.get`, to read a mention. */
+const currentNames: Record<string, string> = Object.create(null);
+/** Minutes the local clock is east of UTC, for a date in a message. */
+let offset = 0;
 
-  /** Each offer by its id: the room and message a click goes to. */
-  offers: [string, string, string][] = [];
+function readRules(): Rules {
+  return {
+    which: host.string("which"),
+    when_away: host.boolean("when_away"),
+    skip_muted: host.boolean("muted"),
+    skip_bots: host.boolean("bots"),
+    quiet_secs: Math.trunc(Math.max(integerSetting(host, "quiet"), 0)),
+  };
+}
 
-  /** When each conversation was last offered. */
-  last: Record<string, number> = Object.create(null);
-  next = 0;
+function askMuted() {
+  const answer = host.ask("servers.list", {}, SERVERS_TAG);
+  if (answer != null) {
+    servers(answer);
+  }
+}
 
-  /** Names by bare id, from the authors seen and `people.get`, to read a mention. */
-  names: Record<string, string> = Object.create(null);
+function servers(answer: Answer) {
+  if (answer !== "unsupported" && "ok" in answer) {
+    const list = answer.ok;
+    currentMuted = Muted.of(list);
+  }
+  picker.serversAnswered(answer);
+}
 
-  /** Minutes the local clock is east of UTC, for a date in a message. */
-  offset = 0;
+function locale(answer: Answer) {
+  if (answer !== "unsupported" && "ok" in answer) {
+    const value = answer.ok;
+    offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
+  }
+}
 
-  rules() {
-    return Object.assign(new Rules(), {
-      which: this.host.string("which"),
-      when_away: this.host.boolean("when_away"),
-      skip_muted: this.host.boolean("muted"),
-      skip_bots: this.host.boolean("bots"),
-      quiet_secs: Math.trunc(Math.max(integerSetting(this.host, "quiet"), 0)),
+function findPlace(room: string) {
+  if (isDm(room)) return "";
+  const reply = host.ask(
+    "rooms.get",
+    {
+      room,
+    },
+    "room",
+  );
+  if (reply != null && hasField(reply, "ok") && isString(getField(reply.ok, "name"))) {
+    const found = reply.ok;
+    return `#${asString(getField(found, "name")) ?? ""}`;
+  } else {
+    return "";
+  }
+}
+
+function onOffer(message: MessageView) {
+  const now: Now = {
+    focused,
+    open,
+    at: message.at > 0 ? message.at : appNowMs(),
+  };
+  if (!picker.scope.covers(message.room)) return;
+  if (isErr(offered(message, readRules(), now, currentMuted, getField(currentLast, message.room)))) return;
+  currentLast[message.room] = now.at;
+  next += 1;
+  const id = `jump-${next}`;
+  const place = findPlace(message.room);
+  const author = discordId(message.author.id) ?? message.author.id;
+  const shownAs = (message.author.display_name || undefined) ?? message.author.name;
+  if (!!author?.length && Object.keys(currentNames).length < 4000) {
+    currentNames[author] = shownAs;
+  }
+  const preview = host.boolean("preview");
+  const lookup = new Lookup(host, currentNames, roomParts(message.room)?.[0], offset);
+  const text = words(message, place, preview, lookup);
+  ui.toast_full(text, "message", message.room, id);
+  offers.push([id, message.room, message.id]);
+  if (offers.length > KEPT) {
+    remove(offers, 0);
+  }
+}
+/** The person clicked an offer: Yapfast has opened its conversation, and the click lets this plugin show the message. */
+function clicked(id: string) {
+  const index = findPosition(sequence(offers), (item) => {
+    const offer = item[0];
+    return offer === id;
+  });
+  if (index == null) return;
+  const removed = offers.splice(index, 1)[0];
+  const room = removed[1];
+  const message = removed[2];
+  open = room;
+  if (host.boolean("jump") && !!message?.length) {
+    post("messages.jump_to", {
+      room,
+      message,
     });
   }
+}
 
-  askMuted() {
-    const answer = this.host.ask("servers.list", {}, scopeLib.SERVERS_TAG);
-    if (answer != null) {
-      this.servers(answer);
-    }
-  }
+function page() {
+  const rows = [
+    ui.row([
+      ui.muted(
+        "While you're in Yapfast, a new message you'd be told about in another conversation puts up a toast; one click on it opens the conversation and shows the message. Yapfast itself sends the desktop notification when you're away (Settings > Notifications). A plugin can open a conversation only right after you did something for it, so it can't jump there by itself.",
+      ),
+    ]),
+  ];
+  rows.push(
+    ...ui.group("Which messages", [
+      ui.row([ui.settings_form(["which", "muted", "bots", "quiet", "when_away"])]),
+    ]),
+  );
+  rows.push(...ui.group("The offer", [ui.row([ui.settings_form(["preview", "jump"])])]));
+  rows.push(...picker.rows("Offer messages from"));
+  ui.set_slot("settings.page", ui.tree(rows));
+}
 
-  servers(answer: Answer) {
-    if (h.has(answer, "ok")) {
-      const list = answer.ok;
-      this.muted = Muted.of(list);
-    }
-    this.picker.serversAnswered(answer);
-  }
+function refreshPage() {
+  picker.refresh(host);
+  page();
+}
 
-  locale(answer: Answer) {
-    if (h.has(answer, "ok")) {
-      const value = answer.ok;
-      this.offset = h.as_i64(h.get(value, "utc_offset_minutes")) ?? 0;
-    }
-  }
-
-  place(room: string) {
-    if (is_dm(room)) return "";
-    const askResult = this.host.ask(
-      "rooms.get",
-      {
-        room,
-      },
-      "room",
-    );
-    if (askResult != null && h.has(askResult, "ok") && h.is_string(h.get(askResult.ok, "name"))) {
-      const found = askResult.ok;
-      return `#${h.as_str(h.get(found, "name")) ?? ""}`;
+function handleResults(batch: Batch) {
+  const answers = host.absorb(batch);
+  for (const [tag, answer] of answers.replies) {
+    if (tag === "locale") {
+      locale(answer);
     } else {
-      return "";
+      const id = stripPrefix(tag, "person:");
+      if (id != null) {
+        if (answer !== "unsupported" && "ok" in answer) {
+          const found = answer.ok;
+          const name = nameIn(found);
+          if (name != null) {
+            currentNames[id] = name;
+          }
+        }
+      } else if (tag === SERVERS_TAG) {
+        servers(answer);
+        page();
+      }
     }
   }
+  if (answers.touched()) {
+    page();
+  }
+}
 
-  offer(message: MessageView) {
-    const now = Object.assign(new Now(), {
-      focused: this.focused,
-      open: this.open,
-      at: message.at > 0 ? message.at : appNowMs(),
-    });
-    if (!this.picker.scope.covers(message.room)) return;
-    if (h.is_err(offered(message, this.rules(), now, this.muted, h.get(this.last, message.room)))) return;
-    h.insert(this.last, h.clone(message.room), now.at);
-    this.next += 1;
-    const id = `jump-${this.next}`;
-    const place = this.place(message.room);
-    const author = discord_id(message.author.id) ?? message.author.id;
-    const shownAs = h.otherwise(
-      h.filter(h.clone(message.author.display_name), (n) => !h.is_empty(n)),
-      () => h.clone(message.author.name),
-    );
-    if (!h.is_empty(author) && h.len(this.names) < 4000) {
-      h.insert(this.names, author, shownAs);
+function handleTimer(tag: string) {
+  if (tag === "mutes") {
+    askMuted();
+  }
+}
+
+function handleEvent(event: Event) {
+  if (event.kind === "message_create") {
+    const message = messageFromEvent(event);
+    if (message != null) {
+      onOffer(message);
     }
-    const preview = this.host.boolean("preview");
-    const lookup = Object.assign(new Lookup(), {
-      host: this.host,
-      users: this.names,
-      server: h.map(room_parts(message.room), (item) => item[0]),
-      offset: this.offset,
-    });
-    const text = words(message, place, preview, lookup);
-    uiLib.toast_full(text, "message", message.room, id);
-    this.offers.push([id, h.clone(message.room), h.clone(message.id)]);
-    if (this.offers.length > KEPT) {
-      h.remove(this.offers, 0);
+  } else if (event.kind === "room_selected") {
+    open = event.room ?? "";
+  } else {
+    const kind = event.kind;
+    if (kind === "app_focus") {
+      focused = asBoolean(getField(event.payload, "focused")) ?? true;
+    } else if (kind === "server_join" || kind === "server_remove") {
+      askMuted();
     }
   }
+}
 
-  /** The person clicked an offer: Yapfast has opened its conversation, and the click lets this plugin show the message. */
-  clicked(id: string) {
-    const positionResult = h.position(h.iter(this.offers), (item) => {
-      const offer = item[0];
-      return offer === id;
-    });
-    if (positionResult == null) return;
-    const at = positionResult;
-    const removeResult = h.remove(this.offers, at);
-    const room = removeResult[1];
-    const message = removeResult[2];
-    this.open = h.clone(room);
-    if (this.host.boolean("jump") && !h.is_empty(message)) {
-      post("messages.jump_to", {
-        room,
-        message,
-      });
-    }
-  }
-
-  page() {
-    let rows = [
-      uiLib.row([
-        uiLib.muted(
-          "While you're in Yapfast, a new message you'd be told about in another conversation puts up a toast; one click on it opens the conversation and shows the message. Yapfast itself sends the desktop notification when you're away (Settings > Notifications). A plugin can open a conversation only right after you did something for it, so it can't jump there by itself.",
-        ),
-      ]),
-    ];
-    rows = h.extended(
-      rows,
-      uiLib.group("Which messages", [
-        uiLib.row([uiLib.settings_form(["which", "muted", "bots", "quiet", "when_away"])]),
-      ]),
-    );
-    rows = h.extended(
-      rows,
-      uiLib.group("The offer", [uiLib.row([uiLib.settings_form(["preview", "jump"])])]),
-    );
-    rows = h.extended(rows, this.picker.rows("Offer messages from"));
-    uiLib.set_slot("settings.page", uiLib.tree(rows));
-  }
-
-  refreshPage() {
-    this.picker.refresh(this.host);
-    this.page();
-  }
-
+register({
   activate() {
-    this.host.load(manifest);
-    this.host.read_all();
-    this.picker.load(this.host);
-    this.focused = true;
-    this.askMuted();
-    const answer = this.host.ask("app.locale", {}, "locale");
+    host.load(manifest);
+    host.read_all();
+    picker.load(host);
+    focused = true;
+    askMuted();
+    const answer = host.ask("app.locale", {}, "locale");
     if (answer != null) {
-      this.locale(answer);
+      locale(answer);
     }
     post("timers.every", {
       interval_ms: 300_000,
       tag: "mutes",
     });
-    this.refreshPage();
-  }
-
-  handleResults(ctx: Batch) {
-    const answers = this.host.absorb(ctx);
-    for (const item of answers.replies) {
-      const [tag, answer] = item;
-      if (tag === "locale") {
-        this.locale(answer);
-      } else {
-        const id = h.strip_prefix(tag, "person:");
-        if (id != null) {
-          if (h.has(answer, "ok")) {
-            const found = answer.ok;
-            const name = nameIn(found);
-            if (name != null) {
-              h.insert(this.names, id, name);
-            }
-          }
-        } else if (h.equal(tag, scopeLib.SERVERS_TAG)) {
-          this.servers(answer);
-          this.page();
-        }
-      }
-    }
-    if (answers.touched()) {
-      this.page();
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag === "mutes") {
-      this.askMuted();
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "message_create") {
-      const messageResult = h.message(event);
-      if (messageResult != null) {
-        const message = messageResult;
-        this.offer(message);
-      }
-    } else if (event?.kind === "room_selected") {
-      this.open = event.room ?? "";
-    } else {
-      const kind = event.kind;
-      if (kind === "app_focus") {
-        this.focused = h.as_bool(h.get(event.payload, "focused")) ?? true;
-      } else if (kind === "server_join" || kind === "server_remove") {
-        this.askMuted();
-      }
-    }
-  }
-
-  handleInput(input: Input) {
+    refreshPage();
+  },
+  input(input: Input) {
     if (input.kind === "clicked") {
       const id = input.id;
-      this.clicked(id);
+      clicked(id);
     } else if (input.kind === "widget" && input.slot === "settings.page") {
-      const id = input.id;
-      const value = input.value;
+      const { id, value } = input;
       if (id === "#opened") {
-        this.refreshPage();
-      } else if (this.picker.handleInput(this.host, id, value) || this.picker.takeRedraw()) {
-        this.page();
+        refreshPage();
+      } else if (picker.handleInput(host, id, value) || picker.takeRedraw()) {
+        page();
       }
     }
-  }
-}
-
-const plugin = new AutoJump();
-register({
-  activate() {
-    plugin.activate();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

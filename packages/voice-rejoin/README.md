@@ -2,7 +2,9 @@
 
 > **Early development:** this ported plugin is very early, wasnt fully quality checked, and its looks and settings will be overhauled.
 
-After Yapfast starts again, offers to rejoin the call you were in when it closed. A port of Equicord's VoiceRejoin.
+If Yapfast closed while you were in a call, Voice Rejoin offers to take you back after you sign in. Select **Join** to reconnect with your camera off. If you already joined another call during the delay, Voice Rejoin remembers that call instead.
+
+The room must still exist. When the empty-room check is on, at least one other person must be there. Group calls count as DMs.
 
 **Port of** [VoiceRejoin](https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/voiceRejoin) (Equicord, by omaw, keircn, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 

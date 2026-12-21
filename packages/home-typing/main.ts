@@ -1,10 +1,17 @@
 import { register, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import {
+  as_str as asString,
+  equal,
+  is_empty as isEmpty,
+  retain,
+  starts_with as startsWith,
+  timers_after as timersAfter,
+  to_string as toString,
+} from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
-import * as railLib from "../../kit/rail";
-
+import { PlaceMark, clear } from "../../kit/rail";
 export const SWEEP = "sweep";
 export const DM_PREFIX = "discord:@me:";
 
@@ -24,179 +31,144 @@ export function sentence(names: string[]) {
   }
 }
 
-export class Typist {
-  room = "";
-  person = "";
-  name = "";
-
+export type Typist = {
+  room: string;
+  person: string;
+  name: string;
   /** Seconds left before Yapfast stops counting this person. */
-  left = 0;
+  left: number;
+};
+
+const host = new Host();
+const typing: Typist[] = [];
+/** What the home mark last said, so an unchanged state sends nothing. */
+let shown: PlaceMark | undefined;
+
+function hold() {
+  return Math.trunc(Math.min(30, Math.max(3, integerSetting(host, "hold_seconds"))));
 }
 
-export class HomeTyping {
-  host = new Host();
-  typing: Typist[] = [];
-
-  /** What the home mark last said, so an unchanged state sends nothing. */
-  shown: any = undefined;
-
-  hold() {
-    return Math.trunc(h.clamp(integerSetting(this.host, "hold_seconds"), 3, 30));
+function ignored(person: string) {
+  const configured = host.setting("ignored_people");
+  if (configured != null && Array.isArray(configured)) {
+    const list = configured;
+    return list
+      .map(asString)
+      .filter((value) => value != null)
+      .some((one) => one === person);
+  } else if (configured != null && typeof configured === "string") {
+    const one = configured;
+    return one === person;
+  } else {
+    return false;
   }
-
-  ignored(person: string) {
-    const settingResult = this.host.setting("ignored_people");
-    if (settingResult != null && Array.isArray(settingResult)) {
-      const list = settingResult;
-      return h.any(h.filter_map(h.iter(list), h.as_str), (one) => h.equal(one, person));
-    } else if (settingResult != null && typeof settingResult === "string") {
-      const one = settingResult;
-      return one === person;
-    } else {
-      return false;
-    }
-  }
-
-  /** Names, each person once, in the order they began. */
-  withPeople() {
-    const seen: Typist[] = [];
-    for (const typist of h.items(this.typing)) {
-      if (!seen.some((one) => h.equal(one.person, typist.person))) {
-        seen.push(typist);
-      }
-    }
-    return seen;
-  }
-
-  draw() {
-    const people = this.withPeople();
-    let nextMark;
-    if (people.length === 0) {
-      nextMark = undefined;
-    } else {
-      let mark = railLib.PlaceMark.home();
-      const icon = this.host.string("icon");
-      if (icon !== "logo") {
-        mark = mark.withIcon(icon);
-      }
-      if (this.host.boolean("badge")) {
-        mark = mark.badge(MemberBadge.create(h.to_string(people.length), "accent"));
-      }
-      if (this.host.boolean("tooltip")) {
-        const names = people.map((one) => h.as_str(one.name));
-        mark = mark.withTooltip(sentence(names));
-      }
-      if (h.is_empty(mark)) {
-        mark = mark.withUnread(true);
-      }
-      nextMark = mark;
-    }
-    if (
-      h.equal(
-        h.map(
-          h.map(nextMark, (m) => m.request()),
-          (r) => h.clone(r.payload),
-        ),
-        h.map(
-          h.map(this.shown, (m) => m.request()),
-          (r) => h.clone(r.payload),
-        ),
-      )
-    )
-      return;
-    const entry = nextMark;
-    if (entry != null) {
-      const mark = entry;
-      mark.send();
-    } else {
-      railLib.clear("Home", "").done();
-    }
-    this.shown = nextMark;
-  }
-
-  typed(room: string, person: string, name: string) {
-    if (!h.starts_with(room, DM_PREFIX) || person.length === 0 || this.ignored(person)) return;
-    const left = this.hold();
-    const findResult = this.typing.find((one) => one.room === room && one.person === person);
-    if (findResult != null) {
-      const one = findResult;
-      one.left = left;
-      if (name.length !== 0) {
-        one.name = name;
-      }
-    } else {
-      this.typing = h.append(
-        this.typing,
-        Object.assign(new Typist(), {
-          room,
-          person,
-          name: name.length === 0 ? "Someone" : name,
-          left,
-        }),
-      );
-    }
-    h.timers_after(1000, SWEEP);
-    this.draw();
-  }
-
-  sent(room: string, person: string) {
-    const before = this.typing.length;
-    h.retain(this.typing, (one) => !(one.room === room && one.person === person));
-    if (!h.equal(this.typing.length, before)) {
-      this.draw();
+}
+/** Names, each person once, in the order they began. */
+function withPeople() {
+  const seen: Typist[] = [];
+  for (const typist of typing) {
+    if (!seen.some((one) => one.person === typist.person)) {
+      seen.push(typist);
     }
   }
+  return seen;
+}
 
-  activate() {
-    this.host.load(manifest);
-    this.host.read_all();
+function draw() {
+  const people = withPeople();
+  let nextMark;
+  if (people.length === 0) {
+    nextMark = undefined;
+  } else {
+    let mark = PlaceMark.home();
+    const icon = host.string("icon");
+    if (icon !== "logo") {
+      mark = mark.withIcon(icon);
+    }
+    if (host.boolean("badge")) {
+      mark = mark.badge(MemberBadge.create(toString(people.length), "accent"));
+    }
+    if (host.boolean("tooltip")) {
+      const names = people.map((one) => one.name);
+      mark = mark.withTooltip(sentence(names));
+    }
+    if (isEmpty(mark)) {
+      mark = mark.withUnread(true);
+    }
+    nextMark = mark;
   }
+  if (equal(nextMark?.request().payload, shown?.request().payload)) return;
+  if (nextMark) nextMark.send();
+  else clear("Home", "").done();
+  shown = nextMark;
+}
 
-  handleResults(ctx: Batch) {
-    if (this.host.absorb(ctx).touched()) {
-      this.shown = undefined;
-      this.draw();
+function typed(room: string, person: string, name: string) {
+  if (!startsWith(room, DM_PREFIX) || person.length === 0 || ignored(person)) return;
+  const left = hold();
+  const found = typing.find((one) => one.room === room && one.person === person);
+  if (found != null) {
+    const one = found;
+    one.left = left;
+    if (name.length !== 0) {
+      one.name = name;
     }
+  } else {
+    typing.push({
+      room,
+      person,
+      name: name.length === 0 ? "Someone" : name,
+      left,
+    });
   }
+  timersAfter(1000, SWEEP);
+  draw();
+}
 
-  handleEvent(event: Event) {
-    const room = event.room ?? "";
-    const author = event.author ?? "";
-    if (event.own) return;
-    const kind = event.kind;
-    if (kind === "typing") {
-      const payload = event.payload;
-      const person = h.as_str(h.get(payload, "person")) ?? author;
-      const name = h.as_str(h.get(payload, "name")) ?? "";
-      this.typed(room, person, name);
-    } else if (kind === "message_create") {
-      this.sent(room, author);
-    }
-  }
-
-  handleTimer(tag: string) {
-    if (tag !== SWEEP) return;
-    for (const item of h.items(this.typing)) {
-      const one = item;
-      one.left = h.saturating_sub(one.left, 1);
-    }
-    h.retain(this.typing, (one) => one.left > 0);
-    this.draw();
-    if (this.typing.length !== 0) {
-      h.timers_after(1000, SWEEP);
-    }
+function sent(room: string, person: string) {
+  const before = typing.length;
+  retain(typing, (one) => !(one.room === room && one.person === person));
+  if (typing.length !== before) {
+    draw();
   }
 }
 
-const plugin = new HomeTyping();
+function handleResults(ctx: Batch) {
+  if (host.absorb(ctx).touched()) {
+    shown = undefined;
+    draw();
+  }
+}
+
+function handleEvent({ room = "", author = "", own, kind, payload }: Event) {
+  if (own) return;
+  if (kind === "message_create") sent(room, author);
+  if (kind === "typing") {
+    const person = "person" in payload && typeof payload.person === "string" ? payload.person : author;
+    typed(room, person, "name" in payload ? payload.name : "");
+  }
+}
+
+function handleTimer(tag: string) {
+  if (tag !== SWEEP) return;
+  for (const one of typing) {
+    one.left = Math.max(0, one.left - 1);
+  }
+  retain(typing, (one) => one.left > 0);
+  draw();
+  if (typing.length !== 0) {
+    timersAfter(1000, SWEEP);
+  }
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    host.read_all();
   },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const tag of batch.timers ?? []) plugin.handleTimer(tag);
-    for (const event of batch.events) plugin.handleEvent(event);
+    if (batch.results.length) handleResults(batch);
+    for (const tag of batch.timers ?? []) handleTimer(tag);
+    for (const event of batch.events) handleEvent(event);
   },
 });

@@ -1,9 +1,8 @@
-import { register, type Answer, type Batch, type Event, type Json, type MessageView } from "@yapfast/sdk";
-import type { Input } from "../../kit/input";
+import { register, post, type Answer, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import * as h from "../../kit/helpers";
+import { as_str as asString, get as getField, isMessage, message as eventMessage } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
-import { Host, post } from "../../kit/host";
+import { Host } from "../../kit/host";
 import { person_id } from "../../kit/text";
 
 export const SECTIONS = [
@@ -12,227 +11,113 @@ export const SECTIONS = [
 ];
 export const INTRO =
   "Bind the four keys in Settings > Keybinds (Vencord uses Ctrl+Up / Ctrl+Down to reply and Ctrl+Shift+Up / Down to edit). A bound key works wherever Yapfast hears it, not only in the composer.";
-export const KEPT = 300;
+const host = new Host();
+const blocked = new Set<string>();
+let room = "";
+let messages: MessageView[] = [];
+let cursors: Partial<Record<"reply" | "edit", string>> = {};
 
-/** The id a step lands on among `ids` (oldest first). `undefined` means stay. With no cursor, or one that is gone, a step starts at the newest, as the original does in either direction. */
-export function step(ids: string[], cursor: string | undefined, up: boolean, wrap: boolean) {
-  try {
-    const last = h.requireValue(h.checked_sub(ids.length, 1));
-    const andThenResult = h.and_then(cursor, (id) => h.position(h.iter(ids), (one) => one === id));
-    if (andThenResult == null) return ids[last];
-    const at = andThenResult;
-    let nextTo;
-    if (up) {
-      const to = h.checked_sub(at, 1);
-      if (to != null) {
-        nextTo = to;
-      } else if (to == null && wrap) {
-        nextTo = last;
-      } else if (to == null) return;
-    } else if (at < last) {
-      nextTo = at + 1;
-    } else if (wrap) {
-      nextTo = 0;
-    } else {
-      return;
-    }
-    return !h.equal(nextTo, at) ? ids[nextTo] : undefined;
-  } catch (error) {
-    return h.propagate(error);
+function remember(message: MessageView) {
+  if (message.room && message.room !== room) return;
+  const index = messages.findIndex((item) => item.id === message.id);
+  if (index >= 0) {
+    messages[index] = message;
+    return;
   }
+  messages.push(message);
+  messages.sort((a, b) => a.at - b.at);
+  if (messages.length > 300) messages.shift();
 }
 
-export class QuickReply {
-  host = new Host();
-  room = "";
-
-  /** The open room's messages, oldest first. */
-  messages: any[] = [];
-  blocked: string[] = [];
-
-  /** Where the last reply / edit step stopped. */
-  reply: string | undefined = undefined;
-  edit: string | undefined = undefined;
-
-  remember(message: MessageView) {
-    if (!h.is_empty(message.room) && !h.equal(message.room, this.room)) return;
-    const positionResult = h.position(h.iter(this.messages), (one) => h.equal(one.id, message.id));
-    if (positionResult != null) {
-      const at = positionResult;
-      this.messages[at] = message;
-    } else {
-      this.messages.push(message);
-      h.sort_by_key(this.messages, (one) => one.at);
-      if (this.messages.length > KEPT) {
-        h.remove(this.messages, 0);
-      }
-    }
-  }
-
-  /** The messages a step may land on, as ids, oldest first. */
-  candidates(replying: boolean) {
-    return h.collect(
-      h.map(
-        h.filter(
-          h.filter(
-            h.filter(
-              h.filter(h.iter(this.messages), (m) => !m.deleted),
-              (m) => {
-                if (replying) return this.host.boolean("reply_own") || !m.author.own;
-                return m.author.own;
-              },
-            ),
-            (m) =>
-              m.author.own ||
-              !(this.host.boolean("ignore_blocked") && h.contains(this.blocked, person_id(m.author.id))),
-          ),
-          (m) => m.author.own || !(this.host.boolean("ignore_bots") && m.author.bot),
-        ),
-        (m) => h.clone(m.id),
-      ),
-    );
-  }
-
-  walk(replying: boolean, up: boolean) {
-    if (this.room.length === 0) return;
-    const ids = this.candidates(replying);
-    const cursor = replying ? h.clone(this.reply) : h.clone(this.edit);
-    const stepResult = step(ids, cursor, up, this.host.string("at_end") === "wrap");
-    if (stepResult == null) return;
-    const to = stepResult;
-    const call = replying ? "discord.start_reply" : "discord.start_edit";
-    post(call, {
-      room: this.room,
-      message: to,
+function walk(mode: "reply" | "edit", up: boolean) {
+  if (!room) return;
+  const candidates = messages.filter(({ deleted, author }) => {
+    if (deleted) return false;
+    if (mode === "edit") return author.own;
+    if (author.own) return host.boolean("reply_own");
+    if (author.bot && host.boolean("ignore_bots")) return false;
+    return !host.boolean("ignore_blocked") || !blocked.has(person_id(author.id));
+  });
+  if (!candidates.length) return;
+  const at = candidates.findIndex((item) => item.id === cursors[mode]);
+  // Both directions start at the newest eligible message if the cursor disappeared.
+  const count = candidates.length;
+  let next = at < 0 ? count - 1 : at + (up ? -1 : 1);
+  if (host.string("at_end") === "wrap") next = (next + count) % count;
+  if (next === at || !candidates[next]) return;
+  const message = candidates[next].id;
+  post(mode === "reply" ? "discord.start_reply" : "discord.start_edit", {
+    room,
+    message,
+  });
+  if (host.boolean("jump"))
+    post("messages.jump_to", {
+      room,
+      message,
     });
-    if (this.host.boolean("jump")) {
-      post("messages.jump_to", {
-        room: this.room,
-        message: to,
-      });
-    }
-    if (replying) {
-      this.reply = to;
-    } else {
-      this.edit = to;
-    }
-  }
+  cursors[mode] = message;
+}
 
-  ask(method: string, payload: Json | object, tag: string) {
-    const answer = this.host.ask(method, payload, tag);
-    if (answer != null) {
-      this.answer(tag, answer);
-    }
-  }
-
-  answer(tag: string, answer: Answer) {
-    const entry = [h.split_once(tag, ":"), answer] as const;
-    if (
-      entry[0] != null &&
-      entry[0][0] === "history" &&
-      h.has(entry[1], "ok") &&
-      Array.isArray(entry[1].ok) &&
-      h.equal(entry[0][1], this.room)
-    ) {
-      const list = entry[1].ok;
-      for (const item of list) {
-        const one = item;
-        if (h.isMessage(one)) {
-          this.remember(one);
-        }
-      }
-    } else if (entry[0] == null && h.has(entry[1], "ok") && Array.isArray(entry[1].ok) && tag === "blocked") {
-      const list = entry[1].ok;
-      this.blocked = h.unique(h.filter_map(h.iter(list), (one) => h.as_str(h.get(one, "id"))));
-    }
-  }
-
-  activate() {
-    this.host.load(manifest);
-    showForm(INTRO, SECTIONS);
-    if (this.host.boolean("ignore_blocked")) {
-      this.ask("people.blocked", {}, "blocked");
-    }
-  }
-
-  handleResults(ctx: Batch) {
-    for (const item of this.host.absorb(ctx).replies) {
-      const [tag, answer] = item;
-      this.answer(tag, answer);
-    }
-  }
-
-  handleEvent(event: Event) {
-    if (event?.kind === "room_selected") {
-      this.room = event.room ?? "";
-      this.messages = h.clear(this.messages);
-      this.reply = undefined;
-      this.edit = undefined;
-      const room = this.room;
-      this.ask(
-        "messages.history",
-        {
-          room,
-          limit: 100,
-        },
-        `history:${room}`,
-      );
-      if (this.host.boolean("ignore_blocked")) {
-        this.ask("people.blocked", {}, "blocked");
-      }
-    } else if (event?.kind === "message_create") {
-      const messageResult = h.message(event);
-      if (messageResult != null) {
-        const message = messageResult;
-        if (message.author.own && h.equal(message.room, this.room)) {
-          this.reply = undefined;
-          this.edit = undefined;
-        }
-        this.remember(message);
-      }
-    } else if (event?.kind === "message_update") {
-      const messageResult = h.message(event);
-      if (messageResult != null) {
-        const message = messageResult;
-        if (message.author.own && h.equal(this.edit, h.as_str(message.id))) {
-          this.edit = undefined;
-        }
-        this.remember(message);
-      }
-    } else if (event?.kind === "message_delete") {
-      const id = h.as_str(h.get(event.payload, "id")) ?? "";
-      h.retain(this.messages, (one) => !h.equal(one.id, id));
-    }
-  }
-
-  handleInput(input: Input) {
-    if (input.kind === "keybind") {
-      const action = input.action;
-      if (action === "reply_up") {
-        this.walk(true, true);
-      } else if (action === "reply_down") {
-        this.walk(true, false);
-      } else if (action === "edit_up") {
-        this.walk(false, true);
-      } else if (action === "edit_down") {
-        this.walk(false, false);
-      }
+function receive(tag: string, answer: Answer) {
+  if (answer === "unsupported" || !("ok" in answer) || !Array.isArray(answer.ok)) return;
+  if (tag === `history:${room}`) {
+    for (const item of answer.ok) if (isMessage(item)) remember(item);
+  } else if (tag === "blocked") {
+    blocked.clear();
+    for (const item of answer.ok) {
+      const id = asString(getField(item, "id"));
+      if (id) blocked.add(id);
     }
   }
 }
 
-const plugin = new QuickReply();
+function refreshBlocked() {
+  if (!host.boolean("ignore_blocked")) return;
+  const reply = host.ask("people.blocked", {}, "blocked");
+  if (reply) receive("blocked", reply);
+}
+
 register({
   activate() {
-    plugin.activate();
+    host.load(manifest);
+    showForm(INTRO, SECTIONS);
+    refreshBlocked();
   },
-
-  input(input: Input) {
-    plugin.handleInput(input);
-  },
-
   event(batch) {
-    if (batch.results.length) plugin.handleResults(batch);
-    for (const event of batch.events) plugin.handleEvent(event);
+    for (const [tag, reply] of host.absorb(batch).replies) receive(tag, reply);
+    for (const event of batch.events) {
+      if (event.kind === "room_selected") {
+        room = event.room ?? "";
+        messages = [];
+        cursors = {};
+        const tag = `history:${room}`;
+        const reply = host.ask(
+          "messages.history",
+          {
+            room,
+            limit: 100,
+          },
+          tag,
+        );
+        if (reply) receive(tag, reply);
+        refreshBlocked();
+      } else if (event.kind === "message_create" || event.kind === "message_update") {
+        const message = eventMessage(event);
+        if (!message) continue;
+        if (message.author.own) {
+          if (event.kind === "message_create" && message.room === room) cursors = {};
+          if (event.kind === "message_update" && message.id === cursors.edit) delete cursors.edit;
+        }
+        remember(message);
+      } else if (event.kind === "message_delete") {
+        const { payload } = event;
+        if ("id" in payload) messages = messages.filter((item) => item.id !== payload.id);
+      }
+    }
+  },
+  input({ kind, action }) {
+    if (kind !== "keybind") return;
+    if (action === "reply_up" || action === "reply_down") walk("reply", action === "reply_up");
+    if (action === "edit_up" || action === "edit_down") walk("edit", action === "edit_up");
   },
 });
