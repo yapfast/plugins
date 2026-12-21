@@ -489,7 +489,7 @@ impl Fake {
 
     /// Reads frames, answering calls, until one matches; `None` when the pipe
     /// stays quiet for `quiet` (only when `quiet` is given).
-    fn read(&mut self, what: &str, quiet: Option<Duration>, mut wanted: impl FnMut(&Value) -> bool) -> Option<Value> {
+    fn read(&mut self, what: &str, quiet: Option<Duration>, mut wanted: impl FnMut(&Self, &Value) -> bool) -> Option<Value> {
         let deadline = Instant::now() + BUDGET;
         let mut pending = false;
         loop {
@@ -530,20 +530,30 @@ impl Fake {
                 Some("fault") => panic!("worker fault in {} while waiting for {what}: {}", self.id, message["fault"]),
                 _ => {}
             }
-            if wanted(&message) {
+            if wanted(self, &message) {
                 return Some(message);
             }
         }
     }
 
-    fn until(&mut self, what: &str, wanted: impl FnMut(&Value) -> bool) -> Value {
-        self.read(what, None, wanted).expect("an answer")
+    fn until(&mut self, what: &str, mut wanted: impl FnMut(&Value) -> bool) -> Value {
+        self.read(what, None, |_, message| wanted(message)).expect("an answer")
+    }
+
+    /// Input and timer frames have no completion reply. A quiet pipe can mean
+    /// the plugin is still working. Wait for the effect the test needs, under
+    /// the same deadline and fault checks as an ordinary request.
+    pub fn wait_for(&mut self, what: &str, ready: impl Fn(&Self) -> bool) {
+        if !ready(self) {
+            self.read(what, None, |fake, _| ready(fake)).expect("the expected effect");
+            self.settle();
+        }
     }
 
     /// Answers calls until the pipe is quiet.
     pub fn settle(&mut self) {
         let quiet = if self.id.ends_with(".oneko") || self.id.ends_with(".petpet") || self.id.ends_with(".animalese") { Duration::from_millis(150) } else { QUIET };
-        let _ = self.read("quiet", Some(quiet), |_| false);
+        let _ = self.read("quiet", Some(quiet), |_, _| false);
     }
 
     fn called(&mut self, frame: u64, message: &Value) {

@@ -206,7 +206,9 @@ fn a_recorded_walk_through_the_picker() {
         let cat = fake.last("overlay.set")["sprites"][0].clone();
         out.push(json!({ "step": what, "value": value, "page": fake.slots["settings.page"], "image": cat["image"], "crop": cat["crop"] }));
     }
-    let path = ports_harness::root().join("harness/out/oneko-picker-walk.json");
+    let folder = ports_harness::root().join("harness/out");
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("oneko-picker-walk.json");
     std::fs::write(path, serde_json::to_vec_pretty(&json!(out)).unwrap()).unwrap();
 }
 
@@ -265,6 +267,9 @@ fn fur_and_outline_recolour_the_sheet() {
     let page = fake.slots["settings.page"].to_string();
     assert!(page.contains("\"color\"") && page.contains("Fur Color") && page.contains("Outline Color"), "{page}");
     fake.set_widget("settings.page", "colour.fur", "#ff8800", "");
+    fake.wait_for("the recoloured sprite", |f| {
+        f.calls.iter().any(|c| c.method == "overlay.set" && c.payload["sprites"][0]["image"] == "held:1")
+    });
     assert_eq!(fake.last("settings.set"), json!({ "key": "fur_color", "value": "#ff8800" }));
     assert!(!fake.called_with("overlay.picture").is_empty(), "the recoloured sheet is handed over");
     let sprite = &fake.last("overlay.set")["sprites"][0];

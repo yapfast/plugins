@@ -111,9 +111,11 @@ fn a_long_json_is_cut_into_cells() {
         .answer("messages.get", move |_| ok(json!({ "id": "d:9", "body": body.clone(), "body_raw": body.clone(), "attachments": (0..4000).map(|i| json!({ "name": format!("file-{i}.png") })).collect::<Vec<_>>() })))
         .start();
     fake.menu("message", "d:9");
+    fake.wait_for("the raw message dialog", |f| f.slots.contains_key("dialog"));
     let shown = fake.slots["dialog"].to_string();
     assert!(shown.contains("cut short"), "the 4000 files don't fit");
     fake.click("dialog", "copy_data", "");
+    fake.wait_for("the full JSON copy", |f| f.calls.iter().any(|c| c.method == "clipboard.write"));
     assert!(fake.last("clipboard.write")["text"].as_str().unwrap().contains("file-3999.png"), "copy holds everything");
     fake.assert_clean();
 }

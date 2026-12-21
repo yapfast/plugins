@@ -710,15 +710,41 @@ fn export_writes_equicords_file() {
     fake.assert_clean();
 }
 
-/// A batch of events: each message written, then deleted.
+/// Keep each burst below the bridge limits of 64 events and 256 KiB,
+/// including the test with 9,000 bytes of UTF-8 per message.
 fn bulk(fake: &mut Fake, count: u64, body: &str) {
     let mut events = Vec::new();
     for n in 0..count {
         let message = json!({ "id": format!("d:{n}"), "room": ROOM, "body": body, "at": 1_767_225_600_000u64 + n, "author": { "id": "4", "name": "x" } });
         events.push(json!({ "kind": "message_create", "network": "discord", "at": fake.clock_ms, "room": ROOM, "author": "4", "own": false, "payload": message }));
         events.push(json!({ "kind": "message_delete", "network": "discord", "at": fake.clock_ms, "room": ROOM, "own": false, "payload": { "id": format!("d:{n}") } }));
+        if events.len() == 32 {
+            fake.events(std::mem::take(&mut events));
+        }
     }
-    fake.events(events);
+    if !events.is_empty() {
+        fake.events(events);
+    }
+}
+
+fn save_parts(fake: &mut Fake) {
+    let before = fake.calls.len();
+    fake.tick("save");
+    // The logger writes the part count last. A previous flush may have
+    // left a count in storage already.
+    fake.wait_for("the new log part count", |f| {
+        f.calls[before..].iter().any(|c| c.method == "storage.set" && c.payload["key"] == "logs.n")
+    });
+}
+
+fn export_part(fake: &mut Fake, part: &str) {
+    fake.click("settings.page", "export", "");
+    fake.wait_for("the export dialog", |f| f.slots.contains_key("dialog"));
+    assert!(fake.called_with("files.save").is_empty(), "the person picks each part");
+    let dialog = fake.slots["dialog"].to_string();
+    assert!(dialog.contains("export.part.0") && dialog.contains("export.part.1") && dialog.contains("Part 1 of"), "{dialog}");
+    fake.click("dialog", part, "");
+    fake.wait_for("the selected file", |f| f.calls.iter().any(|c| c.method == "files.save"));
 }
 
 #[test]
@@ -729,18 +755,14 @@ fn a_log_too_big_for_one_save_goes_in_parts() {
     let before = fake.called_with("storage.set").len();
     assert!(before < 100, "{before} writes for 300 deletions");
     assert!(records(&fake).len() < 300, "the rest waits for its timer");
-    fake.tick("save");
+    save_parts(&mut fake);
     let count = fake.storage["logs.n"].as_u64().unwrap();
     assert!(count >= 3, "the log is stored in pieces, one value being one answer: {count}");
     for index in 0..count {
         assert!(fake.storage[&format!("logs.{index}")].to_string().len() < 400_000, "piece {index}");
     }
     assert_eq!(records(&fake).len(), 300);
-    fake.click("settings.page", "export", "");
-    assert!(fake.called_with("files.save").is_empty(), "the person picks each part");
-    let dialog = fake.slots["dialog"].to_string();
-    assert!(dialog.contains("export.part.0") && dialog.contains("export.part.1") && dialog.contains("Part 1 of"), "{dialog}");
-    fake.click("dialog", "export.part.1", "");
+    export_part(&mut fake, "export.part.1");
     let saved = fake.last("files.save");
     assert!(saved["name"].as_str().unwrap().starts_with("message-logger-logs-idb-2"), "{saved}");
     assert!(saved["text"].as_str().unwrap().len() <= 768 * 1024);
@@ -751,7 +773,7 @@ fn a_log_too_big_for_one_save_goes_in_parts() {
 fn a_restart_reads_the_log_back_from_its_pieces() {
     let mut first = Fake::new("message-logger-enhanced").setting("message_limit", json!(5000)).setting("cache_messages_from_servers", json!(true)).setting("cache_limit", json!(5000)).start();
     bulk(&mut first, 120, &"y".repeat(3000));
-    first.tick("save");
+    save_parts(&mut first);
     let pieces = first.storage["logs.n"].as_u64().unwrap();
     assert!(pieces >= 2);
     let mut again = Fake::new("message-logger-enhanced");
@@ -760,6 +782,7 @@ fn a_restart_reads_the_log_back_from_its_pieces() {
     }
     let mut again = again.start();
     again.command("messagelog", json!({}));
+    again.wait_for("the restored log dialog", |f| f.slots.contains_key("dialog"));
     assert!(again.slots["dialog"].to_string().contains("Showing 1"), "the log came back");
     assert_eq!(records(&again).len(), 120);
 }
@@ -916,14 +939,12 @@ fn exports_and_storage_shards_count_utf8_bytes() {
             .setting("export_format",json!(format)).setting("cache_messages_from_servers",json!(true))
             .setting("cache_limit",json!(5000)).start();
         bulk(&mut f, 90, &"界".repeat(3000));
-        f.tick("save");
+        save_parts(&mut f);
         assert_eq!(records(&f).len(), 90);
         for n in 0..f.storage["logs.n"].as_u64().unwrap() {
             assert!(f.storage[&format!("logs.{n}")].to_string().len() <= 250_000);
         }
-        f.click("settings.page","export","");
-        assert!(f.called_with("files.save").is_empty());
-        f.click("dialog", "export.part.0", "");
+        export_part(&mut f, "export.part.0");
         assert!(f.last("files.save")["text"].as_str().unwrap().len() <= 700_000);
     }
 }
