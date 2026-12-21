@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.file-upload",
   "name": "File Upload",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Sends files you attach to a host of your choosing instead of Discord, and puts the link in your message: Zipline, E-Z Host, Nest, Catbox, Litterbox (files that expire), 0x0.st, GoFile, tmpfiles.org, buzzheavier, temp.sh, filebin, PixelVault, PixelDrain, a ShareX custom uploader, WebDAV (Nextcloud, ownCloud) or your own server. Only files over a size you set, or every file. A port of Equicord's FileUpload.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/file-upload",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "b159af7328c3aad325d3a2c4763f1ad2e93bd701a4d6620611652e0e1793716e",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "ea785140c016399192e3eb94f4708430e44000dbca78ef245931dd88ed737071",
   "category": "Utility",
   "tags": [
     "uploads",

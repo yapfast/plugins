@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-sessions",
   "name": "Better Sessions",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Your signed-in devices with their exact last-used time, your own name for each, a NEW mark on ones you haven't seen, and a notification when a new device signs in to your account, checked at start and, if you want, every few minutes. A port of Vencord's and Equicord's BetterSessions. It only reads the list; it never signs a device out.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-sessions",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "40e3a517016cb8cb03c6b240c67832399dd78beeb7eb39508e3e9cb02a324a98",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "a9ad3b45e284e48ab69311f32021813f5faa2fde753b3f7043bfe8cc20b484cf",
   "category": "Notifications",
   "tags": [
     "sessions",

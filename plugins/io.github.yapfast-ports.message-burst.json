@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-burst",
   "name": "Message Burst",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Sends a quick follow-up as an edit of your last message, when nobody has spoken in between. Heads up: it edits your messages without a click, so it asks to send on its own, and readers see the message grow. A port of Equicord's MessageBurst.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-burst",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "50f8d2f92b1a1a123fa03414e4dd810c378ddf6ae6081188d63d3c2072c674ca",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "55397bcef61dc5791a4f89edef8eaaf0f877338d3488f29e783b40925b152d90",
   "category": "Chat",
   "tags": [
     "composer",

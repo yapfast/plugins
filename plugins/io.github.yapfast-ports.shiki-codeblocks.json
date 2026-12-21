@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.shiki-codeblocks",
   "name": "Shiki Codeblocks",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Syntax colouring for code blocks in messages: keywords, strings, numbers, comments, types and function names for about thirty languages, coloured by your theme. A port of Vencord's ShikiCodeblocks.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/shiki-codeblocks",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "696311499ea03dc657300bf42f1743e29b45027d8499691e297f9255c7c6d206",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "0a26ea70062e5eb41ab14b4a0979802cba8599a6030ab86e91e5651d730551f7",
   "category": "Chat",
   "tags": [
     "code",

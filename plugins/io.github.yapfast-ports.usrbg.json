@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.usrbg",
   "name": "USRBG",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Shows the free custom profile banners people set through USRBG. Each person is looked up once and remembered for a day. A port of Vencord's USRBG.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/usrbg",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "a364e6344e4525a94223f7acb298009edf6b22b30316c7978bf9fb5e8069abe2",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "53a87e631fdb78d2b771c97285004333ec3b8bb3ef15441cb14e60d588ace1e8",
   "category": "Appearance",
   "tags": [
     "profiles",

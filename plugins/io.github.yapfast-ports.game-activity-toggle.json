@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.game-activity-toggle",
   "name": "Game Activity Toggle",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "A button to show or hide the game you're playing, over your account, in the voice panel or in a call's controls, as well as a row in your own menu and a key binding. It remembers its own state because Yapfast can't tell a plugin whether your game is shown. The original's Spotify switch isn't here. Heads up: the enable and disable sounds are Discord's own sound files, which Yapfast can't play for a plugin yet, so they stay silent until it can. A port of Vencord and Equicord's GameActivityToggle and BetterDiscord's GameActivityToggle.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/game-activity-toggle",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "a80cbfb424554c03e1df0e4182cc25b7140917cee053d3a270b1187fbbf698e1",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "0fde913b69c2f80e71ca1bfa7d680cd5443c7f24d0ddb0b5be7d2e76ff35cd24",
   "category": "Voice",
   "tags": [
     "activity",

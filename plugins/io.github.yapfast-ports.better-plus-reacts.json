@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-plus-reacts",
   "name": "Better Plus Reacts",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Type +:emoji: to react to the last message, ++:emoji: to the one before it, and so on, instead of sending a message. A port of Equicord's BetterPlusReacts.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-plus-reacts",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "99c337da624b514e29ee3940965bca30fa8b3f35f8e0f01f4212d8f8039c1cbd",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "ee8ab1d12662c7a60f982ca9186fe07c625abbd630b3f727f490afb14e42b5be",
   "category": "Chat",
   "tags": [
     "reactions",

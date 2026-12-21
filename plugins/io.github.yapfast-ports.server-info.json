@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.server-info",
   "name": "Server Info",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Adds Server Info to a server's menu and its header menu: a dialog with the server's icon and banner, owner, creation and join dates, boosts and level, members, channels, roles and features. Yapfast's own server card shows only the member and channel counts. Optionally the same facts go in a server's tooltip on the rail (Yapfast shows four lines, 200 characters in all). A port of Vencord's ServerInfo and BetterDiscord's ServerDetails.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/server-info",
-  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
-  "sha256": "94b26c036661cd76575e9cda69e25562d8de41e658def18a8c10af466c8eab8e",
+  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
+  "sha256": "2f948b79f388a80c1a2131907a51a8c6a26a34f037546bd196e06a4d0e3f7558",
   "category": "Servers",
   "tags": [
     "servers",
