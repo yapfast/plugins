@@ -10,6 +10,8 @@ permissions:
 jobs:
   registry:
     runs-on: ubuntu-latest
+    env:
+      YAPFAST_API2_REV: ${{ vars.YAPFAST_API2_REV || 'd1cb3a35d5218df661c672d76aa0a2ee0a369c02' }}
     defaults:
       run:
         shell: bash
@@ -36,10 +38,8 @@ jobs:
             echo "verify=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Require an immutable API 2 worker revision
-        env:
-          REV: ${{ vars.YAPFAST_API2_REV }}
         run: |
-          if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then
+          if ! [[ "$YAPFAST_API2_REV" =~ ^[0-9a-f]{40}$ ]]; then
             echo "Configure YAPFAST_API2_REV with a published Yapfast API 2 commit."
             exit 1
           fi
@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: yapfast/yapfast
-          ref: ${{ vars.YAPFAST_API2_REV }}
+          ref: ${{ env.YAPFAST_API2_REV }}
           path: yapfast
           persist-credentials: false
       - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399 # v31
