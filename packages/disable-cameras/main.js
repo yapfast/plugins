@@ -25,6 +25,7 @@ export class DisableCameras {
   joined_at = 0;
   asked_at = undefined;
   told_room = false;
+  cameraRequest = 0;
   first_seen = false;
   hiding = false;
   $others() {
@@ -45,9 +46,14 @@ export class DisableCameras {
     return undefined;
   }
   $answered(ctx) {
-    if (this.host.absorb(ctx).touched()) {
-      this.$others();
-    }
+    const answers = this.host.absorb(ctx);
+    if (answers.touched()) this.$others();
+    for (const [tag, answer] of answers.replies) this.$cameraResult(tag, answer);
+  }
+  $cameraResult(tag, answer) {
+    if (tag !== String(this.cameraRequest) || this.told_room || answer?.ok !== true) return;
+    this.told_room = true;
+    uiLib.toast_icon("Disable Cameras turned your camera off", "eye-off");
   }
   $event(_ctx, event) {
     if (!h.equal(h.to_string(event.kind), "voice_state")) {
@@ -63,6 +69,7 @@ export class DisableCameras {
       this.joined_at = at;
       this.asked_at = undefined;
       this.told_room = false;
+      this.cameraRequest++; // Discard answers from a previous call, even on rejoining the same room.
       this.hiding = false;
       this.$others();
       if (this.first_seen && this.room != null && h.equal(h.as_str(call?.["phase"]), "connected")) {
@@ -84,11 +91,9 @@ export class DisableCameras {
     }
 
     this.asked_at = at;
-    voiceLib.set_camera(false).$done();
-    if (!this.told_room) {
-      this.told_room = true;
-      uiLib.toast_icon("Disable Cameras turned your camera off", "eye-off");
-    }
+    const tag = String(++this.cameraRequest);
+    const answer = voiceLib.set_camera(false).$ask(this.host, tag);
+    if (answer != null) this.$cameraResult(tag, answer);
 
     return undefined;
   }

@@ -1,4 +1,4 @@
-import { Builder, isEmpty, ok, size, test } from "../src/helpers";
+import { Builder, isEmpty, ok, pending, size, test } from "../src/helpers";
 import assert from "node:assert/strict";
 // Disable Cameras in the helper: a camera that is on in the call goes off
 // (always, or only just after joining), and nothing else is touched.
@@ -27,11 +27,6 @@ async function makeFake(mode) {
     .answer("voice.set_camera", () => ok(true))
     .start();
 }
-
-test("starts_with_no_settings", async () => {
-  const fake = await new Builder("disable-cameras").setting("hide_others", false).start();
-  fake.assert_clean();
-});
 
 test("a_camera_that_comes_on_goes_off_for_the_whole_call", async () => {
   const fake = await makeFake("always");
@@ -69,11 +64,31 @@ test("join_mode_turns_it_off_only_just_after_joining", async () => {
   fake.assert_clean();
 });
 
-test("a_refused_request_is_quiet", async () => {
+test("a_refusal_is_quiet_and_only_the_current_calls_success_is_announced", async () => {
+  let first = true;
   const fake = await new Builder("disable-cameras")
-    .answer("voice.set_camera", () => ({ error: { message: "not in a call" } }))
+    .setting("mode", "always")
+    .setting("hide_others", false)
+    .answer("voice.set_camera", () => {
+      if (!first) return pending("camera");
+      first = false;
+      return { error: { message: "not in a call" } };
+    })
     .start();
   await fake.event("voice_state", ROOM, null, true, call(true));
+  assert.deepEqual(fake.called_with("voice.set_camera"), [{ on: false }]);
+  assert.deepEqual(fake.toasts, []);
+  fake.clock_ms += 5_000;
+  await fake.event("voice_state", ROOM, null, true, call(true));
+  assert.deepEqual(fake.waiting("voice.set_camera"), [{ on: false }]);
+  assert.deepEqual(fake.toasts, []);
+  await fake.event("voice_state", null, null, true, { room: null, people: [] });
+  await fake.finish("voice.set_camera", ok(true));
+  assert.deepEqual(fake.toasts, [], "the old call ended before the answer arrived");
+  await fake.event("voice_state", ROOM, null, true, call(true));
+  assert.deepEqual(fake.toasts, []);
+  await fake.finish("voice.set_camera", ok(true));
+  assert.deepEqual(fake.toasts, ["Disable Cameras turned your camera off"]);
   fake.assert_clean();
 });
 

@@ -22,7 +22,7 @@ Hides other people's cameras in your calls, as if they had them off. It can also
 ## What differs from the original
 
 - The original patches the raw voice-state records Discord sends (`/\i\.self_video\|\|!1/g` becomes `false`, in the module that holds `.identifyStartTime))`), so every person's camera counts as off on your screen. Yapfast has no voice-state record to patch; 'Hide other people's cameras' does the same with voice.hide_video and is on to start with. The original does not touch your own camera.
-- Added, off to start with: 'Keep my own camera off' turns your own camera off whenever it comes on, or only within a number of seconds after you join (voice.set_camera). It watches the call (voice_state), so the camera can flicker on for a moment before the host turns it off.
+- Added, off to start with: 'Keep my own camera off' turns your own camera off whenever it comes on, or only within a number of seconds after you join (voice.set_camera). It watches the call (voice_state), so the camera can flicker on for a moment before the host turns it off. The plugin shows a confirmation once per call, only after Yapfast accepts the request. It ignores failed requests and replies from a previous call.
 - Checked against Yapfast's own features (Settings > Voice & Video, docs/voice.md, the call dock): nothing hides other people's cameras, so the whole plugin is ported.
 
 ## Build

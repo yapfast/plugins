@@ -50,7 +50,7 @@
     api: 2,
     id: "io.github.yapfast-ports.disable-cameras",
     name: "Disable Cameras",
-    version: "1.0.2",
+    version: "1.0.3",
     description: "Hides other people's cameras in your calls, as if they had them off. It can also keep your own camera off: turn it off whenever it comes on, or only when you join a call. A port of Equicord's DisableCameras.",
     authors: [
       "6gah"
@@ -581,6 +581,7 @@
     joined_at = 0;
     asked_at = void 0;
     told_room = !1;
+    cameraRequest = 0;
     first_seen = !1;
     hiding = !1;
     $others() {
@@ -595,15 +596,23 @@
       return;
     }
     $answered(ctx) {
-      if (this.host.absorb(ctx).touched())
+      let answers = this.host.absorb(ctx);
+      if (answers.touched())
         this.$others();
+      for (let [tag, answer] of answers.replies)
+        this.$cameraResult(tag, answer);
+    }
+    $cameraResult(tag, answer) {
+      if (tag !== String(this.cameraRequest) || this.told_room || answer?.ok !== !0)
+        return;
+      this.told_room = !0, toast_icon("Disable Cameras turned your camera off", "eye-off");
     }
     $event(_ctx, event) {
       if (!equal(to_string(event.kind), "voice_state"))
         return;
       let value1 = [event.at, event.payload], at = value1[0], call = value1[1], room = map(as_str(call?.room), to_owned);
       if (!equal(room, this.room)) {
-        if (this.room = room, this.joined_at = at, this.asked_at = void 0, this.told_room = !1, this.hiding = !1, this.$others(), this.first_seen && this.room != null && equal(as_str(call?.phase), "connected"))
+        if (this.room = room, this.joined_at = at, this.asked_at = void 0, this.told_room = !1, this.cameraRequest++, this.hiding = !1, this.$others(), this.first_seen && this.room != null && equal(as_str(call?.phase), "connected"))
           this.joined_at = 0;
       }
       if (this.first_seen = !1, this.room == null || !camera_on(call))
@@ -612,8 +621,10 @@
         return;
       if (is_some_and(this.asked_at, (then) => saturating_sub(at, then) < AGAIN_MS))
         return;
-      if (this.asked_at = at, set_camera(!1).$done(), !this.told_room)
-        this.told_room = !0, toast_icon("Disable Cameras turned your camera off", "eye-off");
+      this.asked_at = at;
+      let tag = String(++this.cameraRequest), answer = set_camera(!1).$ask(this.host, tag);
+      if (answer != null)
+        this.$cameraResult(tag, answer);
       return;
     }
   }
