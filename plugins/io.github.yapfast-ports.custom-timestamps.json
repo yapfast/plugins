@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.custom-timestamps",
   "name": "Custom Timestamps",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Show each message's time in a pattern of your own, different for today, yesterday, this week and older days. A port of Equicord's CustomTimestamps and BetterDiscord's CompleteTimestamps; the 12/24-hour clock, seconds and date order are already in Settings > Messages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-timestamps",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "6306c22da755dc7b27d287f62e1a9213281294ac4f62cbd8bbfc6be7fb0bb7bf",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "6b1139a44fb70eed468d09f530cb63eba5474e367fbc6258859991e538672645",
   "category": "Chat",
   "tags": [
     "messages",

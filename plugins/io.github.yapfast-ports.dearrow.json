@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.dearrow",
   "name": "DeArrow",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the crowd-sourced DeArrow title and thumbnail under messages that link to a YouTube video, in place of the clickbait ones. A port of Vencord's Dearrow.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/dearrow",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "efb630bc62b7c8fd8996ec82a1479122fe6bc5ab2b34a88d7b7048df10eb0d55",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "ca73b0d7605db3b6f9ff2333106667151d4ac9f8e1a4b6ca63bf7a5bcb381521",
   "category": "Media",
   "tags": [
     "youtube",

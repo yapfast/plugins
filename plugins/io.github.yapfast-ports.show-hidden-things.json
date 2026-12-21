@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-hidden-things",
   "name": "Show Hidden Things",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows things Discord only shows to moderators, whatever your permissions: the clock on timed-out members (on their messages) and a server's paused or switched-off invites on its tile in the server list, with the server's age restriction and 2FA requirement if you want them. Yapfast already shows the timeout clock when you may time the member out; this adds it for everyone else. A port of Vencord's and Equicord's ShowHiddenThings.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-hidden-things",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "92fc382ee88f1ea9e3a28642ff14946eb9f4594872559a009649d3e1878cf255",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "caa5c308a1ddeb8187bddd5276da1cc31be74ba1f9fa86b2dacc7a98d7dec210",
   "category": "Servers",
   "tags": [
     "moderation",

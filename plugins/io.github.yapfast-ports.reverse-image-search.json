@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.reverse-image-search",
   "name": "Reverse Image Search",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A Search row on a picture's, a sticker's, a person's avatar's and a server's menu that looks the picture up on reverse image search engines: Google Lens, Yandex, SauceNAO, IQDB, Bing, TinEye and ImgOps from the start, Google Images, Baidu, Sogou, KarmaDecay, trace.moe and ascii2d to turn on, and any of your own. Pick one from a list, open them all, or go straight to one. Heads up: the engine you open is sent the picture's Discord address, which anyone with it can open until it expires. A port of Vencord's ReverseImageSearch and the search of BetterDiscord's ImageUtilities.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/reverse-image-search",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "be6b91206e2a974bd9a86b7c5c704dbaea5642b2005ce7a454fe97a759764595",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "ff01e9f742c9d794f8158260e00dcee0c8a0868e46461bae6e5f211b3292e520",
   "category": "Media",
   "tags": [
     "images",

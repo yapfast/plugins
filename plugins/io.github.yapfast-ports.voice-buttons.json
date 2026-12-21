@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-buttons",
   "name": "Voice Buttons",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Lists the people in your voice call over your account, each with a Message button that opens your DM with them; a People button in the voice panel opens the same list. Yapfast already shows who is muted, deafened, live or on camera (on the call's tiles and in the sidebar's list of the call), so this doesn't repeat it. Yapfast doesn't let plugins mute or deafen people, so those two buttons of the original aren't here: use the person's menu. A port of Equicord's VoiceButtons.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-buttons",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "a0088c185f0e9920b2007829b212ad4ccb463f48e38b825f148fa650508c83bf",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "c504688e2b5ce982e2dce6697d63052dfb5fb41ca64d18b0c60bb84863b18e32",
   "category": "Voice",
   "tags": [
     "voice",

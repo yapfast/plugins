@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.custom-commands",
   "name": "Custom Commands",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Your own tags: saved replies sent with /tag, with {{arguments=defaults}} filled from the command, private answers only you see, tags made and removed with commands or in settings, and an optional inline prefix that expands ;;name as you send. A port of Vencord's CustomCommands.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-commands",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "f4c43e44fa399b7dc0aff423477c463353a922746e12c2d423d2fab1359d21da",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "2f32a922d7c53dcfcd98c6d9eafd6afdb5ab48be330a706969a16f6d6ca8fcda",
   "category": "Chat",
   "tags": [
     "commands",

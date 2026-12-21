@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.image-filename",
   "name": "Image Filename",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the file name (and optionally the size) of the pictures and GIFs attached to a message, as a line under it. A port of Vencord's ImageFilename.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/image-filename",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "da7e06ccad0ec2bfd518e7c8d493cd2c6067653dd2501a3b84ef900662af7b98",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "18274f07d0f07bbe27c04beaf0e8d6d0a376db47b5ae63ac85ba5e2348ee1702",
   "category": "Chat",
   "tags": [
     "media",

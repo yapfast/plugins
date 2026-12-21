@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.copy-user-mention",
   "name": "Copy User Mention",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A row in a person's menu that copies their mention, <@id>, to your clipboard. Yapfast's own Mention row already puts the mention in your composer. A port of Equicord's CopyUserMention. Similar: Copier, which also copies mentions.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copy-user-mention",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "7c502dc4366555d5e35e259d0fec610736d3cd71ddc07c813d7fab809b5dbfd4",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "7b10e3450453cba8ccd1f69d5ae1b8996c7db29b1702aac25cd733fa44c8de40",
   "category": "Utility",
   "tags": [
     "menu",

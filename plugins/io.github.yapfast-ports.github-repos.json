@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.github-repos",
   "name": "GitHub Repos",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Displays a user's public GitHub repositories in their profile: a GitHub Repositories card that opens them, the list on the full profile with their organisations' as tabs, and the same from their menu. A port of Equicord's GitHubRepos.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/github-repos",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "e0185c1f0e05cbd073c1055bc30e39b654a1886364cdfa6dbe58171ea78a1970",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "918b20d5e91f55195e78b6bc2b3ce6bc7e44e19a976a538fe4c3168c4acae197",
   "category": "Social",
   "tags": [
     "github",

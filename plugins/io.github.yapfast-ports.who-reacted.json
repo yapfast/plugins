@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.who-reacted",
   "name": "Who Reacted",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the avatars of the people who reacted on each reaction of a message, after its count: up to five avatars (hover for names) and how many more, or the same in a card under the message. Yapfast already names the first three on a reaction's hover and lists everyone in View Reactions; this adds the avatars. Choose how many avatars, how many reactions a message may have, and whether blocked people show. A port of Vencord's WhoReacted.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/who-reacted",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "6fb86e479c2e3d4cd0d0b56c05d4b04f07fd5beaeeee66c9770b5b74999e907a",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "8e03f2dd69c81387b500cb3276228d80c3c07354d9c7c0ab067f33d56994eeac",
   "category": "Chat",
   "tags": [
     "reactions",

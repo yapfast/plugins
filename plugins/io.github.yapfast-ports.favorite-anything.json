@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.favorite-anything",
   "name": "Favorite Anything",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Favourite any message's files, links and GIFs, or the message itself, from its menu, and send them again from a Favourites tab in the emoji picker. Sort them into folders. Yapfast already has a star on GIFs (in messages and the picker) that keeps them in your Discord favourite GIFs, and favourite emoji and stickers, so this adds only what that lacks: folders, and keeping links, files, text and whole messages. A port of Equicord's FavoriteAnything, BetterDiscord's FavoriteMedia and Equicord's GifCollections.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/favorite-anything",
-  "rev": "561c50281b5927123081fc1074bfd27c508e58a1",
-  "sha256": "32e8891839c986d2c997b9ff9cdc3c42a718dc7bfd39d2504598865b8d81afb2",
+  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
+  "sha256": "3254c0128a263398a25bcefbac9a107a834581e3484e42d35be9b82f436f7d2b",
   "category": "Chat",
   "tags": [
     "picker",
