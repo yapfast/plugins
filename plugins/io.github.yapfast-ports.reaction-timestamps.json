@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.reaction-timestamps",
   "name": "Reaction Timestamps",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Remembers when each reaction was added while Yapfast is open and shows it: a Reaction times row on a message's menu opens a list of each person's reaction, their name, username and the time (\"ada at 29 Nov 2026, 01:02:03\"). Only reactions added while Yapfast was open have a time, as in the original. A port of Equicord's ReactionTimestamps.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/reaction-timestamps",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "bcb06e20c3d809e98917a044f256b8408fde93ca21c619df31a4cdbb4afd4893",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "a31a636e5c81cf5638e56422500c01cccb732c17d490fe9c224805257d71a08a",
   "category": "Chat",
   "tags": [
     "reactions",

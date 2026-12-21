@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.steam-workshop-embed",
   "name": "Steam Workshop Embed",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Draws a card under a message for each Steam Workshop item it links to, from the embed the original's own service (doggybootsy.com) answers for it: its name, author, description, counts, tags and picture. A port of BetterDiscord's Steam Workshop Embed.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/steam-workshop-embed",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "bd5b76b57d0839c3f14d4481eea8f2028ba45b832a0b9edca79703339b0df3c1",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "14ffe45dbd87eb00a2d94da8085c3d10d1f699acc0eefd1a8935615379c733b5",
   "category": "Chat",
   "tags": [
     "steam",

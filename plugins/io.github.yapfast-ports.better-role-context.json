@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-role-context",
   "name": "Better Role Context",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Right-click a role on someone's profile to copy its colour, its ID or its mention, view its icon, or see its details: colour, position, permissions and who in the open member list has it, or edit it in the server's settings. A port of Vencord's BetterRoleContext.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-role-context",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "86785655d5974e7859fc92cee64011f94d6d8995cfcf5e9e175627feae154e31",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "961b426cda7d0f924f608782e93348e0afeb2f8a88ea290c24b2ca23b84114f7",
   "category": "Servers",
   "tags": [
     "roles",

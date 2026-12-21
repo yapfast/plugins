@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.edit-channels",
   "name": "Edit Channels",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "Rename a channel, a category or a DM for your own eyes, and give it a colour. Right-click it and choose Local channel settings, or pick one on the plugin's page. The new name shows in the sidebar and for the channel's mentions in messages; Discord and everyone else keep seeing the real one, and Reset takes it back. A port of BetterDiscord's EditChannels.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/edit-channels",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "a0b5e992b04b5be965254708a583a56a9a87b074b2d0fef6e752675483c1076e",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "2e3d7abb67c6604353be26e04bf3b27f6162c4c8dc3e971fad0ed32ab8d1d77c",
   "category": "Servers",
   "tags": [
     "channels",

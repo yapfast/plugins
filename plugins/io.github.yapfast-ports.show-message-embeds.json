@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-message-embeds",
   "name": "Show Message Embeds",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Adds a message menu row that shows the embeds of the links in a message that have none (a suppressed or never-unfurled link), and one that hides a message's embeds for you. A port of Equicord's ShowMessageEmbeds.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-message-embeds",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "5ff46d40a12364416621a2d44f737a27fad6088e151080633df2606d1b67d3fb",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "e69f72fcef81117546c1d3075a35e84078c803e801614790e478fb181290b259",
   "category": "Chat",
   "tags": [
     "messages",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.oneko",
   "name": "Oneko",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "The classic Neko cat from oneko.js, 1:1: it runs after your pointer, startles, scratches, gets tired and falls asleep, with the original sprites at 10 frames a second. Pick from 66 cats, dogs and others, or your own sheet. Clicks go straight through it. A port of Vencord's oneko. Sprites: Neko by Masayuki Koba and oneko by Tatsuya Kato; Sakura and Tomoyo skins from Cardcaptor Sakura (CLAMP), drawn by Kiichiroh Mukose and Akihiro Kayama.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/oneko",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "f95ef94b21e98c673a485c90b85c94e787245b5098885fea7f614de061d2aeec",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "038acca1f2fb10083f9377b2702e952268ab3975b26d6ff29be74b04ddc8111f",
   "category": "Fun",
   "tags": [
     "overlay",

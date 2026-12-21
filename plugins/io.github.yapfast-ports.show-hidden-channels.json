@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-hidden-channels",
   "name": "Show Hidden Channels",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "Lists the channels of a server you can't see, who is connected to the private voice ones and who may see them, and marks them with an eye or a lock in the channel list. A port of Vencord's ShowHiddenChannels (also Equicord's).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-hidden-channels",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "b6348cd76ffd91eacbaef7fe13da2a9c92af6303c476a830373ac2ade8dbfd34",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "c037ad3e10491abba15f19ca5eb47246f75cf7f47fc5d8394c1db0b1993c6029",
   "category": "Servers",
   "tags": [
     "channels",

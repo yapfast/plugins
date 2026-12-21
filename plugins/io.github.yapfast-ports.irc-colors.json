@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.irc-colors",
   "name": "IRC Colors",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Gives every person their own name colour, worked out from their ID, as in IRC clients: in messages, mentions, the member list and the voice list. Choose how light and vivid the colours are, shuffle them with a seed, and keep people's role colours if you like. A port of Vencord's IrcColors.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/irc-colors",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "439c6764199960603f56f0ac4d8e555fa6ea6e118a4823a23c4b20d64eb9be59",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "311bec1c8374ee08bd57b40af046af916d5b1759c013f5a6e5c03e2254c97c93",
   "category": "Appearance",
   "tags": [
     "colours",

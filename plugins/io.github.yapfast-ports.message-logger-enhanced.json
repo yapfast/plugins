@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-logger-enhanced",
   "name": "Message Logger Enhanced",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Keeps deleted messages on screen and remembers edits, with ghost-ping detection, a whitelist and blacklist of servers, channels and people, saved pictures, edit diffs and a log window with search filters (user:, channel:, has:, before:). Export and import read Equicord's own log file. A port of Equicord's MessageLoggerEnhanced with the MessageLogger it builds on. Message Logger does much of the same: running both logs every message twice, so use one.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-logger-enhanced",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "3bec6225a9b5c2c3c75431094bdcd357b4f3ba3faf81db81b945f509223ddbe4",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "74d43e552b41081500b1ac439af6c3cc7df52f8ac68c913173e1320ab9eaddbc",
   "category": "Chat",
   "tags": [
     "messages",

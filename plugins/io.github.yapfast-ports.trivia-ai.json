@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.trivia-ai",
   "name": "Trivia AI",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A message's menu row, Answer with AI, that sends the message (and as many before it as you choose) to an AI service with your own API key, then puts the answer in your composer, shows it, or sends it. The message text leaves your computer for the service you pick. A port of Equicord's TriviaAI.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/trivia-ai",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "99f8884f776eea7ce88860d91b1bb2f40ce17f2b711fcc9715f8f27030394049",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "b34c70dea01fa0f33c70021ec330c1fe438e4805ad82cd94e1eb2505f36c0c13",
   "category": "Utility",
   "tags": [
     "ai",

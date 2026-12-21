@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.folding-lists",
   "name": "Folding Lists",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Folds the channel list and the member list out of the way until the pointer is on them, so the chat gets most of the window. The channel list keeps a 34 px sliver of its rows' icons beside the rail (unread and mentions, DM pictures, who's in voice channels, the server's icon), the member list a 56 px column of faces; rest the pointer on one and it unrolls over the chat, staying while the pointer goes back over the rail, and folds again when it leaves. A pin at the top of each keeps it open, beside the chat, through restarts, and Ctrl+Shift+B pins the channel list. A port of Yapfast's own folding panels (not a Vencord plugin).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/folding-lists",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "bc387f0de7252e709a727703c1e7f4a5b867f6c7767b8eb9c4cae63bc25625da",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "202b5d0279083ae532eb693ad62a6c2ec90082b529e9768e1e0080f926ed59d7",
   "category": "Appearance",
   "tags": [
     "layout",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.rich-magnet-links",
   "name": "Rich Magnet Links",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "Shows each magnet link in a message as the file's name in place of the long link (on your screen only; copying or replying takes the real text), with its size, hash and trackers in a card under the message with Copy and Open in your torrent app. Opening one hands it to the app your system opens magnet links with, after Yapfast asks. A port of Equicord's RichMagnetLinks.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/rich-magnet-links",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "7e431a1e34aa566a6f4a9482deca51315bfce213465a83cf1e44e20875ee5894",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "d8ad431927518ea3255d57777d9aa0c9a6e23ee8947b62cd2fae69a35dfcb97c",
   "category": "Chat",
   "tags": [
     "links",

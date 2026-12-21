@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.more-commands",
   "name": "More Commands",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Slash commands for dice, coins, choices, a magic 8-ball, random numbers, cat and dog pictures, text transforms, mock, uwu, Morse code, script letters, kaomoji faces, word counts and the time. A port of Equicord's MoreCommands.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/more-commands",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "4138bc37e88bba95346eb336bf49d2af301bf496dc9356a4b99a6646fc668ca7",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "63ffed0b3b64bbf8a3a675f10285a17a1adf476c2f6475629d4ffdfc28c23e2d",
   "category": "Fun",
   "tags": [
     "commands",

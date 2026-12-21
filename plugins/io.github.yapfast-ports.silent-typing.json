@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.silent-typing",
   "name": "Silent Typing",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Hides that you are typing: the \"is typing...\" line never goes out. Everywhere, or only in the servers, channels and DMs you pick (or everywhere except them), with a button beside the composer, menu rows, commands and keybinds to hide or show it on the go, and exceptions for a while after you send a message and for the call you are in. A port of Vencord's and Equicord's SilentTyping and BetterDiscord's InvisibleTyping.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/silent-typing",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "e71d38d9e675c8b6742a639e495f683f9467aa1e273b4526a639bfe0434514dc",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "111131a7bee41600ba4c94470050684b0c63547b7721e6459381b5ab1580b414",
   "category": "Privacy",
   "tags": [
     "privacy",

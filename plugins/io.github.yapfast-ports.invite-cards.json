@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.invite-cards",
   "name": "Invite Cards",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "A Discord invite link in a message shows a card under it: the server's icon, name and how many are online and members, with Join (Joined opens the server) and Copy link. An invite that has expired shows Discord's invalid card. A port of Yapfast's invite cards.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/invite-cards",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "3d9119f3ab246e62a1b2869bd7b1c8648330ab8a0b74cadf24f0c8fbb80a7222",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "dce1def91d3a82d93778b4c3c07dcd63b982730eda39dee2b8e63babf784caab",
   "category": "Chat",
   "tags": [
     "invites",

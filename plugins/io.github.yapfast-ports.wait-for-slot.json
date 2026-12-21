@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.wait-for-slot",
   "name": "Wait For Slot",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "Queue for a full voice channel: when someone leaves it and a spot is free, a notice offers you the spot, with a sound. Heads up: it downloads its notification sound from GitHub (raw.githubusercontent.com, Equicord's Equibored repository) when it starts, as the original does. A port of Equicord's WaitForSlot.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/wait-for-slot",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "50165940936a926e60a150630eaa3757e7c12e4e2d914e3f1edbe9ae77e27da4",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "8ea429f5ab5f78495d063725e9376f1ee778c6fe4fe725f82fedce3a8c94e4d3",
   "category": "Voice",
   "tags": [
     "voice",

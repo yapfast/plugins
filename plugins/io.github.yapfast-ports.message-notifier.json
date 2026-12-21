@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-notifier",
   "name": "Message Notifier",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Get toasts for when chosen users send a message, anywhere Yapfast sees it except the channel on screen; click one to jump there. Choose people by ID or from their menu. A port of Equicord's MessageNotifier. Similar: Keyword Notify, Hop On, Toast Notifications. This one goes by who wrote; Keyword Notify goes by words and Hop On by a pattern that opens a link.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-notifier",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "39322184fa3cfd9fa1df959ed04af3c209aacc0fbf3369b41c8b5561ad822e86",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "38350ac7215b90dc3c7a7b0625c41ad9989041a75d66a8c69f746fb2f18980c8",
   "category": "Notifications",
   "tags": [
     "notifications",

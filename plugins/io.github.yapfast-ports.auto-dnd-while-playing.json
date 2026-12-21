@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.auto-dnd-while-playing",
   "name": "Auto DND While Playing",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Switches your status (Do Not Disturb by default) while a game runs and puts it back when the game closes. Pick the status, what comes back and after how long, and which games count, by allow or block list. A port of Vencord's and Equicord's AutoDNDWhilePlaying and BetterDiscord's AutoDNDOnGame and GameZen.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/auto-dnd-while-playing",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "d5582ff83d5f5ce69444fe7d90737ab46f431fe152a4d9e2f02674879bcb5a4d",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "d0afee8f69528de97d116e7ab34b0cf6ff096fc2060f2484b527f5de12533fd2",
   "category": "Activity",
   "tags": [
     "status",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.channel-badges",
   "name": "Channel Badges",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "Adds badges to channels in the channel list based on their type: Text, Voice, Category, News, Stage, Forum, Media, threads, plus Locked, NSFW and Rules. Choose which show, what they say and their colours. A port of Equicord's ChannelBadges.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/channel-badges",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "13dbbaa899a8c00f5bdfdee5810583bcaa085e04556b2686ef99d8a06c548698",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "5acfbac1a6b6e13e38aa605c4298ef4124c67d450c278162dfdecd7e5fd90dbd",
   "category": "Servers",
   "tags": [
     "channels",

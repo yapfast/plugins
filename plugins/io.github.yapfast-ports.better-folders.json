@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-folders",
   "name": "Better Folders",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Shows the servers of an open folder in a column of their own beside the server rail, with the folder's icon over them and the rail's own unread dots and mention counts, and adds the folder tweaks: close the other folders when one opens, open a server's folder as you switch to it, close it as you pick a server, close them all when you leave for a server outside any or go home, and a badge with how many servers a folder holds. A port of BetterFolders (Vencord, Equicord) and ServerFolders (BetterDiscord).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-folders",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "edcfaae9fb558a5c5a680c5917fc3c1f5d79346e752668224f110b2f1bf741de",
+  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
+  "sha256": "e5ba63c792132b3437266e913dbf89c9904c7da08ec95c1bd5141c8a4c5fcedb",
   "category": "Appearance",
   "tags": [
     "servers",
