@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.role-color-everywhere",
   "name": "Role Color Everywhere",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Gives people's names their role colour where Yapfast doesn't: in mentions, the voice list, the typing strip and on the profile card. Yapfast already colours the author line and the member list, so the plugin adds only the lightening there. A port of Vencord's RoleColorEverywhere and BetterDiscord's MoreRoleColors.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/role-color-everywhere",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "ec7c7235280d0f16402f573d2a8e31e8f7a952f5882693bd2b69fdf79ca02e22",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "e961e3b62b2617bf8f34e16afe50ff7f36be9bc3656474598d33c023184df27c",
   "category": "Appearance",
   "tags": [
     "roles",

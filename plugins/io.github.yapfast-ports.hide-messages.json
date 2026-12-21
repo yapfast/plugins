@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.hide-messages",
   "name": "Hide Messages",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Hide a message, or everything in a conversation, from the menu or the hover bar, until Yapfast restarts. /unhide brings everything back. Nothing is deleted: the messages are only kept out of your view. A port of Equicord's HideMessages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hide-messages",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "b0e78bbd27b1097db4c644d5f727643cce38c1c728762a9ccecf811bed5aa3d0",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "bfb70cfc54e0d0c8b1b6b32a68c18fd70bd4189df18f98f140a571dd74408cd4",
   "category": "Chat",
   "tags": [
     "messages",

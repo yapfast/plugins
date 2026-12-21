@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-logger",
   "name": "Message Logger",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Keeps deleted messages on screen in the look you choose, remembers edits, and keeps deleted pictures. Log everything except a blocklist, or only an allowlist, of servers, channels, DMs and people, picked by name or from their menu. /logger opens a searchable, exportable log. A port of Vencord's MessageLogger, Equicord's MessageLoggerEnhanced and BetterDiscord's MessageLoggerV2. Similar: Message Logger Enhanced (running both logs every message twice, so use one).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-logger",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "3a27434657b850488df7be895ee6927de9d4bcfc409207d8adc08c5769c1917d",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "020de5eb16fc9be82fa8e623d962c640a24fb9b459794fe74917aa1ffb146bec",
   "category": "Chat",
   "tags": [
     "messages",

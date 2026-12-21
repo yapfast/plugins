@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.whitelisted-emojis",
   "name": "Whitelisted Emojis",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Adds the ability to disable all emojis in the :emoji suggestions except for a whitelisted set: custom emoji picked from your servers' (one by one or a whole server at once) and Unicode emoji picked from a set or typed in. Right-click a reaction or a server to add or remove its emoji; export and import the list. A port of Equicord's WhitelistedEmojis. Similar: Picker: Emoji.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/whitelisted-emojis",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "3ebeca31fed3d55cbdaa871b0fa98a9bc1a74702ca44efbed09a2974b73f258d",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "a936fe6b89509dfe2cf51c58baa6e83b356aeae8cd53cb48652eae16a50d229b",
   "category": "Chat",
   "tags": [
     "emoji",

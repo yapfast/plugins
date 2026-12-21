@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.unsuppress-embeds",
   "name": "Unsuppress Embeds",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Adds Unsuppress Embeds and Suppress Embeds to a message's menu: shows the link previews of a message whose embeds were hidden, or hides them again. A port of Vencord's UnsuppressEmbeds.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/unsuppress-embeds",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "10148ff58fa2ad6ff88697509147c5f2356bdcfaaa35fa3bb21332f29ba6623f",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "b1b20abd70a681d9d3ec185e08c236fbf3e7d32e8e50da90e990809507cbbe5c",
   "category": "Chat",
   "tags": [
     "messages",

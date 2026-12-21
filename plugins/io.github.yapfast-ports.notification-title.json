@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.notification-title",
   "name": "Notification Title",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Makes desktop notifications more informative: the title says who wrote, who they replied to and where (channel and server), as the original puts it, or on one line. Choose which parts to show and where it works. A port of Equicord's NotificationTitle.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/notification-title",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "c101db268288cf94f8e180ba1dd027d00f3adf103dcb043b9357288db936139a",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "15e7a1af1bc4c29bcb8e7d7145fe6d53e3901acb7b22ab94fa0215837e646eae",
   "category": "Notifications",
   "tags": [
     "notifications",

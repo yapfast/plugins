@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.decode-base64",
   "name": "Decode Base64",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A hover bar button and a menu row that find the Base64 in a message and show what it says, or copy it. Only text that decodes to readable text is shown. A port of Equicord's DecodeBase64 (BaseDecoder).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/decode-base64",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "937714c67bef9d9dbd42b622f17b885eb72215a72960d1aa5c600a74d8faf522",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "af89834eab9a81336f668dfe7ae1a868bee84dc8273afc6fa0f4cfd7b0226fa3",
   "category": "Chat",
   "tags": [
     "messages",

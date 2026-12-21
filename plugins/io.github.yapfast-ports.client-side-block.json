@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.client-side-block",
   "name": "Client Side Block",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Hide everything chosen people write, only on your side, without blocking them on Discord: add them by id or from their menu, and pick which servers it applies to. A port of Equicord's ClientSideBlock.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/client-side-block",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "c20460e1771d9f9ae8e3219310e8332779df6a1c85e2c669099f9711b458866d",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "8ea9a1185217890f96e4007b6f56af7884dadd3ce32385b382e7eca3f63244f4",
   "category": "Chat",
   "tags": [
     "blocking",

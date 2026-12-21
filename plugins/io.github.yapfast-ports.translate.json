@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.translate",
   "name": "Translate",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Translate any message from its menu, and your own draft before you send it, with Google Translate or DeepL. The translation shows in a dialog and under the message. Pick the languages, the service and how it's shown. A port of Vencord's Translate and BetterDiscord's Translator. Similar: Message Translate (translates every message you read, without a click).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/translate",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "3b4cbe088c22324ae92ee3de7e8fe5434363afa688cbb7e07382a74bff68d3bf",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "ec30b3162635820990d99a6e1cd14e7c0c68630260073b0e5971032b2087101f",
   "category": "Chat",
   "tags": [
     "language",

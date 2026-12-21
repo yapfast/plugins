@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.toast-notifications",
   "name": "Toast Notifications",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Show a pop-up toast in Yapfast for messages in your DMs, in channels you list, from friends in servers and that mention you: the server and channel over the message, and a click opens it. Yapfast already sends a desktop notification for DMs and mentions while you're away, so this adds only the in-app toast. A port of Equicord's ToastNotifications. Similar: Message Notifier, Ping Notifications.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/toast-notifications",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "ad994239a14b11f7ee4ea975e1e6e740f5abd32bf562a67d01167891c2b55464",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "2fd376efce45fb114f744c82a4b410abed626fff8e54ede577b3758745f6cec5",
   "category": "Notifications",
   "tags": [
     "notifications",

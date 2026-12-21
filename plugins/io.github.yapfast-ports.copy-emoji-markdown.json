@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.copy-emoji-markdown",
   "name": "Copy Emoji Markdown",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Copies an emoji as the text Discord writes for it, such as <:blobcatcozy:1026533070955872337>, from a reaction's right-click or a message's menu (which lists every emoji in the message). It can copy the emoji's picture link, ID or :name: instead, and a standard emoji as the character or as its :name:. A port of Vencord's CopyEmojiMarkdown.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copy-emoji-markdown",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "f13c2ebcdef761ac9509d36c43b53baf4a6a1ebfc943657ba9e58323b09236a8",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "dcfe5411ae93b1290abd134ac0b197d2fa28ead914472e8148fa061135e6a934",
   "category": "Utility",
   "tags": [
     "emoji",

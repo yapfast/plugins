@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.relationship-notifier",
   "name": "Relationship Notifier",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Notifies you when a friend, group chat, or server removes you, and keeps a log of them you can open with /relationships. A port of Vencord's RelationshipNotifier.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/relationship-notifier",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "75e39aec1b19e6f200b02b024f3dc95b0ca43191b18728d05cdde8373ca61582",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "06d398b5ac5a17444ba98fd9c393f1b671b0b50db917905d2ab86a42c4f35bce",
   "category": "Notifications",
   "tags": [
     "friends"

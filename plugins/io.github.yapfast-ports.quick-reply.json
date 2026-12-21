@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.quick-reply",
   "name": "Quick Reply",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Step through the open conversation's messages with keys to reply to them or edit your own, one keypress at a time, without the mouse. Bind the four keys in Settings > Keybinds. A port of Vencord's and Equicord's QuickReply.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/quick-reply",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "a380ef37f5cc34ca835b688a039c5fd828412cfce54eadad30c48c55d413afb9",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "649db319990c3254852c49f2742b6ecacf9be848eef4f4580180f2a578e98a5f",
   "category": "Chat",
   "tags": [
     "shortcuts",

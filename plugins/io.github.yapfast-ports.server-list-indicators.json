@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.server-list-indicators",
   "name": "Server List Indicators",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Adds an online friend count and a server count to the server list: a button each at the rail's foot with the number in its pill and the words in its tooltip (\"12 online\", \"34 servers\"). Choose which show, which statuses count as online, and how often the count is read. A port of Vencord's ServerListIndicators.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/server-list-indicators",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "3b7f9f125178a8d618d42d0ed9939058786cbe50d741633df0624c7acbd67a8e",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "54ebbc8635120f8eb58c7b1a5ca1a77db14a70684ec14c42c42d7fc452716b19",
   "category": "Servers",
   "tags": [
     "servers",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.keep-current-channel",
   "name": "Keep Current Channel",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Opens the channel you were in when you last closed Yapfast. A port of Vencord's KeepCurrentChannel (also in Equicord).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/keep-current-channel",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "7a2444ebfa461ef4792132b1a43448a8a000860464907c468e3c5d064172c4c5",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "7f299f18528c11e821f4eca4974139d04b9baa59a382502944381a877e8307d1",
   "category": "Utility",
   "tags": [
     "startup",

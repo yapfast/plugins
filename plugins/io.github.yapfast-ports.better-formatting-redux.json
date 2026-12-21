@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-formatting-redux",
   "name": "Better Formatting",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Formatting for the message you are writing: bold, italic, underline, strikethrough, code, spoiler, quote and code block, plus BetterFormattingRedux's own superscript, smallcaps, full width, upsidedown, varied caps, leet, extra thicc, first caps, uppercase and lowercase, converted from their wrappers (^^like this^^) when you send. Three buttons beside the composer you choose, and key bindings for every format. A port of BetterDiscord's BetterFormattingRedux.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-formatting-redux",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "a5e48af009f4085a77db243e1ac33749355311476b80dc7b75a1dbf7cb6bf222",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "210f68c511b0cd937fdbe6f069a4dd7b5f86e435c942f8c6c512be48911970d8",
   "category": "Chat",
   "tags": [
     "formatting",

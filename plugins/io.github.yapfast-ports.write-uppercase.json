@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.write-uppercase",
   "name": "Write Uppercase",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Capitalises the first letter of every sentence in what you send, with a list of words to leave alone, and code and links untouched. A port of Equicord's WriteUpperCase and BetterDiscord's WriteUppercase.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/write-uppercase",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "57270e09090f50f078131b25e8b293ec02371f4f17538a95186d5e6b1b1ac350",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "2c733d01d42e3b6faa67246723b77033218adbe63e0671abc2e66e387b39a2f1",
   "category": "Chat",
   "tags": [
     "composer",

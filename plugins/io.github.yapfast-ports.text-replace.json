@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.text-replace",
   "name": "Text Replace",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Find-and-replace rules on what you send: plain words or regular expressions, case and whole-word switches, rules that apply only when a message says something, and code and links left alone. A port of Vencord's TextReplace.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/text-replace",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "34736c22ad3f1c29b6570b970f518b95c6ebe467f31296b787b9e455d92aaaad",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "3fe60df0a8bba03ff562a8d2ebf8bf1a827b84dbd90a1f52d8911473ffb81c0d",
   "category": "Chat",
   "tags": [
     "composer",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.status-while-active",
   "name": "Status While Active",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Changes your online status while you are in a voice call and puts it back when you leave. Pick the status to use in a call, such as Do Not Disturb. A port of Equicord's StatusWhileActive.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/status-while-active",
-  "rev": "45841a7d8db2cc0ded6ccb23b52bacb6ee24fe92",
-  "sha256": "c4fb06c8f67504f4ef6e56a941adaf5dd625a5beb426a4ba9449c23bfb0eb60e",
+  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
+  "sha256": "0ff67c4264ee16a2db899bb0a1cd72e123c87486ce732ecc93c9bfbcf8f13677",
   "category": "Voice",
   "tags": [
     "status",
