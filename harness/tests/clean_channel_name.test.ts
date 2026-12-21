@@ -7,9 +7,9 @@ const FIRE = "discord:1:10";
 const PLAIN = "discord:1:11";
 function rooms() {
   return ok([
-    { id: FIRE, name: "🔥┃general-chat", voice: false, category_id: "9", category_name: "✨・TEXT・✨" },
-    { id: PLAIN, name: "random", voice: false },
-    { id: "discord:1:12", name: "🎮 | game night", voice: true },
+    { id: FIRE, name: "🔥┃general-chat", kind: "text", category_id: "9", category_name: "✨・TEXT・✨" },
+    { id: PLAIN, name: "random", kind: "text" },
+    { id: "discord:1:12", name: "🎮 | game night", kind: "voice" },
     { id: "discord:@me:5", name: "Ann", dm: true },
   ]);
 }

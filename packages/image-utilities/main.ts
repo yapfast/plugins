@@ -127,14 +127,14 @@ export function sniff(bytes: Uint8Array | number[]) {
   )?.[0];
 }
 
-function read(bytes: number[], at: number, count: number, little = false) {
+function read(bytes: number[] | Uint8Array, at: number, count: number, little = false) {
   if (at < 0 || at + count > bytes.length) return;
   let result = 0;
   for (let i = 0; i < count; i++) result = result * 256 + bytes[at + (little ? count - 1 - i : i)];
   return result;
 }
 
-function jpegSize(bytes: number[]) {
+function jpegSize(bytes: number[] | Uint8Array) {
   let at = 2;
   while (at < bytes.length) {
     while (at < bytes.length && bytes[at] !== 255) at++;
@@ -149,7 +149,7 @@ function jpegSize(bytes: number[]) {
   }
 }
 
-function imageSize(bytes: number[]) {
+function imageSize(bytes: number[] | Uint8Array) {
   switch (sniff(bytes)) {
     case "gif":
       return [read(bytes, 6, 2, true), read(bytes, 8, 2, true)];
@@ -172,7 +172,7 @@ function imageSize(bytes: number[]) {
   }
 }
 
-export function dimensions(bytes: number[]): [number, number] | undefined {
+export function dimensions(bytes: number[] | Uint8Array): [number, number] | undefined {
   const [width, height] = imageSize(bytes) ?? [];
   if (width && height) return [width, height];
 }
@@ -237,7 +237,7 @@ export function stickerPic(id: string) {
 }
 
 /** An attachment's subject, `d:<id>:<index>`, as the message and the index. */
-export function attachmentSubject(subject: string) {
+export function attachmentSubject(subject: string): [string, number] | undefined {
   const details = rsplitOnce(subject, ":");
   if (details == null) return;
   const [message, index] = details;
@@ -265,7 +265,7 @@ export function galleryOf(messages: Json, keeps: (value: string) => boolean) {
       .map(picOf)
       .filter((value) => value != null)
       .filter((pic) => matchesValue(extensionOf(pic.name), (ext) => keeps(ext)));
-    return [asUnsigned(message?.at) ?? 0, pics];
+    return [asUnsigned(message?.at) ?? 0, pics] as const;
   });
   sortByKey(rows, (item) => item[0]);
   return rows.flatMap((item) => item[1]);
@@ -598,10 +598,10 @@ function handleReply(tag: string, answer: Answer) {
     }
   } else if (kind === "dims") {
     if (missingOrMatches(onCurrent(), (pic) => pic.id !== rest)) return;
-    const bytes = andThen(asString(getField(nextEntry, "bytes_base64")), base64Decode) ?? "";
+    const bytes = andThen(asString(getField(nextEntry, "bytes_base64")), base64Decode);
     const nextViewer = currentViewer;
     if (nextViewer != null) {
-      nextViewer.dims = dimensions(bytes);
+      nextViewer.dims = bytes && dimensions(bytes);
     }
     draw();
   } else if (kind === "history") {

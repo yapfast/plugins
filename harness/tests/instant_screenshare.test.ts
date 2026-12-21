@@ -79,7 +79,7 @@ test("a_share_already_running_is_stopped_as_the_original_does", async () => {
 });
 
 test("a_stage_channel_never_starts_a_share", async () => {
-  const fake = await ready(create().answer("rooms.list", () => ok([{ room: ROOM, kind: "stage", name: "Stage" }])));
+  const fake = await ready(create().answer("rooms.list", () => ok([{ id: ROOM, kind: "stage", name: "Stage" }])));
   await join(fake, ROOM, false);
   assert(isEmpty(fake.called_with("voice.go_live")));
   fake.assert_clean();

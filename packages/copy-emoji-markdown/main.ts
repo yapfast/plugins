@@ -69,7 +69,7 @@ export function written(emoji: Emoji, style: Style, names: Names) {
     if (format === "id") return id;
     if (format === "name") return `:${name}:`;
     return `<${animated ? "a" : ""}:${name}:${id}>`;
-  } else if (emoji?.variant === "Standard") {
+  } else {
     const glyph = emoji.data;
     const named = () => mapValue(names.nameOf(glyph), (name) => `:${name}:`);
     const format = style.format;

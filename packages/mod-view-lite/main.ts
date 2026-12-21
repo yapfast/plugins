@@ -13,7 +13,6 @@ import {
   as_u64 as asUnsigned,
   bitAnd,
   bitOr,
-  bitRemove,
   clamp,
   discord_snowflake_ms as discordSnowflakeMs,
   div_ceil as divCeil,
@@ -46,16 +45,16 @@ import {
   role as moderateRole,
   timeout as moderateTimeout,
 } from "../../kit/moderate";
-import { GROUPS } from "./perms";
+import { ADMINISTRATOR, GROUPS, bare, same, effective } from "../../kit/permissions";
 import { refusal } from "../../kit/request";
 import { Picker as ScopePicker, SERVERS_TAG } from "../../kit/scope";
 import { overwrites as serverOverwrites, overwrites_answer } from "../../kit/server";
-import { discord_id, room_parts, user_mention } from "../../kit/text";
+import { room_parts, user_mention } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 export const KICK = 1;
 export const BAN = 2;
-export const ADMINISTRATOR = 3;
+
 export const MANAGE_SERVER = 5;
 export const MANAGE_NICKNAMES = 27;
 export const MANAGE_ROLES = 28;
@@ -65,16 +64,6 @@ export const MOD_PERMISSIONS = [3, 1, 2, 5, 4, 28, 13, 30, 43, 33, 44, 40, 17, 5
 export const ELEVATED = [1, 2, 3, 4, 5, 13, 28, 29, 30, 34, 41];
 export const GREY = 0x99aab5;
 export const DAY_MS = 86_400_000;
-
-/** The bare id inside a Yapfast id such as `discord:123`. */
-export function bare(id: string) {
-  return discord_id(id) ?? id.slice(id.lastIndexOf(":") + 1);
-}
-
-/** Whether two ids (a server's, a role's, a person's) are the same one, in whatever form each was written. */
-export function same(a: string | undefined, b: string | undefined) {
-  return a != null && b != null && (a === b || bare(a) === bare(b));
-}
 
 /** Words for a markdown cell: the characters that would style them escaped. */
 export function plain(words: string) {
@@ -292,34 +281,6 @@ export function mayGrant(role: Role, server: Server, me: string | undefined, myT
   return matchesValue(myTop, (nextTop) => role.position < nextTop);
 }
 
-export function effective(
-  base: number,
-  server: string,
-  ids: string[],
-  person: string,
-  overwrites: Overwrite[],
-) {
-  if (bitAnd(base, 2 ** ADMINISTRATOR) !== 0) return MAX;
-  let nextBits = base;
-  const everyone = overwrites.find((o) => o.isRole() && same(o.id, server));
-  if (everyone != null) {
-    nextBits = bitOr(bitRemove(nextBits, everyone.denyBits()), everyone.allowBits());
-  }
-  let [allow, deny] = [0, 0];
-  for (const overwrite of overwrites.filter(
-    (o) => o.isRole() && !same(o.id, server) && ids.some((id) => same(id, o.id)),
-  )) {
-    allow = bitOr(allow, overwrite.allowBits());
-    deny = bitOr(deny, overwrite.denyBits());
-  }
-  nextBits = bitOr(bitRemove(nextBits, deny), allow);
-  const own = overwrites.find((o) => !o.isRole() && same(o.id, person));
-  if (own != null) {
-    nextBits = bitOr(bitRemove(nextBits, own.denyBits()), own.allowBits());
-  }
-  return nextBits;
-}
-
 /** The permissions the channel changes for them: those it gives that their roles don't, and those it takes away (by bit, with whether it allows). */
 export function channelChanges(base: number, nextEffective: number) {
   return GROUPS.flatMap(([, list]) => list)
@@ -446,7 +407,7 @@ export function historyIndex(words: string) {
 }
 
 /** A line of the panel: its icon and words, and what it says at its end. */
-export function line(icon: string, words: string, value: Json, tone: string | undefined) {
+export function line(icon: string, words: string, value: Cell, tone: string | undefined) {
   const label = ui.icon_text(icon, words);
   return ui.row([tone != null ? ui.toned(label, tone) : label, ui.at_end(value)]);
 }
@@ -466,10 +427,8 @@ export function countCell(count: Count) {
       ui.muted("Indexing"),
       "Discord is still indexing this server's messages. Refresh in a while.",
     );
-  } else if (typeof count !== "string" && count?.variant === "Failed") {
-    const why = count.data;
-    return ui.tip(ui.muted("?"), why);
   }
+  return ui.tip(ui.muted("?"), count.data);
 }
 
 export class Role {
@@ -1198,7 +1157,7 @@ function draw() {
   } else if (panel === "Permissions") {
     tree = getPermissions(nextView);
   }
-  ui.set_slot(ASIDE, tree);
+  if (tree) ui.set_slot(ASIDE, tree);
 }
 
 /** Who the member is: the name Yapfast shows, their username, their avatar. */
@@ -1221,7 +1180,7 @@ function getWho(view: View) {
   if (name.length === 0) {
     name = profileName.length === 0 ? bare(view.person) : profileName;
   }
-  return [name, username, avatar];
+  return [name, username, avatar] as const;
 }
 
 /** Their role ids and names, from the member list and the profile, with what this panel gave or took since. */
@@ -1267,7 +1226,7 @@ function heldRoles(view: View, roles: Role[]) {
 }
 
 /** What the account may do to them, from the server's roles and owner. */
-function getCan(view: View) {
+function getCan(view: View): [Can, number | undefined] {
   const details = view.details;
   if (typeof details === "string" || details?.variant !== "Done") return [new Can(), undefined];
   const server = details.data;
@@ -1538,7 +1497,7 @@ function getInfo(view: View) {
     } else if (typeof profileStatus !== "string" && profileStatus?.variant === "Failed") {
       const why = profileStatus.data;
       nextJoined = ui.tip(ui.muted("Unknown"), why);
-    } else if (profileStatus === "Waiting") {
+    } else {
       nextJoined = ui.spinner("");
     }
     rows.push(line("users", "Server Join Date", nextJoined, undefined));
@@ -1803,7 +1762,7 @@ function handleInput(input: Input) {
         permissionsView.panel = "Permissions";
         if (channel && room != null) {
           const nextRoom = room;
-          ask = [nextRoom.id, permissionsView.serial];
+          ask = [nextRoom.id, permissionsView.serial] as const;
           permissionsView.access = "Waiting";
           permissionsView.access_room = nextRoom;
         } else {

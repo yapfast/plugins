@@ -199,7 +199,7 @@ function drawDialog() {
   const local16 = isEmpty(nextLocal) && mine(id) == null ? original : nextLocal;
   const who = currentUser.length === 0 ? id : currentUser;
   const preview = (src: string, ringed: boolean) => ({
-    kind: "tile",
+    kind: "tile" as const,
     src,
     text: who,
     round: true,

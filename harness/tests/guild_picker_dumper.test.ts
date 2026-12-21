@@ -1,12 +1,9 @@
 import {
   Builder,
-  append,
-  asArray,
+  settingsCaptions,
   asString,
   base64,
-  folder,
   includes,
-  isEmpty,
   must,
   ok,
   range,
@@ -33,8 +30,6 @@ function checkZip(bytes: Buffer) {
   }
 }
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { inspect } from "node:util";
 // Guild Picker Dumper in the helper: a server's menu reads its emoji and
 // stickers and hands them to the save dialog as zip parts, a click each, or
@@ -87,7 +82,7 @@ test("a_server_is_saved_in_zip_parts_a_click_each", async () => {
     `${dialog}`,
   );
   await fake.input({ kind: "widget", slot: "settings.page", id: "#opened", value: "", subject: "" });
-  const captions = sections_cover_every_setting(fake.slots["settings.page"], "guild-picker-dumper");
+  const captions = settingsCaptions(fake);
   assert.deepEqual(captions, ["Files", "Zip files", "Emoji", "Stickers"]);
   fake.keep_drawings("guild-picker-dumper");
   // Each click saves one part; the parts are zips with the files in folders.
@@ -137,39 +132,3 @@ test("one_file_each", async () => {
   assert(includes(words(fake.slots.dialog), "Done: 2 files saved."));
   fake.assert_clean();
 });
-
-// Every manifest setting is drawn once, in a section's form under a caption,
-// and the page has no catch-all form.
-function sections_cover_every_setting(page, port) {
-  const manifest = must(JSON.parse(must(fs.readFileSync(path.join(folder(port), "yapfast-plugin.json"), "utf8"))));
-  const keys = must(asArray(manifest.settings)).map((s) => must(asString(s.key)));
-  const drawn: any[] = [];
-  const captions: any[] = [];
-  for (const row of must(asArray(page.rows))) {
-    for (const cell of must(asArray(row?.cells))) {
-      {
-        const matchValue = asString(cell.kind);
-        if (matchValue === "caption") {
-          captions.push(must(asString(cell.text)));
-        } else if (matchValue === "settings_form") {
-          {
-            const options = must(asArray(cell.options));
-            assert(!isEmpty(options), `a form of every setting: ${cell}`);
-            append(
-              drawn,
-              options.map((key) => must(asString(key))),
-            );
-          }
-        } else {
-          {
-          }
-        }
-      }
-    }
-  }
-  const sorted = structuredClone(drawn);
-  sorted.sort();
-  keys.sort();
-  assert.deepEqual(sorted, keys, `each setting drawn once`);
-  return captions;
-}

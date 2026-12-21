@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.file-pills",
   "name": "File Pills",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A bare link to a file sent on Discord (a cdn.discordapp.com or media.discordapp.net attachment address) shows as the file's name, a link of its own, instead of the long address. A port of Yapfast's file link pills.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

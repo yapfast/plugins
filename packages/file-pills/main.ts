@@ -2,7 +2,6 @@ import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   as_bytes as asBytes,
-  as_str as asString,
   chars,
   contains,
   entry as mapEntry,
@@ -130,7 +129,7 @@ export function swaps(text: string, decode: boolean) {
     const address = item[0];
     const bare = item[1][0];
     const bracketed = item[1][1];
-    const total = matches(text, asString(address)).count();
+    const total = matches(text, String(address)).count();
     let from;
 
     if (bracketed === 0 && bare === total) {

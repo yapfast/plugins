@@ -38,7 +38,7 @@ export function ranked(users: Json[], sort: string, friends: boolean, most: numb
       const person = asString(getField(user, "person"));
       if (person == null) return;
       const score = asNumber(getField(user, key)) ?? asNumber(getField(user, "affinity")) ?? 0.0;
-      return [person, score];
+      return [person, score] as const;
     })
     .filter((value) => value != null);
   out.sort((a, b) => partialCmp(b[1], a[1]) ?? "Equal");

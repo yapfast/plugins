@@ -51,7 +51,10 @@ export class Job {
   /** Up to `pieces` pieces, or 30 chunk headers. */
   step(
     io: {
-      read(offset: number, length: number): readonly [number[], number, boolean] | undefined;
+      read(
+        offset: number,
+        length: number,
+      ): readonly [number[] | Uint8Array, number, boolean] | { failure: string } | undefined;
       write(offset: number, bytes: number[]): unknown;
     },
     pieces: number,
@@ -95,7 +98,7 @@ export class Job {
       }
       if (typeof phase !== "string" && phase?.variant === "Scan") {
         const scan = phase.data;
-        const read = (offset: number, length: number) => io.read(offset, length)?.[0];
+        const read = (offset: number, length: number) => requireValue(io.read(offset, length))[0];
         checkResult(scan.step(read, 30));
         if (scan.done) {
           const plan = scan.plan;

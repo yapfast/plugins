@@ -58,19 +58,6 @@ export function places(list: RailEntry[]) {
     .filter((value) => value != null);
 }
 
-/** Yapfast's tabs cell (the kit has no builder for it). */
-export function tabs(id: string, pages: [string, object[]][]) {
-  const nextPages = pages.map(([label, rows]) => ({
-    label,
-    rows,
-  }));
-  return {
-    kind: "tabs",
-    id,
-    tabs: nextPages,
-  };
-}
-
 export class Choice {
   /** The picture of the closed folder. */
   icon = "";
@@ -298,7 +285,7 @@ function dialog() {
     ui.row([ui.title("Change folder icon")]),
     ui.row([ui.muted(nameOf(id))]),
     ui.row([
-      tabs("tab", [
+      ui.tabs("tab", [
         ["Closed", icon],
         ["Colour", tint],
       ]),

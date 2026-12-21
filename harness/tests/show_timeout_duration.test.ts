@@ -1,9 +1,6 @@
 import {
   Builder,
-  append,
-  asArray,
-  asString,
-  folder,
+  settingsCaptions,
   includes,
   isEmpty,
   must,
@@ -13,8 +10,6 @@ import {
   words,
 } from "../src/helpers";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 // Show Timeout Duration in the helper: a timed-out member of the open
 // member list gets a countdown after their name on their messages, when it
 // ends in the member list, and a toast from their profile's button; the
@@ -71,7 +66,7 @@ test("a_timeout_counts_down_where_it_shows", async () => {
   assert(includes(line, "Timed out") && includes(line, "2 hours 13 minutes more, until 02:13"), `${line}`);
   assert(fake.slots["profile.section"] == null, `nothing for everyone`);
   await fake.input({ kind: "widget", slot: "settings.page", id: "#opened", value: "", subject: "" });
-  const captions = sections_cover_every_setting(fake.slots["settings.page"], "show-timeout-duration");
+  const captions = settingsCaptions(fake);
   assert.deepEqual(captions, ["On messages", "Member list and profiles", "Badge and countdown"]);
   fake.keep_drawings("show-timeout-duration");
   await fake.profile_open(BOB, "1");
@@ -120,39 +115,3 @@ test("the_member_list_is_asked_again_when_who_is_timed_out_changes", async () =>
   assert(isEmpty(fake.called_with("ui.redecorate_members")), `the member list is off`);
   fake.assert_clean();
 });
-
-// Every manifest setting is drawn once, in a section's form under a caption,
-// and the page has no catch-all form.
-function sections_cover_every_setting(page, port) {
-  const manifest = must(JSON.parse(must(fs.readFileSync(path.join(folder(port), "yapfast-plugin.json"), "utf8"))));
-  const keys = must(asArray(manifest.settings)).map((s) => must(asString(s.key)));
-  const drawn: any[] = [];
-  const captions: any[] = [];
-  for (const row of must(asArray(page.rows))) {
-    for (const cell of must(asArray(row?.cells))) {
-      {
-        const matchValue = asString(cell.kind);
-        if (matchValue === "caption") {
-          captions.push(must(asString(cell.text)));
-        } else if (matchValue === "settings_form") {
-          {
-            const options = must(asArray(cell.options));
-            assert(!isEmpty(options), `a form of every setting: ${cell}`);
-            append(
-              drawn,
-              options.map((key) => must(asString(key))),
-            );
-          }
-        } else {
-          {
-          }
-        }
-      }
-    }
-  }
-  const sorted = structuredClone(drawn);
-  sorted.sort();
-  keys.sort();
-  assert.deepEqual(sorted, keys, `each setting drawn once`);
-  return captions;
-}

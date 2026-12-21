@@ -58,7 +58,7 @@ import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import { FileRef, Rec, Said, Status, fromEquicord, line as modelLine, plainWords, toEquicord } from "./model";
 import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
 import { type Subject, Muted, shouldIgnore } from "./rules";
-import { Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
+import { Named, Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
 import { Splitter } from "./split";
 import { is_dm, room_parts, server_id } from "../../kit/text";
 import { localText } from "./time";
@@ -1288,7 +1288,8 @@ function readMore() {
 function importChunk(value: Json) {
   const nextReading = currentReading;
   if (nextReading == null) return false;
-  const piece = andThen(asString(getField(value, "data_base64")), base64Decode) ?? "";
+  const piece = base64Decode(getField(value, "data_base64"));
+  if (!piece) return false;
   nextReading.offset += integer(piece.length);
   for (const text of nextReading.splitter.feed(piece)) {
     const rec = andThen(success(jsonFromSlice(text)), (entry) => fromEquicord(entry));
@@ -1519,7 +1520,7 @@ function messageInfo(target: string) {
   if (!(reply != null && hasField(reply, "ok"))) return;
   const found = reply.ok;
   const message = success(found);
-  if (message == null) return;
+  if (!isMessage(message)) return;
   const said = Said.of(message);
   return {
     id: target,
@@ -1610,7 +1611,7 @@ function toggleList(white: boolean, kind: string, id: string, who: Msg | undefin
       retain(pick(kind, targetScope), (entry) => entry.id !== id);
     } else {
       retain(pick(kind, otherScope), (entry) => entry.id !== id);
-      pick(kind, targetScope).push(named);
+      pick(kind, targetScope).push(new Named(id, named?.name ?? id, named?.icon));
     }
     putStored(host, targetScope.withName(), targetScope.scope);
     putStored(host, otherScope.withName(), otherScope.scope);
@@ -1763,7 +1764,7 @@ function editsDecoration(rec: Rec, now: string) {
   const shown = Math.trunc(clamp(integerSetting(host, "max_edits"), 1, 50));
   const start = Math.max(0, rec.edits.length - shown);
   const readable = rec.edits.slice(start).map((edit) => plainWords(edit.body));
-  const versions = readable.map(asString);
+  const versions = readable;
   const times = rec.edits.map((edit) => edit.at);
   const nowWords = plainWords(now.length === 0 ? rec.body : now);
   const diffs = enabled("show_edit_diffs");

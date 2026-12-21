@@ -211,7 +211,7 @@ let currentOthers = 0;
 let seed = 0;
 
 function readRules() {
-  let servers;
+  let servers: string[];
   const list = host.setting("servers");
   if (list != null && Array.isArray(list)) {
     servers = list.map((v) => asString(v)).filter((value) => value != null);

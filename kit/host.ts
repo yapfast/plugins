@@ -98,7 +98,8 @@ export class Host {
 function storage(host: Host) {
   return (host.storage ??= new Map<string, Json>());
 }
-export function getStored(host: Host, key: string) {
+// Older ports restore their own record shapes from JSON. Callers must validate stored data.
+export function getStored(host: Host, key: string): any {
   const cache = storage(host);
   if (!cache.has(key)) {
     const reply = call("storage.get", { key });
@@ -107,7 +108,7 @@ export function getStored(host: Host, key: string) {
   return clone(cache.get(key)) ?? undefined;
 }
 export function putStored(host: Host, key: string, value: Json | object) {
-  storage(host).set(key, clone(value));
+  storage(host).set(key, clone(value) as Json);
   // Stored classes serialize their own fields, including any toJSON representation.
   post("storage.set", { key, value: value as Json });
 }
@@ -175,7 +176,8 @@ export function httpBodyText(answer: Answer): [number, string] | { failure: stri
   if ("failure" in result) return result;
   const { bytes, body_base64, status } = result;
   if (!body_base64 && bytes) return error("the answer was " + bytes + " bytes, more than one answer carries");
-  const text = typeof body_base64 === "string" ? from_utf8(base64_decode(body_base64)) : "";
+  const data = base64_decode(body_base64 ?? "");
+  const text = data && from_utf8(data);
   return typeof text === "string" ? [status, text] : error("invalid response text");
 }
 

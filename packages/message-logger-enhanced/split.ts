@@ -13,7 +13,7 @@ export class Splitter {
   }
 
   /** The records completed by `bytes`, each as its own JSON text. */
-  feed(bytes: number[]) {
+  feed(bytes: number[] | Uint8Array) {
     const done = [];
     for (const byte of bytes) {
       if (this.root == null) {

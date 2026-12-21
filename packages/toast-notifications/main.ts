@@ -52,7 +52,7 @@ const stack = new Stack();
 let openRoom = "";
 /** Whether Yapfast is in front (until it says otherwise, it is). */
 let focused = true;
-let waiting: any[] = [];
+let waiting: MessageView[] = [];
 /** Notify For, as a list picked by name. */
 let notifyFor: string[] = [];
 const channels = new channelsLib.Channels();
@@ -264,7 +264,7 @@ function handleReply(tag: string, answer: Answer) {
   }
   const [ready, rest] = partition(
     sequence(take(waiting, (next) => (waiting = next))),
-    (m: { room: string }) => m.room === suffix,
+    (m) => m.room === suffix,
   );
   waiting = rest;
   for (const message of ready) {

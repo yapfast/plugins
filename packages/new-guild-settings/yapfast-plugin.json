@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.new-guild-settings",
   "name": "New Server Settings",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Mutes every server you join the moment you join it, always or for a while, so a new server never pings you before you've chosen to hear from it. A port of Vencord's NewGuildSettings.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

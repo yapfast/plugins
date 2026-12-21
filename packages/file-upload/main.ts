@@ -422,7 +422,7 @@ function shared(upload: number, answer: Answer) {
     const why = response.failure;
     link = failure(`Failed to create public share: ${why}`);
   }
-  finish(upload, held, link);
+  finish(upload, held, link ?? failure("Failed to create public share"));
 }
 
 function uploaded(upload: number, answer: Answer) {

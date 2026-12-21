@@ -274,7 +274,7 @@ export class Editor {
     const caption = taken.length === 0 ? title : `${title} · ${taken.length}`;
     const rows = [ui.row([ui.caption(caption)])];
     for (const [at, named] of taken.entries()) {
-      const shown = this.withShown(named);
+      const shown = this.withShown(named) ?? named;
       let sub;
       const kind = asString(shown.kind);
       if (kind === "person") {

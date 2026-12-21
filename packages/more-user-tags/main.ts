@@ -469,7 +469,7 @@ function handleInput(input: Input): undefined {
       redecorate();
     } else if ([roles.handleInput(host, id, value), people.handleInput(host, id, value)].some(Boolean)) {
       changed();
-    } else if (roles.takeRedraw() | people.takeRedraw()) {
+    } else if ([roles.takeRedraw(), people.takeRedraw()].some(Boolean)) {
       drawPage();
     }
   }

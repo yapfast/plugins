@@ -652,7 +652,7 @@ function draw(person: string) {
     }
     tree = ui.tree(foundRows(found, options, appNowMs(), name));
   }
-  ui.set_slot_for("profile.section", person, tree);
+  if (tree) ui.set_slot_for("profile.section", person, tree);
 }
 
 function redrawAll() {

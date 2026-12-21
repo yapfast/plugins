@@ -266,7 +266,7 @@ function apply() {
   const now: string[] = [];
   for (const mark of marks) {
     if (mark.send()) {
-      const id = asString(mark.request().payload?.room);
+      const id = asString(mark.room);
       if (id != null) {
         insert(now, id);
       }
@@ -284,11 +284,8 @@ function apply() {
 function labelOf(item: Item) {
   const same =
     currentItems.filter((other) => other.name === item.name && other.category === item.category).length > 1;
-  const kind = item.category ? "Category" : "";
-  const entry = [same, kind.length === 0] as const;
-  if (entry[0] === true) return `${item.name} · ${item.place}`;
-  if (entry[0] === false && entry[1] === true) return item.name;
-  if (entry[0] === false && entry[1] === false) return `${item.name} · ${kind}`;
+  if (same) return `${item.name} · ${item.place}`;
+  return item.category ? `${item.name} · Category` : item.name;
 }
 
 function page() {

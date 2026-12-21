@@ -1,10 +1,8 @@
 import {
   Builder,
-  append,
-  asArray,
+  settingsCaptions,
   asString,
   denied,
-  folder,
   includes,
   indexOf,
   isEmpty,
@@ -117,7 +115,7 @@ test("mutual_servers_with_roles_and_join_dates_in_a_dialog", async () => {
   );
   assert(isEmpty(fake.called_with("people.profile")), `nothing read until the menu is used`);
   await fake.input({ kind: "widget", slot: "settings.page", id: "#opened", value: "", subject: "" });
-  const captions = sections_cover_every_setting(fake.slots["settings.page"], "better-mutual-servers");
+  const captions = settingsCaptions(fake);
   assert.deepEqual(captions, ["The list", "Join dates and roles"]);
   fake.keep_drawings("better-mutual-servers");
   // Her menu's row opens the dialog; the profile, then each server in turn.
@@ -189,39 +187,3 @@ test("a_person_with_nothing_to_share_says_so", async () => {
   assert(includes(words(fake.slots.dialog), "not someone with mutual servers"));
   fake.assert_clean();
 });
-
-// Every manifest setting is drawn once, in a section's form under a caption,
-// and the page has no catch-all form.
-function sections_cover_every_setting(page, port) {
-  const manifest = must(JSON.parse(must(fs.readFileSync(path.join(folder(port), "yapfast-plugin.json"), "utf8"))));
-  const keys = must(asArray(manifest.settings)).map((s) => must(asString(s.key)));
-  const drawn: any[] = [];
-  const captions: any[] = [];
-  for (const row of must(asArray(page.rows))) {
-    for (const cell of must(asArray(row?.cells))) {
-      {
-        const matchValue = asString(cell.kind);
-        if (matchValue === "caption") {
-          captions.push(must(asString(cell.text)));
-        } else if (matchValue === "settings_form") {
-          {
-            const options = must(asArray(cell.options));
-            assert(!isEmpty(options), `a form of every setting: ${cell}`);
-            append(
-              drawn,
-              options.map((key) => must(asString(key))),
-            );
-          }
-        } else {
-          {
-          }
-        }
-      }
-    }
-  }
-  const sorted = structuredClone(drawn);
-  sorted.sort();
-  keys.sort();
-  assert.deepEqual(sorted, keys, `each setting drawn once`);
-  return captions;
-}

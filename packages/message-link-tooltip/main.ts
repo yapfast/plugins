@@ -423,7 +423,7 @@ function decorate(request: DecorateRequest) {
       text = "Yapfast can't read this message: it may be deleted, or somewhere this account can't see";
     } else if (linkedMessage == null && loading) {
       text = "Loading the linked message…";
-    } else if (linkedMessage == null) continue;
+    } else continue;
     tips.push(Tooltip.link(link.url, text));
   }
   return Object.assign(new Decoration(), {

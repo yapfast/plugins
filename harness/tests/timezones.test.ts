@@ -1,10 +1,8 @@
 import {
   Builder,
-  append,
-  asArray,
+  settingsCaptions,
   asObject,
   asString,
-  folder,
   http_text,
   includes,
   isEmpty,
@@ -16,8 +14,6 @@ import {
   words,
 } from "../src/helpers";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { inspect } from "node:util";
 // Timezones in the helper: a time zone picked for someone shows beside
 // their name on their messages and on their profile, and the shared list is
@@ -91,7 +87,7 @@ test("a_picked_zone_shows_on_messages_and_profiles", async () => {
   await fake.input({ kind: "widget", slot: "settings.page", id: "#opened", value: "", subject: "" });
   const page = words(fake.slots["settings.page"]);
   assert(includes(page, "Ada") && includes(stringify(fake.slots["settings.page"]), "Europe/Berlin"), `${page}`);
-  const captions = sections_cover_every_setting(fake.slots["settings.page"], "timezones");
+  const captions = settingsCaptions(fake);
   assert.deepEqual(captions.slice(0, 3), ["Time", "Database", "More"], `${inspect(captions)}`);
   assert(includes(page, "Set a friend's timezone"), `${page}`);
   assert(includes(stringify(fake.slots["settings.page"]), '"options":["Ada","Bob"]'));
@@ -126,41 +122,7 @@ test("own_messages_and_dms", async () => {
   fake.assert_clean();
 });
 
-// Every manifest setting is drawn once, in a section's form under a caption,
-// and the page has no catch-all form.
-function sections_cover_every_setting(page, port) {
-  const manifest = must(JSON.parse(must(fs.readFileSync(path.join(folder(port), "yapfast-plugin.json"), "utf8"))));
-  const keys = must(asArray(manifest.settings)).map((s) => must(asString(s.key)));
-  const drawn: any[] = [];
-  const captions: any[] = [];
-  for (const row of must(asArray(page.rows))) {
-    for (const cell of must(asArray(row?.cells))) {
-      {
-        const matchValue = asString(cell.kind);
-        if (matchValue === "caption") {
-          captions.push(must(asString(cell.text)));
-        } else if (matchValue === "settings_form") {
-          {
-            const options = must(asArray(cell.options));
-            assert(!isEmpty(options), `a form of every setting: ${cell}`);
-            append(
-              drawn,
-              options.map((key) => must(asString(key))),
-            );
-          }
-        } else {
-          {
-          }
-        }
-      }
-    }
-  }
-  const sorted = structuredClone(drawn);
-  sorted.sort();
-  keys.sort();
-  assert.deepEqual(sorted, keys, `each setting drawn once`);
-  return captions;
-}
+
 
 test("a_zone_saved_under_the_old_account_word_moves_to_the_real_id_once", async () => {
   const mine = "175928847299117999";

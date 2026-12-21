@@ -189,7 +189,7 @@ register({
       const changed =
         people.handleInput(host, id, value) ||
         places.handleInput(host, id, value) ||
-        people.takeRedraw() | places.takeRedraw();
+        [people.takeRedraw(), places.takeRedraw()].some(Boolean);
       if (changed) {
         page();
       }

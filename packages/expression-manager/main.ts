@@ -49,7 +49,7 @@ export const GESTURE_MS = 4_500;
 export const MOST_SERVERS = 120;
 
 /** A custom emoji from its key: `name:id` (how the host names one, with whether it moves in the menu input), `<:name:id>` or `<a:name:id>`; `undefined` for a Unicode one. */
-export function customEmoji(key: string) {
+export function customEmoji(key: string): [string, string, boolean] | undefined {
   const emoji = parseEmoji(key);
   if (!emoji || !("id" in emoji)) return;
   const id = emoji.id;
@@ -74,7 +74,7 @@ export function stickerLink(id: string) {
 }
 
 /** What a file is, from its first bytes: `png`, `gif`, `jpg`, `webp`, or `json` for a Lottie sticker, which Discord's upload doesn't take. */
-export function sniff(bytes: number[]) {
+export function sniff(bytes: number[] | Uint8Array) {
   if (startsWith(bytes, [137, 80, 78, 71, 13, 10, 26, 10])) return "png";
   if (startsWith(bytes, GIF8)) return "gif";
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return "jpg";
@@ -149,7 +149,7 @@ export class Job {
   name = "";
   tags = "";
   description = "";
-  bytes: number[] | undefined = undefined;
+  bytes: number[] | Uint8Array | undefined = undefined;
   ext = "";
   status = "";
   busy = false;

@@ -15,7 +15,7 @@ import {
   to_le_bytes as toLeBytes,
 } from "../../kit/helpers";
 
-export function open(bytes: number[]) {
+export function open(bytes: number[] | Uint8Array) {
   let big;
   const record = getField(bytes, range(0, 2));
   if (record != null && equal(record, MM)) {
@@ -59,7 +59,7 @@ export function unreadable() {
 }
 
 /** What the TIFF holds, without changing it. */
-export function inspect(bytes: number[]) {
+export function inspect(bytes: number[] | Uint8Array) {
   try {
     const tiff = requireValue(open(bytes));
     const [at, count] = requireValue(ifd0(tiff));
@@ -160,7 +160,7 @@ export class Report {
 }
 
 export class Tiff {
-  bytes: number[] = [];
+  bytes: number[] | Uint8Array = [];
   big = false;
   u16(at: number) {
     if (at < 0 || at + 2 > this.bytes.length) return;

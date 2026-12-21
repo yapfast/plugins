@@ -24,7 +24,7 @@ export function sentence(names: string[]) {
   } else if (names.length === 2) {
     const [a, b] = names;
     return `${a} and ${b} are typing`;
-  } else if (names.length >= 3) {
+  } else {
     const [a, b] = names;
     const rest = names.slice(2);
     return `${a}, ${b} and ${rest.length} other${rest.length === 1 ? "" : "s"} are typing`;

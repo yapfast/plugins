@@ -220,7 +220,7 @@ export class Png {
       }
     }
   }
-  feed(input: number[], out: number[]) {
+  feed(input: number[] | Uint8Array, out: number[]) {
     let at = 0;
     while (at < input.length) {
       const state = this.state;

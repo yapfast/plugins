@@ -215,7 +215,7 @@ export function stamp(now: number, rng: Rng) {
 export function tooltip(why: string, method: string) {
   if (why === "Off") return "File names stay as they are (anonymising is off)";
   if (why === "NotHere") return "File names stay as they are (not in this place)";
-  if (why === "Yes") return `File names are anonymised (${method})`;
+  return `File names are anonymised (${method})`;
 }
 
 export function methodName(method: string) {

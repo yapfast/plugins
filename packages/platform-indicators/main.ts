@@ -57,7 +57,7 @@ export class Rules {
 
   /** `both`, `words` or `icons`. */
   style = "Both";
-  look = new BadgeLook();
+  look = "Tint";
   wants(platform: string) {
     if (platform === "Desktop") return this.desktop;
     if (platform === "Mobile") return this.mobile;
@@ -327,7 +327,7 @@ export class Platform {
     if (kind === "Desktop") return "Desktop";
     if (kind === "Mobile") return "Mobile";
     if (kind === "Web") return "Web";
-    if (kind === "Console") return "Console";
+    return kind;
   }
 
   /** The short word on a member badge that names several. */
@@ -373,7 +373,7 @@ export class Status {
   static tone(kind: string) {
     if (kind === "Online") return "success";
     if (kind === "Idle") return "warning";
-    if (kind === "Dnd") return "accent";
+    return "accent";
   }
 }
 

@@ -170,7 +170,7 @@ function onCall(call: Json) {
     .map((p) => {
       const id = asString(p?.id);
       if (id == null) return;
-      return [bare(id), asBoolean(p?.streaming) ?? false];
+      return [bare(id), asBoolean(p?.streaming) ?? false] as const;
     })
     .filter((value) => value != null);
   retain(applied, (k, item) =>

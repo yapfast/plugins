@@ -223,12 +223,12 @@ export function extensions(list: string) {
 }
 
 /** A file's bytes as text: UTF-8 (a byte order mark dropped), UTF-16 with its byte order mark, or what `binary` says for anything else. */
-export function decoded(bytes: number[], binary: string) {
+export function decoded(bytes: number[] | Uint8Array, binary: string): string | { failure: string } {
   {
     const rest = stripPrefix(bytes, [0xef, 0xbb, 0xbf]);
     if (rest != null) return decoded(rest, binary);
   }
-  const utf = (rest: Uint8Array, big: boolean) => {
+  const utf = (rest: number[] | Uint8Array, big: boolean) => {
     const units = collect(
       mapValue(chunksExact(rest, 2), (pair) => {
         if (big) return fromBeBytes([pair[0], pair[1]]);
@@ -252,6 +252,7 @@ export function decoded(bytes: number[], binary: string) {
     if (binary === "Refuse") return failure("it isn't text");
     if (binary === "Lossy") return replaceText(fromUtf8Lossy(bytes), "\0", "");
     if (binary === "Base64") return base64Encode(bytes);
+    return failure("it isn't text");
   }
 }
 
@@ -438,15 +439,13 @@ function got(index: number, answer: Answer) {
     ui.toast(`Couldn't read ${name}`);
     return;
   }
-  let nextText;
   const text = decoded(entry, onBinary());
-  if (!failed(text)) {
-    nextText = text;
-  } else if (failed(text)) {
+  if (failed(text)) {
     const why = text.failure;
     ui.toast(`Couldn't copy ${name}: ${why}; the plugin's settings can copy such files too`);
     return;
   }
+  let nextText = text;
   if (host.boolean("unix_lines")) {
     nextText = replaceText(nextText, "\r\n", "\n");
   }

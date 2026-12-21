@@ -523,7 +523,7 @@ register({
           ui.row([ui.spinner("Asking Discord when your friendship began. Try again in a moment.")]),
         ];
       }
-      ui.dialog_about(target, ui.tree(rows));
+      if (rows) ui.dialog_about(target, ui.tree(rows));
     } else if (input.kind === "widget" && input.slot === "profile.badges" && input.id === "rank") {
       const subject = input.subject;
       const description = rankDetails(bare(subject));

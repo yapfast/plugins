@@ -64,7 +64,7 @@ export function bytesWords(bytes: number) {
 export class Held {
   constructor(private upload: number) {}
   read(offset: number, length: number) {
-    return mapErr(uploadsRead(this.upload, offset, length), (error: unknown) => toString(error));
+    return uploadsRead(this.upload, offset, length);
   }
   write(offset: number, bytes: number[]) {
     try {

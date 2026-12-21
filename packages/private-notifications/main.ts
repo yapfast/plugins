@@ -24,7 +24,7 @@ import {
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, putStored } from "../../kit/host";
-import { Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
+import { Named, Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
 import { room_parts } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
@@ -316,15 +316,13 @@ function resolveName(kind: string, id: string, fallback: string) {
     const named = list.candidate(kind, id);
     if (named != null) return named;
   }
-  const name =
-    kind === "servers" ? lists.find((list) => list.server_names[id] != null)?.server_names[id] : undefined;
-  const icon =
-    kind === "servers" ? (lists.find((list) => list.server_icons[id] != null)?.server_icons[id] ?? "") : "";
-  return {
-    id,
-    name: name ?? fallback,
-    icon,
-  };
+  if (kind === "servers") {
+    for (const list of lists) {
+      const server = list.server(id);
+      if (server) return server;
+    }
+  }
+  return new Named(id, fallback);
 }
 
 /** Gives a place its next level: none, then show, hide the text, ... and back to none. What was said. */
@@ -681,7 +679,7 @@ export class Level {
     if (kind === "Text") return "Hide text";
     if (kind === "Sender") return "Hide sender";
     if (kind === "Place") return "Hide all";
-    if (kind === "None") return "Don't show";
+    return "Don't show";
   }
 
   /** What was hidden, after "Hid". */

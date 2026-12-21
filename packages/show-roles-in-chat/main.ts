@@ -512,7 +512,7 @@ function drawPage() {
       if (!names.includes(pageRole)) {
         pageRole = clone(names[0]);
       }
-      const refs = names.map(asString);
+      const refs = names;
       rolesRows.push(
         uiLib.row([
           uiLib.setting_with("Role", "", [

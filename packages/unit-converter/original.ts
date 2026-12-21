@@ -18,7 +18,6 @@ import {
   iter_once as iterOnce,
   map as mapValue,
   parse as parseInteger,
-  range as kitRange,
   skip,
 } from "../../kit/helpers";
 export function lit(text: string) {
@@ -823,15 +822,11 @@ export class Rule {
     const matcher = Object.assign(new Matcher(), {
       text,
     });
-    return some(sequence(kitRange(0, end + 1)), (start) => {
-      const caps = Array.from(
-        {
-          length: this.caps + 1,
-        },
-        () => undefined,
-      );
-      return matcher.go(not_behind, start, caps, (at, item) => at === end);
-    });
+    for (let start = 0; start <= end; start++) {
+      const caps = Array.from({ length: this.caps + 1 }, () => undefined);
+      if (matcher.go(not_behind, start, caps, (at) => at === end)) return true;
+    }
+    return false;
   }
 
   /** `text.replaceAll(regex, convert)`. */

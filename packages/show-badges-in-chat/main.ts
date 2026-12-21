@@ -3,7 +3,6 @@ import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   clone,
   equal,
-  map_or as mapOr,
   get as getField,
   as_str as asString,
   sort_by_key as sortByKey,
@@ -170,7 +169,7 @@ export function layout(
           return (
             equal(nitro, kind === "DiscordNitro") &&
             badge.icon.length !== 0 &&
-            allows(mapOr(getField(rules.wheres, nextFamily), "all", asString), place)
+            allows(asString(getField(rules.wheres, nextFamily)) ?? "all", place)
           );
         })
         .map((badge) =>
@@ -443,7 +442,7 @@ function fetchLists() {
 }
 
 function takeList(tag: string, answer: Answer) {
-  const response = callValue("http.fetch", answer);
+  const response = callValue(answer);
   if (failed(response) || !isHttpSuccess(response)) return;
   const body = httpBody(response);
   if (failed(body)) return;

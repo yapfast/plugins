@@ -50,7 +50,7 @@ export function sounds(text: string) {
 }
 
 /** A WAV file's rate and first channel, 16-bit PCM. */
-export function readWav(file: number[]) {
+export function readWav(file: number[] | Uint8Array) {
   const bytes = file instanceof Uint8Array ? file : new Uint8Array(file);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const magic = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));

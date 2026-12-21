@@ -392,7 +392,7 @@ function handleReply(tag: string, answer: Answer) {
       .map((emoji) => {
         const id = asString(emoji?.id);
         if (id == null) return;
-        return [id, asString(emoji?.name) ?? "emoji"];
+        return [id, asString(emoji?.name) ?? "emoji"] as [string, string];
       })
       .filter((item) => item != null);
     currentEmojis[server] = clone(list);

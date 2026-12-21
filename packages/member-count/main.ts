@@ -1,4 +1,4 @@
-import { register, type Answer, type Batch, type Event, type Json, type Row, post } from "@yapfast/sdk";
+import { register, type Answer, type Batch, type Event, type Row, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
@@ -95,7 +95,7 @@ let pumping = false;
 let currentShown: string | undefined = undefined;
 
 /** What each tile was last given, so a same mark isn't sent twice. */
-let marks: Record<string, Json> = Object.create(null);
+let marks: Record<string, PlaceMark> = Object.create(null);
 
 function getStyle() {
   return host.string("number_style");
@@ -306,10 +306,9 @@ function draw() {
       }
       continue;
     }
-    const payload = mark.request().payload;
-    if (!equal(marks[id], payload)) {
+    if (!equal(marks[id], mark)) {
       mark.send();
-      marks[id] = payload;
+      marks[id] = mark;
     }
   }
   drawDialog();

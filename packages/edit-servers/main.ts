@@ -58,19 +58,6 @@ export function serversOf(answer: Answer) {
   return servers;
 }
 
-/** Yapfast's tabs cell (the kit has no builder for it). */
-export function tabs(id: string, pages: [string, unknown[]][]) {
-  const nextPages = pages.map(([label, rows]) => ({
-    label,
-    rows,
-  }));
-  return {
-    kind: "tabs",
-    id,
-    tabs: nextPages,
-  };
-}
-
 export class Edit {
   name = "";
   icon = "";
@@ -301,7 +288,7 @@ function dialog() {
     ui.row([ui.title("Local server settings")]),
     ui.row([ui.muted(original)]),
     ui.row([
-      tabs("tab", [
+      ui.tabs("tab", [
         ["Server", server],
         ["Colour", colour],
       ]),

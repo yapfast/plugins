@@ -296,7 +296,7 @@ function page() {
   const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
   const rows = uiLib.group("Lookup", [form(["country", "metadata"])]);
   const services = servicesKeys();
-  const keys = services.map(asString);
+  const keys = services;
   rows.push(...uiLib.group("Services", [form(keys)]));
   rows.push(...uiLib.group("Desktop app", [form(["native"])]));
   uiLib.set_slot("settings.page", uiLib.tree(rows));
@@ -340,7 +340,7 @@ function handleResults(ctx: Batch) {
 function handleCommand(command: Command) {
   try {
     load();
-    const url = requireValue(command.options.url).trim();
+    const url = String(requireValue(command.options.url)).trim();
     if (!url.startsWith("https://"))
       return {
         failed: {

@@ -77,7 +77,7 @@ export function reviewRows(review: Json, look: Look, expanded: boolean) {
   const when =
     look.hide_timestamps || isSystem(review)
       ? ""
-      : (mapValue(asInteger(getField(review, "timestamp")), date) ?? 0);
+      : (mapValue(asInteger(getField(review, "timestamp")), date) ?? "");
   const marks = [];
   if (isSystem(review)) {
     marks.push(ui.badge("System", "accent"));
@@ -342,7 +342,7 @@ function drawDialog() {
   const pageNumber = getField(entry, 0)[2];
   const answer = entry[1];
   const blocked = blockedIds();
-  const nextBlocked = blocked.map(asString);
+  const nextBlocked = blocked;
   ui.dialog(page(answer, name, pageNumber, withLook(), nextBlocked, currentExpanded, currentServer));
 }
 

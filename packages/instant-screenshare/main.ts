@@ -26,7 +26,7 @@ export const SECTIONS = [
 /** The share's size and rate the settings ask for; `undefined` is the one used last. */
 export function quality(resolution: string, fps: number) {
   const nextResolution = resolution === "last" ? undefined : Resolution.parse(resolution);
-  return [nextResolution, fps >= 1 ? Math.trunc(Math.min(120, Math.max(1, fps))) : undefined];
+  return [nextResolution, fps >= 1 ? Math.trunc(Math.min(120, Math.max(1, fps))) : undefined] as const;
 }
 
 /** Whether `rooms.list` says this room is a stage channel. */
@@ -36,9 +36,7 @@ export function isStage(room: string) {
       limit: 2000,
     }).call(),
   );
-  return (
-    Array.isArray(rooms) && rooms.some((roomView) => roomView?.room === room && roomView.kind === "stage")
-  );
+  return Array.isArray(rooms) && rooms.some((roomView) => roomView?.id === room && roomView.kind === "stage");
 }
 
 /** Whether this account is sharing a screen now (`voice.state`); false when unknown. */

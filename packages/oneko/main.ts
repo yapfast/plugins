@@ -75,7 +75,7 @@ export function catalogue() {
 }
 
 /** The atlas and the corner of the variant `key` (`group.name`). */
-export function packed(key: string) {
+export function packed(key: string): [string, number, number] | undefined {
   const index = success(json(VARIANTS));
   if (index == null) return;
   const groups = asArray(index?.groups);
@@ -208,7 +208,12 @@ export function rgb(hex: string) {
 }
 
 /** The variant's 256 x 128 sheet cut from its picture (PNG or GIF) at `origin`, recoloured as CursorBuddy's oneko.js does: every pure white pixel takes the fur colour, every pure black one the outline's. */
-export function recoloured(bytes: number[], [left, top]: number[], fur: number[], outline: number[]) {
+export function recoloured(
+  bytes: number[] | Uint8Array,
+  [left, top]: number[],
+  fur: number[],
+  outline: number[],
+) {
   try {
     const sheet = readSheet(new Uint8Array(bytes));
     const data = new Uint8Array(256 * 128 * 4);
@@ -558,7 +563,7 @@ function drawPage() {
   const chosenGroup = selected?.[0] ?? "Classic";
   const shownGroup = currentGroup ?? chosenGroup;
   const cell = (x: number, y: number) => [x * 32, y * 32, 32, 32];
-  const crop = (variant: Variant, item: number[]) => {
+  const crop = (variant: Variant, item: number[]): [number, number, number, number] => {
     const [x, y] = item;
     const cellValue = cell(x, y);
     const cx = cellValue[0];
@@ -568,7 +573,7 @@ function drawPage() {
     return [variant.origin[0] + cx, variant.origin[1] + cy, w, height];
   };
   const tile = (variant: Variant) => ({
-    kind: "tile",
+    kind: "tile" as const,
     id: `pick.${variant.key}`,
     src: variant.src,
     text: variant.name,

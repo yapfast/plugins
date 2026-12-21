@@ -41,26 +41,17 @@ import {
 import { formSections } from "../../kit/form";
 import { Host, appNowMs } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
-import { GROUPS } from "./perms";
+import { ADMINISTRATOR, GROUPS, bare, same, effective } from "../../kit/permissions";
 import { Picker as ScopePicker } from "../../kit/scope";
 import { overwrites_answer, type Overwrite, type RoomAccess } from "../../kit/server";
-import { discord_id, room_parts } from "../../kit/text";
+import { room_parts } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
-export const ADMINISTRATOR = 3;
 export const KEY = [1, 2, 3, 4, 5, 13, 28, 29, 30, 34, 41];
 export const FRESH_MS = 60_000;
 export const MOST = 250;
 export const OPTIONS = 64;
 export const PROFILES = 32;
-
-export function bare(id: string) {
-  return discord_id(id) ?? id.split(":").at(-1) ?? id;
-}
-
-export function same(a: string, b: string) {
-  return a === b || bare(a) === bare(b);
-}
 
 /** Every permission bit the viewer names. */
 export function everyBit() {
@@ -144,35 +135,6 @@ export function nameClash(roles: Role[], server: string, member: Member) {
       (name) => roles.filter((role) => !same(role.id, server) && role.name === name).length > 1,
     )
   );
-}
-
-/** What a member may do in a channel, as Discord works it out: Administrator holds everything; else @everyone's overwrite, then their roles' together, then their own. */
-export function effective(
-  base: number,
-  server: string,
-  ids: string[],
-  person: string,
-  overwrites: Overwrite[],
-) {
-  if (bitAnd(base, 2 ** ADMINISTRATOR) !== 0) return MAX;
-  let nextBits = base;
-  const everyone = overwrites.find((o) => o.isRole() && same(o.id, server));
-  if (everyone != null) {
-    nextBits = bitOr(bitRemove(nextBits, everyone.denyBits()), everyone.allowBits());
-  }
-  let [allow, deny] = [0, 0];
-  for (const overwrite of overwrites.filter(
-    (o) => o.isRole() && !same(o.id, server) && ids.some((id) => same(id, o.id)),
-  )) {
-    allow = bitOr(allow, overwrite.allowBits());
-    deny = bitOr(deny, overwrite.denyBits());
-  }
-  nextBits = bitOr(bitRemove(nextBits, deny), allow);
-  const own = overwrites.find((o) => !o.isRole() && same(o.id, person));
-  if (own != null) {
-    nextBits = bitOr(bitRemove(nextBits, own.denyBits()), own.allowBits());
-  }
-  return nextBits;
 }
 
 /** A set of bits as allowed (and everything else denied), as Discord's effective permissions read. */
@@ -722,7 +684,7 @@ function viewTree(view: View) {
   } else if (typeof target !== "string" && target?.variant === "User") {
     subtitle = "What their roles let them do, and which role gives each permission.";
   }
-  rows.push(ui.row([ui.muted(subtitle)]));
+  if (subtitle) rows.push(ui.row([ui.muted(subtitle)]));
   const entry = [view.target, Loaded.done(view.member), Loaded.done(view.details)] as const;
   if (entry[0] !== "Server" && entry[0]?.variant === "User" && entry[1] != null && entry[2] != null) {
     const member = entry[1];
@@ -908,7 +870,7 @@ function profileTree(profile: Profile) {
       const role = match;
       const name = same(role.id, profile.server) ? "@everyone" : asString(role.name);
       const swatch = ui.tip(ui.swatch(mapValue(role.colour, hex) ?? "", title), `Granted by ${name}`);
-      chips.push([role.position, swatch]);
+      chips.push([role.position, swatch] as const);
     }
   }
   sortByKey(chips, (item) => {
@@ -1398,7 +1360,7 @@ export class Kind {
     if (kind === "Here") return "In this channel";
     if (kind === "Owner") return "Server owner";
     if (kind === "Role") return "Role";
-    if (kind === "Member") return "Member";
+    return "Member";
   }
 }
 

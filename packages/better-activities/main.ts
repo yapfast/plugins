@@ -86,7 +86,7 @@ export function badgeParts(activities: [string, string][], specialFirst: boolean
   } else {
     text = "";
   }
-  return [Kind.withIcon(first[0]), text];
+  return [Kind.withIcon(first[0]) ?? "", text] as const;
 }
 
 export class Person {

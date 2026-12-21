@@ -4,8 +4,9 @@ The API 2 worker loads one script per plugin. Bun includes the imported parts of
 
 - [Voice Rejoin](../packages/voice-rejoin/main.ts) uses the SDK directly. Use [value](replies.ts) when only a successful answer matters. For calls that may finish later, pass the answer and a callback to `replies().receive`. Keep one tracker per plugin and pass each batch to its `event` handler. Use `settingsChanges()` for a subscription that stays active after the first result.
 - [Host](host.ts) reads the manifest defaults, receives live setting changes, correlates pending calls with their tags and keeps a local view of storage. Process the results of a batch before handling its timers and events. Treat a refusal or unsupported method as a possible answer.
-- [Requests](request.js) and [UI](ui.js) build API payloads. [Decorations](index.js) and [row marks](rows.js) implement the message and sidebar contracts.
-- [Helpers](helpers.js) contains collection, byte, string and result operations shared by the TypeScript plugins. Keep serialized field names stable when changing local types. Restore stored records into the expected shape before using their methods.
+- [Requests](request.ts) and [UI](ui.ts) build API payloads. [Decorations](index.ts) and [row marks](rows.ts) implement the message and sidebar contracts.
+- [Helpers](helpers.ts) contains collection, byte, string and result operations shared by the TypeScript plugins. Keep serialized field names stable when changing local types. Restore stored records into the expected shape before using their methods.
+- [Permissions](permissions.ts) applies Discord channel overwrites in the same order for Mod View Lite and Permissions Viewer. [Picker controls](choices.ts) provide the shared rows for people, roles and places. Create a [toast stack](toast-stack.ts) per plugin to track its own notifications and timers.
 - [Demo](demo/main.ts) exercises shared widgets in the production worker. The [harness](../harness/tests/kit_demo.test.ts) checks the page and migration of old settings.
 
 Prefer named imports for distinct symbols such as `MediaOptions` and `Host`. Keep a namespace when it makes related calls easier to follow, as in `uiLib.row([uiLib.title(name)])`. Mark type-only imports with `type`.
@@ -22,9 +23,9 @@ For plugins that use the Host cache, use `getStored(host, key)`, `putStored(host
 
 Use `encodeUtf8` and `decodeUtf8` from the [SDK](../vendor/sdk/README.md#text-and-bytes) for text in plugin callbacks. The kit's `as_bytes` returns a `Uint8Array`. Use `subarray` for a read-only range. Use `from_utf8` when malformed text should fail and `from_utf8_lossy` for previews. Test these calls in the worker. They require a worker with the local UTF-8 functions.
 
-Use `url_encode` from [text.js](text.js) for URL components. It escapes punctuation in path segments and query values, including the parentheses used in Markdown links. Use `as_bytes(text).toHex()` for lowercase hexadecimal keys and `Uint8Array.fromHex` to read them. The [CRC-32 helper](crc32.js) accepts byte arrays and typed views. For a PNG chunk, `crc32(data, crc32(kind))` checks both parts without concatenating them.
+Use `url_encode` from [text.ts](text.ts) for URL components. It escapes punctuation in path segments and query values, including the parentheses used in Markdown links. Use `as_bytes(text).toHex()` for lowercase hexadecimal keys and `Uint8Array.fromHex` to read them. The [CRC-32 helper](crc32.ts) accepts byte arrays and typed views. For a PNG chunk, `crc32(data, crc32(kind))` checks both parts without concatenating them.
 
-For a fixed file signature, export a constant from [markers.js](markers.js). Bun evaluates [fixedBytes](../scripts/fixed-bytes.ts) during the build and keeps only the arrays a bundle uses. Treat them as read-only and copy before modifying one.
+For a fixed file signature, export a constant from [markers.ts](markers.ts). Bun evaluates [fixedBytes](../scripts/fixed-bytes.ts) during the build and keeps only the arrays a bundle uses. Treat them as read-only and copy before modifying one.
 
 ## Bundling a port
 
@@ -32,7 +33,7 @@ The build imports the entry for registration and minifies the result. Source tes
 
 For a port that only uses the manifest with `Host.load`, import the settings subset.
 
-```js
+```ts
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 ```
 

@@ -91,9 +91,9 @@ export function row(parts: Part[], view: string) {
   return ui.row(
     shown.map((part) => {
       const kind = part.kind;
-      if (kind === "Same") return ui.text(part.text);
       if (kind === "Added") return ui.toned(ui.text(part.text), "success");
       if (kind === "Removed") return ui.toned(ui.text(`~~${part.text.trimEnd()}~~`), "danger");
+      return ui.text(part.text);
     }),
   );
 }

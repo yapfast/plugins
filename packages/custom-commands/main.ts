@@ -156,11 +156,8 @@ register({
             message: `No tag called \`${name}\`. /tags lists them.`,
           },
         };
-      let nextText;
       const expanded = fill(tag.text, parseArguments(String(command.options.args ?? "")));
-      if (!failed(expanded)) {
-        nextText = expanded;
-      } else if (failed(expanded)) {
+      if (failed(expanded)) {
         const why = expanded.failure;
         return {
           failed: {
@@ -171,7 +168,7 @@ register({
       if (command.options.private ?? tag.private)
         return {
           notice: {
-            text: nextText,
+            text: expanded,
           },
         };
       const room = (command.room || undefined) ?? openRoom();
@@ -183,7 +180,7 @@ register({
         };
       post("messages.send", {
         room,
-        body: nextText,
+        body: expanded,
       });
       return "none";
     } else if (selectedName === "tag-add") {

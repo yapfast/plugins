@@ -1136,7 +1136,7 @@ function readMore() {
 
 /** The picture a listed entry shows: what it was picked with, or what is known of it now. */
 function iconOf(list: string, entry: Named) {
-  if ((entry.icon?.length ?? 0) > 0) return entry.icon;
+  if (entry.icon) return entry.icon;
   if (list === "servers") return serverIcons[entry.id] ?? "";
   if (list === "people") return avatars[entry.id] ?? "";
   if (list === "channels")
@@ -1153,7 +1153,7 @@ function drawPage() {
   refreshCandidates();
   const config = withConfig();
   const number = (id: string, value: number, min: number, max: number, step: number) => ({
-    kind: "number",
+    kind: "number" as const,
     id,
     text: "",
     value: stringify(value),

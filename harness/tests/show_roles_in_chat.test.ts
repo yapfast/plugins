@@ -1,11 +1,9 @@
 import {
   Builder,
-  append,
+  settingsCaptions,
   asArray,
   asString,
-  folder,
   includes,
-  isEmpty,
   must,
   ok,
   size,
@@ -14,8 +12,6 @@ import {
   words,
 } from "../src/helpers";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { inspect } from "node:util";
 // Show Roles In Chat in the helper: the member list and profiles say who has
 // which role, and the author line and member rows show the highest.
@@ -120,7 +116,7 @@ test("hidden_roles_and_servers", async () => {
   await fake.menu("toggle-role", "1002:203");
   assert(fake.storage.lists?.["1002"] == null);
   assert.deepEqual(author(await fake.decorate("discord:1001:2001", "d:2", "100", "hi", false))[0]?.text, "Members");
-  const captions = sections_cover_every_setting(fake.slots["settings.page"], "show-roles-in-chat");
+  const captions = settingsCaptions(fake, { "seg.mode": "mode" });
   assert.deepEqual(captions.slice(0, 3), ["Where", "Which roles", "How it looks"], `${inspect(captions)}`);
   const page = words(fake.slots["settings.page"]);
   assert(
@@ -160,47 +156,3 @@ test("failed_server_list_is_quiet", async () => {
   assert.deepEqual(fake.toasts, []);
   fake.assert_clean();
 });
-
-// Every manifest setting is drawn once, in a section's form under a caption
-// (or, for the mode, the page's segmented control),
-// and the page has no catch-all form.
-function sections_cover_every_setting(page, port) {
-  const manifest = must(JSON.parse(must(fs.readFileSync(path.join(folder(port), "yapfast-plugin.json"), "utf8"))));
-  const keys = must(asArray(manifest.settings)).map((s) => must(asString(s.key)));
-  const drawn: any[] = [];
-  const captions: any[] = [];
-  for (const row of must(asArray(page.rows))) {
-    for (const cell of must(asArray(row?.cells))) {
-      {
-        const matchValue = asString(cell.kind);
-        if (matchValue === "caption") {
-          captions.push(must(asString(cell.text)));
-        } else if (matchValue === "settings_form") {
-          {
-            const options = must(asArray(cell.options));
-            assert(!isEmpty(options), `a form of every setting: ${cell}`);
-            append(
-              drawn,
-              options.map((key) => must(asString(key))),
-            );
-          }
-        } else if (
-          matchValue === "setting" &&
-          (asArray(cell.cells) ?? []).flat().some((c) => c.kind === "segmented" && c.id === "seg.mode")
-        ) {
-          {
-            drawn.push("mode");
-          }
-        } else {
-          {
-          }
-        }
-      }
-    }
-  }
-  const sorted = structuredClone(drawn);
-  sorted.sort();
-  keys.sort();
-  assert.deepEqual(sorted, keys, `each setting drawn once`);
-  return captions;
-}

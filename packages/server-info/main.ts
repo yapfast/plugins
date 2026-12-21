@@ -340,7 +340,7 @@ function handleReply(tag: string, answer: Answer) {
             const owner = clone(about.owner);
             remove(problems, id);
             insert(currentAbout, id, about);
-            if (owner != null) {
+            if (typeof owner === "string") {
               askOwner(owner);
             }
           }
@@ -357,7 +357,7 @@ function handleReply(tag: string, answer: Answer) {
         mark(id);
       } else {
         const owner = stripPrefix(tag, "owner:");
-        if (owner != null) {
+        if (typeof owner === "string") {
           if (answer !== "unsupported" && "ok" in answer) {
             const found = answer.ok;
             const name =
@@ -371,7 +371,7 @@ function handleReply(tag: string, answer: Answer) {
           }
         } else {
           const owner = stripPrefix(tag, "ownerp:");
-          if (owner != null) {
+          if (typeof owner === "string") {
             let name;
             if (answer !== "unsupported" && "ok" in answer) {
               const found = answer.ok;
@@ -545,7 +545,7 @@ function facts(rows: Json[], id: string, about: any) {
   const on = (key: string) => host.boolean(key);
   const pair = (label: string, value: Cell) => rows.push(uiLib.row([uiLib.muted(label), value]));
   const owner = on("owner") ? about.owner : undefined;
-  if (owner != null) {
+  if (typeof owner === "string") {
     let shown;
     const name = getField(owners, owner);
     if (name != null) {
@@ -630,7 +630,7 @@ register({
       const shown = currentShown;
       if (shown != null) {
         const owner = getField(currentAbout, shown)?.owner;
-        if (owner != null) {
+        if (typeof owner === "string") {
           uiLib.open_profile(owner, shown);
         }
       }

@@ -71,7 +71,11 @@ export type Options = {
 export const Shape = {
   parse: (value: string) => value,
 };
-const handAt = (frame: number) => readSheet(base64_decode(hands[frame]));
+const handAt = (frame: number) => {
+  const bytes = base64_decode(hands[frame]);
+  if (!bytes) throw Error("Invalid hand frame");
+  return readSheet(bytes);
+};
 
 // Spread the ten hand poses across timer ticks to keep the worker responsive.
 

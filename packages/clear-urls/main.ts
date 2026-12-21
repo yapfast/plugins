@@ -2,7 +2,7 @@ import { register, type Answer, type Batch, type Command, type Hook } from "@yap
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
+  get as getField,
   error as failure,
   failed as isFailure,
   from_utf8 as fromUtf8,
@@ -10,9 +10,7 @@ import {
   http_HttpResponse_is_success as successful,
   http_body as httpBody,
   log_warn as logWarn,
-  map_err as mapErr,
   reason as answerReason,
-  to_string as stringify,
 } from "../../kit/helpers";
 import { Cleaner, cleanText } from "./clean";
 import { formSections } from "../../kit/form";
@@ -118,32 +116,13 @@ function refreshPage() {
 }
 /** Builds the cleaner from the rule list that came, or says why it didn't. */
 function arrived(answer: Answer) {
-  let body;
+  let text: string | { failure: string };
   if (answer !== "unsupported" && "ok" in answer) {
-    const value = answer.ok;
-    body = andThen(
-      mapErr(value, (error: unknown) => stringify(error)),
-      (response) => {
-        const bytes = httpBody(response);
-        if (!successful(response)) return failure(`answered ${response.status}`);
-        if (!isFailure(bytes)) {
-          return mapErr(fromUtf8(bytes), (error: unknown) => stringify(error));
-        } else if (isFailure(bytes)) {
-          const error = bytes.failure;
-          return failure(error);
-        }
-      },
-    );
-  } else if (
-    (answer !== "unsupported" && "denied" in answer) ||
-    (answer !== "unsupported" && "error" in answer)
-  ) {
-    const reason = answerReason(answer);
-    body = failure(reason);
-  } else {
-    body = failure("no answer");
-  }
-  const text = body;
+    const response = answer.ok;
+    const bytes = httpBody(response);
+    if (!successful(response)) text = failure(`answered ${getField(response, "status")}`);
+    else text = isFailure(bytes) ? bytes : fromUtf8(bytes);
+  } else text = failure(answerReason(answer) ?? "no answer");
   if (!isFailure(text)) {
     const cleaner = Cleaner.create(text, host.boolean("whole_name"));
     if (!cleaner || !cleaner.sites()) {

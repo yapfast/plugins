@@ -2,6 +2,7 @@ import { register, type Answer, type Batch, type Event, type Fields, type Json }
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
+  isHttpResponse,
   eq_ignore_ascii_case as equalIgnoreCase,
   insert,
   sort_by_key as sortByKey,
@@ -415,7 +416,7 @@ function orgsOf(answer: Answer) {
     if (!(answer !== "unsupported" && "ok" in answer)) return;
     const value = answer.ok;
     const response = requireValue(success(value));
-    if (response.status !== 200) return;
+    if (!isHttpResponse(response) || response.status !== 200) return;
     const body = requireValue(success(httpBody(response)));
     const list = requireValue(success(jsonFromSlice(body)));
     return Array.isArray(list)
@@ -628,7 +629,7 @@ function getTree(shown: Conn[], orgs: string[]) {
       rows.push(uiLib.row([uiLib.tip(uiLib.muted(`+${lengthOf(rest)} more`), namesOf(rest))]));
     }
   }
-  return [uiLib.tree(rows), targets];
+  return [uiLib.tree(rows), targets] as const;
 }
 
 function openUrl(url: string) {

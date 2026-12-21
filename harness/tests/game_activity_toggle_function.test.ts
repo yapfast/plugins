@@ -46,8 +46,7 @@ test("hidden_state_is_restored_at_start_only_when_asked_and_a_refusal_rolls_back
   assert(includes(must(refused.toasts.at(-1)), "not now"));
 });
 
-test("the_menu_row_is_gated_on_own_which_the_real_host_never_matches", async () => {
-  // Manifest fact for the host-bugs list (seed #5): `when.own` on the user menu.
+test("the_menu_row_is_restricted_to_your_own_profile", async () => {
   const fake = await new Builder("game-activity-toggle").start();
   assert.deepEqual(fake.manifest.menus?.[0]?.when?.own, true);
 });

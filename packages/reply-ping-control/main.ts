@@ -2,6 +2,7 @@ import { register, type Batch, type Event, type Hook, type NotificationPending }
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
+  isMessage,
   actions_reply_ping as actionsReplyPing,
   and_then as andThen,
   as_array as asArray,
@@ -13,7 +14,6 @@ import {
   has as hasField,
   is_some_and as matchesValue,
   map as mapValue,
-  ok as success,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { notification, reply_ping as replyPing } from "../../kit/hooks";
@@ -113,7 +113,7 @@ function repliedTo(room: string, message: string) {
   if (result == null) return;
   if (hasField(result, "ok")) {
     const value = result.ok;
-    return success(value);
+    return isMessage(value) ? value : undefined;
   } else {
     return;
   }
@@ -322,7 +322,12 @@ function handleHook(hook: Hook) {
   const match = andThen(draft.reply_to, (id) => repliedTo(draft.room, id));
   if (match == null) return "unchanged";
   const message = match;
-  const decisionValue = decision(draft.room, message.author.id, message.author.own, message.author.bot);
+  const decisionValue = decision(
+    draft.room,
+    message.author.id,
+    message.author.own ?? false,
+    message.author.bot ?? false,
+  );
   if (decisionValue == null) return "unchanged";
   const ping = decisionValue;
   const outcome = replyPing(draft, ping);

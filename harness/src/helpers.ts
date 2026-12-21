@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import type { Fake } from "./fake";
 export { test } from "./worker";
 export { Builder, Fake, folder, root } from "./fake";
 export { base64, unbase64, ok, denied, pending, http_text, local_offset_minutes, person, message } from "./parent";
@@ -85,4 +87,29 @@ export function intBytes(n: number, width: number, le: boolean) {
   if (le) b.writeUIntLE(n, 0, width);
   else b.writeUIntBE(n, 0, width);
   return b;
+}
+
+// Each setting must appear exactly once. An empty form would show every setting.
+export function settingsCaptions(fake: Fake, controls: Record<string, string> = {}) {
+  const page = fake.slots["settings.page"];
+  const expected = must(asArray(fake.manifest.settings)).map((item) => must(asString(item.key)));
+  const drawn: string[] = [];
+  const captions: string[] = [];
+  for (const row of must(asArray(page.rows))) {
+    for (const cell of must(asArray(row.cells))) {
+      if (cell.kind === "caption") captions.push(must(asString(cell.text)));
+      if (cell.kind === "settings_form") {
+        const keys = must(asArray(cell.options));
+        assert(keys.length, "A settings form must list its keys");
+        drawn.push(...keys.map((key) => must(asString(key))));
+      }
+      if (cell.kind === "setting") {
+        for (const widget of (cell.cells ?? []).flat()) {
+          if (widget.kind === "segmented" && Object.hasOwn(controls, widget.id)) drawn.push(controls[widget.id]);
+        }
+      }
+    }
+  }
+  assert.deepEqual(drawn.sort(), expected.sort(), "each setting drawn once");
+  return captions;
 }

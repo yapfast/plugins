@@ -92,7 +92,7 @@ export class Scan {
       at: 12,
     });
   }
-  static drops(options: Options, fourcc: number[]) {
+  static drops(options: Options, fourcc: number[] | Uint8Array) {
     if (options.mode !== "All") return false;
     if (
       equal(fourcc, VP8) ||
@@ -108,7 +108,7 @@ export class Scan {
   }
 
   /** Reads up to `budget` chunk headers; `done` when there are no more. */
-  step(read: (offset: number, length: number) => number[] | undefined, budget: number) {
+  step(read: (offset: number, length: number) => number[] | Uint8Array | undefined, budget: number) {
     try {
       if (!this.started) {
         const head = requireValue(read(0, 12));
@@ -247,7 +247,7 @@ export class Webp {
       Webp.emit(out, fourcc, data);
     }
   }
-  feed(input: number[], out: number[]) {
+  feed(input: number[] | Uint8Array, out: number[]) {
     let at = 0;
     while (at < input.length) {
       const state = this.state;

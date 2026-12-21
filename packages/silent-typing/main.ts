@@ -8,7 +8,6 @@ import {
   timers_after as after,
   split as splitText,
   retain,
-  otherwise,
   as_str as asString,
   to_string as toString,
   contains_key as hasKey,
@@ -19,7 +18,7 @@ import {
 import { formSections } from "../../kit/form";
 import { Clock, Host, integerSetting, putStored } from "../../kit/host";
 import { redecorate } from "../../kit/index";
-import { Scope, Picker, EXCEPT, ONLY } from "../../kit/scope";
+import { Named, Scope, Picker, EXCEPT, ONLY } from "../../kit/scope";
 import { is_dm as isDm, room_parts as roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
@@ -161,12 +160,7 @@ function flipChannel(room: string) {
   if (listedPlace === "Channel") {
     retain(picker.scope.channels, (channel) => channel.id !== room);
   } else if (listedPlace === "No") {
-    const named = otherwise(picker.candidate("channels", room), () => ({
-      id: room,
-      name: clone(here),
-      icon: "",
-    }));
-    picker.scope.channels.push(named);
+    picker.scope.channels.push(picker.candidate("channels", room) ?? new Named(room, here));
   }
   save();
   return report(room, here);
@@ -176,16 +170,12 @@ function flipChannel(room: string) {
 function flipServer(room: string) {
   const server = serverOf(room);
   if (server == null) return "Direct messages have no server.";
-  const name = clone(getField(picker.server_names, server)) ?? "this server";
+  const entry = picker.server(server);
+  const name = entry?.name ?? "this server";
   if (picker.scope.servers.some((nextListed) => nextListed.id === server)) {
     retain(picker.scope.servers, (nextListed) => nextListed.id !== server);
   } else {
-    const icon = clone(getField(picker.server_icons, server)) ?? "";
-    picker.scope.servers.push({
-      id: server,
-      name: name,
-      icon,
-    });
+    picker.scope.servers.push(entry ?? new Named(server, name));
   }
   save();
   return report(room, name);

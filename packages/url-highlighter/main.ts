@@ -74,7 +74,7 @@ export function answer(
       }),
       (item) => {
         const [word, pattern] = item;
-        return Mark.create(asString(word), style).withColour(pattern.colour).tip(says(pattern));
+        return Mark.create(String(word), style).withColour(pattern.colour).tip(says(pattern));
       },
     ),
   );

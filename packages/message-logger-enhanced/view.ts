@@ -96,7 +96,7 @@ export function draw(log: Rec[], view: View) {
   const visibleAllTabs = log.filter(
     (rec) => view.filter.trim().length === 0 || passes(view.filter, rec, view.names),
   ).length;
-  const tabWords = Status.tab(view.tab);
+  const tabWords = Status.tab(view.tab) ?? TABS[0];
   const rows = [
     ui.row([ui.segmented("tab", TABS, tabWords)]),
     ui.row([ui.input("filter", "Filter Messages", view.filter)]),

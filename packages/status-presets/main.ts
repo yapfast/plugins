@@ -256,7 +256,7 @@ function handleCommand(command: Command) {
           },
         };
       const preset = Object.assign(new Preset(), {
-        text: requireValue(command.options.text).trim(),
+        text: String(requireValue(command.options.text)).trim(),
         emoji: (asString(command.options.emoji) ?? "").trim(),
         minutes: Math.trunc(Math.max(Number(command.options.minutes ?? 0), 0)),
         clear: "",

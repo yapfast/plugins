@@ -48,27 +48,39 @@ test("the bundle keeps full imports separate from settings and drops unused expo
     ];
     const meta = { api: 2, script: "plugin.js", name: "Example", settings };
     await Bun.write(join(dir, "yapfast-plugin.json"), JSON.stringify(meta));
-    await Bun.write(join(dir, "main.ts"), `
+    await Bun.write(
+      join(dir, "main.ts"),
+      `
       import full from "./yapfast-plugin.json";
       import compact from "./yapfast-plugin.json?settings" with { type: "json" };
       export function testOnly() { return "unused test code"; }
       yapfast.register({ full, compact });
-    `);
-    const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "../scripts/build.ts"), "example"], {
-      cwd: root,
-    });
+    `,
+    );
+    const result = Bun.spawnSync(
+      [process.execPath, join(import.meta.dir, "../scripts/build.ts"), "example"],
+      {
+        cwd: root,
+      },
+    );
     if (!result.success) throw Error(result.stderr.toString());
     const script = await Bun.file(join(dir, "plugin.js")).text();
     expect(script).not.toContain("unused test code");
-    let registered;
-    new Function("yapfast", script)({ register(value: unknown) { registered = value; } });
+    let registered: unknown;
+    new Function("yapfast", script)({
+      register(value: unknown) {
+        registered = value;
+      },
+    });
     expect(registered).toEqual({
       full: meta,
-      compact: { settings: [
-        { key: "size", type: "integer", min: 4 },
-        { key: "color", type: "select", options: ["blue"] },
-        { key: "on", type: "bool", default: false },
-      ] },
+      compact: {
+        settings: [
+          { key: "size", type: "integer", min: 4 },
+          { key: "color", type: "select", options: ["blue"] },
+          { key: "on", type: "bool", default: false },
+        ],
+      },
     });
   } finally {
     rmSync(root, { recursive: true, force: true });

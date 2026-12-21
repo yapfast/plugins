@@ -46,7 +46,7 @@ let waiting = 0;
 /** The count of the last finished read, if there was one. */
 let onlineNow: number | undefined;
 let servers: number | undefined;
-let shown: [string, Json][] = [];
+let shown: [string, object | null][] = [];
 
 function wants(which: string) {
   const mode = host.string("mode");
@@ -56,7 +56,7 @@ function wants(which: string) {
 }
 
 function draw() {
-  const now: [string, Json][] = [];
+  const now: [string, object | null][] = [];
   for (const [which, count, noun, label] of [
     [FRIENDS, onlineNow, "online", "Friends online"],
     [SERVERS, servers, "servers", "Servers"],

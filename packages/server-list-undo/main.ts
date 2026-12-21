@@ -110,7 +110,7 @@ export function dialog(draft: Draft) {
   const chosen = filterValue(swatchOf(draft.colour), (item) => draft.own == null);
   const tiles = COLOURS.map(([, name], i) => {
     return {
-      kind: "tile",
+      kind: "tile" as const,
       id: `c.${i}`,
       text: "",
       src: `asset:assets/swatch-${String(i).padStart(2, "0")}.png`,

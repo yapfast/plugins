@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.write-uppercase",
   "name": "Write Uppercase",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Capitalises the first letter of every sentence in what you send, with a list of words to leave alone, and code and links untouched. A port of Equicord's WriteUpperCase and BetterDiscord's WriteUppercase.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

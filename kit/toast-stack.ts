@@ -1,6 +1,6 @@
 import { post, type Json } from "@yapfast/sdk";
-import * as ui from "../../kit/ui";
-import { room_parts, server_id } from "../../kit/text";
+import * as ui from "./ui";
+import { room_parts, server_id } from "./text";
 
 type Toast = {
   avatar?: string;
@@ -16,7 +16,7 @@ type Entry = {
   message: string;
 };
 
-export class Stack {
+export class ToastStack {
   private entries: Entry[] = [];
   private next = 0;
   private names = new Map<string, string>();

@@ -1,4 +1,4 @@
-import { post, register, type Batch, type Event, type Json } from "@yapfast/sdk";
+import { post, register, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
@@ -72,7 +72,7 @@ const host = new Host();
 let ghosts: Ghost[] = [];
 let loaded = false;
 /** What the button last said, so an unchanged state sends nothing. */
-let shown: Json | undefined;
+let shown: object | null | undefined;
 /** The DM rows badged now (`ui.mark_row`), to take back the ones no longer waiting. */
 let badged: string[] = [];
 

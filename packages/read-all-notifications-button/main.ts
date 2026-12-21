@@ -34,7 +34,7 @@ export function pick(servers: Server[], planMode: string, off: string[], only: s
 
 /** A picker's ids (`discord:<server>`) as plain server ids. */
 export function serverIds(value: Json | undefined) {
-  let all;
+  let all: string[];
   if (value != null && Array.isArray(value)) {
     all = value.map((item) => asString(item)).filter((value) => value != null);
   } else if (value != null && typeof value === "string" && value.length !== 0) {

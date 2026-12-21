@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.hide-servers",
   "name": "Hide Servers",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Hide servers and folders from the server rail with a right click (Hide server, Hide folder). A Hidden servers button at the foot of the rail shows how many are hidden and brings them back one by one or all at once. A port of Equicord's HideServers and BetterDiscord's ServerHider.",
   "authors": [
     "6gah"

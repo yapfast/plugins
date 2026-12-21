@@ -166,7 +166,7 @@ export class Playing {
   art = "";
   uri = "";
   static read(value: Json) {
-    let artists;
+    let artists: string[];
     const names = getField(value, "artists");
     if (Array.isArray(names)) {
       artists = names.map(asString).filter((value) => value != null);

@@ -263,7 +263,7 @@ export class Opts {
   unread = false;
   unpin_button = false;
   fold_button = false;
-  look = new BadgeLook();
+  look = "Tint";
   fold_rest = false;
   groups: string | undefined = undefined;
 
@@ -365,7 +365,7 @@ function apply() {
   const now = [];
   for (const mark of marks) {
     if (mark.send()) {
-      const room = asString(mark.request().payload?.room);
+      const room = asString(mark.room);
       if (room != null) {
         now.push(room);
       }

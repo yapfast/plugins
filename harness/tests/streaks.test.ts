@@ -1,11 +1,8 @@
 import {
   Builder,
-  append,
+  settingsCaptions,
   asArray,
-  asString,
-  folder,
   includes,
-  isEmpty,
   must,
   ok,
   range,
@@ -13,8 +10,6 @@ import {
   words,
 } from "../src/helpers";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 // Streaks in the helper: days both wrote make a badge after their name.
 const DAY = 86_400_000;
 // The harness's clock: 2026-01-01 00:00 UTC.
@@ -104,7 +99,7 @@ test("their_messages_in_servers_carry_the_dm_streak_when_asked", async () => {
   assert((await fake.decorate("discord:1:2", "d:901", "659426966151757824", "someone else", false))?.author == null);
   const home = await fake.decorate(ROOM, "d:1false", ADA, "hello", false);
   assert.deepEqual(home.author?.[0]?.tooltip, "3 day streak", `${home}`);
-  const captions = sections_cover_every_setting(fake.slots["settings.page"], "streaks");
+  const captions = settingsCaptions(fake);
   assert.deepEqual(captions, ["Where it shows", "Colours", "Counting"]);
   await fake.input({ kind: "widget", slot: "settings.page", id: "#opened", value: "", subject: "" });
   assert(includes(words(fake.slots["settings.page"]), "Elite #9b39fe"));
@@ -126,40 +121,4 @@ function history_with(person) {
     }
   }
   return all;
-}
-
-// Every manifest setting is drawn once, in a section's form under a caption,
-// and the page has no catch-all form.
-function sections_cover_every_setting(page, port) {
-  const manifest = must(JSON.parse(must(fs.readFileSync(path.join(folder(port), "yapfast-plugin.json"), "utf8"))));
-  const keys = must(asArray(manifest.settings)).map((s) => must(asString(s.key)));
-  const drawn: any[] = [];
-  const captions: any[] = [];
-  for (const row of must(asArray(page.rows))) {
-    for (const cell of must(asArray(row?.cells))) {
-      {
-        const matchValue = asString(cell.kind);
-        if (matchValue === "caption") {
-          captions.push(must(asString(cell.text)));
-        } else if (matchValue === "settings_form") {
-          {
-            const options = must(asArray(cell.options));
-            assert(!isEmpty(options), `a form of every setting: ${cell}`);
-            append(
-              drawn,
-              options.map((key) => must(asString(key))),
-            );
-          }
-        } else {
-          {
-          }
-        }
-      }
-    }
-  }
-  const sorted = structuredClone(drawn);
-  sorted.sort();
-  keys.sort();
-  assert.deepEqual(sorted, keys, `each setting drawn once`);
-  return captions;
 }

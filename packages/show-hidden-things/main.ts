@@ -335,7 +335,7 @@ function handleReply(tag: string, answer: Answer) {
     if (id != null) {
       const about = aboutAnswer(answer);
       if (about != null) {
-        insert(moderator, id, mayTimeOut(about.permissions));
+        insert(moderator, id, typeof about.permissions === "string" && mayTimeOut(about.permissions));
         insert(currentAbout, id, about);
         getMark(id);
       }

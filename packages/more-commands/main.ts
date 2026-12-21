@@ -14,11 +14,9 @@ import {
   is_some_and as matchesValue,
   is_uppercase as isUppercase,
   json,
-  map as mapOptional,
   ok as success,
   rem_euclid as modulo,
   strip_prefix as stripPrefix,
-  trim,
 } from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText, settingField, settingRows } from "../../kit/host";
 import * as ui from "../../kit/ui";
@@ -379,7 +377,7 @@ register({
       if (typeof victim !== "string") return "none";
       nextText = `*slaps ${victim} around a bit with a large trout*`;
     } else if (name === "freaky") {
-      const said = (mapOptional(args.message, trim) || undefined) ?? "freaky";
+      const said = (typeof message === "string" && message.trim()) || "freaky";
       let out = freaky(said);
       if (currentHost.boolean("freaky_ending")) {
         out += withRandom(4) === 0 ? " 👅" : " ❤️";
@@ -407,7 +405,7 @@ register({
       if (typeof text !== "string") return "none";
       nextText = `${text.split(/\s+/u).filter(Boolean).length} words, ${[...text].filter((c) => isAlphanumeric(c)).length} letters`;
     } else if (name === "gettime") {
-      nextText = time(appNowMs(), clamp(args.hours ?? 0, -12, 14));
+      nextText = time(appNowMs(), clamp(Number(args.hours ?? 0), -12, 14));
     } else if (name === "randomanimal") {
       const host = args.animal === "dog" ? "api.thedogapi.com" : "api.thecatapi.com";
       const request = httpGet(`https://${host}/v1/images/search`);

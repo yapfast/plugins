@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.userpfp",
   "name": "UserPFP",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Custom avatars for people, from the shared UserPFP database and from a list of your own, shown on their profile card, the one place Yapfast draws a plugin's avatar today. A port of Equicord's UserPFP.",
   "authors": [
     "6gah"

@@ -2,7 +2,6 @@ import { call, register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
   clamp,
   has as hasField,
   is_finite as isFinite,
@@ -133,7 +132,7 @@ function drawDialog() {
   const nextPresets = presets(host.string("fps_presets"), max);
   if (nextPresets.length !== 0) {
     const nextLabels = nextPresets.map((fps) => `${fps} fps`);
-    const shown = nextLabels.map(asString);
+    const shown = nextLabels;
     const nextCurrent = nextLabels[nextPresets.indexOf(currentFps)] ?? "";
     rows.push(ui.row([ui.segmented("preset", shown, nextCurrent)]));
   }

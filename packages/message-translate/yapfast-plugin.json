@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-translate",
   "name": "Message Translate",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Choose Translate this message from a message’s menu to see the translation below it. The selected service (Google Translate or DeepL) receives the message text. Automatic translation is off by default. Direct messages and group chats require a separate opt-in for automatic translation.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

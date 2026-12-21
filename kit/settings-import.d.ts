@@ -19,6 +19,12 @@ declare module "jpeg-js/lib/decoder" {
 }
 
 declare module "omggif" {
+  export class GifReader {
+    constructor(buffer: Uint8Array);
+    width: number;
+    height: number;
+    decodeAndBlitFrameRGBA(frame: number, output: Uint8Array): void;
+  }
   export class GifWriter {
     constructor(
       buffer: Uint8Array,

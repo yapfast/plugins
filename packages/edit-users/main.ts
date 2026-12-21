@@ -46,19 +46,6 @@ export function chosenPlaces(on: (value: string) => boolean) {
   return chosen.length !== PLACES.length ? chosen : undefined;
 }
 
-/** Yapfast's tabs cell (the kit has no builder for it): one tab per `(label, rows)`. */
-export function tabs(id: string, pages: [string, unknown[]][]) {
-  const nextPages = pages.map(([label, rows]) => ({
-    label,
-    rows,
-  }));
-  return {
-    kind: "tabs",
-    id,
-    tabs: nextPages,
-  };
-}
-
 /** What an edit changes, for its row on the page. */
 export function summary(edit: Edit) {
   const parts = [];
@@ -191,7 +178,7 @@ function drawDialog() {
   }
   rows.push(
     ui.row([
-      tabs("tab", [
+      ui.tabs("tab", [
         ["User", user],
         ["Name Color", colour],
       ]),

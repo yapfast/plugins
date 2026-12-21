@@ -171,7 +171,7 @@ export function card(embed: any, pictures: boolean) {
   }
   return uiLib.embed(
     Embed.prototype.colourCode.call(embed) ?? "",
-    cells.map((row) => row.cells?.[0]),
+    cells.flatMap((row) => row.cells?.slice(0, 1) ?? []),
   );
 }
 const currentHost = new Host();

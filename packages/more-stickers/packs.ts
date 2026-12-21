@@ -115,10 +115,10 @@ export function linePackInHtml(html: string) {
 
 /** Where LINE keeps a pack's list. */
 export function metaUrl(line: LinePack) {
-  if (typeof line !== "string" && line?.variant === "Stickers") {
+  if (line.variant === "Stickers") {
     const id = line.data;
     return `${CDN}/stickershop/v1/product/${id}/iphone/productInfo.meta`;
-  } else if (typeof line !== "string" && line?.variant === "Emoji") {
+  } else {
     const id = line.data;
     return `${CDN}/sticonshop/v1/${id}/sticon/iphone/meta.json`;
   }
@@ -134,10 +134,10 @@ export function storeUrl(line: LinePack, language: string) {
   } else {
     lang = language;
   }
-  if (typeof line !== "string" && line?.variant === "Stickers") {
+  if (line.variant === "Stickers") {
     const id = line.data;
     return `https://store.line.me/stickershop/product/${id}/${lang}`;
-  } else if (typeof line !== "string" && line?.variant === "Emoji") {
+  } else {
     const id = line.data;
     return `https://store.line.me/emojishop/product/${id}/${lang}`;
   }

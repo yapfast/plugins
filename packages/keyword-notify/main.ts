@@ -24,7 +24,7 @@ import {
 import { Editor, fromRows, plain } from "./editor";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
 import { migrate } from "../../kit/settings";
-import { Stack } from "./stack";
+import { ToastStack } from "../../kit/toast-stack";
 import { discord_id, is_dm } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
@@ -45,7 +45,7 @@ export function readable(text: string, names: Record<string, string>) {
 }
 
 const host = new Host();
-const stack = new Stack();
+const stack = new ToastStack();
 let currentOpen = "";
 const waiting: [MessageView, string][] = [];
 

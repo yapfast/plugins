@@ -449,7 +449,7 @@ function drawPicker() {
   }
   truncate(zones, OPTIONS);
   const options = collect(mapValue(sequence(zones), (zone) => option(zone)));
-  const nextOptions = options.map((item) => asString(item));
+  const nextOptions = options;
   const chosen = mapValue(nextPicker.chosen, option) ?? "";
   const rows = [
     uiLib.row([uiLib.title("Timezones")]),
@@ -611,7 +611,7 @@ function drawPage() {
       return name === pageFriend;
     })
       ? pageFriend
-      : asString(options[0][0]);
+      : options[0][0];
     rows.push(
       uiLib.row([
         uiLib.setting_with("Set a friend's timezone", "", [

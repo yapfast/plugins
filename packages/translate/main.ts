@@ -345,7 +345,7 @@ function page() {
     const options = languageOptions(auto, search, current);
     const names = options.map((nextItem) => {
       const name = nextItem[1];
-      return asString(name);
+      return name;
     });
     const chosen =
       mapValue(
@@ -355,7 +355,7 @@ function page() {
         }),
         (nextItem) => {
           const name = nextItem[1];
-          return asString(name);
+          return name;
         },
       ) ?? "";
     languages.push(
@@ -550,7 +550,7 @@ register({
   command(command: Command) {
     const text = command.options.text;
     if (typeof text !== "string") return "none";
-    const to = otherwise(command.options.to, () => currentHost.string("to"));
+    const to = asString(command.options.to) ?? currentHost.string("to");
     getRequest(text, to, "Text");
     return "none";
   },

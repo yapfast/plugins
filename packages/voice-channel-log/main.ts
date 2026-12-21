@@ -319,11 +319,11 @@ function show(room: string | undefined) {
       if (entry?.variant === "Full") {
         const who = entry.data[1];
         const what = entry.data[2];
-        return [asString(who), asString(what)];
+        return [who, what];
       }
       if (entry?.variant === "Line") {
         const line = entry.data[1];
-        return [asString(line), ""];
+        return [line, ""];
       }
     })();
     if (!result) continue;

@@ -48,7 +48,7 @@ export function fenceOpen(line: string) {
   const c = filterValue(dataChars(rest).next(), (c) => c === "`" || c === "~");
   if (c == null) return;
   const n = takeWhile(dataChars(rest), (x) => x === c).count();
-  return n >= 3 ? [c, n] : undefined;
+  return n >= 3 ? ([c, n] as const) : undefined;
 }
 
 export function indentedCode(line: string) {
@@ -432,7 +432,7 @@ register({
         });
         body.unshift(bold);
       }
-      const refs = header.map(asString);
+      const refs = header;
       budget = Math.max(0, budget - width * (shown + 1));
       treeRows.push(ui.row([ui.table(refs, body)]));
       if (shown < table.rows.length) {

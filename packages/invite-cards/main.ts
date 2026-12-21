@@ -1,12 +1,4 @@
-import {
-  type InviteView,
-  post,
-  register,
-  type Answer,
-  type Batch,
-  type Event,
-  type Json,
-} from "@yapfast/sdk";
+import { type InviteView, post, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
@@ -104,11 +96,11 @@ export function grouped(count: number) {
 }
 
 /** How many rows and cells a part of a tree takes. */
-export function nodes(value: Json | undefined): number {
+export function nodes(value: unknown): number {
   if (!value || typeof value !== "object") return 0;
   if (Array.isArray(value)) return value.reduce<number>((sum, child) => sum + nodes(child), 0);
   const own = Number("kind" in value || "cells" in value);
-  return own + nodes(value.cells) + nodes(value.rows);
+  return own + ("cells" in value ? nodes(value.cells) : 0) + ("rows" in value ? nodes(value.rows) : 0);
 }
 
 /** One card, as Yapfast draws an embed: the line saying why it's there, the server's icon, name and counts, and the buttons at the row's end. */
@@ -171,7 +163,7 @@ export function invalidDetail(own: boolean, sender: string) {
 }
 
 /** The drawing for a message's invites, or none while none has anything to show. */
-export function drawing(cards: Json[]) {
+export function drawing(cards: ReturnType<typeof card>[]) {
   const rows = [];
   let used = 0;
   for (const nextCard of cards) {

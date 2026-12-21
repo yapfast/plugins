@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.mention-avatars",
   "name": "Mention Avatars",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Puts a small round avatar inside each @mention of a person, before or after the name, with their name on hover. Each person's picture is read from what Yapfast knows of them: friends, the people in the open member list, the people who write, and you. Someone it has no picture of can get Discord's default avatar or nothing. A port of Vencord's MentionAvatars.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

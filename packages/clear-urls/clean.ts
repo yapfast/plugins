@@ -480,7 +480,7 @@ export class Cleaner {
       for (const regex of items(this.redirections(index))) {
         const target = mapValue(
           mapValue(regex.captures(url), (caps) => getField(caps, 1)),
-          (found) => decode(asString(found)),
+          (found) => decode(String(found)),
         );
         if (target == null) continue;
         if (target.startsWith("http://") || target.startsWith("https://")) return target;

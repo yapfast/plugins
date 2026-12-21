@@ -122,7 +122,7 @@ export class Found {
 
 export class Kind {
   /** By the first bytes of the file, never by its name. */
-  static sniff(head: number[]) {
+  static sniff(head: number[] | Uint8Array) {
     if (startsWith(head, [0xff, 0xd8, 0xff])) return "Jpeg";
     if (
       startsWith(head, [

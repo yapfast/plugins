@@ -1,3 +1,44 @@
+import { MAX, bitAnd, bitOr, bitRemove } from "./helpers";
+import type { Overwrite } from "./server";
+import { discord_id } from "./text";
+
+export const ADMINISTRATOR = 3;
+
+/** The bare id inside a Yapfast id such as `discord:123`. */
+export function bare(id: string) {
+  return discord_id(id) ?? id.slice(id.lastIndexOf(":") + 1);
+}
+
+/** Whether two ids (a server's, a role's, a person's) are the same one, in whatever form each was written. */
+export function same(a: string | undefined, b: string | undefined) {
+  return a != null && b != null && (a === b || bare(a) === bare(b));
+}
+
+// Apply the channel rules in order. Combine all matching roles before
+// applying the member's own overwrite.
+export function effective(
+  base: number,
+  server: string,
+  ids: string[],
+  person: string,
+  overwrites: Overwrite[],
+) {
+  if (bitAnd(base, 2 ** ADMINISTRATOR)) return MAX;
+  let bits = base;
+  const everyone = overwrites.find((rule) => rule.isRole() && same(rule.id, server));
+  if (everyone) bits = bitOr(bitRemove(bits, everyone.denyBits()), everyone.allowBits());
+  let allow = 0,
+    deny = 0;
+  for (const rule of overwrites) {
+    if (!rule.isRole() || same(rule.id, server) || !ids.some((id) => same(id, rule.id))) continue;
+    allow = bitOr(allow, rule.allowBits());
+    deny = bitOr(deny, rule.denyBits());
+  }
+  bits = bitOr(bitRemove(bits, deny), allow);
+  const own = overwrites.find((rule) => !rule.isRole() && same(rule.id, person));
+  return own ? bitOr(bitRemove(bits, own.denyBits()), own.allowBits()) : bits;
+}
+
 export const GROUPS: [string, [number, string, string][]][] = [
   [
     "General Server Permissions",

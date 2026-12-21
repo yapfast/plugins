@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.view-raw",
   "name": "ViewRaw",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "View and copy the raw data of a message, person, profile, conversation, server or role: a View raw row in their menus, and a button on a message's hover bar. A port of Vencord's and Equicord's ViewRaw.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

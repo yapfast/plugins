@@ -62,7 +62,7 @@ export function token(text: string, loose: Loose) {
 
 /** The parts of a message the rules may touch, and the parts they may not. */
 export function pieces(text: string, options: Options, loose: Loose) {
-  const out = [];
+  const out: [boolean, string][] = [];
   let rest = text;
   while (rest.length !== 0) {
     const fence = options.skip_code ? findItem(rest, "```") : undefined;

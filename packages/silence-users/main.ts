@@ -106,7 +106,7 @@ register({
       const changed =
         silenced.handleInput(host, id, value) ||
         scope.handleInput(host, id, value) ||
-        silenced.takeRedraw() | scope.takeRedraw();
+        [silenced.takeRedraw(), scope.takeRedraw()].some(Boolean);
       if (changed) {
         page();
       }

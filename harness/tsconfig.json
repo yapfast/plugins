@@ -6,5 +6,5 @@
     "target": "ESNext",
     "types": ["bun"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "../scripts/index.ts", "../scripts/verify.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

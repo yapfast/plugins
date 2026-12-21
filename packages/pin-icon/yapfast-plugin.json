@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.pin-icon",
   "name": "Pin Icon",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Puts a pin on pinned messages, after the author's name or on a small card under the message: the pin, another icon or words of your own, in the tone and with the tooltip you choose. Everywhere except the servers and channels you pick, or only in those. It never reads what messages say. A port of Equicord's PinIcon.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -175,10 +175,10 @@ function apply() {
   const wanted = new Map<string, string>();
   for (const room of list) {
     if (!room || typeof room !== "object" || Array.isArray(room)) continue;
-    const { id, name, dm, group, voice, category_id, category_name } = room;
+    const { id, name, dm, group, kind, category_id, category_name } = room;
     if (typeof id !== "string" || typeof name !== "string") continue;
     if ((dm === true && (group !== true || !direct)) || !scope.scope.covers(id)) continue;
-    const cleaned = clean(name, voice === true, rules);
+    const cleaned = clean(name, kind === "voice" || kind === "stage", rules);
     if (cleaned !== name) wanted.set(id, cleaned);
     if (
       !categories ||

@@ -6,6 +6,7 @@ import {
   type Json,
   type Message,
   type Row,
+  type Cell,
 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
@@ -398,7 +399,7 @@ function pickerServer(list: string) {
 }
 
 /** A list's caption and its entries, each with its picture and Remove, or `empty` when it has none. */
-function listRows(list: string, title: string, empty: Json) {
+function listRows(list: string, title: string, empty: Cell) {
   const entries = currentLists.list(list);
   const caption = entries.length === 0 ? title : `${title} · ${entries.length}`;
   const rows = [uiLib.row([uiLib.caption(caption)])];

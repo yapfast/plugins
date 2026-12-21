@@ -2,7 +2,7 @@ import "./encoding";
 import { decode as png, encode } from "fast-png";
 import { GifReader } from "omggif";
 export { encode };
-export function checkSize(width, height) {
+export function checkSize(width: number, height: number) {
   if (!width || !height) throw Error("that picture is empty");
   if (width * height > 2000000)
     throw Error(
@@ -13,7 +13,7 @@ export function checkSize(width, height) {
         ", more than the 2 million pixels this plugin can hold at once; use a smaller one",
     );
 }
-export function readSheet(bytes) {
+export function readSheet(bytes: Uint8Array) {
   if (bytes[0] === 71) {
     const gif = new GifReader(bytes),
       { width, height } = gif;

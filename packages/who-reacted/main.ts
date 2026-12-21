@@ -60,8 +60,8 @@ export function rest(count: number, shown: number) {
 /** "Ada, Bob and 3 others": the people drawn, then how many more reacted. */
 export function names(people: any[], shown: number, count: number) {
   const drawn = people.slice(0, shown).map((one) => {
-    if (isEmpty(one.name)) return asString(one.username);
-    return asString(one.name);
+    if (isEmpty(one.name)) return asString(one.username) ?? "";
+    return asString(one.name) ?? "";
   });
   const more = Math.max(0, count - integer(drawn.length));
   const entry = [drawn.length, more] as const;

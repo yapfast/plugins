@@ -174,7 +174,7 @@ function handleReply(tag: string, answer: Answer) {
   } else if (entry[0] === "history" && hasField(entry[1], "ok")) {
     const value = entry[1].ok;
     const list = clone(getField(value, "messages")) ?? value;
-    const before = list ?? [];
+    const before = Array.isArray(list) ? list : [];
     sortByKey(before, (message) => message.at);
     const found = getMutableField(jobs, job);
     if (found != null) {

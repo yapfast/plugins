@@ -2,6 +2,7 @@ import { register, type Answer, type Batch, type Event, type Json, type Row } fr
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
+  isHttpResponse,
   and_then as andThen,
   as_array as asArray,
   as_i64 as asInteger,
@@ -379,15 +380,15 @@ function jsonOf(answer: Answer) {
   if (answer === "unsupported") return failure("this Yapfast can't make the request");
   if (!("ok" in answer))
     return failure(answerReason(answer) ?? "Yapfast gave an answer this plugin didn't expect");
-  const response = mapErr(answer.ok, (error: unknown) => `the answer made no sense: ${error}`);
-  if (response == null) return;
+  const response = answer.ok;
+  if (!isHttpResponse(response)) return failure("Invalid HTTP response");
   const words = rateWords(response, currentOffsetMinutes);
   if (words != null) {
     currentRate = words;
     rateOut = matchesValue(header(response, "x-ratelimit-remaining"), (left) => left.trim() === "0");
   }
   const body = mapErr(httpBody(response), (error: unknown) => toString(error));
-  if (body == null) return;
+  if ("failure" in body) return body;
   const nextStatus = response.status;
   if (nextStatus === 200)
     return mapErr(jsonFromSlice(body), (error: unknown) => `GitHub's answer made no sense: ${error}`);
@@ -455,7 +456,7 @@ function handleReply(tag: string, answer: Answer) {
     const [login, org] = splitOnce(rest, ":") ?? [rest, undefined];
     if (nextLookup.login !== asString(login)) return;
     const parsed = jsonOf(answer);
-    let follow = [];
+    let follow: string[] = [];
     const profile = currentLookup;
     if (profile == null) return;
     profile.waiting = Math.max(0, profile.waiting - 1);

@@ -32,7 +32,7 @@ function details() {
     stickers: [],
     roles: [
       { id: "s1", name: "@everyone", position: 0, permissions: "0", mentionable: false, managed: false },
-      { id: "r1", name: "Members", position: 1, permissions: "0", mentionable: false, managed: false },
+      { id: "r1", name: "Moderator", position: 1, permissions: "0", mentionable: false, managed: false },
       {
         id: "r2",
         name: "Moderator",
@@ -177,6 +177,11 @@ test("every_piece_on_one_page", async () => {
     colour: 0x3498db,
   });
   assert(includes(page(fake), "Cats · #3498db") && includes(page(fake), CATS));
+  // The other moderator must keep its label after the first one was added.
+  assert(includes(page(fake), "Moderator (2)"));
+  await fake.set_widget("settings.page", "roles.pick", "Moderator (2)", "");
+  await fake.click("settings.page", "roles.add", "");
+  assert.equal(fake.storage.roles?.roles?.[1]?.id, "r1");
   await fake.set_widget("settings.page", "roles.server", "Dogs", "");
   await fake.set_widget("settings.page", "roles.server", "Cats", "");
   assert.deepEqual(size(fake.called_with("servers.details")), 2, `Dogs asked once, Cats kept`);

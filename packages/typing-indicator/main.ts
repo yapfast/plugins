@@ -1,8 +1,7 @@
-import { register, type Batch, type Event, type Json } from "@yapfast/sdk";
+import { register, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   as_str as asString,
-  clone,
   equal,
   get as getField,
   has as hasField,
@@ -76,8 +75,8 @@ let blocked: string[] = [];
 /** room -> (muted, when it was asked). */
 let currentMuted: [string, boolean, number][] = [];
 /** What each room and server last said, so an unchanged state sends nothing. */
-let shownRows: [string, Json][] = [];
-let shownTiles: [string, Json][] = [];
+let shownRows: [string, rowsLib.RowMark][] = [];
+let shownTiles: [string, railLib.PlaceMark][] = [];
 function hold() {
   return Math.trunc(Math.min(30, Math.max(3, integerSetting(host, "hold_seconds"))));
 }
@@ -158,7 +157,7 @@ function draw() {
       rooms.push(one.room);
     }
   }
-  const rowsNow: [string, Json][] = [];
+  const rowsNow: [string, rowsLib.RowMark][] = [];
   const tiles: [string, number, string][] = [];
   for (const room of rooms) {
     const people = shownPeople(room);
@@ -167,7 +166,7 @@ function draw() {
     if (host.boolean("tooltip")) {
       mark = mark.withTooltip(withTooltip(people));
     }
-    rowsNow.push([room, mark.request().payload]);
+    rowsNow.push([room, mark]);
     const server = host.boolean("server_tiles") ? serverOf(room) : undefined;
     if (server != null) {
       const entry = tiles.find((nextItem) => {
@@ -188,7 +187,7 @@ function draw() {
         return r === room && equal(p, payload);
       })
     ) {
-      Request.create("ui.mark_row", clone(payload)).done();
+      payload.send();
     }
   }
   for (const item of shownRows) {
@@ -203,7 +202,7 @@ function draw() {
     }
   }
   shownRows = rowsNow;
-  const tilesNow: [string, Json][] = [];
+  const tilesNow: [string, railLib.PlaceMark][] = [];
   for (const item of tiles) {
     const server = item[0];
     const count = item[1];
@@ -212,16 +211,15 @@ function draw() {
     if (host.boolean("tooltip")) {
       mark = mark.withTooltip(tooltip);
     }
-    const payload = mark.request().payload;
     if (
       !shownTiles.some((nextItem) => {
         const [s, p] = nextItem;
-        return s === server && equal(p, payload);
+        return s === server && equal(p, mark);
       })
     ) {
       mark.send();
     }
-    tilesNow.push([server, payload]);
+    tilesNow.push([server, mark]);
   }
   for (const item of shownTiles) {
     const server = item[0];

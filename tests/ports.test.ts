@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { encode } from "fast-png";
 import { collect, filter_map, iter, next_back, skip, zip } from "../kit/helpers";
+import { migrate, marker } from "../kit/settings";
 import { Host, getStored } from "../kit/host";
 import { xxh64 } from "../packages/irc-colors/hash";
 import { rgba } from "../packages/petpet/png";
@@ -87,16 +88,58 @@ test("settings changes and pending calls are independent, and storage reads are 
 });
 
 test("duplicate role and channel names have distinct selectable labels", async () => {
-  const prior = globalThis.yapfast;
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "yapfast");
   try {
     Object.assign(globalThis, { yapfast: { register() {} } });
     const { labels } = await import("../packages/in-role/main");
-    const { uniqueLabels } = await import("../packages/url-highlighter/main");
-    expect(labels([[{ name: "Team" }, 1], [{ name: "Team" }, 1]])).toEqual(["Team · 1", "Team (2) · 1"]);
-    const rooms = [["#general", "1"], ["#general", "2"], ["#general", "3"]];
+    const { Role } = await import("../packages/in-role/roles");
+    const { uniqueLabels, Named } = await import("../packages/url-highlighter/main");
+    const team = (id: string) => Object.assign(new Role(), { id, name: "Team" });
+    expect(
+      labels([
+        [team("1"), 1],
+        [team("2"), 1],
+      ]),
+    ).toEqual(["Team · 1", "Team (2) · 1"]);
+    const rooms: [string, InstanceType<typeof Named>][] = ["1", "2", "3"].map((id) => [
+      "#general",
+      Object.assign(new Named(), { id, name: "general" }),
+    ]);
     uniqueLabels(rooms);
-    expect(rooms.map(row => row[0])).toEqual(["#general", "#general (2)", "#general (3)"]);
+    expect(rooms.map((row) => row[0])).toEqual(["#general", "#general (2)", "#general (3)"]);
   } finally {
-    Object.assign(globalThis, { yapfast: prior });
+    if (prior) Object.defineProperty(globalThis, "yapfast", prior);
+    else Reflect.deleteProperty(globalThis, "yapfast");
+  }
+});
+
+test("migration retries a pending read and keeps a value saved in the meantime", () => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "yapfast");
+  const values = new Map<string, unknown>([["legacy", "old"]]);
+  try {
+    Object.defineProperty(globalThis, "yapfast", {
+      configurable: true,
+      value: {
+        call(method: string, { key }: { key: string }) {
+          if (method !== "storage.get") throw new Error(method);
+          if (key === "current" && !values.has(key)) return { pending: { tag: "1" } };
+          return { ok: values.get(key) ?? null };
+        },
+        post(method: string, { key, value }: { key: string; value: unknown }) {
+          if (method !== "storage.set") throw new Error(method);
+          values.set(key, value);
+        },
+      },
+    });
+    const attempt = () => migrate(new Host(), "legacy", "current", (value) => value);
+    expect(attempt()).toBe("Later");
+    expect(values.has(marker("legacy", "current"))).toBeFalse();
+    values.set("current", "new");
+    expect(attempt()).toBe("Kept");
+    expect(values.get("current")).toBe("new");
+    expect(attempt()).toBe("Nothing");
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "yapfast", prior);
+    else Reflect.deleteProperty(globalThis, "yapfast");
   }
 });

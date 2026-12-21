@@ -298,7 +298,7 @@ function leftAs(left: Call, intoCall: boolean) {
   if (left.dm() && !host.boolean("dm_calls")) return;
   const selected = choice(left, onRules());
   if (selected === "silent") return;
-  let key = selected;
+  let key: string | undefined = selected;
   if (selected === "pool") {
     const turns = host.string("order") === "turns";
     const turn = getStored(host, "turn") ?? 0;
@@ -410,7 +410,7 @@ function drawPage() {
   rows.push(ui.row([ui.caption(caption)]));
   const options = ["The sounds that are on", "Silence"];
   options.push(...sounds.map((sound) => sound.name));
-  const labels = options.map(asString);
+  const labels = options;
   if (rules.length === 0) {
     rulesEmpty(rows);
   }

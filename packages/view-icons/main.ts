@@ -222,7 +222,7 @@ function handleReply(tag: string, answer: Answer) {
     } else {
       nextColour = undefined;
     }
-    const value25 = [url, nextColour];
+    const value25 = [url, nextColour] as const;
     if (value25[0] != null) {
       const [nextUrl, colour27] = value25;
       offer(`${name}'s banner`, nextUrl, colour27);

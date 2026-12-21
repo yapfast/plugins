@@ -49,6 +49,26 @@ test("a_text_file_is_copied", async () => {
   fake.assert_clean();
 });
 
+test("copying a file consumes the whole byte order mark", async () => {
+  let bytes = Buffer.from([0xef, 0xbb, 0xbf, 0xc3, 0xa9]);
+  const fake = await new Builder("copy-file-contents")
+    .answer("messages.get", () =>
+      message([{ id: "d:9:0", name: "text.txt", bytes: bytes.length, media: "https://cdn.discordapp.com/attachments/2/1/text.txt" }]),
+    )
+    .answer("media.get", () => ok({ bytes: bytes.length, bytes_base64: base64(bytes) }))
+    .start();
+  await fake.event("room_selected", ROOM, null, true, { id: ROOM, name: "general", network: "discord" });
+  await fake.menu("copy", "d:9");
+  assert.deepEqual(fake.last("clipboard.write"), { text: "é" });
+  bytes = Buffer.from([0xff, 0xfe, 0x13, 0x27]);
+  await fake.menu("copy", "d:9");
+  assert.deepEqual(fake.last("clipboard.write"), { text: "✓" });
+  bytes = Buffer.from([0xfe, 0xff, 0x26, 0x03]);
+  await fake.menu("copy", "d:9");
+  assert.deepEqual(fake.last("clipboard.write"), { text: "☃" });
+  fake.assert_clean();
+});
+
 test("several_files_ask_and_a_late_one_still_copies", async () => {
   const fake = await new Builder("copy-file-contents")
     .answer("messages.get", () => {

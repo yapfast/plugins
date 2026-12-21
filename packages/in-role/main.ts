@@ -324,7 +324,7 @@ function draw() {
   if (!isEmpty(view.note)) {
     rows.push(ui.row([ui.muted(view.note)]));
   }
-  const labelsRef = shown.map(asString);
+  const labelsRef = shown;
   rows.push(ui.row([ui.setting("Role", "", ui.dropdown("pick", "", labelsRef, chosen))]));
   if (lengthOf(roles) + 1 > MOST_OPTIONS || !isEmpty(view.find_role)) {
     rows.push(ui.row([ui.input("find-role", "Find a role", view.find_role)]));

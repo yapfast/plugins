@@ -18,7 +18,7 @@ import {
 import { Host, appNowMs, getStored, removeStored } from "../../kit/host";
 import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
 import { migrate } from "../../kit/settings";
-import { Stack } from "./stack";
+import { ToastStack } from "../../kit/toast-stack";
 import { is_dm } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
@@ -37,7 +37,7 @@ export function ids(text: string) {
 }
 
 const host = new Host();
-const stack = new Stack();
+const stack = new ToastStack();
 let open = "";
 const waiting: MessageView[] = [];
 
