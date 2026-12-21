@@ -1,13 +1,15 @@
 import * as h from "./helpers";
-import * as hostLib from "./host";
-import * as lookLib from "./look";
-import * as textLib from "./text";
+import { post } from "./host";
+import { own_colour } from "./look";
+import { colour as parseColour } from "./text";
 export function tree(rows) {
   return { rows: h.collect(h.iter(rows)) };
 }
+/** @returns {import("@yapfast/sdk").Row} */
 export function row(cells) {
   return { cells: h.collect(h.iter(cells)) };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function cell(kind, text1) {
   return { kind: kind, text: clip(text1, 4000) };
 }
@@ -23,12 +25,15 @@ export function heading(text4) {
 export function code(text5) {
   return cell("code", text5);
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function badge(text6, tone) {
   return { kind: "badge", text: clip(text6, 64), tone: tone };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function button(id, text7) {
   return { kind: "button", id: id, text: clip(text7, 64) };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function icon_button(id, icon, text8) {
   return { kind: "button", id: id, icon: icon, text: clip(text8, 64), tooltip: clip(text8, 256) };
 }
@@ -37,24 +42,31 @@ export function button_logo(id, text9, src) {
   cell10["src"] = src;
   return cell10;
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function link(id, text11) {
   return { kind: "link", id: id, text: clip(text11, 64) };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function image(src, alt) {
   return { kind: "image", src: src, text: clip(alt, 200) };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function toggle(id, text12, checked) {
   return { kind: "toggle", id: id, text: clip(text12, 64), checked: checked };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function input(id, placeholder, value) {
   return { kind: "input", id: id, text: clip(placeholder, 64), value: value };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function textarea(id, label, value) {
   return { kind: "textarea", id: id, text: clip(label, 64), value: value };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function dropdown(id, label, options, value) {
   return { kind: "dropdown", id: id, text: clip(label, 64), options: options, value: value };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function progress(text13, value, min, max, tone) {
   return {
     kind: "progress",
@@ -65,9 +77,11 @@ export function progress(text13, value, min, max, tone) {
     tone: tone,
   };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function slider(id, text14, value, min, max) {
   return { kind: "slider", id: id, text: clip(text14, 64), value: number_text(value), min: min, max: max };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function number(id, text15, value, min, max, step) {
   return {
     kind: "number",
@@ -79,12 +93,15 @@ export function number(id, text15, value, min, max, step) {
     step: step,
   };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function spinner(text16) {
   return { kind: "spinner", text: clip(text16, 200) };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function settings_form(keys) {
   return { kind: "settings_form", options: keys };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function color(id, value) {
   return { kind: "color", id: id, value: hex_colour(value) ?? "" };
 }
@@ -99,7 +116,7 @@ export function hex_colour(text17) {
       return undefined;
     }
 
-    return h.map(textLib.colour(text17), (rgb) => `#${h.format(rgb, "06x")}`);
+    return h.map(parseColour(text17), (rgb) => `#${h.format(rgb, "06x")}`);
   } catch (error) {
     return h.propagate(error);
   }
@@ -115,15 +132,19 @@ export function number_text(value) {
     return h.to_string(value);
   }
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function list(items, ordered) {
   return { kind: "list", items: h.collect(h.iter(items)), ordered: ordered };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function table(header, rows) {
   return { kind: "table", header: header, table: rows };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function grid(columns, cells) {
   return { kind: "grid", columns: h.clamp(columns, 1, 8), cells: h.collect(h.iter(cells)) };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function section(id, text20, collapsed, rows) {
   return {
     kind: "section",
@@ -133,9 +154,11 @@ export function section(id, text20, collapsed, rows) {
     rows: h.collect(h.iter(rows)),
   };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function divider() {
   return { kind: "divider" };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function spacer() {
   return { kind: "spacer" };
 }
@@ -143,18 +166,20 @@ export function tip(cell21, tooltip) {
   cell21["tooltip"] = clip(tooltip, 256);
   return cell21;
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function swatch(colour, text22) {
-  return { kind: "swatch", colour: lookLib.own_colour(colour) ?? "", text: clip(text22, 200) };
+  return { kind: "swatch", colour: own_colour(colour) ?? "", text: clip(text22, 200) };
 }
 export function coloured(cell23, colour) {
   {
-    let code25 = lookLib.own_colour(colour);
+    let code25 = own_colour(colour);
     if (code25 != null) {
       cell23["colour"] = code25;
     }
   }
   return cell23;
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function button_kind(id, text26, kind) {
   return { kind: "button", id: id, text: clip(text26, 64), variant: kind };
 }
@@ -190,6 +215,7 @@ export function title(text35) {
 export function setting(label, description, control) {
   return setting_with(label, description, [control]);
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function setting_with(label, description, controls) {
   return {
     kind: "setting",
@@ -198,6 +224,7 @@ export function setting_with(label, description, controls) {
     cells: h.collect(h.iter(controls)),
   };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function switch_(id, label, description, on) {
   return { kind: "toggle", id: id, text: clip(label, 200), description: clip(description, 600), checked: on };
 }
@@ -216,9 +243,11 @@ export function picker_with_icons(id, label, options, value) {
   );
   return { kind: "dropdown", id: id, text: clip(label, 64), options: names, icons: icons, value: value };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function segmented(id, options, value) {
   return { kind: "segmented", id: id, options: options, value: value };
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function list_row(picture, name, sub, round, actions) {
   let row38 = {
     kind: "item",
@@ -239,6 +268,7 @@ export function list_choice(id, picture, name, sub, round, selected) {
   row39["selected"] = selected;
   return row39;
 }
+/** @returns {import("@yapfast/sdk").Cell} */
 export function empty_state(icon, title40, description) {
   return { kind: "empty", icon: icon, text: clip(title40, 200), description: clip(description, 600) };
 }
@@ -407,7 +437,7 @@ export function fill(cell49) {
 export function embed(colour, cells) {
   let row50 = card(cells);
   {
-    let code52 = lookLib.own_colour(colour);
+    let code52 = own_colour(colour);
     if (code52 != null) {
       row50["colour"] = code52;
     }
@@ -430,7 +460,7 @@ export function toast_icon(words, icon) {
   toast_full(words, icon, undefined, "");
 }
 export function toast_full(words, icon, room, id) {
-  hostLib.post("ui.toast", toast_payload(words, icon, room, id));
+  post("ui.toast", toast_payload(words, icon, room, id));
 }
 export function toast_payload(words, icon, room, id) {
   let payload = { text: clip(words, 400) };
@@ -455,7 +485,7 @@ export function toast_payload(words, icon, room, id) {
   return payload;
 }
 export function notice_icon(markdown, icon) {
-  hostLib.post("ui.notice", notice_payload(markdown, icon));
+  post("ui.notice", notice_payload(markdown, icon));
 }
 export function notice_payload(markdown, icon) {
   let payload = { text: clip(markdown, 2000) };
@@ -475,19 +505,19 @@ export function clip(text56, most) {
   return cut;
 }
 export function set_slot(slot, tree57) {
-  hostLib.post("ui.set_slot", { slot: slot, tree: tree57 });
+  post("ui.set_slot", { slot: slot, tree: tree57 });
 }
 export function set_part(slot, part, tree58) {
-  hostLib.post("ui.set_slot", { slot: slot, part: part, tree: tree58 });
+  post("ui.set_slot", { slot: slot, part: part, tree: tree58 });
 }
 export function clear_slot(slot) {
-  hostLib.post("ui.clear_slot", { slot: slot });
+  post("ui.clear_slot", { slot: slot });
 }
 export function set_slot_for(slot, person, tree59) {
-  hostLib.post("ui.set_slot", { slot: slot, person: person, tree: tree59 });
+  post("ui.set_slot", { slot: slot, person: person, tree: tree59 });
 }
 export function clear_slot_for(slot, person) {
-  hostLib.post("ui.clear_slot", { slot: slot, person: person });
+  post("ui.clear_slot", { slot: slot, person: person });
 }
 export function open_profile(person, server) {
   let payload = { person: person };
@@ -507,13 +537,13 @@ export function open_role_settings(server, role) {
   return answer("ui.open_role_settings", { server: server, role: role });
 }
 export function dialog(tree63) {
-  hostLib.post("ui.open_dialog", { tree: tree63 });
+  post("ui.open_dialog", { tree: tree63 });
 }
 export function dialog_about(subject, tree64) {
-  hostLib.post("ui.open_dialog", { tree: tree64, subject: subject });
+  post("ui.open_dialog", { tree: tree64, subject: subject });
 }
 export function toast(text65) {
-  hostLib.post("ui.toast", { text: clip(text65, 400) });
+  post("ui.toast", { text: clip(text65, 400) });
 }
 export function toast_with(text66, room, id) {
   let payload = { text: clip(text66, 400), id: id };
@@ -523,10 +553,10 @@ export function toast_with(text66, room, id) {
       payload["room"] = room68;
     }
   }
-  hostLib.post("ui.toast", payload);
+  post("ui.toast", payload);
 }
 export function notice(text69) {
-  hostLib.post("ui.notice", { text: clip(text69, 2000) });
+  post("ui.notice", { text: clip(text69, 2000) });
 }
 export function answer(method, payload) {
   const value70 = h.call_send(method, payload);
@@ -552,54 +582,54 @@ export class Toast {
   timeout_ms = undefined;
   sticky = false;
   static LONGEST_MS = 60_000;
-  static new_(text72) {
+  static create(text72) {
     return Object.assign(new Toast(), { text: text72 });
   }
-  $title(title73) {
+  withTitle(title73) {
     this.title = title73;
     return this;
   }
-  $from(from) {
+  withFrom(from) {
     this.from = from;
     return this;
   }
-  $avatar(avatar) {
+  withAvatar(avatar) {
     this.avatar = avatar;
     return this;
   }
-  $person(person) {
+  withPerson(person) {
     this.person = person;
     return this;
   }
-  $icon(icon) {
+  withIcon(icon) {
     this.icon = icon;
     return this;
   }
-  $room(room) {
+  withRoom(room) {
     this.room = room;
     return this;
   }
-  $message(message) {
+  withMessage(message) {
     this.message = message;
     return this;
   }
-  $id(id) {
+  withId(id) {
     this.id = id;
     return this;
   }
-  $key(key) {
+  withKey(key) {
     this.key = key;
     return this;
   }
-  $timeout_ms(ms) {
+  timeoutMs(ms) {
     this.timeout_ms = Math.min(ms, Toast.LONGEST_MS);
     return this;
   }
-  $sticky() {
+  withSticky() {
     this.sticky = true;
     return this;
   }
-  $payload() {
+  payload() {
     let payload = { text: clip(this.text, 400) };
     for (const item74 of h.items([
       ["title", this.title, 120],
@@ -637,12 +667,12 @@ export class Toast {
 
     return payload;
   }
-  $show() {
-    hostLib.post("ui.toast", this.$payload());
+  show() {
+    post("ui.toast", this.payload());
   }
 }
 export class Value {
-  $colour(colour) {
+  withColour(colour) {
     return coloured(this, colour);
   }
 }

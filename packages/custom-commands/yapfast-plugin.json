@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.custom-commands",
   "name": "Custom Commands",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Your own tags: saved replies sent with /tag, with {{arguments=defaults}} filled from the command, private answers only you see, tags made and removed with commands or in settings, and an optional inline prefix that expands ;;name as you send. A port of Vencord's CustomCommands.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

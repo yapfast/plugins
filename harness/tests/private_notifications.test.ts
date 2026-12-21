@@ -233,6 +233,14 @@ test("a_stricter_level_while_sharing", async () => {
   fake.assert_clean();
 });
 
+test("screen sharing cannot relax the usual privacy level", async () => {
+  const fake = await builder().start();
+  await fake.change({ level: "none", sharing_level: "text" });
+  await fake.event("voice_state", ROOM, null, true, { streaming: true });
+  assert.equal(shown(await note(fake, ROOM))[2], false);
+  fake.assert_clean();
+});
+
 test("already_sharing_when_it_starts", async () => {
   const fake = await builder()
     .answer("voice.state", () => ok({ phase: "connected", streaming: true, video: false }))

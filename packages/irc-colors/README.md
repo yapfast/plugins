@@ -29,4 +29,4 @@ Gives every person their own name colour, worked out from their ID, as in IRC cl
 
 ## Build
 
-Run `bun run build irc-colors` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build irc-colors` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

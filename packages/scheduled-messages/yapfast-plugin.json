@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.scheduled-messages",
   "name": "Scheduled Messages",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Schedule a message with /schedule: after a delay (10m, 1h30m) or at a time, in the conversation you typed it in. Yapfast must be running when it is due. It sends as you without you being at the keyboard, which Discord can treat as automation: read the README before using it. A port of Equicord's ScheduledMessages.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.always-trust",
   "name": "Always Trust",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A link whose words aren't its address opens at once, without the \"Leaving Yapfast\" question about where it goes. Yapfast has no dangerous-download popup and shows no extra step when deleting a server, so the original's other two switches have nothing to remove here. A port of Vencord's and Equicord's AlwaysTrust.",
   "authors": [
     "6gah"

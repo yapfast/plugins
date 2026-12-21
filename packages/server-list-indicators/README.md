@@ -32,4 +32,4 @@ Adds an online friend count and a server count to the server list: a button each
 
 ## Build
 
-Run `bun run build server-list-indicators` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build server-list-indicators` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

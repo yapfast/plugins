@@ -28,4 +28,4 @@ Adds the option to pause a server's invites with no end, and to let them in agai
 
 ## Build
 
-Run `bun run build pause-invites-forever` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build pause-invites-forever` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -47,4 +47,4 @@ A Search row on a picture's, a sticker's, a person's avatar's and a server's men
 
 ## Build
 
-Run `bun run build reverse-image-search` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build reverse-image-search` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

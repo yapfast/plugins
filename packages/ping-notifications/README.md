@@ -38,4 +38,4 @@ The original's card in Yapfast for DMs and mentions while you're in the app (the
 
 ## Build
 
-Run `bun run build ping-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build ping-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

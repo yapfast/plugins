@@ -37,4 +37,4 @@ See who has a role: right-click a role on a profile, a server's icon or a messag
 
 ## Build
 
-Run `bun run build in-role` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build in-role` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -13,3 +13,26 @@ test("mention_all_inserts_the_other_callers_in_the_open_draft", async () => {
   assert.deepEqual(fake.called_with("composer.insert"), [{ room, text: "<@8> <@9> " }]);
   fake.assert_clean();
 });
+
+test("move all uses the selected channel when it differs from the first choice", async () => {
+  const fake = await new Builder("voice-chat-utilities")
+    .answer("account.me", () => ok({ id: "7" }))
+    .answer("rooms.get", () => ok({ server: "1", voice: [{ id: "8" }] }))
+    .answer("rooms.list", () =>
+      ok([
+        { id: "discord:1:3", server: "1", name: "First", voice: [] },
+        { id: "discord:1:4", server: "1", name: "Second", voice: [] },
+      ]),
+    )
+    .answer("discord.moderate", () => ok({}))
+    .start();
+  await fake.menu("voice-tools-move-all", "discord:1:2");
+  await fake.set_widget("dialog", "target", "Second", "");
+  assert.equal(fake.called_with("discord.moderate").length, 0);
+  await fake.click("dialog", "move_go", "");
+  assert.deepEqual(
+    fake.called_with("discord.moderate").map((request) => request.channel),
+    ["4"],
+  );
+  fake.assert_clean();
+});

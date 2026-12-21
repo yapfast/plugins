@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.pin-dms",
   "name": "Pin DMs",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "Pin direct messages and group chats into named, coloured categories at the top of your DM list. Right-click a DM and choose Pin DM to pin it, move it, or start a category; each pinned DM carries its category as a badge, with an Unpin button under the pointer, and a category can fold down to its first DM. Order a category by the last message or by hand, fold the other DMs away, and manage everything on the plugin's page. A port of PinDMs (Vencord, Equicord, BetterDiscord).",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

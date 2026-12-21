@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { encode } from "fast-png";
 import { collect, filter_map, iter, next_back, skip, zip } from "../kit/helpers";
-import { Host, get } from "../kit/host";
+import { Host, getStored } from "../kit/host";
 import { xxh64 } from "../packages/irc-colors/hash";
 import { rgba } from "../packages/petpet/png";
-import { unicode_in } from "../packages/whitelisted-emojis/emoji";
+import { unicodeIn } from "../packages/whitelisted-emojis/emoji";
 
 test("the incremental PNG reader preserves every channel across chunk and row boundaries", () => {
   const width = 409,
@@ -22,7 +22,7 @@ test("the incremental PNG reader preserves every channel across chunk and row bo
 test("preserve the colour hash and the complete Unicode emoji sequence", () => {
   expect(xxh64([])).toBe(0xef46db3751d8e999n);
   expect(xxh64(new TextEncoder().encode("!hello!").subarray(1, 6))).toBe(0x26c7827d889f6da3n);
-  expect(unicode_in("ok 👍🏽 and 🇫🇮 and 🐈‍⬛")).toEqual(["👍🏽", "🇫🇮", "🐈‍⬛"]);
+  expect(unicodeIn("ok 👍🏽 and 🇫🇮 and 🐈‍⬛")).toEqual(["👍🏽", "🇫🇮", "🐈‍⬛"]);
 });
 
 test("sequence operations use the remaining rows even when a callback moves the cursor", () => {
@@ -76,9 +76,9 @@ test("settings changes and pending calls are independent, and storage reads are 
     expect(reply.settings).toEqual(["secret"]);
     expect(reply.replies).toEqual([["person", { denied: { reason: "unavailable" } }]]);
     expect(host.string("secret")).toBe("test-only");
-    const item = get(host, "item") as { name: string };
+    const item = getStored(host, "item") as { name: string };
     item.name = "local";
-    expect(get(host, "item")).toEqual({ name: "saved" });
+    expect(getStored(host, "item")).toEqual({ name: "saved" });
     expect(calls).toEqual([]);
   } finally {
     if (previous) Object.defineProperty(globalThis, "yapfast", previous);
@@ -90,11 +90,11 @@ test("duplicate role and channel names have distinct selectable labels", async (
   const prior = globalThis.yapfast;
   try {
     Object.assign(globalThis, { yapfast: { register() {} } });
-    const { labels } = await import("../packages/in-role/main.js");
-    const { unique_labels } = await import("../packages/url-highlighter/main.js");
+    const { labels } = await import("../packages/in-role/main");
+    const { uniqueLabels } = await import("../packages/url-highlighter/main");
     expect(labels([[{ name: "Team" }, 1], [{ name: "Team" }, 1]])).toEqual(["Team · 1", "Team (2) · 1"]);
     const rooms = [["#general", "1"], ["#general", "2"], ["#general", "3"]];
-    unique_labels(rooms);
+    uniqueLabels(rooms);
     expect(rooms.map(row => row[0])).toEqual(["#general", "#general (2)", "#general (3)"]);
   } finally {
     Object.assign(globalThis, { yapfast: prior });

@@ -52,35 +52,35 @@ export class Notify {
   constructor(value) {
     this[0] = value;
   }
-  $title(title) {
+  withTitle(title) {
     this[0].title = title;
     return this;
   }
-  $body(body) {
+  body(body) {
     this[0].body = body;
     return this;
   }
-  $quiet(quiet) {
+  quiet(quiet) {
     this[0].quiet = quiet;
     return this;
   }
-  $volume(percent) {
+  volume(percent) {
     this[0].volume = Math.min(percent, 100);
     return this;
   }
-  $avatar(avatar) {
+  withAvatar(avatar) {
     this[0].avatar = avatar;
     return this;
   }
-  $show() {
+  show() {
     this[0].show = true;
     return { changed: { notification: this[0] } };
   }
-  $keep_back() {
+  keepBack() {
     this[0].show = false;
     return { changed: { notification: this[0] } };
   }
-  $answer() {
+  answer() {
     return { changed: { notification: this[0] } };
   }
 }

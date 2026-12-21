@@ -1,6 +1,6 @@
 import * as h from "./helpers";
-import * as hostLib from "./host";
-import * as lookLib from "./look";
+import { post } from "./host";
+import { own_colour } from "./look";
 import * as uiLib from "./ui";
 export const TONES = ["normal", "muted", "accent", "success", "warning"];
 export function tone_or(tone, fallback) {
@@ -15,13 +15,13 @@ export function none_if_blank(text, most) {
   return !h.is_empty(text1) ? (() => uiLib.clip(text1, most))() : undefined;
 }
 export function redecorate() {
-  hostLib.post("ui.redecorate", {});
+  post("ui.redecorate", {});
 }
 export function redecorate_members() {
-  hostLib.post("ui.redecorate_members", {});
+  post("ui.redecorate_members", {});
 }
 export function refresh_identity(person) {
-  hostLib.post("identity.refresh", { person: person });
+  post("identity.refresh", { person: person });
 }
 export class DecorateRequest {
   room = "";
@@ -36,7 +36,7 @@ export class DecorateRequest {
   previous_message = "";
   previous_author = "";
   first_of_group = false;
-  $grouping_known() {
+  groupingKnown() {
     return this.first_of_group || !h.is_empty(this.previous_message);
   }
 }
@@ -63,7 +63,7 @@ export class MemberRequest {
   role_names = [];
   owner = false;
   permissions = undefined;
-  $permission_bits() {
+  permissionBits() {
     const value2 = this.permissions;
     if (typeof value2 === "string") {
       let text = value2;
@@ -93,28 +93,28 @@ export class Mark {
   background = undefined;
   static MAX = 16;
   static MAX_CHARS = 200;
-  static new_(text, style) {
+  static create(text, style) {
     return Object.assign(new Mark(), { text: text, style: style });
   }
   static link(text, url) {
-    return Object.assign(Mark.new_(text, "link"), { url: url });
+    return Object.assign(Mark.create(text, "link"), { url: url });
   }
-  $tip(tooltip) {
+  tip(tooltip) {
     this.tooltip = none_if_blank(tooltip, 280);
     return this;
   }
   static coloured(text, colour) {
-    return Mark.new_(text, "colour").$colour(colour);
+    return Mark.create(text, "colour").withColour(colour);
   }
-  $colour(colour) {
-    this.colour = lookLib.own_colour(colour);
+  withColour(colour) {
+    this.colour = own_colour(colour);
     return this;
   }
-  $background(colour) {
-    this.background = lookLib.own_colour(colour);
+  withBackground(colour) {
+    this.background = own_colour(colour);
     return this;
   }
-  $usable() {
+  usable() {
     return !h.equal(this.style, "colour") || this.colour != null || this.background != null;
   }
 }
@@ -145,29 +145,29 @@ export class AuthorBadge {
   }
   static MAX = 3;
   static MAX_CHARS = 24;
-  static new_(text, tone) {
+  static create(text, tone) {
     return Object.assign(new AuthorBadge(), {
       text: uiLib.clip(text.trim(), AuthorBadge.MAX_CHARS),
       tone: tone === "danger" ? tone : tone_or(tone, "accent"),
     });
   }
-  $tip(tooltip) {
+  tip(tooltip) {
     this.tooltip = none_if_blank(tooltip, 280);
     return this;
   }
-  $colour(colour) {
-    this.colour = lookLib.own_colour(colour);
+  withColour(colour) {
+    this.colour = own_colour(colour);
     return this;
   }
-  $text_colour(colour) {
-    this.text_colour = lookLib.own_colour(colour);
+  textColour(colour) {
+    this.text_colour = own_colour(colour);
     return this;
   }
-  $look(look) {
+  withLook(look) {
     this.look = h.enumName(look);
     return this;
   }
-  $icon(icon) {
+  withIcon(icon) {
     if (uiLib.is_icon(icon)) {
       this.icon = icon;
     }
@@ -181,10 +181,10 @@ export class AuthorBadge {
             text: "",
             tone: tone === "danger" ? tone : tone_or(tone, "accent"),
             icon: icon,
-          }).$tip(tooltip))()
+          }).tip(tooltip))()
       : undefined;
   }
-  $usable() {
+  usable() {
     return !h.is_empty(this.text) || !h.is_empty(this.icon) || !h.is_empty(this.images);
   }
 }
@@ -197,7 +197,7 @@ export class BadgeImage {
   src = "";
   tooltip = "";
   static MAX = 24;
-  static new_(src, tooltip) {
+  static create(src, tooltip) {
     return Object.assign(new BadgeImage(), { src: src, tooltip: uiLib.clip(tooltip.trim(), 120) });
   }
 }
@@ -224,15 +224,15 @@ export class Picture {
   static at_mention(src, person) {
     return Object.assign(new Picture(), { src: src, mention: person });
   }
-  $after(after) {
+  withAfter(after) {
     this.after = after;
     return this;
   }
-  $round(round) {
+  withRound(round) {
     this.round = round;
     return this;
   }
-  $tip(tooltip) {
+  tip(tooltip) {
     this.tooltip = none_if_blank(tooltip, 280) ?? "";
     return this;
   }
@@ -300,7 +300,9 @@ export class Decoration {
     if (h.is_empty(this.reactions)) delete result.reactions;
     return result;
   }
+  /** @type {{rows: import('@yapfast/sdk').Row[]} | undefined} */
   tree = undefined;
+  /** @type {{text:string, tone:string, colour?: string} | undefined} */
   annotation = undefined;
   marks = [];
   author = [];
@@ -326,15 +328,15 @@ export class Decoration {
     return Object.assign(new Decoration(), { annotation: { text: uiLib.clip(text, 280), tone: tone } });
   }
   static annotated(annotation) {
-    return Object.assign(new Decoration(), { annotation: annotation.$into_value() });
+    return Object.assign(new Decoration(), { annotation: annotation.intoValue() });
   }
-  $annotation_colour(colour) {
+  annotationColour(colour) {
     {
       let value3;
       let line;
       let code;
       if (
-        ((value3 = [this.annotation, lookLib.own_colour(colour)]), value3[0] != null && value3[1] != null) &&
+        ((value3 = [this.annotation, own_colour(colour)]), value3[0] != null && value3[1] != null) &&
         ((line = value3[0]), true) &&
         ((code = value3[1]), true)
       ) {
@@ -349,7 +351,7 @@ export class Decoration {
   static author(badges) {
     return Object.assign(new Decoration(), { author: h.collect(h.iter(badges)) });
   }
-  $is_empty() {
+  isEmpty() {
     return (
       this.tree == null &&
       this.annotation == null &&
@@ -367,10 +369,10 @@ export class Decoration {
       h.is_empty(this.reactions)
     );
   }
-  $into_answer() {
-    h.retain(this.marks, (item) => item.$usable());
+  intoAnswer() {
+    h.retain(this.marks, (item) => item.usable());
     h.truncate(this.marks, Mark.MAX);
-    h.retain(this.author, (item) => item.$usable());
+    h.retain(this.author, (item) => item.usable());
     h.truncate(this.author, AuthorBadge.MAX);
     h.truncate(this.pictures, Picture.MAX);
     h.truncate(this.tooltips, Tooltip.MAX);
@@ -383,15 +385,15 @@ export class Decoration {
       }
     })();
     this.collapse &&= this.hide;
-    h.retain(this.replace, (item) => item.$usable());
+    h.retain(this.replace, (item) => item.usable());
     h.truncate(this.replace, TextSwap.MAX);
     for (const item4 of h.items(this.replace)) {
       let swap = item4;
       swap.to = uiLib.clip(swap.to, TextSwap.TO_CHARS);
     }
-    h.retain(this.reactions, (item) => item.$usable());
+    h.retain(this.reactions, (item) => item.usable());
     h.truncate(this.reactions, ReactionChip.MAX);
-    if (this.$is_empty()) {
+    if (this.isEmpty()) {
       return undefined;
     } else {
       return h.ok(this);
@@ -413,10 +415,10 @@ export class ReactionChip {
   static MAX = 20;
   static AVATARS = 8;
   static TEXT_CHARS = 24;
-  static new_(key) {
+  static create(key) {
     return Object.assign(new ReactionChip(), { key: key });
   }
-  $avatar(address) {
+  withAvatar(address) {
     let address5 = address.trim();
     if (
       h.len(this.avatars) < ReactionChip.AVATARS &&
@@ -429,15 +431,15 @@ export class ReactionChip {
 
     return this;
   }
-  $text(text) {
+  withText(text) {
     this.text = uiLib.clip(text.trim(), ReactionChip.TEXT_CHARS);
     return this;
   }
-  $tooltip(tooltip) {
+  withTooltip(tooltip) {
     this.tooltip = (h.lines(tooltip).next() ?? "").trim();
     return this;
   }
-  $usable() {
+  usable() {
     return !h.is_empty(this.key) && !(h.is_empty(this.avatars) && h.is_empty(this.text));
   }
 }
@@ -447,10 +449,10 @@ export class TextSwap {
   static MAX = 32;
   static FROM_CHARS = 500;
   static TO_CHARS = 4_000;
-  static new_(from, to) {
+  static create(from, to) {
     return Object.assign(new TextSwap(), { from: from, to: to });
   }
-  $usable() {
+  usable() {
     return !h.is_empty(this.from) && h.chars(this.from).count() <= TextSwap.FROM_CHARS;
   }
 }

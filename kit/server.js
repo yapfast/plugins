@@ -1,24 +1,24 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request, answer as requestAnswer } from "./request";
 export function details(server) {
-  return requestLib.Request.new_("servers.details", { server: server });
+  return Request.create("servers.details", { server: server });
 }
 export function about_answer(answer_) {
-  return requestLib.answer(answer_);
+  return requestAnswer(answer_);
 }
 export function overwrites(room) {
-  return requestLib.Request.new_("rooms.overwrites", { room: room });
+  return Request.create("rooms.overwrites", { room: room });
 }
 export function overwrites_answer(answer_) {
-  const result = requestLib.answer(answer_);
+  const result = requestAnswer(answer_);
   if (result?.overwrites) result.overwrites = result.overwrites.map((o) => h.hydrate(new Overwrite(), o));
   return result;
 }
 export function hidden_rooms(server) {
-  return requestLib.Request.new_("rooms.hidden", { server: server });
+  return Request.create("rooms.hidden", { server: server });
 }
 export function hidden_answer(answer_) {
-  return requestLib.answer(answer_);
+  return requestAnswer(answer_);
 }
 export function created_room(answer_) {
   const value1 = answer_;
@@ -30,10 +30,10 @@ export function created_room(answer_) {
   }
 }
 export function delete_channel(room) {
-  return requestLib.Request.new_("channels.delete", { room: room });
+  return Request.create("channels.delete", { room: room });
 }
 export function create_invite(room, max_age, max_uses, temporary) {
-  return requestLib.Request.new_("invites.create", {
+  return Request.create("invites.create", {
     room: room,
     max_age: max_age,
     max_uses: max_uses,
@@ -41,7 +41,7 @@ export function create_invite(room, max_age, max_uses, temporary) {
   });
 }
 export function new_invite_answer(answer_) {
-  return requestLib.answer(answer_);
+  return requestAnswer(answer_);
 }
 export function invite_code(text) {
   let text2 = h.trim_end_matches(text.trim(), "/");
@@ -49,13 +49,13 @@ export function invite_code(text) {
   return h.rsplit(text3, "/").next() ?? "";
 }
 export function invite(code_or_link) {
-  return requestLib.Request.new_("invites.get", { code: invite_code(code_or_link) });
+  return Request.create("invites.get", { code: invite_code(code_or_link) });
 }
 export function invite_answer(answer_) {
-  return requestLib.answer(answer_);
+  return requestAnswer(answer_);
 }
 export function set_invites_disabled(server, disabled) {
-  return requestLib.Request.new_("servers.set_invites_disabled", { server: server, disabled: disabled });
+  return Request.create("servers.set_invites_disabled", { server: server, disabled: disabled });
 }
 export class ServerAbout {
   owner = undefined;
@@ -78,7 +78,7 @@ export class ServerAbout {
   rules_channel = undefined;
   afk_channel = undefined;
   permissions = "";
-  $is_owner(person) {
+  isOwner(person) {
     return h.equal(this.owner, person);
   }
 }
@@ -87,13 +87,13 @@ export class Overwrite {
   kind = "";
   allow = "";
   deny = "";
-  $allow_bits() {
+  allowBits() {
     return h.parse(this.allow) ?? 0;
   }
-  $deny_bits() {
+  denyBits() {
     return h.parse(this.deny) ?? 0;
   }
-  $is_role() {
+  isRole() {
     return h.equal(this.kind, "role");
   }
 }
@@ -124,7 +124,7 @@ export class NewChannel {
   parent = undefined;
   topic = undefined;
   overwrites = [];
-  static new_(server, name) {
+  static create(server, name) {
     return Object.assign(new NewChannel(), {
       server: server,
       name: h.joinText(h.chars(name.trim()).take(100)),
@@ -134,24 +134,24 @@ export class NewChannel {
       overwrites: [],
     });
   }
-  $kind(kind) {
+  withKind(kind) {
     this.kind = h.enumName(kind);
     return this;
   }
-  $parent(category) {
+  withParent(category) {
     this.parent = !h.is_empty(category) ? (() => category)() : undefined;
     return this;
   }
-  $topic(topic) {
+  withTopic(topic) {
     this.topic = !h.is_empty(topic) ? (() => h.joinText(h.chars(topic).take(1024)))() : undefined;
     return this;
   }
-  $overwrites(overwrites4) {
+  withOverwrites(overwrites4) {
     this.overwrites = overwrites4;
     return this;
   }
-  $request() {
-    return requestLib.Request.new_("channels.create", this);
+  request() {
+    return Request.create("channels.create", this);
   }
 }
 export class NewInvite {
@@ -172,7 +172,7 @@ export class InviteInfo {
   online = undefined;
 }
 export class ChannelKind {
-  $name() {
+  withName() {
     const value5 = this;
     if (value5 === "Text") {
       return "text";

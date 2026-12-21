@@ -1,4 +1,4 @@
-import * as hostLib from "./host";
+import { getStored, putStored } from "./host";
 import * as h from "./helpers";
 import * as uiLib from "./ui";
 export const EXCEPT = "Everyone except these";
@@ -20,11 +20,11 @@ export class Person {
 export class People {
   allow = false;
   people = [];
-  $listed(person) {
+  listed(person) {
     return h.any(h.iter(this.people), (listed) => h.equal(listed.id, person));
   }
-  $covers(person) {
-    return h.equal(this.$listed(person), this.allow);
+  covers(person) {
+    return h.equal(this.listed(person), this.allow);
   }
 }
 export class Labels {
@@ -37,7 +37,7 @@ export class Labels {
   empty_except = "";
   empty_only = "";
   nobody = "";
-  static default_() {
+  static defaults() {
     return Object.assign(new Labels(), {
       mode: "Who it counts",
       except: EXCEPT,
@@ -59,7 +59,7 @@ export class Candidate {
 }
 export class Picker {
   name = "";
-  labels = Labels.default_();
+  labels = Labels.defaults();
   fixed = undefined;
   default_allow = false;
   people = new People();
@@ -68,13 +68,13 @@ export class Picker {
   finding = "";
   loaded = false;
   redraw = false;
-  static default_() {
+  static defaults() {
     return Picker.named("people");
   }
   static named(name) {
     return Object.assign(new Picker(), {
       name: name,
-      labels: Labels.default_(),
+      labels: Labels.defaults(),
       fixed: undefined,
       default_allow: false,
       people: new People(),
@@ -85,31 +85,31 @@ export class Picker {
       redraw: false,
     });
   }
-  $labels(labels) {
+  withLabels(labels) {
     this.labels = labels;
     return this;
   }
-  $fixed(allow) {
+  withFixed(allow) {
     this.fixed = allow;
     this.default_allow = allow;
     this.people.allow = allow;
     return this;
   }
-  $only_at_first() {
+  onlyAtFirst() {
     this.default_allow = true;
     this.people.allow = true;
     return this;
   }
-  $name() {
+  withName() {
     return this.name;
   }
-  $covers(person) {
-    return this.people.$covers(person);
+  covers(person) {
+    return this.people.covers(person);
   }
-  $listed(person) {
-    return this.people.$listed(person);
+  listed(person) {
+    return this.people.listed(person);
   }
-  $load(host) {
+  load(host) {
     if (this.loaded) {
       return;
     }
@@ -118,7 +118,7 @@ export class Picker {
     this.people = Object.assign(
       new People(),
       { allow: this.default_allow, people: [] },
-      hostLib.get(host, this.name),
+      getStored(host, this.name),
     );
     {
       let allow = this.fixed;
@@ -127,10 +127,10 @@ export class Picker {
       }
     }
   }
-  $tag(what) {
+  tag(what) {
     return `${this.name}.${what}`;
   }
-  $refresh(host) {
+  refresh(host) {
     for (const item2 of h.items([
       ["account.me", "me"],
       ["people.friends", "friends"],
@@ -139,14 +139,14 @@ export class Picker {
       let call = item2[0];
       let what = item2[1];
       {
-        let answer = host.ask(call, {}, this.$tag(what));
+        let answer = host.ask(call, {}, this.tag(what));
         if (answer != null) {
-          this.$take(what, answer);
+          this.take(what, answer);
         }
       }
     }
   }
-  $answered(tag, answer) {
+  handleResults(tag, answer) {
     let value4 = h.and_then(h.strip_prefix(tag, h.as_str(this.name)), (rest) => h.strip_prefix(rest, "."));
     if (!(value4 != null)) {
       return false;
@@ -160,10 +160,10 @@ export class Picker {
         } else {
           return false;
         }
-      })() && this.$take(what, answer)
+      })() && this.take(what, answer)
     );
   }
-  $seen(id, name, avatar) {
+  seen(id, name, avatar) {
     let id6 = h.discord_person_id(id);
     let fresh = !h.any(h.iter(this.known), (known) => h.equal(known.person.id, id6));
     if (fresh && h.filter(h.iter(this.known), (known) => h.equal(known.source, "Seen")).count() >= SEEN) {
@@ -178,10 +178,10 @@ export class Picker {
       }
     }
 
-    this.$offer(Object.assign(new Person(), { id: id6, name: name, avatar: avatar, username: "" }), "Seen");
+    this.offer(Object.assign(new Person(), { id: id6, name: name, avatar: avatar, username: "" }), "Seen");
     return fresh;
   }
-  $take(what, answer) {
+  take(what, answer) {
     let value8 = answer;
     if (!h.has(value8, "ok")) {
       return false;
@@ -211,7 +211,7 @@ export class Picker {
       }
       let id = value12;
       let name = h.as_str(person?.["display_name"]) ?? h.as_str(person?.["name"]) ?? id;
-      this.$offer(
+      this.offer(
         Object.assign(new Person(), {
           id: id,
           name: name,
@@ -226,7 +226,7 @@ export class Picker {
     }
     return true;
   }
-  $offer(person, source) {
+  offer(person, source) {
     if (h.is_empty(person.id)) {
       return;
     }
@@ -268,9 +268,9 @@ export class Picker {
         );
       }
     }
-    this.$sort();
+    this.sort();
   }
-  $sort() {
+  sort() {
     h.sort_by(
       this.known,
       (a, b) =>
@@ -293,7 +293,7 @@ export class Picker {
           if (!h.is_empty(known.person.username)) {
             return `${name} (@${known.person.username})`;
           } else {
-            let n = h.entry(used, h.clone(name)).$or_default();
+            let n = h.entry(used, h.clone(name)).orDefault();
             n += 1;
             return `${name} (${n})`;
           }
@@ -301,11 +301,11 @@ export class Picker {
       })();
     }
   }
-  $offered() {
+  offered() {
     let find = this.finding.trim().toLowerCase();
     let matching = h.collect(
       h.filter(
-        h.filter(h.iter(this.known), (known) => !this.people.$listed(known.person.id)),
+        h.filter(h.iter(this.known), (known) => !this.people.listed(known.person.id)),
         (known) =>
           h.is_empty(find) ||
           h.contains(known.person.name.toLowerCase(), find) ||
@@ -315,10 +315,10 @@ export class Picker {
     let more = h.saturating_sub(h.len(matching), OPTIONS);
     return [h.collect(h.iter(matching).take(OPTIONS)), more];
   }
-  $take_redraw() {
+  takeRedraw() {
     return h.take(this.redraw, (next) => (this.redraw = next));
   }
-  $rows(what) {
+  rows(what) {
     let labels = this.labels;
     let name = this.name;
     let rows = [];
@@ -412,7 +412,7 @@ export class Picker {
         ]),
       );
     }
-    let value27 = this.$offered();
+    let value27 = this.offered();
     let free = value27[0];
     let more = value27[1];
     if (h.len(this.known) > 12) {
@@ -451,10 +451,10 @@ export class Picker {
 
     return rows;
   }
-  $input(host, id, value) {
-    const value29 = this.$edit(id, value);
+  handleInput(host, id, value) {
+    const value29 = this.edit(id, value);
     if (value29 === "Changed") {
-      hostLib.put(host, this.name, this.people);
+      putStored(host, this.name, this.people);
       return true;
     } else if (value29 === "Redraw") {
       this.redraw = true;
@@ -463,7 +463,7 @@ export class Picker {
       return false;
     }
   }
-  $edit(id, value) {
+  edit(id, value) {
     let value30 = h.and_then(h.strip_prefix(id, h.as_str(this.name)), (rest) => h.strip_prefix(rest, "."));
     if (!(value30 != null)) {
       return "None";
@@ -485,7 +485,7 @@ export class Picker {
         this.finding = value;
         return "Redraw";
       } else if (value31 === "add") {
-        let value32 = this.$offered();
+        let value32 = this.offered();
         let free = value32[0];
         let value33 = h.map(
           h.find(h.iter(free), (c) => h.equal(c.label, this.choosing)) ?? h.first(free),
@@ -512,18 +512,18 @@ export class Picker {
     }
     return "Changed";
   }
-  $add_from_menu(host, id, name) {
-    if (h.is_empty(id) || this.people.$listed(id)) {
+  addFromMenu(host, id, name) {
+    if (h.is_empty(id) || this.people.listed(id)) {
       return false;
     }
 
-    let person = this.$person_for(id, name);
+    let person = this.personFor(id, name);
     {
       let value35;
       let found;
       if (
         h.is_empty(person.name) &&
-        ((value35 = host.ask("people.get", { person: id }, this.$tag("person"))),
+        ((value35 = host.ask("people.get", { person: id }, this.tag("person"))),
         value35 != null && h.has(value35, "ok")) &&
         ((found = value35.ok), true) &&
         h.is_object(found)
@@ -534,21 +534,21 @@ export class Picker {
         }
       }
     }
-    this.$list(person);
-    hostLib.put(host, this.name, this.people);
+    this.list(person);
+    putStored(host, this.name, this.people);
     return true;
   }
-  $remove(host, id) {
+  remove(host, id) {
     let before = h.len(this.people.people);
     h.retain(this.people.people, (person) => !h.equal(person.id, id));
     if (h.equal(h.len(this.people.people), before)) {
       return false;
     }
 
-    hostLib.put(host, this.name, this.people);
+    putStored(host, this.name, this.people);
     return true;
   }
-  $person_for(id, name) {
+  personFor(id, name) {
     let known = h.map(
       h.find(h.iter(this.known), (known) => h.equal(known.person.id, id)),
       (known) => h.clone(known.person),
@@ -560,7 +560,7 @@ export class Picker {
 
     return person;
   }
-  $list(person) {
+  list(person) {
     if (h.is_empty(person.name)) {
       person.name = `User ${person.id}`;
     }

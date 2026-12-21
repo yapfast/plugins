@@ -33,4 +33,4 @@ Shows the free custom profile banners people set through USRBG. Each person is l
 
 ## Build
 
-Run `bun run build usrbg` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build usrbg` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

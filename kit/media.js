@@ -1,5 +1,5 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request } from "./request";
 export function within(value, low, high) {
   return h.is_finite(value) ? (() => h.clamp(value, low, high))() : undefined;
 }
@@ -26,42 +26,42 @@ export class MediaOptions {
   video_loop = undefined;
   voice_loop = undefined;
   voice_speed = undefined;
-  static new_() {
+  static create() {
     return new MediaOptions();
   }
-  $viewer_zoom(on) {
+  viewerZoom(on) {
     this.viewer_zoom = on;
     return this;
   }
-  $zoom_speed(speed) {
+  zoomSpeed(speed) {
     this.zoom_speed = within(speed, 0.1, 5.0);
     return this;
   }
-  $max_zoom(most) {
+  maxZoom(most) {
     this.max_zoom = within(most, 1.0, 50.0);
     return this;
   }
-  $invert_scroll(invert) {
+  invertScroll(invert) {
     this.invert_scroll = invert;
     return this;
   }
-  $video_loop(on) {
+  videoLoop(on) {
     this.video_loop = on;
     return this;
   }
-  $voice_loop(on) {
+  voiceLoop(on) {
     this.voice_loop = on;
     return this;
   }
-  $voice_speed(speed) {
+  voiceSpeed(speed) {
     this.voice_speed = within(speed, 0.5, 2.0);
     return this;
   }
-  $request() {
-    return requestLib.Request.new_("ui.media_options", this);
+  request() {
+    return Request.create("ui.media_options", this);
   }
-  $send() {
-    return this.$request().$done();
+  send() {
+    return this.request().done();
   }
 }
 export class MediaOpen {
@@ -75,10 +75,10 @@ export class MediaOpen {
   static read(payload) {
     return h.filter(h.ok(h.clone(payload)), (open) => !h.is_empty(open.kind));
   }
-  $is_image() {
+  isImage() {
     return h.equal(this.kind, "image");
   }
-  $is_playing() {
+  isPlaying() {
     return (() => {
       const value1 = h.as_str(this.kind);
       if (value1 === "video" || value1 === "audio" || value1 === "voice") {
@@ -103,36 +103,36 @@ export class TimeOptions {
   last_week = undefined;
   other = undefined;
   static PATTERN_CHARS = 64;
-  static new_() {
+  static create() {
     return new TimeOptions();
   }
-  $same_day(pattern_words) {
+  sameDay(pattern_words) {
     this.same_day = pattern(pattern_words);
     return this;
   }
-  $last_day(pattern_words) {
+  lastDay(pattern_words) {
     this.last_day = pattern(pattern_words);
     return this;
   }
-  $last_week(pattern_words) {
+  lastWeek(pattern_words) {
     this.last_week = pattern(pattern_words);
     return this;
   }
-  $other(pattern_words) {
+  withOther(pattern_words) {
     this.other = pattern(pattern_words);
     return this;
   }
   static every_day(pattern_words) {
-    return TimeOptions.new_()
-      .$same_day(pattern_words)
-      .$last_day(pattern_words)
-      .$last_week(pattern_words)
-      .$other(pattern_words);
+    return TimeOptions.create()
+      .sameDay(pattern_words)
+      .lastDay(pattern_words)
+      .lastWeek(pattern_words)
+      .withOther(pattern_words);
   }
-  $request() {
-    return requestLib.Request.new_("ui.time_options", this);
+  request() {
+    return Request.create("ui.time_options", this);
   }
-  $send() {
-    return this.$request().$done();
+  send() {
+    return this.request().done();
   }
 }

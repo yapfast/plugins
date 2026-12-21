@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.unread-count-badge",
   "name": "Unread Count Badge",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Shows how many unread messages a channel or DM has as a number after its name in the sidebar. Counts the messages that arrive while Yapfast runs; a conversation that was already unread says 1+. Choose whether muted channels count, cap it at 99+, and whether DMs get one. A port of Equicord's UnreadCountBadge.",
   "authors": [
     "6gah"

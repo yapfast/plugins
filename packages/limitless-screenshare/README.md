@@ -42,4 +42,4 @@ Go Live at any frame rate from 1 to 120 and at any of Yapfast's resolutions, fro
 
 ## Build
 
-Run `bun run build limitless-screenshare` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build limitless-screenshare` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

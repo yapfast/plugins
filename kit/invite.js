@@ -1,14 +1,14 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
-import * as serverLib from "./server";
+import { Request, answer as requestAnswer } from "./request";
+import { invite_code } from "./server";
 export function lookup(code_or_link) {
-  return requestLib.Request.new_("discord.invite", { code: serverLib.invite_code(code_or_link) });
+  return Request.create("discord.invite", { code: invite_code(code_or_link) });
 }
 export function answer(answer_) {
-  return requestLib.answer(answer_);
+  return requestAnswer(answer_);
 }
 export function open(code_or_link) {
-  return requestLib.Request.new_("ui.open_invite", { code: serverLib.invite_code(code_or_link) });
+  return Request.create("ui.open_invite", { code: invite_code(code_or_link) });
 }
 export function codes_in(text) {
   let out = [];

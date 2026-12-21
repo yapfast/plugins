@@ -4,14 +4,18 @@ The API 2 worker loads one script per plugin. Bun includes the imported parts of
 
 - [Host](host.ts) reads the manifest defaults, receives live setting changes, correlates pending calls with their tags and keeps a local view of storage. Process the results of a batch before handling its timers and events. Treat a refusal or unsupported method as a possible answer.
 - [Requests](request.js) and [UI](ui.js) build API payloads. [Decorations](index.js) and [row marks](rows.js) implement the message and sidebar contracts.
-- [Helpers](helpers.js) contains collection, byte, string and result operations shared by the JavaScript ports. Many files started as mechanical translations of the original Rust sources. A method prefixed with a dollar sign can coexist with a serialized field of the same name. Restore stored records into the expected shape before using their methods.
-- [Demo](demo/main.js) exercises shared widgets in the production worker. The [harness](../harness/tests/kit_demo.test.ts) checks the page and migration of old settings.
+- [Helpers](helpers.js) contains collection, byte, string and result operations shared by the TypeScript plugins. Keep serialized field names stable when changing local types. Restore stored records into the expected shape before using their methods.
+- [Demo](demo/main.ts) exercises shared widgets in the production worker. The [harness](../harness/tests/kit_demo.test.ts) checks the page and migration of old settings.
+
+Prefer named imports for distinct symbols such as `MediaOptions` and `Host`. Keep a namespace when it makes related calls easier to follow, as in `uiLib.row([uiLib.title(name)])`. Mark type-only imports with `type`.
+
+[Image Zoom](../packages/image-zoom/main.ts) uses `watchSettings` to apply the initial settings and respond to later changes. For plugins that also handle actions or pending replies, register the handlers directly. [Input](input.ts) describes the fields available for each kind of action.
 
 ## Optional operations
 
 Bun can omit unused module exports, but it keeps every method of a class that a plugin instantiates. Add optional operations as named exports. Pass the sequence or host as the first argument. For example, `h.filter_map(h.iter(rows), readRow)` takes a snapshot from the current cursor. Moving the cursor in the callback leaves that snapshot intact.
 
-Use `hostLib.get(host, key)`, `hostLib.put(host, key, value)` and `hostLib.remove(host, key)` for storage. Each host allocates its cache on first use. Reads return a copy so a plugin can edit a value without changing the saved copy. The `number`, `integer` and `rows` setting readers also take the host first.
+Use `getStored(host, key)`, `putStored(host, key, value)` and `removeStored(host, key)` for storage. Each host allocates its cache on first use. Reads return a copy so a plugin can edit a value without changing the saved copy. The `numericSetting`, `integerSetting` and `settingRows` setting readers also take the host first.
 
 ## Text and binary data
 

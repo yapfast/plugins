@@ -31,4 +31,4 @@ Adds Repeat and Repeat as reply to a message's menu: send the same text again, o
 
 ## Build
 
-Run `bun run build repeat-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build repeat-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

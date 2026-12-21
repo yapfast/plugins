@@ -1,4 +1,4 @@
-import * as hostLib from "./host";
+import { getStored, putStored } from "./host";
 import * as h from "./helpers";
 import * as uiLib from "./ui";
 export const EXCEPT = "Every role except these";
@@ -36,15 +36,15 @@ export class Role {
 export class Roles {
   allow = false;
   roles = [];
-  $listed(server, role) {
+  listed(server, role) {
     return h.any(h.iter(this.roles), (listed) => h.equal(listed.id, role) && h.equal(listed.server, server));
   }
-  $covers(server, role) {
-    return h.equal(this.$listed(server, role), this.allow);
+  covers(server, role) {
+    return h.equal(this.listed(server, role), this.allow);
   }
-  $covers_any(server, roles) {
+  coversAny(server, roles) {
     return h.equal(
-      h.any(h.iter(roles), (role) => this.$listed(server, role)),
+      h.any(h.iter(roles), (role) => this.listed(server, role)),
       this.allow,
     );
   }
@@ -58,7 +58,7 @@ export class Labels {
   add = "";
   empty_except = "";
   empty_only = "";
-  static default_() {
+  static defaults() {
     return Object.assign(new Labels(), {
       mode: "Which roles",
       except: EXCEPT,
@@ -78,7 +78,7 @@ export class Server {
 }
 export class Picker {
   name = "";
-  labels = Labels.default_();
+  labels = Labels.defaults();
   fixed = undefined;
   default_allow = false;
   roles = new Roles();
@@ -91,13 +91,13 @@ export class Picker {
   loaded = false;
   redraw = false;
   want = undefined;
-  static default_() {
+  static defaults() {
     return Picker.named("roles");
   }
   static named(name) {
     return Object.assign(new Picker(), {
       name: name,
-      labels: Labels.default_(),
+      labels: Labels.defaults(),
       fixed: undefined,
       default_allow: false,
       roles: new Roles(),
@@ -112,31 +112,31 @@ export class Picker {
       want: undefined,
     });
   }
-  $labels(labels) {
+  withLabels(labels) {
     this.labels = labels;
     return this;
   }
-  $fixed(allow) {
+  withFixed(allow) {
     this.fixed = allow;
     this.default_allow = allow;
     this.roles.allow = allow;
     return this;
   }
-  $only_at_first() {
+  onlyAtFirst() {
     this.default_allow = true;
     this.roles.allow = true;
     return this;
   }
-  $name() {
+  withName() {
     return this.name;
   }
-  $covers(server, role) {
-    return this.roles.$covers(server, role);
+  covers(server, role) {
+    return this.roles.covers(server, role);
   }
-  $covers_any(server, roles) {
-    return this.roles.$covers_any(server, roles);
+  coversAny(server, roles) {
+    return this.roles.coversAny(server, roles);
   }
-  $load(host) {
+  load(host) {
     if (this.loaded) {
       return;
     }
@@ -144,7 +144,7 @@ export class Picker {
     this.loaded = true;
     this.roles = h.hydrate(
       Object.assign(new Roles(), { allow: this.default_allow }),
-      hostLib.get(host, this.name),
+      getStored(host, this.name),
     );
     {
       let allow = this.fixed;
@@ -153,52 +153,52 @@ export class Picker {
       }
     }
   }
-  $tag(what) {
+  tag(what) {
     return `${this.name}.${what}`;
   }
-  $refresh(host) {
+  refresh(host) {
     {
-      let answer = host.ask("servers.list", {}, this.$tag("servers"));
+      let answer = host.ask("servers.list", {}, this.tag("servers"));
       if (answer != null) {
-        this.$take_servers(answer);
+        this.takeServers(answer);
       }
     }
     {
       let value6;
       let server;
       if (((value6 = h.clone(this.server)), value6 != null) && ((server = value6), true)) {
-        this.$ask_roles(host, server);
+        this.askRoles(host, server);
       }
     }
   }
-  $choose_server(host, server) {
+  chooseServer(host, server) {
     if (h.is_empty(server) || h.equal(server, "@me")) {
       return;
     }
 
     this.server = server;
-    this.$ask_roles(host, server);
+    this.askRoles(host, server);
   }
-  $ask_roles(host, server) {
+  askRoles(host, server) {
     if (h.contains_key(this.details, server) || !h.insert(this.asked, server)) {
       return;
     }
 
     {
-      let answer = host.ask("servers.details", { server: server }, this.$tag(`roles.${server}`));
+      let answer = host.ask("servers.details", { server: server }, this.tag(`roles.${server}`));
       if (answer != null) {
-        this.$take_roles(server, answer);
+        this.takeRoles(server, answer);
       }
     }
   }
-  $answered(tag, answer) {
+  handleResults(tag, answer) {
     let value8 = h.and_then(h.strip_prefix(tag, h.as_str(this.name)), (rest) => h.strip_prefix(rest, "."));
     if (!(value8 != null)) {
       return false;
     }
     let what = value8;
     if (h.equal(what, "servers")) {
-      return this.$take_servers(answer);
+      return this.takeServers(answer);
     }
 
     {
@@ -207,14 +207,14 @@ export class Picker {
         let server = value9;
         {
           let server10 = server;
-          return this.$take_roles(server10, answer);
+          return this.takeRoles(server10, answer);
         }
       } else if (value9 == null) {
         return false;
       }
     }
   }
-  $take_servers(answer) {
+  takeServers(answer) {
     try {
       let value11 = answer;
       if (!(h.has(value11, "ok") && Array.isArray(value11.ok))) {
@@ -257,7 +257,7 @@ export class Picker {
       return h.propagate(error);
     }
   }
-  $take_roles(server, answer) {
+  takeRoles(server, answer) {
     try {
       let value15 = answer;
       if (!h.has(value15, "ok")) {
@@ -265,7 +265,7 @@ export class Picker {
         return true;
       }
       let details = value15.ok;
-      let server_name = this.$server_name(server);
+      let server_name = this.serverName(server);
       let roles = h.collect(
         h.filter_map(h.iter(h.as_array(details?.["roles"])), (role) => {
           try {
@@ -309,7 +309,7 @@ export class Picker {
       return h.propagate(error);
     }
   }
-  $server_name(server) {
+  serverName(server) {
     return (
       h.map(
         h.find(h.iter(this.servers), (known) => h.equal(known.id, server)),
@@ -317,7 +317,7 @@ export class Picker {
       ) ?? ""
     );
   }
-  $server_icon(server) {
+  serverIcon(server) {
     return (
       h.map(
         h.find(h.iter(this.servers), (known) => h.equal(known.id, server)),
@@ -325,7 +325,7 @@ export class Picker {
       ) ?? ""
     );
   }
-  $offered() {
+  offered() {
     let value17 = this.server;
     if (!(value17 != null)) {
       return [[], 0];
@@ -337,10 +337,10 @@ export class Picker {
     let matching = [];
     for (const item18 of h.items(all)) {
       let role = item18;
-      let n = h.entry(seen, h.as_str(role.name)).$or_default();
+      let n = h.entry(seen, h.as_str(role.name)).orDefault();
       n += 1;
       if (
-        this.roles.$listed(role.server, role.id) ||
+        this.roles.listed(role.server, role.id) ||
         !(h.is_empty(find) || h.contains(role.name.toLowerCase(), find))
       ) {
         continue;
@@ -359,10 +359,10 @@ export class Picker {
     h.truncate(matching, OPTIONS);
     return [matching, more];
   }
-  $take_redraw() {
+  takeRedraw() {
     return h.take(this.redraw, (next) => (this.redraw = next));
   }
-  $rows(what) {
+  rows(what) {
     let labels = this.labels;
     let name = this.name;
     let rows = [];
@@ -421,14 +421,14 @@ export class Picker {
       let role = item22[1];
       let picture23;
       if (h.is_empty(role.icon)) {
-        picture23 = this.$server_icon(role.server);
+        picture23 = this.serverIcon(role.server);
       } else {
         picture23 = h.clone(role.icon);
       }
 
       let server_name24;
       if (h.is_empty(role.server_name)) {
-        server_name24 = this.$server_name(role.server);
+        server_name24 = this.serverName(role.server);
       } else {
         server_name24 = h.clone(role.server_name);
       }
@@ -458,7 +458,7 @@ export class Picker {
     );
     let chosen = h.otherwise(
       h.filter(
-        h.map(this.server, (id) => this.$server_name(id)),
+        h.map(this.server, (id) => this.serverName(id)),
         (name25) => !h.is_empty(name25),
       ),
       () => CHOOSE,
@@ -484,7 +484,7 @@ export class Picker {
       rows = h.append(rows, uiLib.row([uiLib.input(`${name}.find`, "Search for a role", this.finding)]));
     }
 
-    let value28 = this.$offered();
+    let value28 = this.offered();
     let free = value28[0];
     let more = value28[1];
     if (h.is_empty(free)) {
@@ -537,18 +537,18 @@ export class Picker {
 
     return rows;
   }
-  $input(host, id, value) {
-    let edit = this.$edit(id, value);
+  handleInput(host, id, value) {
+    let edit = this.edit(id, value);
     {
       let server = h.take(this.want, (v) => (this.want = undefined));
       if (server != null) {
-        this.$ask_roles(host, server);
+        this.askRoles(host, server);
       }
     }
     {
       const value34 = edit;
       if (value34 === "Changed") {
-        hostLib.put(host, this.name, this.roles);
+        putStored(host, this.name, this.roles);
         return true;
       } else if (value34 === "Redraw") {
         this.redraw = true;
@@ -558,7 +558,7 @@ export class Picker {
       }
     }
   }
-  $edit(id, value) {
+  edit(id, value) {
     let value35 = h.and_then(h.strip_prefix(id, h.as_str(this.name)), (rest) => h.strip_prefix(rest, "."));
     if (!(value35 != null)) {
       return "None";
@@ -597,7 +597,7 @@ export class Picker {
         this.finding = value;
         return "Redraw";
       } else if (value36 === "add") {
-        let value38 = this.$offered();
+        let value38 = this.offered();
         let free = value38[0];
         let value41 = h.map(
           h.find(h.iter(free), (arg40) => {

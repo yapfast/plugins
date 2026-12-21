@@ -1,4 +1,4 @@
-import { call, post, type Answer, type Batch, type Json } from "@yapfast/sdk";
+import { call, post, register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 export { post };
 import { base64_decode, from_utf8, error, clone } from "./helpers";
 
@@ -54,8 +54,8 @@ export class Host {
     return { settings, replies, touched: () => settings.length > 0 };
   }
 
-  ask(method: string, payload: Json, tag: string) {
-    const reply = (call as (name: string, body: Json) => Answer)(method, payload);
+  ask(method: string, payload: Json | object, tag: string) {
+    const reply = (call as (name: string, body: typeof payload) => Answer)(method, payload);
     if (reply !== "unsupported" && "pending" in reply) {
       this.pending.set(reply.pending.tag, tag);
       return;
@@ -98,7 +98,7 @@ export class Host {
 function storage(host: Host) {
   return (host.storage ??= new Map<string, Json>());
 }
-export function get(host: Host, key: string) {
+export function getStored(host: Host, key: string) {
   const cache = storage(host);
   if (!cache.has(key)) {
     const reply = call("storage.get", { key });
@@ -106,61 +106,90 @@ export function get(host: Host, key: string) {
   }
   return clone(cache.get(key)) ?? undefined;
 }
-export function put(host: Host, key: string, value: Json) {
+export function putStored(host: Host, key: string, value: Json | object) {
   storage(host).set(key, clone(value));
-  post("storage.set", { key, value });
+  // Stored classes serialize their own fields, including any toJSON representation.
+  post("storage.set", { key, value: value as Json });
 }
-export function remove(host: Host, key: string) {
+export function removeStored(host: Host, key: string) {
   storage(host).set(key, null);
   post("storage.delete", { key });
 }
-export function number(host: Host, key: string) {
+export function numericSetting(host: Host, key: string) {
   return Number(host.setting(key)) || 0;
 }
-export function integer(host: Host, key: string) {
-  return Math.round(number(host, key));
+export function integerSetting(host: Host, key: string) {
+  return Math.round(numericSetting(host, key));
 }
-export function rows(host: Host, key: string) {
+export function settingRows(host: Host, key: string) {
   const v = host.setting(key);
-  return Array.isArray(v) ? v.filter((row) => row && typeof row === "object" && !Array.isArray(row)) : [];
+  return Array.isArray(v)
+    ? v.filter((row): row is Record<string, Json> => !!row && typeof row === "object" && !Array.isArray(row))
+    : [];
 }
 
-export function field(row: Record<string, Json>, key: string) {
+export function settingField(row: Record<string, unknown>, key: string) {
   return String(row[key] ?? "");
 }
-export function flag(row: Record<string, Json>, key: string, fallback: boolean) {
+export function settingFlag(row: Record<string, unknown>, key: string, fallback: boolean) {
   return typeof row[key] === "boolean" ? row[key] : fallback;
 }
-export function now_ms() {
+export function appNowMs() {
   const r = call("app.now");
   return r !== "unsupported" && "ok" in r ? r.ok : 0;
 }
 export class Clock {
   private at = 0;
-  $read() {
-    this.at = now_ms() || this.at;
+  read() {
+    this.at = appNowMs() || this.at;
     return this.at;
   }
-  $see(at: number) {
+  see(at: number) {
     this.at = Math.max(this.at, at);
   }
-  $last() {
-    return this.at || this.$read();
+  last() {
+    return this.at || this.read();
   }
 }
-type HttpAnswer = Answer<{ status: number; body_base64?: string; bytes: number }>;
-export function status_of(answer: HttpAnswer) {
+function httpResult(answer: Answer) {
   if (answer === "unsupported") return error("unsupported");
-  if ("ok" in answer) return answer.ok.status;
+  if ("ok" in answer) {
+    const body = answer.ok;
+    if (body && typeof body === "object" && "status" in body && typeof body.status === "number") {
+      return { status: body.status, bytes: body.bytes, body_base64: body.body_base64 };
+    }
+    return error("invalid HTTP response");
+  }
   return error(
     "denied" in answer ? answer.denied.reason : "error" in answer ? answer.error.message : "pending",
   );
 }
-export function body_text(answer: HttpAnswer) {
-  const status = status_of(answer);
-  if (answer === "unsupported" || !("ok" in answer)) return status;
-  const { bytes, body_base64 } = answer.ok;
+
+export function httpStatus(answer: Answer) {
+  const result = httpResult(answer);
+  return "failure" in result ? result : result.status;
+}
+
+export function httpBodyText(answer: Answer): [number, string] | { failure: string } {
+  const result = httpResult(answer);
+  if ("failure" in result) return result;
+  const { bytes, body_base64, status } = result;
   if (!body_base64 && bytes) return error("the answer was " + bytes + " bytes, more than one answer carries");
-  const text = body_base64 ? from_utf8(base64_decode(body_base64)) : "";
+  const text = typeof body_base64 === "string" ? from_utf8(base64_decode(body_base64)) : "";
   return typeof text === "string" ? [status, text] : error("invalid response text");
+}
+
+// For plugins whose only job is to apply a group of settings to the app.
+export function watchSettings(manifest: { settings?: Setting[] }, apply: (host: Host) => void) {
+  const host = new Host();
+  register({
+    activate() {
+      host.load(manifest);
+      host.read_all();
+      apply(host);
+    },
+    event(batch) {
+      if (batch.results.length && host.absorb(batch).touched()) apply(host);
+    },
+  });
 }

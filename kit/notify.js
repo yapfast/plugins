@@ -1,5 +1,5 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request } from "./request";
 import * as uiLib from "./ui";
 export const MAX_BUTTONS = 3;
 export const BUTTON_CHARS = 32;
@@ -36,18 +36,18 @@ export class Notice {
   room = undefined;
   id = undefined;
   buttons = [];
-  static new_(text) {
+  static create(text) {
     return Object.assign(new Notice(), { text: text, room: undefined, id: undefined, buttons: [] });
   }
-  $room(room) {
+  withRoom(room) {
     this.room = h.filter(room.trim(), (r) => !h.is_empty(r));
     return this;
   }
-  $id(id) {
+  withId(id) {
     this.id = h.filter(id.trim(), (r) => !h.is_empty(r));
     return this;
   }
-  $button(id, label) {
+  button(id, label) {
     let value2 = [id.trim(), uiLib.clip(label.trim(), BUTTON_CHARS)];
     let id3 = value2[0];
     let label4 = value2[1];
@@ -57,8 +57,8 @@ export class Notice {
 
     return this;
   }
-  $request() {
-    return requestLib.Request.new_("notify.send", this);
+  request() {
+    return Request.create("notify.send", this);
   }
 }
 export class Press {

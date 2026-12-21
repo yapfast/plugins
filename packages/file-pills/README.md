@@ -28,4 +28,4 @@ A bare link to a file sent on Discord (a cdn.discordapp.com or media.discordapp.
 
 ## Build
 
-Run `bun run build file-pills` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build file-pills` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

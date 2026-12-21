@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.blur-nsfw",
   "name": "Blur NSFW",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Covers the pictures and videos in age-restricted channels until you click them, as a spoiler is covered. Also any channel you list, every channel, or DMs, as you choose. A port of Vencord's and BetterDiscord's BlurNSFW.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

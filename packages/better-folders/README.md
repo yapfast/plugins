@@ -36,4 +36,4 @@ Shows the servers of an open folder in a column of their own beside the server r
 
 ## Build
 
-Run `bun run build better-folders` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build better-folders` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

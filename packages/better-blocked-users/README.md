@@ -43,4 +43,4 @@ Search the people you blocked, open their profile without a prompt, copy their n
 
 ## Build
 
-Run `bun run build better-blocked-users` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build better-blocked-users` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

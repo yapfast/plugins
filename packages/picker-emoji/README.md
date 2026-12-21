@@ -34,4 +34,4 @@ Keeps the emoji picker and the : suggestions to what you can use: hides emoji yo
 
 ## Build
 
-Run `bun run build picker-emoji` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build picker-emoji` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

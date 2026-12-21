@@ -28,4 +28,4 @@ A hover bar button and a menu row that find the Base64 in a message and show wha
 
 ## Build
 
-Run `bun run build decode-base64` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build decode-base64` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

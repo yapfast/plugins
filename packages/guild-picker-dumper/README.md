@@ -35,4 +35,4 @@ A server's menu downloads its emoji, its stickers or both: as zip files or one f
 
 ## Build
 
-Run `bun run build guild-picker-dumper` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build guild-picker-dumper` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

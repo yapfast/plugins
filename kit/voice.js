@@ -1,21 +1,21 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request, answer as requestAnswer } from "./request";
 export const MAX_PERCENT = 400;
 export function set_volume(person, stream, percent) {
-  return requestLib.Request.new_("voice.set_person_volume", {
+  return Request.create("voice.set_person_volume", {
     person: person,
     stream: stream,
     percent: Math.min(percent, MAX_PERCENT),
   });
 }
 export function volume_request(person, stream) {
-  return requestLib.Request.new_("voice.person_volume", { person: person, stream: stream });
+  return Request.create("voice.person_volume", { person: person, stream: stream });
 }
 export function volume(person, stream) {
-  return requestLib.answer(volume_request(person, stream).$call());
+  return requestAnswer(volume_request(person, stream).call());
 }
 export function set_camera(on) {
-  return requestLib.Request.new_("voice.set_camera", { on: on });
+  return Request.create("voice.set_camera", { on: on });
 }
 export function go_live(resolution, fps) {
   let payload = Object.create(null);
@@ -31,7 +31,7 @@ export function go_live(resolution, fps) {
       h.insert(payload, "fps", h.from(h.clamp(fps4, 1, 120)));
     }
   }
-  return requestLib.Request.new_("voice.go_live", payload);
+  return Request.create("voice.go_live", payload);
 }
 export function go_live_with(resolution, fps, source, audio) {
   let request = go_live(resolution, fps);
@@ -62,13 +62,13 @@ export function go_live_with(resolution, fps, source, audio) {
   return request;
 }
 export function stop_live() {
-  return requestLib.Request.new_("voice.stop_live", {});
+  return Request.create("voice.stop_live", {});
 }
 export function join(room, video) {
-  return requestLib.Request.new_("voice.join", { room: room.trim(), video: video });
+  return Request.create("voice.join", { room: room.trim(), video: video });
 }
 export function leave() {
-  return requestLib.Request.new_("voice.leave", {});
+  return Request.create("voice.leave", {});
 }
 export const JOINED = "voice_join";
 export const LEFT = "voice_leave";
@@ -85,7 +85,7 @@ export class VoiceMove {
   }
 }
 export class Resolution {
-  $name() {
+  withName() {
     const value9 = this;
     if (value9 === "480") {
       return "480";

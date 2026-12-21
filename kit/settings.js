@@ -1,8 +1,8 @@
 import * as h from "./helpers";
-import * as hostLib from "./host";
+import { post, putStored } from "./host";
 export function set(key, value) {
   let value1 = value ?? null;
-  hostLib.post("settings.set", { key: key, value: value1 });
+  post("settings.set", { key: key, value: value1 });
 }
 export function marker(old, new_) {
   return `kit.migrated.${old}.${new_}`;
@@ -93,7 +93,7 @@ export function migrate(host, old_key, new_key, convert) {
       {
         const value10 = read("storage.get", new_key);
         if (value10?.variant === "Value" && value10.data === null) {
-          hostLib.put(host, new_key, new_);
+          putStored(host, new_key, new_);
           outcome7 = { variant: "Moved", data: new_ };
         } else if (value10?.variant === "Value") {
           outcome7 = "Kept";
@@ -103,7 +103,7 @@ export function migrate(host, old_key, new_key, convert) {
       }
     }
   }
-  hostLib.put(host, mark, true);
+  putStored(host, mark, true);
   return outcome7;
 }
 export function convert_value(old, convert) {

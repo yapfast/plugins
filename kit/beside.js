@@ -1,12 +1,12 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request } from "./request";
 export const ASIDE = "aside";
 export const HEADER = "aside.header";
 export function focus(to) {
-  return requestLib.Request.new_("ui.focus_beside", { to: to });
+  return Request.create("ui.focus_beside", { to: to });
 }
 export function mark(dot) {
-  return requestLib.Request.new_("ui.mark_beside", { dot: dot });
+  return Request.create("ui.mark_beside", { dot: dot });
 }
 export function row_drop(input) {
   const value1 = input;
@@ -26,13 +26,13 @@ export function row_drop(input) {
   }
 }
 export function open(room) {
-  return requestLib.Request.new_("ui.open_beside", { room: room.trim() });
+  return Request.create("ui.open_beside", { room: room.trim() });
 }
 export function close() {
-  return requestLib.Request.new_("ui.close_beside", {});
+  return Request.create("ui.close_beside", {});
 }
 export function swap() {
-  return requestLib.Request.new_("ui.swap_beside", {});
+  return Request.create("ui.swap_beside", {});
 }
 export class BesideFocus {
   beside = false;
@@ -48,7 +48,7 @@ export class BesideChange {
   static read(payload) {
     return h.ok(h.clone(payload));
   }
-  $closed() {
+  closed() {
     return this.room == null;
   }
 }

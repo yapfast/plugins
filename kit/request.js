@@ -1,5 +1,5 @@
 import * as h from "./helpers";
-import * as hostLib from "./host";
+import { post } from "./host";
 export function answer(answer1) {
   const value2 = answer1;
   if (h.has(value2, "ok")) {
@@ -27,20 +27,20 @@ export function refusal(answer3) {
 export class Request {
   method = "";
   payload = undefined;
-  static new_(method, payload) {
+  static create(method, payload) {
     return Object.assign(new Request(), { method: method, payload: payload ?? null });
   }
-  $ask(host, tag) {
+  ask(host, tag) {
     return host.ask(this.method, this.payload, tag);
   }
-  $call() {
+  call() {
     return h.otherwise(h.call_send(this.method, this.payload), (error) => ({
       error: { message: h.to_string(error) },
     }));
   }
-  $done() {
+  done() {
     return (() => {
-      const value5 = this.$call();
+      const value5 = this.call();
       if (
         h.has(value5, "ok") &&
         (() => {
@@ -55,7 +55,7 @@ export class Request {
       }
     })();
   }
-  $post() {
-    hostLib.post(this.method, this.payload);
+  post() {
+    post(this.method, this.payload);
   }
 }

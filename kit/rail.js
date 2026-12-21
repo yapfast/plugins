@@ -1,6 +1,6 @@
 import * as h from "./helpers";
-import * as lookLib from "./look";
-import * as requestLib from "./request";
+import { own_colour } from "./look";
+import { Request } from "./request";
 import * as uiLib from "./ui";
 export function clear(spot, id) {
   let payload = Object.create(null);
@@ -9,13 +9,13 @@ export function clear(spot, id) {
     h.insert(payload, "id", h.from(id));
   }
 
-  return requestLib.Request.new_("ui.clear_places", payload);
+  return Request.create("ui.clear_places", payload);
 }
 export function clear_list(spot) {
-  return requestLib.Request.new_("ui.clear_places", { place: h.enumName(spot) });
+  return Request.create("ui.clear_places", { place: h.enumName(spot) });
 }
 export function clear_all() {
-  return requestLib.Request.new_("ui.clear_places", {});
+  return Request.create("ui.clear_places", {});
 }
 export class PlaceMark {
   toJSON() {
@@ -72,13 +72,13 @@ export class PlaceMark {
   static friend(person) {
     return PlaceMark.on("Friend", person);
   }
-  $badge(badge) {
+  badge(badge) {
     {
       let value1;
       let value;
       if (
         h.len(this.badges) < PlaceMark.BADGES &&
-        ((value1 = badge.$into_answer()), value1 != null) &&
+        ((value1 = badge.intoAnswer()), value1 != null) &&
         ((value = value1), true)
       ) {
         this.badges = h.append(this.badges, value);
@@ -86,22 +86,22 @@ export class PlaceMark {
     }
     return this;
   }
-  $tooltip(words) {
+  withTooltip(words) {
     let lines = h.collect(h.lines(words.trim()).take(PlaceMark.TOOLTIP_LINES));
     let words2 = uiLib.clip(lines.join("\n"), PlaceMark.TOOLTIP_CHARS);
     this.tooltip = !h.is_empty(words2) ? words2 : undefined;
     return this;
   }
-  $hidden(hidden) {
+  withHidden(hidden) {
     this.hidden = hidden;
     return this;
   }
-  $name(name) {
+  withName(name) {
     let name3 = uiLib.clip(name.trim(), PlaceMark.NAME_CHARS);
     this.name = !h.is_empty(name3) ? name3 : undefined;
     return this;
   }
-  $icon(icon) {
+  withIcon(icon) {
     let icon4 = icon.trim();
     if ((h.starts_with(icon4, "https://") && h.len(icon4) <= 512) || uiLib.is_icon(icon4)) {
       this.icon = icon4;
@@ -109,19 +109,19 @@ export class PlaceMark {
 
     return this;
   }
-  $unread(unread) {
+  withUnread(unread) {
     this.unread = unread;
     return this;
   }
-  $colour(colour) {
-    this.colour = lookLib.own_colour(colour);
+  withColour(colour) {
+    this.colour = own_colour(colour);
     return this;
   }
-  $order(order) {
+  withOrder(order) {
     this.order = order;
     return this;
   }
-  $changes_the_list() {
+  changesTheList() {
     return (
       this.hidden ||
       this.name != null ||
@@ -131,18 +131,18 @@ export class PlaceMark {
       this.order != null
     );
   }
-  $is_empty() {
-    return h.is_empty(this.badges) && this.tooltip == null && !this.$changes_the_list();
+  isEmpty() {
+    return h.is_empty(this.badges) && this.tooltip == null && !this.changesTheList();
   }
-  $request() {
-    return requestLib.Request.new_("ui.mark_place", this);
+  request() {
+    return Request.create("ui.mark_place", this);
   }
-  $send() {
-    return this.$request().$done();
+  send() {
+    return this.request().done();
   }
 }
 export class Spot {
-  $name() {
+  withName() {
     const value5 = this;
     if (value5 === "Server") {
       return "server";

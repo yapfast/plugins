@@ -1,7 +1,14 @@
 {
   "compilerOptions": {
-    "strict": true, "target":"ES2022", "module":"ESNext", "moduleResolution":"bundler",
-    "allowJs":true,"resolveJsonModule":true,"noEmit":true,"skipLibCheck":true
+    "strict": true,
+    "noUnusedLocals": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "skipLibCheck": true
   },
-  "include":["scripts/build.ts", "scripts/fixed-bytes.ts", "kit/*.ts", "packages/*/*.ts"]
+  "include": ["scripts/build.ts", "scripts/fixed-bytes.ts", "kit/*.ts", "kit/demo/main.ts", "packages/*/*.ts"]
 }

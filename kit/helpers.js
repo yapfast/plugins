@@ -2,7 +2,9 @@ import { call, post, log, encodeUtf8, decodeUtf8 } from "@yapfast/sdk";
 
 // Collections shared by the ports. A sequence owns its cursor. Ordinary
 // arrays and optional values are kept distinct, including an empty array.
+/** @template T */
 class Sequence {
+  /** @param {T[]} values */
   constructor(values) {
     this.values = values;
     this.index = 0;
@@ -39,18 +41,43 @@ export function nth(seq, n) {
 export function enumerate(seq) {
   return iter(seq.remaining().map((x, i) => [i, x]));
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function position(seq, fn) {
   return index(seq.remaining().findIndex(fn));
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function rposition(seq, fn) {
   return index(seq.remaining().findLastIndex(fn));
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function any(seq, fn) {
   return seq.remaining().some(fn);
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function all(seq, fn) {
   return seq.remaining().every(fn);
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function map_while(seq, fn) {
   const a = [];
   for (const x of seq) {
@@ -60,15 +87,35 @@ export function map_while(seq, fn) {
   }
   return iter(a);
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function filter_map(seq, fn) {
-  return iter(seq.remaining().map((x) => fn(x)).filter((x) => x != null));
+  return iter(
+    seq
+      .remaining()
+      .map((x) => fn(x))
+      .filter((x) => x != null),
+  );
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function flat_map(seq, fn) {
   return iter(seq.remaining().flatMap((x) => array(fn(x))));
 }
 export function flatten(seq) {
   return flat_map(seq, to_owned);
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function find_map(seq, fn) {
   for (const x of seq) {
     const value = fn(x);
@@ -85,9 +132,19 @@ export function skip(seq, n) {
   const start = n < 0 ? Math.max(seq.index, seq.values.length + n) : seq.index + n;
   return iter(seq.values.slice(start));
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function take_while(seq, fn) {
   return seq.take(position(seq, (x) => !fn(x)) ?? seq.count());
 }
+/**
+ * @template T, R
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => R} fn
+ */
 export function skip_while(seq, fn) {
   return skip(seq, position(seq, (x) => !fn(x)) ?? seq.count());
 }
@@ -98,12 +155,23 @@ function zip_sequence(seq, other) {
 export function sum(seq) {
   return fold(seq, 0, (a, b) => a + b);
 }
+/**
+ * @template T, U
+ * @param {Sequence<T>} seq
+ * @param {U} init
+ * @param {(total: U, value:T) => U} fn
+ */
 export function fold(seq, init, fn) {
   return seq.remaining().reduce(fn, init);
 }
 function reduce(seq, fn) {
   return seq.count() ? seq.remaining().reduce(fn) : undefined;
 }
+/**
+ * @template T
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => unknown} fn
+ */
 export function for_each(seq, fn) {
   for (const x of seq) fn(x);
 }
@@ -113,12 +181,27 @@ export function min(seq) {
 export function max(seq) {
   return reduce(seq, (a, b) => (a > b ? a : b));
 }
+/**
+ * @template T
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => unknown} fn
+ */
 export function min_by_key(seq, fn) {
   return reduce(seq, (a, b) => (fn(a) <= fn(b) ? a : b));
 }
+/**
+ * @template T
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => unknown} fn
+ */
 export function max_by_key(seq, fn) {
   return reduce(seq, (a, b) => (fn(a) > fn(b) ? a : b));
 }
+/**
+ * @template T
+ * @param {Sequence<T>} seq
+ * @param {(value: T) => unknown} fn
+ */
 export function partition(seq, fn) {
   const yes = [],
     no = [];
@@ -139,6 +222,11 @@ function array(x) {
 export function items(x) {
   return x == null ? [] : x[Symbol.iterator] ? x : Object.entries(x);
 }
+/**
+ * @template T
+ * @param {T} x
+ * @returns {Sequence<unknown extends T ? T : T extends null | undefined ? never : T extends Sequence<infer V> ? V : T extends readonly (infer V)[] ? V : T extends Uint8Array ? number : T extends Record<string, infer V> ? [string, V] : T>}
+ */
 export function iter(x) {
   return x instanceof Sequence ? x : new Sequence(object(x) ? Object.entries(x) : array(x));
 }
@@ -190,17 +278,27 @@ export const equal = (a, b) =>
     Array.isArray(a) === Array.isArray(b) &&
     Object.keys(a).length === Object.keys(b).length &&
     Object.keys(a).every((k) => has(b, k) && equal(a[k], b[k])));
-export const has = (x, key) => x != null && Object.hasOwn(x, key),
-  object = (x) => x != null && typeof x === "object" && !Array.isArray(x) && !ArrayBuffer.isView(x),
+/**
+ * @template {string} K
+ * @param {unknown} x
+ * @param {K} key
+ * @returns {x is Record<K, K extends "ok" ? import("@yapfast/sdk").Json : unknown>}
+ */
+export const has = (x, key) => x != null && Object.hasOwn(x, key);
+export const object = (x) =>
+    x != null && typeof x === "object" && !Array.isArray(x) && !ArrayBuffer.isView(x),
   to_owned = (x) => x,
   as_slice = to_owned,
   as_deref = to_owned;
 export const len = (x) =>
     x == null ? 0 : x instanceof Sequence ? x.count() : (x.length ?? Object.keys(x).length),
-  is_empty = (x) => (x?.$is_empty ? x.$is_empty() : !len(x));
-export const error = (failure) => ({ failure }),
-  failed = (x) => has(x, "failure"),
-  ok = (x) => (failed(x) ? undefined : x),
+  is_empty = (x) => (typeof x?.isEmpty === "function" ? x.isEmpty() : !len(x));
+export const reason = (answer) => answer.error?.message ?? answer.denied?.reason;
+/** @param {string} failure */
+export const error = (failure) => ({ failure });
+/** @param {unknown} x @returns {x is {failure: string}} */
+export const failed = (x) => has(x, "failure");
+export const ok = (x) => (failed(x) ? undefined : x),
   err = (x) => x?.failure,
   is_ok = (x) => !failed(x),
   is_err = failed;
@@ -225,15 +323,39 @@ export function propagate(x) {
   throw x;
 }
 export const otherwise = (x, fn) => (x == null || failed(x) ? fn(x?.failure) : x);
+/**
+ * @template T
+ * @template {(value: unknown extends T ? T : T extends Sequence<infer V> ? V : NonNullable<T>) => unknown} F
+ * @param {T} x
+ * @param {F} fn
+ * @returns {unknown extends T ? T : T extends Sequence<unknown> ? Sequence<ReturnType<F>> : T extends null | undefined | {failure: unknown} ? T : ReturnType<F>}
+ */
 export const map = (x, fn) =>
     x instanceof Sequence ? iter(x.remaining().map((v) => fn(v))) : x == null || failed(x) ? x : fn(x),
   and_then = map;
+/**
+ * @template T, R
+ * @param {T} x
+ * @param {(value: unknown extends T ? T : T extends Sequence<infer V> ? V : NonNullable<T>) => R} fn
+ * @returns {unknown extends T ? T : T extends Sequence<unknown> ? T : T | undefined}
+ */
 export const filter = (x, fn) =>
   x instanceof Sequence ? iter(x.remaining().filter(fn)) : x != null && fn(x) ? x : undefined;
+/**
+ * @template T, R
+ * @param {T} x
+ * @param {(value: unknown extends T ? T : T extends Sequence<infer V> ? V : NonNullable<T>) => R} fn
+ */
 export const map_or = (x, d, fn) => (x == null || failed(x) ? d : fn(x)),
   map_or_else = (x, d, fn) => (x == null || failed(x) ? d(x?.failure) : fn(x));
-export const is_some_and = (x, fn) => x != null && fn(x),
-  is_none_or = (x, fn) => x == null || fn(x);
+/**
+ * @template T, R
+ * @param {T} x
+ * @param {(value: unknown extends T ? T : T extends Sequence<infer V> ? V : NonNullable<T>) => R} fn
+ */
+export const is_some_and = (x, fn) => x != null && Boolean(fn(x)),
+  is_none_or = (x, fn) => x == null || Boolean(fn(x));
+// Use own fields for data supplied by the host or restored from storage.
 export function get(x, k) {
   if (x == null) return;
   if (k?.start != null && k[Symbol.iterator])
@@ -243,9 +365,10 @@ export function get(x, k) {
   if (has(x, k)) return x[k];
 }
 export const get_mut = get,
-  contains_key = has,
+  contains_key = (object, key) => has(object, key),
   first = (x) => x?.[0],
-  last = (x) => (x instanceof Sequence ? x.values.at(-1) : x?.$last ? x.$last() : x?.at(-1)),
+  last = (x) =>
+    x instanceof Sequence ? x.values.at(-1) : typeof x?.last === "function" ? x.last() : x?.at(-1),
   front = first,
   back = last;
 export const keys = (x) => iter(Object.keys(x)),
@@ -279,10 +402,10 @@ export function entry(x, key) {
     return x[key];
   };
   return {
-    $or_insert: (v) => put(() => v),
-    $or_default: () => put(() => []),
-    $or_insert_with: put,
-    $and_modify(fn) {
+    orInsert: (v) => put(() => v),
+    orDefault: () => put(() => []),
+    orInsertWith: put,
+    andModify(fn) {
       if (has(x, key)) fn(x[key]);
       return this;
     },
@@ -294,6 +417,7 @@ export function append(x, v) {
   return x;
 }
 export const clear = (x) => (typeof x === "string" ? "" : Array.isArray(x) ? [] : Object.create(null));
+/** @param {(value: any) => void} replace */
 export function take(x, replace) {
   replace(typeof x === "boolean" ? false : x == null || object(x) ? undefined : clear(x));
   return x;
@@ -311,6 +435,11 @@ export const extend_from_slice = extend,
   push_front = (x, v) => x.unshift(v),
   pop_front = (x) => x.shift(),
   pop_back = (x) => x.pop();
+/**
+ * @template T
+ * @param {T} x
+ * @param {(value: unknown extends T ? T : T extends (infer V)[] ? V : string, item: T extends Record<string, infer V> ? V : never) => unknown} fn
+ */
 export function retain(x, fn) {
   if (Array.isArray(x)) {
     let i = 0;
@@ -326,9 +455,19 @@ export function drain(x, r) {
   return iter(x.splice(a[0] ?? r.start ?? 0, r.end == null ? x.length : a.length));
 }
 export const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0),
-  partial_cmp = cmp,
-  sort_by_key = (x, fn) => x.sort((a, b) => cmp(fn(a), fn(b))),
-  sort_by = (x, fn) => x.sort(fn),
+  partial_cmp = cmp;
+/**
+ * @template {unknown[]} T
+ * @param {T} x
+ * @param {(value:T[number])=>unknown} fn
+ */
+export const sort_by_key = (x, fn) => x.sort((a, b) => cmp(fn(a), fn(b)));
+/**
+ * @template {unknown[]} T
+ * @param {T} x
+ * @param {(a:T[number],b:T[number])=>number} fn
+ */
+export const sort_by = (x, fn) => x.sort(fn),
   sort_unstable = (x) => x.sort(cmp),
   sort_unstable_by_key = sort_by_key,
   sort_unstable_by = sort_by;
@@ -339,7 +478,13 @@ export function dedup(x) {
 }
 export const concat = (x) => (x.some(Array.isArray) ? x.flat() : x.join(""));
 export const as_str = (x) =>
-    x instanceof Sequence ? joinText(x) : typeof x === "string" ? x : x?.$start ? x.text : undefined,
+    x instanceof Sequence
+      ? joinText(x)
+      : typeof x === "string"
+        ? x
+        : typeof x?.start === "function"
+          ? x.text
+          : undefined,
   as_bool = (x) => (typeof x === "boolean" ? x : undefined),
   as_array = (x) => (Array.isArray(x) ? x : undefined),
   as_object = (x) => (object(x) ? x : undefined),
@@ -378,7 +523,7 @@ export function format(x, spec) {
   return (m[3] === "X" ? out.toUpperCase() : out).padStart(Number(m[1]), spec.startsWith("0") ? "0" : " ");
 }
 export const integer = (x) =>
-    typeof x === "string" && [...x].length === 1 ? x.codePointAt(0) : Math.trunc(x),
+    typeof x === "string" && [...x].length === 1 ? (x.codePointAt(0) ?? 0) : Math.trunc(x),
   MAX = Number.MAX_SAFE_INTEGER,
   MIN = Number.MIN_SAFE_INTEGER,
   NAN = NaN;
@@ -431,12 +576,18 @@ export const len_utf8 = (x) => String(x).length,
   is_char_boundary = (x, i) => i <= x.length && !/[\udc00-\udfff]/.test(x[i]),
   to_digit = from_str_radix,
   from_u32 = String.fromCodePoint;
+/** @param {number} i */
 function index(i) {
   return i < 0 ? undefined : i;
 }
 function test(p, c) {
   return typeof p === "function" ? p(c) : Array.isArray(p) ? p.includes(c) : p === c;
 }
+/**
+ * @template T
+ * @param {T} x
+ * @param {string | string[] | ((value: unknown extends T ? T : T extends Sequence<infer V> ? V : string) => unknown)} p
+ */
 export function find(x, p) {
   if (x instanceof Sequence) {
     while (x.count()) {
@@ -533,7 +684,7 @@ export const replacen = (x, p, v, n) => [...splitn(x, n + 1, p)].join(v),
   repeat = (x, n) => x.repeat(n);
 export function match_indices(x, p) {
   let a = [];
-  for (let i = 0; i < x.length;) {
+  for (let i = 0; i < x.length; ) {
     const j = find(x.slice(i), p);
     if (j == null) break;
     const s = typeof p === "string" ? p : x[i + j];
@@ -554,7 +705,7 @@ function decodeBytes(a, lossy) {
   return decodeUtf8(bytes, lossy) ?? error("invalid UTF-8");
 }
 export const from_utf8 = (a) => decodeBytes(a, false),
-  from_utf8_lossy = (a) => decodeBytes(a, true),
+  from_utf8_lossy = (a) => decodeUtf8(a instanceof Uint8Array ? a : new Uint8Array(a), true) ?? "",
   from_utf16 = (a) => String.fromCharCode(...a);
 export function base64_encode(data) {
   const bytes = typeof data === "string" ? encodeUtf8(data) : data;
@@ -590,25 +741,25 @@ export const log_warn = (x) => log(x, "warn"),
 export const timers_after = (interval_ms, tag) => call("timers.after", { interval_ms, tag }),
   timers_every = (interval_ms, tag) => call("timers.every", { interval_ms, tag }),
   timers_cancel = (tag) => call("timers.cancel", { tag });
-class HttpRequest {
+export class HttpRequest {
   constructor(method, url) {
     this.method = method;
     this.url = url;
     this.headers = [];
   }
-  $with_header(name, value) {
+  withHeader(name, value) {
     this.headers.push([name, value]);
     return this;
   }
-  $with_body(value) {
+  withBody(value) {
     this.body_base64 = base64_encode(value);
     return this;
   }
-  $with_upload(upload, form) {
+  withUpload(upload, form) {
     this.body_upload = { upload, replacement: false, form };
     return this;
   }
-  $with_tag(tag) {
+  withTag(tag) {
     this.tag = tag;
     return this;
   }
@@ -616,6 +767,16 @@ class HttpRequest {
 export const http_HttpRequest_get = (url) => new HttpRequest("GET", url),
   http_HttpRequest_post = (url) => new HttpRequest("POST", url),
   http_HttpResponse_is_success = (x) => x.status >= 200 && x.status < 300;
+// Successful messages.get and messages.history replies use the SDK's MessageView.
+/** @param {unknown} value @returns {value is import("@yapfast/sdk").MessageView} */
+export function isMessage(value) {
+  return (
+    typeof value?.id === "string" &&
+    typeof value.room === "string" &&
+    typeof value.body === "string" &&
+    typeof value.author?.id === "string"
+  );
+}
 export const message = (event) => (event.payload?.id && event.payload?.author ? event.payload : undefined);
 export const clipboard_write = (text) => call("clipboard.write", { text });
 export const discord_is_snowflake = (id) => /^\d{1,20}$/.test(id),
@@ -710,9 +871,18 @@ export function enumName(name) {
     .replace(/([a-z])([A-Z])/g, "$1_$2")
     .toLowerCase();
 }
-export const and = (x, y) => (x == null ? undefined : y),
-  zip = (x, y) => (x instanceof Sequence ? zip_sequence(x, y) : x == null || y == null ? undefined : [x, y]),
+export const and = (x, y) => (x == null ? undefined : y);
+/**
+ * @template X, Y
+ * @param {X} x
+ * @param {Y} y
+ * @returns {X extends Sequence<infer T> ? Sequence<[T,Y extends Sequence<infer V> ? V : Y extends (infer V)[] ? V : unknown]> : [X,Y] | undefined}
+ */
+export const zip = (x, y) =>
+    x instanceof Sequence ? zip_sequence(x, y) : x == null || y == null ? undefined : [x, y],
   is_ok_and = (x, fn) => !failed(x) && fn(x);
+/** @overload @param {number} x @param {number} n @returns {number} */
+/** @overload @param {unknown[]} x @param {number} n @returns {void} */
 export function rotate_left(x, n) {
   if (typeof x === "number") return ((x << n) | (x >>> (32 - n))) >>> 0;
   x.push(...x.splice(0, n));
@@ -766,7 +936,7 @@ export const discord_room = (room) => call_value("", call("rooms.get", { room })
 export const keys_Key_from_event = (e) =>
   e.kind === "key_down" || e.kind === "key_up" ? { ...e.payload, down: e.kind === "key_down" } : undefined;
 export class OnceCell {
-  $get_or_init(fn) {
+  getOrInit(fn) {
     if (!has(this, "value")) this.value = fn();
     return this.value;
   }
@@ -777,23 +947,23 @@ export class Pattern {
     this.source = source;
     this.flags = "";
   }
-  $case_insensitive(yes) {
+  caseInsensitive(yes) {
     if (yes) this.flags += "i";
     return this;
   }
-  $multi_line(yes) {
+  multiLine(yes) {
     if (yes) this.flags += "m";
     return this;
   }
-  $dot_matches_new_line(yes) {
+  dotMatchesNewLine(yes) {
     if (yes) this.flags += "s";
     return this;
   }
-  $size_limit(limit) {
+  sizeLimit(limit) {
     this.limit = limit;
     return this;
   }
-  $build() {
+  build() {
     if (this.source.length > (this.limit ?? 65536)) return error("Pattern too long");
     try {
       this.re = new RegExp(
@@ -805,32 +975,32 @@ export class Pattern {
       return error(String(e));
     }
   }
-  $is_match(text) {
+  isMatch(text) {
     this.re.lastIndex = 0;
     return this.re.test(text);
   }
-  $replace_all(text, replacement) {
+  replaceAll(text, replacement) {
     return text.replace(
       this.re,
       replacement.replace(/\x24\{(\d+)\}/g, (_, n) => "$" + n),
     );
   }
-  $find_iter(text) {
+  findIter(text) {
     return iter(
       [...text.matchAll(this.re)].map((m) => ({
         text: m[0],
-        $start: () => m.index,
+        start: () => m.index,
         $end: () => m.index + m[0].length,
       })),
     );
   }
-  $captures(text) {
+  captures(text) {
     this.re.lastIndex = 0;
     return this.re.exec(text) ?? undefined;
   }
 }
 export const regex_lite_RegexBuilder_new = (s) => new Pattern(s),
-  pattern = (s) => new Pattern(s).$build();
+  pattern = (s) => new Pattern(s).build();
 
 export function restore(target, stored) {
   if (object(stored))

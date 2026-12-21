@@ -1,17 +1,11 @@
 import * as h from "./helpers";
-import * as lookLib from "./look";
-import * as requestLib from "./request";
+import { own_colour } from "./look";
+import { Request } from "./request";
 import * as uiLib from "./ui";
 export const SLOT = "channel.rows";
 export const CLICKS = ["ctrl", "shift", "alt", "ctrl+shift", "middle"];
 export function clear(room) {
-  const value1 = room;
-  if (value1 != null) {
-    let room2 = value1;
-    return requestLib.Request.new_("ui.clear_rows", { room: room2 });
-  } else if (value1 == null) {
-    return requestLib.Request.new_("ui.clear_rows", {});
-  }
+  return Request.create("ui.clear_rows", room == null ? {} : { room });
 }
 export function is_click(word) {
   return h.contains(CLICKS, word);
@@ -70,13 +64,13 @@ export class RowMark {
   static person(room, person) {
     return Object.assign(new RowMark(), { room: room.trim(), person: person.trim() });
   }
-  $badge(badge) {
+  badge(badge) {
     {
       let value3;
       let value;
       if (
         h.len(this.badges) < RowMark.BADGES &&
-        ((value3 = badge.$into_answer()), value3 != null) &&
+        ((value3 = badge.intoAnswer()), value3 != null) &&
         ((value = value3), true)
       ) {
         this.badges = h.append(this.badges, value);
@@ -84,17 +78,17 @@ export class RowMark {
     }
     return this;
   }
-  $tooltip(words) {
+  withTooltip(words) {
     let lines = h.collect(h.lines(words.trim()).take(RowMark.TOOLTIP_LINES));
     let words4 = uiLib.clip(lines.join("\n"), RowMark.TOOLTIP_CHARS);
     this.tooltip = !h.is_empty(words4) ? words4 : undefined;
     return this;
   }
-  $hidden(hidden) {
+  withHidden(hidden) {
     this.hidden = hidden;
     return this;
   }
-  $button(id, icon, label) {
+  button(id, icon, label) {
     let id5 = id.trim();
     if (!h.is_empty(id5) && h.len(this.buttons) < RowMark.BUTTONS) {
       this.buttons = h.append(
@@ -105,42 +99,42 @@ export class RowMark {
 
     return this;
   }
-  $order(order) {
+  withOrder(order) {
     this.order = order;
     return this;
   }
-  $name(name) {
+  withName(name) {
     let name6 = uiLib.clip(name.trim(), RowMark.NAME_CHARS);
     this.name = !h.is_empty(name6) ? name6 : undefined;
     return this;
   }
-  $line(line) {
+  withLine(line) {
     let line7 = uiLib.clip((h.lines(line).next() ?? "").trim(), RowMark.LINE_CHARS);
     this.line = !h.is_empty(line7) ? line7 : undefined;
     return this;
   }
-  $colour(colour) {
-    this.colour = lookLib.own_colour(colour);
+  withColour(colour) {
+    this.colour = own_colour(colour);
     return this;
   }
-  $muted(muted) {
+  withMuted(muted) {
     this.muted = muted;
     return this;
   }
-  $section(section) {
+  withSection(section) {
     let section8 = uiLib.clip((h.lines(section).next() ?? "").trim(), RowMark.SECTION_CHARS);
     this.section = !h.is_empty(section8) ? section8 : undefined;
     return this;
   }
-  $section_colour(colour) {
-    this.section_colour = lookLib.own_colour(colour);
+  sectionColour(colour) {
+    this.section_colour = own_colour(colour);
     return this;
   }
-  $request() {
-    return requestLib.Request.new_("ui.mark_row", this);
+  request() {
+    return Request.create("ui.mark_row", this);
   }
-  $send() {
-    return this.$request().$done();
+  send() {
+    return this.request().done();
   }
 }
 export class RowPress {
@@ -186,7 +180,7 @@ export class RowClick {
       return undefined;
     }
   }
-  $is(click) {
+  is(click) {
     return h.equal(this.click, click);
   }
 }

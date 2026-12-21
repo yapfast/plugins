@@ -1,24 +1,24 @@
 import * as h from "./helpers";
-import * as lookLib from "./look";
-import * as requestLib from "./request";
+import { own_colour } from "./look";
+import { Request, answer as requestAnswer } from "./request";
 import * as uiLib from "./ui";
 export const NAME_CHARS = 100;
 export function folders() {
-  return requestLib.Request.new_("servers.folders", {});
+  return Request.create("servers.folders", {});
 }
 export function read(answer_) {
-  return requestLib.answer(answer_);
+  return requestAnswer(answer_);
 }
 export function changed(payload) {
   try {
-    return requestLib.answer({ ok: h.clone(h.requireValue(h.get(payload, "entries"))) });
+    return requestAnswer({ ok: h.clone(h.requireValue(h.get(payload, "entries"))) });
   } catch (error) {
     return h.propagate(error);
   }
 }
 export function arrange(entries) {
   let entries1 = h.collect(h.map(h.iter(entries), clean));
-  return requestLib.Request.new_("servers.arrange", { entries: entries1 });
+  return Request.create("servers.arrange", { entries: entries1 });
 }
 export function clean(entry) {
   let entry2 = h.clone(entry);
@@ -35,7 +35,7 @@ export function clean(entry) {
       );
       folder.colour = h.and_then(
         h.take(folder.colour, (v) => (folder.colour = undefined)),
-        (c) => lookLib.own_colour(c),
+        (c) => own_colour(c),
       );
     }
   }
@@ -88,7 +88,7 @@ export function folder_of_target(target) {
   return h.filter(h.strip_prefix(target.trim(), "discord-folder:"), (id) => !h.is_empty(id));
 }
 export class RailEntry {
-  $named(name) {
+  named(name) {
     {
       let value8;
       let folder;
@@ -98,7 +98,7 @@ export class RailEntry {
     }
     return this;
   }
-  $colour(colour) {
+  withColour(colour) {
     {
       let value9;
       let folder;

@@ -1,6 +1,6 @@
 import * as h from "./helpers";
 import * as uiLib from "./ui";
-export function sections(sections1) {
+export function formSections(sections1) {
   let rows = [];
   for (const item2 of h.items(sections1)) {
     let title = item2[0];
@@ -29,10 +29,10 @@ export function page(intro, parts) {
       rows = h.append(rows, uiLib.row([uiLib.muted(intro5)]));
     }
   }
-  rows = h.extended(rows, sections(parts));
+  rows = h.extended(rows, formSections(parts));
   return uiLib.tree(rows);
 }
-export function show(intro, parts) {
+export function showForm(intro, parts) {
   uiLib.set_slot("settings.page", page(intro, parts));
 }
 export function missing(manifest, parts) {

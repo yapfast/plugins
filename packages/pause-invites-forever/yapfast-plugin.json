@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.pause-invites-forever",
   "name": "Pause Invites Forever",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Adds the option to pause a server's invites with no end, and to let them in again. Yapfast's Security Actions pauses for 1 to 24 hours only. Warning: while invites are paused no one can join the server by an invite link, and nothing lifts the pause until you do. Only Resume Invites lifts it; Yapfast's own Enable Invites (Server Settings > Invites > Security Actions) lifts only the 1 to 24 hour pause. A port of Vencord's PauseInvitesForever.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

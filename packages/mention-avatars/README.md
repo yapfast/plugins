@@ -33,4 +33,4 @@ Puts a small round avatar inside each @mention of a person, before or after the 
 
 ## Build
 
-Run `bun run build mention-avatars` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build mention-avatars` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

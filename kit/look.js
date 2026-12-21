@@ -1,5 +1,5 @@
 import * as h from "./helpers";
-import * as indexLib from "./index";
+import { BadgeImage, TONES, tone_or } from "./index";
 import * as uiLib from "./ui";
 export function own_colour(code) {
   try {
@@ -45,18 +45,18 @@ export class Annotation {
   text = "";
   tone = "";
   colour = undefined;
-  static new_(text, tone) {
+  static create(text, tone) {
     return Object.assign(new Annotation(), {
       text: uiLib.clip(text.trim(), 280),
-      tone: indexLib.tone_or(tone, "muted"),
+      tone: tone_or(tone, "muted"),
       colour: undefined,
     });
   }
-  $colour(colour) {
+  withColour(colour) {
     this.colour = own_colour(colour);
     return this;
   }
-  $into_value() {
+  intoValue() {
     return this ?? null;
   }
 }
@@ -80,9 +80,9 @@ export class MemberBadge {
   images = [];
   tooltip = "";
   static MAX_CHARS = 16;
-  static new_(text, tone) {
+  static create(text, tone) {
     let tone4;
-    if (h.contains(indexLib.TONES, tone) || h.equal(tone, "danger")) {
+    if (h.contains(TONES, tone) || h.equal(tone, "danger")) {
       tone4 = tone;
     } else {
       tone4 = "normal";
@@ -93,36 +93,36 @@ export class MemberBadge {
       tone: tone4,
     });
   }
-  $colour(colour) {
+  withColour(colour) {
     this.colour = own_colour(colour);
     return this;
   }
-  $text_colour(colour) {
+  textColour(colour) {
     this.text_colour = own_colour(colour);
     return this;
   }
-  $look(look) {
+  withLook(look) {
     this.look = h.enumName(look);
     return this;
   }
-  $icon(icon) {
+  withIcon(icon) {
     if (uiLib.is_icon(icon)) {
       this.icon = icon;
     }
 
     return this;
   }
-  $tooltip(words) {
+  withTooltip(words) {
     this.tooltip = uiLib.clip((h.lines(words).next() ?? "").trim(), 120);
     return this;
   }
   static pictures(images) {
     return Object.assign(new MemberBadge(), {
       tone: "normal",
-      images: h.collect(h.iter(images).take(indexLib.BadgeImage.MAX)),
+      images: h.collect(h.iter(images).take(BadgeImage.MAX)),
     });
   }
-  $into_answer() {
+  intoAnswer() {
     if (h.is_empty(this.text) && h.is_empty(this.icon) && h.is_empty(this.images)) {
       return undefined;
     } else {
@@ -157,42 +157,42 @@ export class Identity {
   name_places = [];
   colour_places = [];
   avatar_places = [];
-  $name(name) {
+  withName(name) {
     let name5 = name.trim();
     this.display_name = !h.is_empty(name5) ? (() => name5)() : undefined;
     return this;
   }
-  $name_colour(rgb) {
+  nameColour(rgb) {
     this.name_colour = rgb & 0xff_ffff;
     return this;
   }
-  $name_colour_code(code) {
+  nameColourCode(code) {
     this.name_colour = h.and_then(own_colour(code), (code6) =>
       h.ok(h.from_str_radix(code6.slice(1, undefined), 16)),
     );
     return this;
   }
-  $avatar(url) {
+  withAvatar(url) {
     this.avatar = url;
     return this;
   }
-  $places(list) {
+  withPlaces(list) {
     this.places = places(list);
     return this;
   }
-  $name_places(list) {
+  namePlaces(list) {
     this.name_places = places(list);
     return this;
   }
-  $colour_places(list) {
+  colourPlaces(list) {
     this.colour_places = places(list);
     return this;
   }
-  $avatar_places(list) {
+  avatarPlaces(list) {
     this.avatar_places = places(list);
     return this;
   }
-  $is_empty() {
+  isEmpty() {
     return (
       this.display_name == null &&
       this.name_colour == null &&
@@ -203,8 +203,8 @@ export class Identity {
       h.is_empty(this.badges)
     );
   }
-  $into_answer() {
-    if (this.$is_empty()) {
+  intoAnswer() {
+    if (this.isEmpty()) {
       return undefined;
     } else {
       return h.ok(this);
@@ -212,7 +212,7 @@ export class Identity {
   }
 }
 export class BadgeLook {
-  $name() {
+  withName() {
     const value7 = this;
     if (value7 === "Solid") {
       return "solid";
@@ -237,7 +237,7 @@ export class BadgeLook {
 }
 export class Place {
   static ALL = ["Message", "Mention", "MemberList", "Voice", "Typing", "Profile"];
-  $name() {
+  withName() {
     const value9 = this;
     if (value9 === "Message") {
       return "message";

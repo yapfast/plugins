@@ -1,5 +1,5 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request } from "./request";
 import * as uiLib from "./ui";
 export const PERMISSIONS = [
   "create_instant_invite",
@@ -50,24 +50,24 @@ export function permission_for(action) {
   })();
 }
 export function timeout(server, person, minutes) {
-  let m = Moderate.new_(server, person, "timeout");
+  let m = Moderate.create(server, person, "timeout");
   m.minutes = h.clamp(minutes, 1, Moderate.MAX_MINUTES);
   return m;
 }
 export function end_timeout(server, person) {
-  return Moderate.new_(server, person, "end_timeout");
+  return Moderate.create(server, person, "end_timeout");
 }
 export function kick(server, person) {
-  return Moderate.new_(server, person, "kick");
+  return Moderate.create(server, person, "kick");
 }
 export function ban(server, person) {
-  return Moderate.new_(server, person, "ban");
+  return Moderate.create(server, person, "ban");
 }
 export function unban(server, person) {
-  return Moderate.new_(server, person, "unban");
+  return Moderate.create(server, person, "unban");
 }
 export function role(server, person, role2, add) {
-  let m = Moderate.new_(
+  let m = Moderate.create(
     server,
     person,
     (() => {
@@ -82,7 +82,7 @@ export function role(server, person, role2, add) {
   return m;
 }
 export function mute(server, person, on) {
-  return Moderate.new_(
+  return Moderate.create(
     server,
     person,
     (() => {
@@ -95,7 +95,7 @@ export function mute(server, person, on) {
   );
 }
 export function deafen(server, person, on) {
-  return Moderate.new_(
+  return Moderate.create(
     server,
     person,
     (() => {
@@ -108,12 +108,12 @@ export function deafen(server, person, on) {
   );
 }
 export function move_to(server, person, channel) {
-  let m = Moderate.new_(server, person, "move");
+  let m = Moderate.create(server, person, "move");
   m.channel = channel.trim();
   return m;
 }
 export function disconnect(server, person) {
-  return Moderate.new_(server, person, "disconnect");
+  return Moderate.create(server, person, "disconnect");
 }
 export class Moderate {
   server = "";
@@ -126,7 +126,7 @@ export class Moderate {
   reason = undefined;
   static MAX_MINUTES = 40_320;
   static MAX_DELETE_SECONDS = 604_800;
-  static new_(server, person, action) {
+  static create(server, person, action) {
     return Object.assign(new Moderate(), {
       server: h.discord_server_id(server),
       person: h.discord_person_id(person),
@@ -138,22 +138,22 @@ export class Moderate {
       reason: undefined,
     });
   }
-  $reason(reason) {
+  withReason(reason) {
     let reason3 = uiLib.clip(reason.trim(), 512);
     this.reason = !h.is_empty(reason3) ? reason3 : undefined;
     return this;
   }
-  $delete_seconds(seconds) {
+  deleteSeconds(seconds) {
     if (h.equal(this.action, "ban")) {
       this.delete_seconds = Math.min(seconds, Moderate.MAX_DELETE_SECONDS);
     }
 
     return this;
   }
-  $action() {
+  withAction() {
     return this.action;
   }
-  $request() {
+  request() {
     let payload = { server: this.server, person: this.person, action: this.action };
     let map = h.as_object_mut(payload);
     let put = (key, value) => {
@@ -189,6 +189,6 @@ export class Moderate {
         put("reason", h.as_str(r));
       }
     }
-    return requestLib.Request.new_("discord.moderate", payload);
+    return Request.create("discord.moderate", payload);
   }
 }

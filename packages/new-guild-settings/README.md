@@ -25,4 +25,4 @@ Mutes every server you join the moment you join it, always or for a while, so a 
 
 ## Build
 
-Run `bun run build new-guild-settings` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build new-guild-settings` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

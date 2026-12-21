@@ -37,4 +37,4 @@ Clone a custom emoji from its right-click menu in a message or on a reaction, or
 
 ## Build
 
-Run `bun run build expression-manager` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build expression-manager` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

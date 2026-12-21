@@ -49,4 +49,4 @@ Tells you when the people you pick come online, go idle, go do-not-disturb or go
 
 ## Build
 
-Run `bun run build friend-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build friend-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -40,4 +40,4 @@ Shows a person's highest role beside their name in chat and in the member list, 
 
 ## Build
 
-Run `bun run build show-roles-in-chat` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build show-roles-in-chat` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

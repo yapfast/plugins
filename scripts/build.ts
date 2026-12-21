@@ -32,9 +32,9 @@ for (const dir of folders) {
     const meta = await Bun.file(dir + "/yapfast-plugin.json").json();
     if (meta.api !== 2 || meta.script !== "plugin.js" || "wasm" in meta || "wasi" in meta)
       throw Error("Expected API 2 and plugin.js");
-    if (existsSync(dir + "/main.js") === existsSync(dir + "/main.ts"))
-      throw Error("Expected one main.ts or main.js");
-    const source = dir + (existsSync(dir + "/main.ts") ? "/main.ts" : "/main.js");
+    const source = dir + "/main.ts";
+    if (!existsSync(source) || existsSync(dir + "/main.js"))
+      throw Error("Expected main.ts as the only entry point");
     // Import for registration only, so exports used by source tests can drop out.
     const entry = "./__register.ts";
     const files: Record<string, string> = {

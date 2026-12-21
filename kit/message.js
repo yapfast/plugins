@@ -1,6 +1,6 @@
 import * as h from "./helpers";
-import * as lookLib from "./look";
-import * as requestLib from "./request";
+import { own_colour } from "./look";
+import { Request, answer as requestAnswer } from "./request";
 export function words_of(field) {
   const value1 = field;
   if (typeof value1 === "string") {
@@ -29,7 +29,7 @@ export function flags_of(payload) {
   return h.as_u64(payload?.["flags"]) ?? 0;
 }
 export function suppress_embeds(room, message, suppress) {
-  return requestLib.Request.new_("messages.suppress_embeds", {
+  return Request.create("messages.suppress_embeds", {
     room: room,
     message: message,
     suppress: suppress,
@@ -45,16 +45,16 @@ export function unfurl(urls) {
       )
       .take(UNFURL_URLS),
   );
-  return requestLib.Request.new_("discord.unfurl", { urls: urls2 });
+  return Request.create("discord.unfurl", { urls: urls2 });
 }
 export function unfurl_answer(answer) {
-  return requestLib.answer(answer);
+  return requestAnswer(answer);
 }
 export function one() {
   return 1;
 }
 export function pin(room, message, pinned) {
-  return requestLib.Request.new_("messages.pin", { room: room, message: message, pinned: pinned });
+  return Request.create("messages.pin", { room: room, message: message, pinned: pinned });
 }
 export function reveal_spoilers(room, message) {
   let payload = { room: room };
@@ -64,7 +64,7 @@ export function reveal_spoilers(room, message) {
       payload["message"] = message4;
     }
   }
-  return requestLib.Request.new_("messages.reveal_spoilers", payload);
+  return Request.create("messages.reveal_spoilers", payload);
 }
 export function reaction_users(room, message, emoji) {
   return Object.assign(new ReactionUsers(), {
@@ -77,7 +77,7 @@ export function reaction_users(room, message, emoji) {
   });
 }
 export function reactors_answer(answer) {
-  return requestLib.answer(answer);
+  return requestAnswer(answer);
 }
 export class Embed {
   toJSON() {
@@ -108,17 +108,17 @@ export class Embed {
   video = undefined;
   image = undefined;
   thumbnail = undefined;
-  $provider_name() {
+  providerName() {
     return words_of(this.provider);
   }
-  $author_name() {
+  authorName() {
     return words_of(this.author);
   }
-  $colour_code() {
+  colourCode() {
     const value5 = this.colour;
     if (typeof value5 === "string") {
       let code = value5;
-      return lookLib.own_colour(code);
+      return own_colour(code);
     } else if (typeof value5 === "number") {
       let number = value5;
       return h.map(
@@ -149,10 +149,10 @@ export class MessageClick {
   static read(payload) {
     return h.filter(Object.assign(new MessageClick(), payload), (click) => !h.is_empty(click.message));
   }
-  $double() {
+  double() {
     return this.clicks >= 2;
   }
-  $plain() {
+  plain() {
     return !(this.ctrl || this.shift || this.alt || this.meta);
   }
 }
@@ -170,23 +170,23 @@ export class ReactionUsers {
   burst = false;
   after = undefined;
   limit = undefined;
-  $burst(burst) {
+  withBurst(burst) {
     this.burst = burst;
     return this;
   }
-  $after(person) {
+  withAfter(person) {
     this.after = !h.is_empty(person) ? (() => person)() : undefined;
     return this;
   }
-  $limit(most) {
+  withLimit(most) {
     this.limit = h.clamp(most, 1, 100);
     return this;
   }
-  $request() {
-    return requestLib.Request.new_("discord.reaction_users", this);
+  request() {
+    return Request.create("discord.reaction_users", this);
   }
-  $ask(host, tag) {
-    return this.$request().$ask(host, tag);
+  ask(host, tag) {
+    return this.request().ask(host, tag);
   }
 }
 export class Reactor {

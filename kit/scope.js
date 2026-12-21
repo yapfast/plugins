@@ -1,6 +1,6 @@
-import * as hostLib from "./host";
+import { getStored, putStored } from "./host";
 import * as h from "./helpers";
-import * as textLib from "./text";
+import { room_parts } from "./text";
 import * as uiLib from "./ui";
 export const EXCEPT = "Everywhere except these";
 export const ONLY = "Only in these";
@@ -20,9 +20,9 @@ export class Scope {
   allow = false;
   servers = [];
   channels = [];
-  $covers(room) {
+  covers(room) {
     let server = h.filter(
-      h.map(textLib.room_parts(room), (arg1) => {
+      h.map(room_parts(room), (arg1) => {
         let server = arg1[0];
         return server;
       }),
@@ -39,7 +39,7 @@ export class Scope {
       return !listed;
     }
   }
-  $list_mut(list) {
+  listMut(list) {
     const value3 = list;
     if (value3 === "servers") {
       return this.servers;
@@ -49,7 +49,7 @@ export class Scope {
       return undefined;
     }
   }
-  $list(list) {
+  list(list) {
     const value4 = list;
     if (value4 === "servers") {
       return this.servers;
@@ -66,7 +66,7 @@ export class Labels {
   channels = "";
   empty_except = "";
   empty_only = "";
-  static default_() {
+  static defaults() {
     return Object.assign(new Labels(), {
       mode: "Where it works",
       except: EXCEPT,
@@ -89,9 +89,9 @@ export class Picker {
   loaded = false;
   redraw = false;
   name = "";
-  labels = Labels.default_();
+  labels = Labels.defaults();
   fixed = undefined;
-  static default_() {
+  static defaults() {
     return Picker.named("scope");
   }
   static named(name) {
@@ -106,32 +106,32 @@ export class Picker {
       loaded: false,
       redraw: false,
       name: name,
-      labels: Labels.default_(),
+      labels: Labels.defaults(),
       fixed: undefined,
     });
   }
-  $labels(labels) {
+  withLabels(labels) {
     this.labels = labels;
     return this;
   }
-  $fixed(allow) {
+  withFixed(allow) {
     this.fixed = allow;
     this.scope.allow = allow;
     return this;
   }
-  $name() {
+  withName() {
     return this.name;
   }
-  $servers_tag() {
+  serversTag() {
     return `${this.name}.servers`;
   }
-  $answered(tag, answer) {
-    return h.equal(tag, this.$servers_tag()) && this.$servers_answered(answer);
+  handleResults(tag, answer) {
+    return h.equal(tag, this.serversTag()) && this.serversAnswered(answer);
   }
-  $load(host) {
+  load(host) {
     if (!this.loaded) {
       this.loaded = true;
-      this.scope = Object.assign(new Scope(), hostLib.get(host, this.name));
+      this.scope = Object.assign(new Scope(), getStored(host, this.name));
       {
         let allow = this.fixed;
         if (allow != null) {
@@ -140,7 +140,7 @@ export class Picker {
       }
     }
   }
-  $refresh(host) {
+  refresh(host) {
     this.rooms = (() => {
       const value6 = host.ask("rooms.list", { limit: 400 }, `${this.name}.rooms`);
       if (value6 != null && h.has(value6, "ok") && Array.isArray(value6.ok)) {
@@ -151,14 +151,14 @@ export class Picker {
       }
     })();
     {
-      let answer = host.ask("servers.list", {}, this.$servers_tag());
+      let answer = host.ask("servers.list", {}, this.serversTag());
       if (answer != null) {
-        this.$servers_answered(answer);
+        this.serversAnswered(answer);
       }
     }
-    this.$build();
+    this.build();
   }
-  $build() {
+  build() {
     let rooms = this.rooms;
     let servers = [];
     let channels = [];
@@ -223,7 +223,7 @@ export class Picker {
       ["channels", channels],
     ]);
   }
-  $servers_answered(answer) {
+  serversAnswered(answer) {
     let value13 = answer;
     if (!(h.has(value13, "ok") && Array.isArray(value13.ok))) {
       return false;
@@ -256,10 +256,10 @@ export class Picker {
         }
       }
     }
-    this.$build();
+    this.build();
     return true;
   }
-  $candidate(list, id) {
+  candidate(list, id) {
     try {
       return h.clone(
         h.find(h.iter(h.requireValue(h.get(this.candidates, list))), (candidate) =>
@@ -270,8 +270,8 @@ export class Picker {
       return h.propagate(error);
     }
   }
-  $offered(list) {
-    let taken = this.scope.$list(list);
+  offered(list) {
+    let taken = this.scope.list(list);
     let find = h.map(h.get(this.finding, list), (find) => find.trim().toLowerCase()) ?? "";
     let matching =
       h.map(h.get(this.candidates, list), (all) =>
@@ -285,10 +285,10 @@ export class Picker {
     let more = h.saturating_sub(h.len(matching), OPTIONS);
     return [h.collect(h.iter(matching).take(OPTIONS)), more];
   }
-  $take_redraw() {
+  takeRedraw() {
     return h.take(this.redraw, (next) => (this.redraw = next));
   }
-  $rows(what) {
+  rows(what) {
     let scope = this.scope;
     let labels = this.labels;
     let name = this.name;
@@ -320,7 +320,7 @@ export class Picker {
       let list = item18[0];
       let title = item18[1];
       let singular = item18[2];
-      let entries = scope.$list(list);
+      let entries = scope.list(list);
       if (!h.is_empty(rows)) {
         rows = h.append(rows, uiLib.row([uiLib.divider()]));
       }
@@ -363,7 +363,7 @@ export class Picker {
         }
       }
 
-      let value21 = this.$offered(list);
+      let value21 = this.offered(list);
       let free = value21[0];
       let more = value21[1];
       let finding = h.clone(h.get(this.finding, list)) ?? "";
@@ -416,7 +416,7 @@ export class Picker {
     }
     return rows;
   }
-  $input(host, id, value) {
+  handleInput(host, id, value) {
     let value22 = h.and_then(h.strip_prefix(id, h.as_str(this.name)), (rest) => h.strip_prefix(rest, "."));
     if (!(value22 != null)) {
       return false;
@@ -455,7 +455,7 @@ export class Picker {
           let list = h.strip_prefix(rest, "add.");
           if (list != null) {
             let chosen = h.clone(h.get(this.choosing, list));
-            let value27 = this.$offered(list);
+            let value27 = this.offered(list);
             let free = value27[0];
             let pick = h.map(h.find(h.iter(free), (c) => h.equal(c.name, chosen)) ?? h.first(free), (c) =>
               h.clone(c),
@@ -466,7 +466,7 @@ export class Picker {
             }
             let pick29 = value28;
             {
-              let items = this.scope.$list_mut(list);
+              let items = this.scope.listMut(list);
               if (items != null) {
                 items = h.append(items, pick29);
               }
@@ -486,7 +486,7 @@ export class Picker {
               }
               let index35 = value34;
               {
-                const value36 = this.scope.$list_mut(list);
+                const value36 = this.scope.listMut(list);
                 if (
                   value36 != null &&
                   (() => {
@@ -508,7 +508,7 @@ export class Picker {
         }
       }
     }
-    hostLib.put(host, this.name, this.scope);
+    putStored(host, this.name, this.scope);
     return true;
   }
 }

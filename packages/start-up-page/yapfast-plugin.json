@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.start-up-page",
   "name": "Start Up Page",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Choose which page Yapfast opens to when it starts: Home, a direct message or group, a server or a channel. A port of BetterDiscord's StartUpPage.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.ingtoninator",
   "name": "Ingtoninator",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Adds -ington to a random word of each message you send, with a composer switch to turn it on and off. A port of Equicord's Ingtoninator.",
   "authors": [
     "6gah"

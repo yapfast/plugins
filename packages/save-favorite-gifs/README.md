@@ -39,4 +39,4 @@ Saves your favourite GIFs to a file you choose: every one, or only the ones that
 
 ## Build
 
-Run `bun run build save-favorite-gifs` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build save-favorite-gifs` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

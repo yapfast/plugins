@@ -39,4 +39,4 @@ Hide everything chosen people write, only on your side, without blocking them on
 
 ## Build
 
-Run `bun run build client-side-block` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build client-side-block` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

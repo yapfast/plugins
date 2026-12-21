@@ -37,4 +37,4 @@ A Discord invite link in a message shows a card under it: the server's icon, nam
 
 ## Build
 
-Run `bun run build invite-cards` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build invite-cards` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

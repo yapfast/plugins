@@ -1,10 +1,10 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request } from "./request";
 import * as uiLib from "./ui";
 export const SUGGESTIONS = 512;
 export function suggestions(items) {
-  let items1 = h.collect(h.filter(h.iter(items), (item) => item.$usable()).take(SUGGESTIONS));
-  return requestLib.Request.new_("ui.set_suggestions", { items: items1 });
+  let items1 = h.collect(h.filter(h.iter(items), (item) => item.usable()).take(SUGGESTIONS));
+  return Request.create("ui.set_suggestions", { items: items1 });
 }
 export class PickerOptions {
   toJSON() {
@@ -26,22 +26,22 @@ export class PickerOptions {
   favourites_first = undefined;
   gif_tab = undefined;
   static SERVERS = 512;
-  static new_() {
+  static create() {
     return new PickerOptions();
   }
-  $gif_pick(pick) {
+  gifPick(pick) {
     this.gif_pick = h.enumName(pick);
     return this;
   }
-  $sticker_pick(pick) {
+  stickerPick(pick) {
     this.sticker_pick = h.enumName(pick);
     return this;
   }
-  $hide_unavailable(hide) {
+  hideUnavailable(hide) {
     this.hide_unavailable = hide;
     return this;
   }
-  $hide_servers(servers) {
+  hideServers(servers) {
     this.hide_servers = h.collect(
       h
         .filter(
@@ -52,15 +52,15 @@ export class PickerOptions {
     );
     return this;
   }
-  $suggest(suggest) {
+  withSuggest(suggest) {
     this.suggest = h.enumName(suggest);
     return this;
   }
-  $favourites_first(first) {
+  favouritesFirst(first) {
     this.favourites_first = first;
     return this;
   }
-  $gif_tab_favourites(favourites) {
+  gifTabFavourites(favourites) {
     this.gif_tab = (() => {
       if (favourites) {
         return "favourites";
@@ -70,11 +70,11 @@ export class PickerOptions {
     })();
     return this;
   }
-  $request() {
-    return requestLib.Request.new_("ui.picker_options", this);
+  request() {
+    return Request.create("ui.picker_options", this);
   }
-  $send() {
-    return this.$request().$done();
+  send() {
+    return this.request().done();
   }
 }
 export class Suggestion {
@@ -89,7 +89,7 @@ export class Suggestion {
   static NAME_CHARS = 32;
   static INSERT_CHARS = 2000;
   static DETAIL_CHARS = 64;
-  static new_(name, insert) {
+  static create(name, insert) {
     let name2 = h.joinText(
       h
         .filter(
@@ -104,11 +104,11 @@ export class Suggestion {
       detail: "",
     });
   }
-  $detail(detail) {
+  withDetail(detail) {
     this.detail = uiLib.clip(detail.trim(), Suggestion.DETAIL_CHARS);
     return this;
   }
-  $usable() {
+  usable() {
     return h.chars(this.name).count() >= 2 && !h.is_empty(this.insert);
   }
 }
@@ -121,18 +121,18 @@ export class ExpressionPick {
   static read(payload) {
     return h.filter(h.ok(h.clone(payload)), (pick) => !h.is_empty(pick.kind));
   }
-  $is_emoji() {
+  isEmoji() {
     return h.equal(this.kind, "emoji");
   }
-  $is_sticker() {
+  isSticker() {
     return h.equal(this.kind, "sticker");
   }
-  $is_gif() {
+  isGif() {
     return h.equal(this.kind, "gif");
   }
-  $emoji_id() {
+  emojiId() {
     return h.filter(
-      this.$is_emoji()
+      this.isEmoji()
         ? (() =>
             h.map(h.rsplit_once(this.id, ":"), (arg3) => {
               let id = arg3[1];
@@ -144,7 +144,7 @@ export class ExpressionPick {
   }
 }
 export class Pick {
-  $name() {
+  withName() {
     const value4 = this;
     if (value4 === "Send") {
       return "send";
@@ -154,7 +154,7 @@ export class Pick {
   }
 }
 export class Suggest {
-  $name() {
+  withName() {
     const value5 = this;
     if (value5 === "All") {
       return "all";

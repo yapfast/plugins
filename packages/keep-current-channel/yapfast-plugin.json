@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.keep-current-channel",
   "name": "Keep Current Channel",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Opens the channel you were in when you last closed Yapfast. A port of Vencord's KeepCurrentChannel (also in Equicord).",
   "authors": [
     "6gah"

@@ -38,4 +38,4 @@ Decide which replies ping their author, person by person and server by server. Y
 
 ## Build
 
-Run `bun run build reply-ping-control` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build reply-ping-control` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

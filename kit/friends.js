@@ -1,24 +1,24 @@
 import * as h from "./helpers";
-import * as requestLib from "./request";
+import { Request } from "./request";
 export function add(person) {
-  return requestLib.Request.new_("relationships.add", { person: person });
+  return Request.create("relationships.add", { person: person });
 }
 export function add_username(username) {
-  return requestLib.Request.new_("relationships.add", {
+  return Request.create("relationships.add", {
     username: h.trim_start_matches(username.trim(), "@"),
   });
 }
 export function remove(person) {
-  return requestLib.Request.new_("relationships.remove", { person: person });
+  return Request.create("relationships.remove", { person: person });
 }
 export function invites() {
-  return requestLib.Request.new_("friends.invites", {});
+  return Request.create("friends.invites", {});
 }
 export function create_invite() {
-  return requestLib.Request.new_("friends.invite_create", {});
+  return Request.create("friends.invite_create", {});
 }
 export function revoke_invites() {
-  return requestLib.Request.new_("friends.invites_revoke", {});
+  return Request.create("friends.invites_revoke", {});
 }
 export function invite_link(answer) {
   const value1 = answer;

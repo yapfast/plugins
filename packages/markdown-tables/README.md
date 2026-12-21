@@ -36,4 +36,4 @@ Renders GitHub-style markdown tables found in messages: as a real table under th
 
 ## Build
 
-Run `bun run build markdown-tables` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.js) builds to `plugin.js` for Yapfast API 2.
+Run `bun run build markdown-tables` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.
