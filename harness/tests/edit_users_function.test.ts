@@ -35,18 +35,13 @@ test("a_menu_edit_answers_for_the_bare_id_in_every_server_and_the_servers_settin
   assert.deepEqual(await fake.identity(real.BOB, real.GUILD, "bob"), want, `still on in servers`);
 });
 
-test("people_typed_with_their_id_in_the_old_list_still_match_the_bare_identity", async () => {
+test("a_legacy_edit_applies_to_the_bare_identity_until_reset", async () => {
   const fake = await new Builder("edit-users")
     .setting("people", [{ id: real.ALICE, name: "Countess", colour: "", avatar: "", banner: "", pronouns: "" }])
     .start();
   assert.deepEqual(await fake.identity(real.ALICE, null, "alice"), { display_name: "Countess" });
-});
-
-test("reset_removes_the_edit", async () => {
-  const fake = await new Builder("edit-users")
-    .setting("people", [{ id: real.ALICE, name: "Countess", colour: "", avatar: "", banner: "", pronouns: "" }])
-    .start();
   await fake.menu("edit", real.ALICE);
   await fake.click("dialog", "reset", "");
-  assert((await fake.identity(real.ALICE, null, "alice")) == null);
+  assert.equal(await fake.identity(real.ALICE, null, "alice"), null);
+  fake.assert_clean();
 });

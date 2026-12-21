@@ -291,8 +291,10 @@ test("a_click_waits_for_a_double_click_on_the_same_keys_and_gives_way_to_it", as
 
 test("a_stale_timer_does_nothing", async () => {
   const fake = await makeFake([]);
+  fake.clear();
   await fake.tick("click:99");
   await fake.tick("react");
+  assert.deepEqual(fake.methods(), []);
   fake.assert_clean();
 });
 

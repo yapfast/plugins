@@ -26,14 +26,11 @@ async function makeFake() {
     .start();
 }
 
-test("starts_with_no_settings", async () => {
-  const fake = await new Builder("duplicate-category").start();
-  fake.assert_clean();
-});
-
 test("the_manifest_row_is_for_managers_only", async () => {
   const fake = await new Builder("duplicate-category").start();
   const row = fake.manifest.menus?.[0];
+  assert.equal(row?.target, "category");
+  fake.assert_clean();
   assert.deepEqual(row?.label, "Duplicate category");
   assert.deepEqual(row?.when, { permission: "manage_channels" });
 });
@@ -42,6 +39,7 @@ test("the_dialog_opens_with_a_name_and_the_switch_on", async () => {
   const fake = await makeFake();
   await fake.menu("duplicate", CATEGORY);
   const dialog = words(fake.slots.dialog);
+  assert(includes(dialog, "Staff"), dialog);
   assert(
     includes(dialog, "Create Category") &&
       includes(dialog, "Category Name") &&
@@ -156,17 +154,10 @@ test("unreadable_overwrites_say_so_and_the_switch_off_still_works", async () => 
   fake.assert_clean();
 });
 
-test("the_dialog_starts_on_the_categorys_name", async () => {
-  const fake = await makeFake();
-  await fake.menu("duplicate", CATEGORY);
-  assert(includes(words(fake.slots.dialog), "Staff"), `${words(fake.slots.dialog)}`);
-  assert.deepEqual(fake.manifest.menus?.[0]?.target, "category");
-  fake.assert_clean();
-});
-
 test("cancel_closes_it_and_makes_nothing", async () => {
   const fake = await makeFake();
   await fake.menu("duplicate", CATEGORY);
+  assert(Object.hasOwn(fake.slots, "dialog"));
   await fake.click("dialog", "cancel", "");
   assert(!Object.hasOwn(fake.slots, "dialog"));
   assert(isEmpty(fake.called_with("channels.create")));

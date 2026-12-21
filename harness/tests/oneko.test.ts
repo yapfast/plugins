@@ -300,6 +300,7 @@ test("a_recorded_walk_through_the_picker", async () => {
       const matchValue = what;
       if (matchValue === "pick") {
         await fake.click("settings.page", `pick.${value}`, "");
+        assert.equal(fake.storage.picked, value);
       } else if (matchValue === "group") {
         await fake.set_widget("settings.page", "group", value, "");
       } else if (matchValue === "search") {

@@ -14,6 +14,9 @@ test("three_buttons_draw_and_a_click_wraps_the_draft", async () => {
   await fake.click("composer", "fmt-bold", "discord:1:2");
   assert.deepEqual(fake.last("composer.get_draft").room, "discord:1:2");
   assert.deepEqual(fake.last("composer.set_draft").body, "**hello there**");
+  await fake.click("composer", "fmt-italic", "discord:1:2");
+  assert.equal(fake.last("composer.set_draft").body, "*hello there*");
+  fake.keep_drawings("better-formatting-redux");
   fake.assert_clean();
 });
 
@@ -33,13 +36,6 @@ test("an_empty_draft_says_so_and_buttons_follow_settings", async () => {
   assert(fake.toasts.some((t) => includes(t, "Write something")));
   await fake.change({ first: "none", second: "none", third: "none" });
   assert(!Object.hasOwn(fake.slots, "composer"));
-});
-
-test("drawn_for_the_screenshots", async () => {
-  const fake = await start("a draft with some words");
-  await fake.click("composer", "fmt-italic", "discord:1:2");
-  fake.assert_clean();
-  fake.keep_drawings("better-formatting-redux");
 });
 
 test("wrappers_convert_as_you_send_and_follow_the_settings", async () => {

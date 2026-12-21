@@ -37,11 +37,6 @@ async function fill(fake: Fake) {
   return await look(fake);
 }
 
-test("starts_quiet", async () => {
-  const fake = await start([]);
-  fake.assert_clean();
-});
-
 test("a_reaction_is_drawn_with_avatars_and_the_rest", async () => {
   const fake = await start([]);
   const card = stringify(await fill(fake));

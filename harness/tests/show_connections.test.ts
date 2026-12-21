@@ -445,6 +445,7 @@ test("organisations_are_kept_in_one_storage_key", async () => {
   assert(Object.hasOwn(fake.storage, "orgs"), `one map key: ${inspect(Object.keys(fake.storage))}`);
   assert(!Object.keys(fake.storage).some((key) => key.startsWith("orgs:")));
   assert.deepEqual(fake.storage.orgs?.["ada-l"]?.orgs, ["analytical", "difference"]);
+  fake.keep_drawings("show-connections");
   fake.assert_clean();
 });
 
@@ -476,10 +477,4 @@ test("failures_and_empty_profiles_are_quiet", async () => {
   assert(broken.person_slot("profile.section", ADA) == null);
   assert(isEmpty(broken.toasts) && isEmpty(broken.notices));
   broken.assert_clean();
-});
-
-test("drawings_are_kept_for_the_review", async () => {
-  const fake = await makeFake([["load", "always"]]);
-  await fake.profile_open(ADA, null);
-  fake.keep_drawings("show-connections");
 });

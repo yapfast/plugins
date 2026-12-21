@@ -1,10 +1,5 @@
 import { Builder, ok, test } from "../src/helpers";
 import assert from "node:assert/strict";
-// better-blocked-users in the real plugin helper: starts clean with its settings read.
-test("starts_clean", async () => {
-  const fake = await new Builder("better-blocked-users").start();
-  fake.assert_clean();
-});
 
 // A run of blocked people's rows: the first keeps its place (and, once the run is known, says how many more hide),
 // the rows after it are hidden whole; a row of someone else, or the first row kept, is left alone.

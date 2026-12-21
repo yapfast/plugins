@@ -6,6 +6,8 @@ test("starts_with_no_settings_and_asks_for_all_three", async () => {
   const fake = await new Builder("picker-gif-sticker").start();
   assert.deepEqual(fake.picker_options, { gif_pick: "insert", sticker_pick: "insert", gif_tab: "favourites" });
   assert(isEmpty(fake.refusals), `${inspect(fake.refusals)}`);
+  assert(isEmpty(fake.slots));
+  assert(isEmpty(fake.suggestions));
   fake.assert_clean();
 });
 
@@ -32,12 +34,5 @@ test("yapfasts_own_ways_take_everything_back", async () => {
   await fake.change({ gif_tab: "trending" });
   assert.deepEqual(fake.picker_options, null);
   assert(isEmpty(fake.refusals));
-  fake.assert_clean();
-});
-
-test("draws_nothing_and_asks_for_no_more_than_ui_modify", async () => {
-  const fake = await new Builder("picker-gif-sticker").start();
-  assert(isEmpty(fake.slots));
-  assert(isEmpty(fake.suggestions));
   fake.assert_clean();
 });

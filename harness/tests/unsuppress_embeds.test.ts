@@ -14,11 +14,6 @@ function calls(fake: Fake) {
   return fake.called_with("messages.suppress_embeds");
 }
 
-test("starts_with_no_settings", async () => {
-  const fake = await start();
-  fake.assert_clean();
-});
-
 test("unsuppress_row_clears_the_flag_in_the_open_room", async () => {
   const fake = await start();
   const room = real.room(ROOM[0], ROOM[1]);

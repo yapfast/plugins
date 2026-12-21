@@ -1,11 +1,6 @@
 import { Builder, denied, isEmpty, ok, pending, range, size, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
-// random-voice in the real plugin helper: starts clean with its settings read.
-test("starts_clean", async () => {
-  const fake = await new Builder("random-voice").start();
-  fake.assert_clean();
-});
 
 const ROOM = "discord:1:9";
 // A voice channel with four people in it, which the default filters find.

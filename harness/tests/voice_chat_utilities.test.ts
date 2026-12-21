@@ -1,6 +1,15 @@
-import { Builder, test } from "../src/helpers";
-// voice-chat-utilities in the real plugin helper: starts clean with its settings read.
-test("starts_clean", async () => {
-  const fake = await new Builder("voice-chat-utilities").start();
+import { Builder, ok, test } from "../src/helpers";
+import assert from "node:assert/strict";
+
+test("mention_all_inserts_the_other_callers_in_the_open_draft", async () => {
+  const room = "discord:1:2";
+  const fake = await new Builder("voice-chat-utilities")
+    .answer("account.me", () => ok({ id: "7" }))
+    .answer("rooms.selected", () => ok({ id: room }))
+    .answer("rooms.get", () => ok({ server: "1", voice: [{ id: "7" }, { id: "8" }, { id: "9" }] }))
+    .start();
+  await fake.menu("voice-tools-mention-all", "discord:1:3");
+  assert.deepEqual(fake.called_with("rooms.get"), [{ room: "discord:1:3" }]);
+  assert.deepEqual(fake.called_with("composer.insert"), [{ room, text: "<@8> <@9> " }]);
   fake.assert_clean();
 });

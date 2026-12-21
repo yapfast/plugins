@@ -6,6 +6,8 @@ test("starts_with_no_settings_and_asks_for_the_defaults", async () => {
   const fake = await new Builder("picker-emoji").start();
   assert.deepEqual(fake.picker_options, { hide_unavailable: true, favourites_first: true, suggest: "unicode" });
   assert(isEmpty(fake.refusals), `${inspect(fake.refusals)}`);
+  assert(isEmpty(fake.slots));
+  assert(isEmpty(fake.suggestions));
   fake.assert_clean();
 });
 
@@ -39,12 +41,5 @@ test("yapfasts_own_ways_take_everything_back", async () => {
     .setting("shown_emojis", "all")
     .start();
   assert.deepEqual(fake.picker_options, null);
-  fake.assert_clean();
-});
-
-test("draws_nothing", async () => {
-  const fake = await new Builder("picker-emoji").start();
-  assert(isEmpty(fake.slots));
-  assert(isEmpty(fake.suggestions));
   fake.assert_clean();
 });

@@ -64,6 +64,7 @@ test("show_embed_unfurls_only_the_links_without_one", async () => {
   assert.deepEqual(drawn.tree?.rows?.[0]?.colour, "#336699", `${drawn}`);
   assert(drawn.hide_embeds == null);
   assert(includes(fake.methods(), "ui.redecorate"));
+  fake.keep_drawings("show-message-embeds");
   fake.assert_clean();
 });
 
@@ -146,15 +147,6 @@ test("a_failed_read_is_quiet_and_start_up_needs_no_settings", async () => {
   await fake.settle();
   assert(plain(await fake.decorate(ROOM, ID, "9", "x", false)));
   fake.assert_clean();
-});
-
-test("drawn_for_the_screenshots", async () => {
-  const fake = await with_links([]);
-  await fake.menu_with("sme-show", ID, ROOM, null);
-  await fake.settle();
-  await fake.decorate(ROOM, ID, "9", "look", false);
-  fake.assert_clean();
-  fake.keep_drawings("show-message-embeds");
 });
 
 test("remove_embed_on_a_message_without_embeds_says_so_and_hides_nothing", async () => {

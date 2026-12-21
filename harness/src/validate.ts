@@ -29,7 +29,7 @@ function cells(list: any) {
   for (const cell of list) {
     assert(cell && typeof cell === "object" && !Array.isArray(cell));
     if (interactive.includes(cell.kind))
-      assert(typeof cell.id === "string" && /^[\w.:-]{1,64}$/.test(cell.id), "invalid interactive id");
+      assert(typeof cell.id === "string" && /^[\w.:@-]{1,64}$/.test(cell.id), "invalid interactive id");
     for (const [key, value] of Object.entries<any>(cell)) {
       if ("id text value src tooltip icon hover_src description colour".split(" ").includes(key))
         assert.equal(typeof value, "string", key);

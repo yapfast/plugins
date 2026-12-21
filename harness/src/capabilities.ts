@@ -93,6 +93,7 @@ const grants: Record<string, string> = {
   "servers.set_invites_disabled": "servers.manage",
   "ui.mark_row": "channels.decorate",
   "ui.clear_rows": "channels.decorate",
+  "voice.ignore_call": "voice.control",
   "voice.join": "voice.control",
   "voice.leave": "voice.control",
   "discord.invite": "servers.read",

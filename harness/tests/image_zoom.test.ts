@@ -6,6 +6,7 @@ test("starts_with_no_settings_and_asks_for_the_wheel_zoom", async () => {
   const fake = await new Builder("image-zoom").start();
   assert.deepEqual(fake.media_options, { viewer_zoom: true, invert_scroll: false, zoom_speed: 0.5, max_zoom: 10 });
   assert(isEmpty(fake.refusals), `${inspect(fake.refusals)}`);
+  assert(isEmpty(fake.slots));
   fake.assert_clean();
 });
 
@@ -29,11 +30,5 @@ test("wheel_zoom_off_takes_everything_back", async () => {
   await fake.change({ wheel_zoom: false });
   assert.deepEqual(fake.media_options, null);
   assert(isEmpty(fake.refusals));
-  fake.assert_clean();
-});
-
-test("draws_nothing", async () => {
-  const fake = await new Builder("image-zoom").start();
-  assert(isEmpty(fake.slots));
   fake.assert_clean();
 });

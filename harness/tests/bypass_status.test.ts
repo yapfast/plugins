@@ -139,6 +139,8 @@ test("a_bad_menu_target_is_quiet", async () => {
   const fake = await new Builder("bypass-status").start();
   await fake.menu("person", "not-an-id");
   await fake.menu("nothing", "x");
+  assert.deepEqual(fake.toasts, []);
+  assert.deepEqual(fake.called_with("storage.set"), []);
   fake.assert_clean();
 });
 

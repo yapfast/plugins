@@ -50,11 +50,6 @@ async function join(fake: Fake, room, streaming) {
   await fake.event("voice_state", room, null, true, call(room, "connected", streaming));
 }
 
-test("starts_with_no_settings", async () => {
-  const fake = await makeFake();
-  fake.assert_clean();
-});
-
 test("joining_a_call_starts_a_share_once_until_you_leave", async () => {
   const fake = await ready(create());
   await fake.event("voice_state", ROOM, null, true, call(ROOM, "joining", false));

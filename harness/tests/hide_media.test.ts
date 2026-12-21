@@ -15,6 +15,7 @@ test("the_hover_button_hides_and_shows_again", async () => {
   const hidden = await fake.decorate("discord:1:2", ID, "9", "look", false);
   assert.deepEqual(hidden.hide_media, true, `${hidden}`);
   assert(includes(words(hidden.tree), "Media Hidden"));
+  fake.keep_drawings("hide-media");
   await fake.click("message", "toggle", ID);
   assert(plain(await fake.decorate("discord:1:2", ID, "9", "look", false)));
   assert(includes(fake.methods(), "ui.redecorate"));
@@ -33,12 +34,4 @@ test("the_command_clears_everything_and_the_line_can_go", async () => {
   assert(hidden.tree == null);
   assert.deepEqual((await fake.command("unhide-media", {}))?.notice?.text, "Showing the media of 3 messages again");
   assert.deepEqual(fake.storage.ids, []);
-});
-
-test("drawn_for_the_screenshots", async () => {
-  const fake = await new Builder("hide-media").start();
-  await fake.click("message.actions", "toggle", "d:1");
-  await fake.decorate("discord:1:2", "d:1", "9", "look at this", false);
-  fake.assert_clean();
-  fake.keep_drawings("hide-media");
 });

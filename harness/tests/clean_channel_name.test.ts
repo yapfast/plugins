@@ -50,10 +50,14 @@ test("keep_original_name_takes_the_rename_back_and_again_cleans", async () => {
   fake.assert_clean();
 });
 
-test("switches_decide_what_is_cleaned", async () => {
-  const fake = await builder().setting("emoji", false).setting("categories", false).start();
+test("leaving_categories_alone_still_cleans_channels", async () => {
+  const fake = await builder().setting("categories", false).start();
   const marks = names(fake);
+  assert(includes(marks, [FIRE, "general-chat"]), inspect(marks));
   assert(!marks.some(([id]) => id === "9"), `${inspect(marks)}`);
   assert(marks.every(([, name]) => !isEmpty(name)));
+  const off = await builder().setting("emoji", false).setting("bars", false).start();
+  assert(!names(off).some(([id]) => id === FIRE), inspect(names(off)));
+  off.assert_clean();
   fake.assert_clean();
 });

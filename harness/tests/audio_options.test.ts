@@ -2,16 +2,11 @@ import { Builder, isEmpty, must, ok, pending, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // Audio Options in the helper: the settings become `ui.media_options`.
-test("starts_with_nothing_set", async () => {
-  const fake = await new Builder("audio-options").start();
-  assert.deepEqual(fake.media_options, null);
-  assert(isEmpty(fake.refusals), `${inspect(fake.refusals)}`);
-  fake.assert_clean();
-});
 
 test("each_setting_changes_its_own_field", async () => {
   const fake = await new Builder("audio-options").setting("set_speed", true).start();
   assert.deepEqual(fake.media_options, { voice_speed: 1 });
+  assert(isEmpty(fake.slots));
   await fake.change({ voice_speed: 0.75 });
   assert.deepEqual(must(fake.media_options).voice_speed, 0.75);
   await fake.change({ loop_sounds: true });
@@ -32,12 +27,6 @@ test("speed_off_takes_it_back_and_loop_alone_sets_only_loop", async () => {
   await fake.change({ set_speed: false, loop_sounds: false });
   assert.deepEqual(fake.media_options, null);
   assert(isEmpty(fake.refusals));
-  fake.assert_clean();
-});
-
-test("draws_nothing", async () => {
-  const fake = await new Builder("audio-options").setting("set_speed", true).start();
-  assert(isEmpty(fake.slots));
   fake.assert_clean();
 });
 

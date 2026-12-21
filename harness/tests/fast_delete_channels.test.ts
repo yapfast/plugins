@@ -21,11 +21,6 @@ async function start(confirm) {
     .start();
 }
 
-test("starts_clean", async () => {
-  const fake = await new Builder("fast-delete-channels").start();
-  fake.assert_clean();
-});
-
 test("the_switch_marks_only_the_open_servers_channels_and_a_press_deletes", async () => {
   const fake = await start(false);
   await fake.change({ show_trash: true });

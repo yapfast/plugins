@@ -23,11 +23,6 @@ async function start(streaming) {
   return [await builder(flag, true).start(), flag] as const;
 }
 
-test("starts_with_no_settings", async () => {
-  const [fake] = await start(false);
-  fake.assert_clean();
-});
-
 test("the_screen_key_shares_the_screen_with_sound", async () => {
   let [fake] = await start(false);
   await key(fake, "stream_screen");

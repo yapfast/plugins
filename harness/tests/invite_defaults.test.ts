@@ -129,13 +129,12 @@ test("a_refusal_is_said_even_when_quiet", async () => {
 test("a_late_answer_is_handled", async () => {
   const fake = await new Builder("invite-defaults").start();
   await fake.menu("quick", real.room("1", "2"));
-  if (!isEmpty(fake.waiting(M))) {
-    await fake.finish(M, { ok: { code: "late", url: "https://discord.gg/late" } });
-    assert(
-      fake.toasts.some((t) => includes(t, "discord.gg/late")),
-      `${inspect(fake.toasts)}`,
-    );
-  }
+  assert.deepEqual(fake.toasts, []);
+  await fake.finish(M, { ok: { code: "late", url: "https://discord.gg/late" } });
+  assert(
+    fake.toasts.some((t) => includes(t, "discord.gg/late")),
+    `${inspect(fake.toasts)}`,
+  );
   fake.assert_clean();
 });
 

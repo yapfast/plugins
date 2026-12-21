@@ -23,11 +23,6 @@ function dialog(fake: Fake) {
   return mapValue(fake.slots.dialog, stringify) ?? "";
 }
 
-test("starts_quiet", async () => {
-  const fake = await start([]);
-  fake.assert_clean();
-});
-
 test("a_reaction_is_listed_with_who_and_when", async () => {
   const fake = await start([]);
   await react(fake, "reaction_add");

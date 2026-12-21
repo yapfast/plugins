@@ -31,6 +31,9 @@ test("servers_are_marked_by_their_bare_id", async () => {
     fake.toasts.some((toast) => includes(toast, "3 servers")),
     `${inspect(fake.toasts)}`,
   );
+  for (const toast of fake.toasts) {
+    assert(!includes(toast, "discord:") && !includes(toast, "<"), toast);
+  }
 });
 
 test("settings_pick_servers_and_chats", async () => {
@@ -54,12 +57,4 @@ test("settings_pick_servers_and_chats", async () => {
   fake.clear();
   await fake.command("read-all", { what: "dms" });
   assert.deepEqual(marked(fake), ["discord:@me:1300000000000000004"]);
-});
-
-test("nothing_raw_reaches_the_toast", async () => {
-  const fake = await new Builder("read-all-notifications-button").answer("servers.list", () => ok(servers())).start();
-  await fake.menu("read_all", "");
-  for (const toast of fake.toasts) {
-    assert(!includes(toast, "discord:") && !includes(toast, "<"), `${toast}`);
-  }
 });

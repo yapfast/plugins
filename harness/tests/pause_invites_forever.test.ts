@@ -77,9 +77,9 @@ test("a_refusal_is_said_even_when_quiet", async () => {
 test("a_late_answer_is_handled", async () => {
   const fake = await new Builder("pause-invites-forever").start();
   await fake.menu("resume", real.menu_server("1"));
-  if (!isEmpty(fake.waiting(M))) {
-    await fake.finish(M, { ok: true });
-  }
+  assert.deepEqual(fake.toasts, []);
+  await fake.finish(M, { ok: true });
+  assert.deepEqual(fake.toasts, ["Invites let in again"]);
   fake.assert_clean();
 });
 

@@ -18,11 +18,6 @@ function builder() {
   });
 }
 
-test("starts_clean", async () => {
-  const fake = await builder().start();
-  fake.assert_clean();
-});
-
 test("the_first_message_is_asked_from_zero_and_shown", async () => {
   const fake = await builder().start();
   await fake.menu_with("first", server(), server(), null);
@@ -105,6 +100,7 @@ test("nobody_found_says_so", async () => {
     .start();
   await fake.menu_with("last-user", "d:55", server(), null);
   assert(!includes(fake.methods(), "messages.jump_to"));
+  assert.deepEqual(fake.toasts, ["No messages found from this person in this conversation"]);
   fake.keep_drawings("jump-to");
   fake.assert_clean();
 });

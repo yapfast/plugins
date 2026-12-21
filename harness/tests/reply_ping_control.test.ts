@@ -94,6 +94,8 @@ test("the_page_draws_the_lists", async () => {
     "Never ping people with these roles",
     "Always ping people with these roles",
     "Where it works",
+  "Incoming replies",
+    "Don't notify me of their replies",
   ]) {
     assert(includes(page, wanted), `${wanted} missing: ${page}`);
   }
@@ -259,12 +261,6 @@ test("incoming_replies_follow_where_it_works", async () => {
   assert.deepEqual(await note(fake, "d:30", ANN), "unchanged", `server 10 is an exception`);
   fake = await quiet_builder().stored("scope", scope(true)).start();
   assert(kept_back(await note(fake, "d:30", ANN)));
-});
-
-test("the_page_has_the_incoming_replies_section", async () => {
-  const fake = await builder().start();
-  const page = words(fake.slots["settings.page"]);
-  assert(includes(page, "Incoming replies") && includes(page, "Don't notify me of their replies"), `${page}`);
 });
 
 async function started(fake: Fake, message, author, ping) {

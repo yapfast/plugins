@@ -156,6 +156,8 @@ test("failed_server_list_is_quiet", async () => {
   await fake.decorate("discord:1001:2001", "d:1", "100", "hi", false);
   await fake.change({ everyone: true });
   await fake.change({ mode: "only" });
+  assert(fake.called_with("servers.list").length > 0);
+  assert.deepEqual(fake.toasts, []);
   fake.assert_clean();
 });
 

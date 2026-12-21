@@ -39,11 +39,6 @@ function hidden_rows(fake: Fake) {
     .filter((x) => x != null);
 }
 
-test("starts_quiet", async () => {
-  const fake = await start([], []);
-  fake.assert_clean();
-});
-
 test("a_marked_channel_hides_only_while_streaming", async () => {
   const fake = await start([], [["channels", [ROOM]]]);
   assert(!(await hides(fake, ROOM)), `not streaming`);
