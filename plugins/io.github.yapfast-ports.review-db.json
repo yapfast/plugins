@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.review-db",
   "name": "ReviewDB",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Review other users: see what people wrote about someone on ReviewDB, from a User Reviews card on their profile or View reviews in their menu, and a server's from its menu. A port of Vencord's ReviewDB (reading).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/review-db",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "b5089640e123eaf727922a96eabd32ce7666239a2ff63c5cb665362e6c0542e9",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "48a9f2281ac79714627c1b93078b44836bb4d73b5155ae7a8022bec010035f82",
   "category": "Social",
   "tags": [
     "profiles",

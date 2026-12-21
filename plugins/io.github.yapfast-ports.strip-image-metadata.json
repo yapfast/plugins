@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.strip-image-metadata",
   "name": "Strip Image Metadata",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Takes the hidden data out of your pictures before they go up: where they were taken (GPS), the camera and the date, XMP, IPTC, comments and PNG text chunks, and anything hidden after the picture. JPEG, PNG, WebP and GIF are cleaned without being decoded or compressed again, so the picture stays exactly as it was. Remove everything, only the location, or be asked about each picture; everywhere or only in the servers, channels and DMs you pick.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/strip-image-metadata",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "5ff361612a91f8f2ff85fb3250245c38d24e2c1bac658980f3bd07d43568df6c",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "c91f23b39bd26666778f8224b61dfa3944903695185c913a42bff2ff6a167532",
   "category": "Privacy",
   "tags": [
     "privacy",

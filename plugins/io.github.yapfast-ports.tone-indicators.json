@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.tone-indicators",
   "name": "Tone Indicators",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Spells out tone indicators like /srs, /j and /gen when you point at them in a message, with a list of your own. A port of Equicord's ToneIndicators.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/tone-indicators",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "15b250bf2c1c38baa90997fb6106cde1b7e2157afb3889d3e6f74242a6b9c8c5",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "11853e487b4b07525975ff5e464ac14558c92177f318328a664ecc40f2008412",
   "category": "Chat",
   "tags": [
     "messages",

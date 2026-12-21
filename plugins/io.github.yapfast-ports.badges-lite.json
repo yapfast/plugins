@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.badges-lite",
   "name": "Badges",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A Badges row in a person's menu that opens a window with all their Discord badges, each with its picture and what it says; a bot's badge keeps its link. A light take on Yapfast's own badge window, made from the badges their profile already carries.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/badges-lite",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "3cad91d6dd01feee874f289e11faf1709938a6d389fbb5fd092180c14b1f3292",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "74960ade3d833609bc0c525c895de50ce8edf6b3e4562d70c97639aa418659ac",
   "category": "Profile",
   "tags": [
     "badges",

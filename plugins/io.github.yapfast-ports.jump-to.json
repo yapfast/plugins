@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.jump-to",
   "name": "Jump To",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Jump to the first message of a conversation from a button in its header, and to the first or last message of a channel, thread, DM or group chat from its menu. A message's menu also jumps to the first or last message that person wrote in the conversation. A port of Vencord's JumpToTop and Equicord's JumpTo.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/jump-to",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "9e32f0c0eac9dd77eb3032c2a37217b4fa272a4be976b5fe4d8951ad3dbbc611",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "bf7b0263ed2a1efeb284d64aeebf8b6dc4e9d86219ced692e0bce8cfdd9a1148",
   "category": "Utility",
   "tags": [
     "utility",

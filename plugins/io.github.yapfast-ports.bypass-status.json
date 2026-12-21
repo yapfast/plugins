@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.bypass-status",
   "name": "Bypass Status",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Lets chosen people, servers, channels and group chats still notify you while your status is Do Not Disturb: pick them by name or from their right-click menu, choose whether a server needs a mention to get through, and whether the people you pick also break through in servers. A port of Equicord's BypassStatus and BetterDiscord's PriorityDM.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/bypass-status",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "8bc3a20234fd72c222fbf643df0ec54e7862f17e84fe22610dd9696bc61f6a77",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "903ac3d23b29108f1f910847661aec5d442662196fdde5f507e3c5caf5ca9e51",
   "category": "Notifications",
   "tags": [
     "notifications",

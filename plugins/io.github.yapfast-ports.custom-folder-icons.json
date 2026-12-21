@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.custom-folder-icons",
   "name": "Custom Folder Icons",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Give a server folder its own picture on your rail, for your eyes only. Right-click a folder, Change folder icon, or pick one on the plugin's page. The picture shows on the closed folder; you can also give a folder its own colour. Yapfast shows a folder's name and colour as Discord has them and can't change either; this changes only this computer. A port of Equicord's CustomFolderIcons.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-folder-icons",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "5bdde2a9c9ad0b5f8beddeb0d67e61c5d2498bac830b7516c33e86f8ec664151",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "75db458c768a4a6a8daebac9a7f097181b2b7f17649e4f0f75f925c3e59d80d8",
   "category": "Servers",
   "tags": [
     "servers",

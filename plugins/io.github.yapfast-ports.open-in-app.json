@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.open-in-app",
   "name": "Open In App",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "When you click a Spotify, Steam, Epic Games, Tidal, Apple Music, VRChat, Telegram or Roblox link, the leaving dialog offers to open it in the app. Each service can be turned off. A port of Vencord's OpenInApp, with Equicord's VRCX and Telegram.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/open-in-app",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "28c60793fa86e43026296747d459f075f859af5758774600364e7f3303412d76",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "9e7cdb1704bfc894db375eadbe4a51a37d97590ac0c6b80ae8661924cd3ddbe9",
   "category": "Utility",
   "tags": [
     "links"

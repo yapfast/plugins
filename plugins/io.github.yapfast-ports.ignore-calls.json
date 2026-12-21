@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.ignore-calls",
   "name": "Ignore Calls",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Calls from chosen people or group chats don't ring or notify, for now or for good; an incoming call from anyone else gets an Ignore button. The conversation still shows the call, so you can join it. A port of Equicord's IgnoreCalls.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ignore-calls",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "25902acf53df67e1902bb34e148ffde042bf117af283ab669ee3da464e78cb9f",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "b5bbe27a5798b72cdca764368c9483223fb8d30bbd81bc734fff1870a0627c82",
   "category": "Voice",
   "tags": [
     "voice",

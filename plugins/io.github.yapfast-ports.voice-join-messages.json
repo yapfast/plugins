@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-join-messages",
   "name": "Voice Join Messages",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Tells you when your friends (or anyone) join a voice channel, and if you like when they leave or move, with who else is there: a toast you can click to open the channel, a notification or a line in the chat banner, and a chime if you want one. Only you see these messages. Friends and places are chosen from lists. A port of Equicord's VoiceJoinMessages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-join-messages",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "d92b00fb6269bd21e5da735737d0e1ab34f3683a8ef0447f5a106c5b5402a0a4",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "300dab9e3e5b5153e2a39de4e68407b53c56220a8917f124788c094b22374809",
   "category": "Voice",
   "tags": [
     "voice",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.send-timestamps",
   "name": "Send Timestamps",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Send Discord timestamps easily: a calendar button beside the composer opens a picker with every format, and a time typed in backticks (`18:30`), or plainly (5pm, 17.11.2003, in 2 hours), is sent as a timestamp each reader sees in their own time zone. A port of Vencord's and Equicord's SendTimestamps and BetterDiscord's InsertTimestamps and ReplaceTimestamps.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/send-timestamps",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "84615c8a4e3b74168464cc658686101508fca32816315db7267e3c11c2d29407",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "de84a1bff58c8802ced39e5bea2171a405233e4d27cc0ed7eb74071b2596b528",
   "category": "Chat",
   "tags": [
     "composer",

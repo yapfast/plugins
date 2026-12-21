@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.wiggly-text",
   "name": "Wiggly Text",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "description": "A markdown of its own that makes words wiggle: write <~text~>, ^~text~^ or )~text~( and the words between bob, or run through the rainbow, with the delimiters taken off the screen, for everyone who has this plugin on. Pick a style for each, add a pair of your own, and /wiggle writes one into the composer. Nothing you send changes: people without the plugin see the delimiters as typed. A port of Equicord's WigglyText.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/wiggly-text",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "b743b949c440b956f6d5560c47a79479f4c074b0e28c2c8b03c27e2be9976e73",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "9aee45c93218e2a46bf187ab40a36da3bf2476b43e269800490354bc34710690",
   "category": "Fun",
   "tags": [
     "messages",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-stats",
   "name": "Voice Stats",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Counts how long you spend in voice calls with each person, while you are in the call together, and shows it on their profile and in a Voice time together menu row. /voicestats lists the people you have talked with the longest. Everything stays on this computer. A port of Equicord's VoiceStats.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-stats",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "e639e9140206a1fd8a2b4ff21c7ebe0d9b968832bbc1c2926d3df34221cc3d83",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "268bdb7416d245e4ed3bcfa4e45d0c03af94b3b5253f2d36db17426b34501e34",
   "category": "Voice",
   "tags": [
     "calls",

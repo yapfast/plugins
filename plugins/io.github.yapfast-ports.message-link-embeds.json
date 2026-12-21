@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-link-embeds",
   "name": "Message Link Embeds",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Under a message that links to another Discord message, shows who wrote the linked one and what it says, with a button to jump to it. A port of Vencord's MessageLinkEmbeds. Similar: Message Link Tooltip.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-link-embeds",
-  "rev": "df9462b34d86f9e1251d3da680190cf58f53a56f",
-  "sha256": "6b37370c7c02be46cf05cdd9bfa5047e1d08ce76332b43f16533908a6303e588",
+  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "sha256": "5ef437ab93404c671af420f6be14ab8de1a958deae2faf362dc5a85b51c0408c",
   "category": "Chat",
   "tags": [
     "messages",
