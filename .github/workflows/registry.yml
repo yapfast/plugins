@@ -8,10 +8,42 @@ permissions:
   contents: read
 
 jobs:
-  registry:
-    runs-on: ubuntu-latest
+  # Only this job needs Yapfast's toolchain, and only on a cache miss.
+  worker:
+    runs-on: ubuntu-24.04
     env:
       YAPFAST_API2_REV: ${{ vars.YAPFAST_API2_REV || 'd1cb3a35d5218df661c672d76aa0a2ee0a369c02' }}
+    steps:
+      - name: Require an immutable API 2 worker revision
+        run: '[[ "$YAPFAST_API2_REV" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: cache
+        with:
+          path: worker/yapfast-plugins
+          key: worker-ubuntu-24.04-${{ runner.arch }}-${{ env.YAPFAST_API2_REV }}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: yapfast/yapfast
+          ref: ${{ env.YAPFAST_API2_REV }}
+          path: yapfast
+          persist-credentials: false
+      - name: Build the pinned Yapfast worker
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: yapfast
+        run: |
+          cargo build --locked --profile fast -p yapfast-plugin-host
+          install -Ds target/fast/yapfast-plugins ../worker/yapfast-plugins
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: yapfast-plugins-linux-x64
+          path: worker/yapfast-plugins
+          if-no-files-found: error
+  registry:
+    needs: worker
+    runs-on: ubuntu-24.04
+    env:
+      YAPFAST_PLUGINS: ${{ github.workspace }}/worker/yapfast-plugins
     defaults:
       run:
         shell: bash
@@ -25,9 +57,9 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --ignore-scripts --frozen-lockfile
       - run: bun run check
-      - run: bun test tests
+      - run: bun test ./tests/
       - name: Check package pins, hashes, icons and index
-        run: python3 scripts/index.py --check
+        run: bun run index --check
       - name: Find changed listings and icons
         id: changes
         if: github.event_name == 'pull_request'
@@ -37,27 +69,17 @@ jobs:
           if test -s "$RUNNER_TEMP/entries"; then
             echo "verify=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Require an immutable API 2 worker revision
-        run: |
-          if ! [[ "$YAPFAST_API2_REV" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "Configure YAPFAST_API2_REV with a published Yapfast API 2 commit."
-            exit 1
-          fi
-      - name: Get the Yapfast verifier
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          repository: yapfast/yapfast
-          ref: ${{ env.YAPFAST_API2_REV }}
-          path: yapfast
-          persist-credentials: false
-      - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399 # v31
+          name: yapfast-plugins-linux-x64
+          path: worker
       - name: Run real QuickJS workers with the simulated parent
-        env:
-          YAPFAST_PLUGINS: ${{ github.workspace }}/yapfast/target/fast/yapfast-plugins
         run: |
-          (cd yapfast && nix develop path:./nix --command cargo build --locked --profile fast -p yapfast-plugin-host)
+          chmod +x "$YAPFAST_PLUGINS"
           bun run activate
-          cargo test --locked --profile fast --no-fail-fast
+          bun run behavior
       - name: Verify the pinned files and permissions
         if: steps.changes.outputs.verify == 'true'
-        run: python3 scripts/verify.py yapfast/target/fast/yapfast-plugins < "$RUNNER_TEMP/entries"
+        run: |
+          mapfile -t entries < "$RUNNER_TEMP/entries"
+          bun run verify "${entries[@]}"

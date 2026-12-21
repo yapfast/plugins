@@ -12,23 +12,25 @@ The registry has 216 listed plugins and two [unlisted packages](NOT-LISTED.md). 
 
 ## Verify a checkout
 
-Use a full Git clone, Python 3.11 or newer and **Bun 1.4.3**. The [SDK snapshot](vendor/README.md) is in this repository.
+Use a full Git clone and **Bun 1.4.3**. The [SDK snapshot](vendor/README.md) is in this repository.
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
 bun run check
-bun test tests
-python3 scripts/index.py --check
+bun test ./tests/
+bun run index --check
 ```
 
 The build check type-checks TypeScript and compares every bundle byte for byte, including unlisted packages and the demo. The registry check verifies the package trees, script hashes, setting labels, icons, permissions and delistings. Review the code and permissions before trusting a package.
 
-For behavior tests, install rustup and set `YAPFAST_PLUGINS` to the absolute path of an API 2 production helper built from Yapfast. The [Rust harness](harness/) runs the real worker with a simulated parent. It supplies test messages, API answers and local storage without signing into an account.
+The [behavior tests](harness/) use the same QuickJS worker as Yapfast. Set `YAPFAST_PLUGINS` to the absolute path of the API 2 `yapfast-plugins` executable or put it on `PATH`. You can use the worker that ships with an API 2 build of Yapfast. On Linux x86-64, a trusted [Check registry run](https://github.com/yapfast/plugins/actions/workflows/registry.yml) also provides the worker as an artifact. Unzip it and run `chmod +x yapfast-plugins`.
+
+Bun simulates the parent app. It sends messages to the worker and answers host calls with test data, without a Discord account. The catalog checks and tests need no Rust or Python installation.
 
 ```sh
 bun run activate
-cargo test --locked --profile fast --no-fail-fast
-ls plugins/*.json | python3 scripts/verify.py "$YAPFAST_PLUGINS"
+bun run behavior
+bun run verify
 ```
 
 The activation check covers every listed package and the demo. The installer check reads the committed files from local Git objects. Keep the two [excluded packages](tools/excluded.json) out of the marketplace.
