@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.friends-page-sort",
   "name": "Friends Page Sort",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Sorts the friends page by name, status, friends since or mutual servers, shows since when you have been friends and the mutual servers on each row, and lets you favorite or hide friends. A port of BetterDiscord's BetterFriendList and Vencord's SortFriendRequests and Equicord's SortFriends. Yapfast's friends page already has the Online and All tabs, a search and Pending.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/friends-page-sort",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "ca19fac8d0534f8b660919061bc96a28424d1eb7e2e24b19b38bae43739269d4",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "6239bef6ad337acca9529792460098f650214030536186c0c919f71d65d8e01c",
   "category": "Social",
   "tags": [
     "friends",

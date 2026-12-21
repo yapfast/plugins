@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-chat-utilities",
   "name": "Voice Chat Utilities",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Voice Tools for a whole voice channel: mention everyone in it, or mute, unmute, deafen, undeafen, disconnect or move all of them, a few at a time so Discord's rate limit isn't hit. A port of Equicord's VoiceChatUtilities.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-chat-utilities",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "35ffdfb93a89c7ac6befbf187a38ec4762a11b1417776367c5df8f201b84bfb7",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "ac53f11ef90a55ab899fad18b5c9cef67b3afd7a8cd2ad4c450e7d0fecfe94e6",
   "category": "Voice",
   "tags": [
     "voice",

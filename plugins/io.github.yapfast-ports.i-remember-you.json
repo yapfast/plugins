@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.i-remember-you",
   "name": "I Remember You",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Locally saves everyone you've been communicating with (including servers), in case of loss: who wrote to you, where, how often and when you last saw them. Search it on the plugin's page, export it to a file, or clear it. Everything stays on this computer. A port of Equicord's IRememberYou. Similar: Implicit Relationships.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/i-remember-you",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "36429c20de0459e2eb8244d0070880699178b5bd5f4a928e442d4012649b6c44",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "275ad3e5426424fcfbbff2008c14583b116d37d1d1f7a7f006c8e2cd499c24d8",
   "category": "Social",
   "tags": [
     "people",

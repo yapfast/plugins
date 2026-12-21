@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.image-zoom",
   "name": "Image Zoom",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Zoom pictures in Yapfast's viewer with the mouse wheel, the point under the pointer staying put, a drag to pan, a zoom speed, a most zoom and the wheel's direction. Another plugin that also sets one of these wins that one. A port of Vencord's ImageZoom (and Equicord's copy).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/image-zoom",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "cf71f16c3e621a60a4487f8b405dea5110595576976c0c5ac82a6763726cf7e9",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "6232225f31b2b7629e74e472753777438d2889055a44ec06dad55d0dba52f09b",
   "category": "Media",
   "tags": [
     "media",

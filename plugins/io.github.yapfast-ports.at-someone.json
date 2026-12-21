@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.at-someone",
   "name": "At Someone",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Write @someone in a message and it is sent as a mention of a random person from the conversation. Yapfast gives plugins no member list, so it picks from the people who have spoken lately in the conversation. A port of Equicord's AtSomeone.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/at-someone",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "7733b5d5fa69bf1e80b2cae6129ea6b39e877aee603c9b624bf91e40551faaee",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "62efe7dd18e6a2bee53431b8687bf689bc78e72028ba2a75597f915b1cb2306e",
   "category": "Fun",
   "tags": [
     "composer",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.rpc-editor",
   "name": "RPCEditor",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Edit what Yapfast publishes for a game or app you are running: change its activity type (playing, streaming, listening, watching, competing), name, details, state, images and timestamps, or hide it, by rules per application. Hiding a game Yapfast detects partly repeats Settings > Games > Never show as a game; what this adds is hiding by rule, matching by name or ID, and covering apps that are not detected games. Use :name:, :details:, :state:, :large_text:, :large_image:, :small_text: and :small_image: to reuse the original text, and null to clear a line. You are responsible for what you publish as your presence: there is no cap on what you can edit, and Discord's rules still apply to it. A port of Equicord's RPCEditor.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/rpc-editor",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "4c22f1b76248c9fe78ebe7382731228ce22f36673ad42c58728a5751acf1dd59",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "13001c0e0e13fd005fb0ad1280106d45fc997b77528bb31903dfe064f46385b7",
   "category": "Profile",
   "tags": [
     "activity",

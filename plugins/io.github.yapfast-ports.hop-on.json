@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.hop-on",
   "name": "Hop On",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "When someone says something that matches your pattern in the conversation you have open, a toast offers a link to open, a game launcher by default. Yapfast only opens an address on a click, so the plugin offers it instead of opening it by itself. Heads up: it can open any address or app you name below. A port of Equicord's HopOn. Similar: Keyword Notify, Message Notifier.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hop-on",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "13017a8f6ed7f20f617dbab5a0fef7172cb4bd95e4a7fc930fc87fd69aa8f7e0",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "0a530a3e402a3dbcd4a1c1aae0b2f0d5620c7076784d82c778d8cd3de5afd03a",
   "category": "Utility",
   "tags": [
     "notifications",

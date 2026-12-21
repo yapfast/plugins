@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.file-pills",
   "name": "File Pills",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "A bare link to a file sent on Discord (a cdn.discordapp.com or media.discordapp.net attachment address) shows as the file's name, a link of its own, instead of the long address. A port of Yapfast's file link pills.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/file-pills",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "950a3659d1d438847271b6c6466dc64f92f81ae30539bd2914a3b3fd0d94eb73",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "a05895d99c4972c816f2afdf4052985aa088dbf2eb650c9fbd4fc6db34d8e6ce",
   "category": "Chat",
   "tags": [
     "links",

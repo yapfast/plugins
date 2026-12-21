@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-timeout-duration",
   "name": "Show Timeout Duration",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Shows how much longer someone's timeout lasts: a badge after their name on their messages that counts down (or keeps the time in its tooltip), when it ends beside them in the member list, and a line on their profile. Read from the open conversation's member list. A port of Vencord's ShowTimeoutDuration.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-timeout-duration",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "53d9f5fed21bf272c02001bd45cf9d4ce44c61638bab79a56984d0b10a6d4e05",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "4bae38a3b1c9a864dbeb2eee485116435bfee027c3526ca2e0d96f3f51f96c22",
   "category": "Servers",
   "tags": [
     "moderation",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.auto-jump-to-message",
   "name": "Auto Jump To Message",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "While you're in Yapfast, a message in another conversation that you'd be told about (a mention or a DM, or any message) puts up a toast that takes you there in one click, opening the conversation and showing the message. Leaves out muted servers and channels, and works everywhere except the servers and channels you pick or only in those. Yapfast already sends a desktop notification for DMs and mentions while you're away, so this adds only the in-app toast and jumping to the message. Yapfast doesn't let a plugin move the window by itself, so the jump waits for that click. A port of Equicord's AutoJumpToMessage.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/auto-jump-to-message",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "a36ab1451ab0f4952a81280942c651357797602d8ae4d7a7bce088fdd37b13c4",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "f40b6ca4899437a59a2b1b6e09cfd4f5e79dd4869afa179c6b6adfd14eb5e2b7",
   "category": "Notifications",
   "tags": [
     "messages",

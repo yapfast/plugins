@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.sidebar-chat",
   "name": "Sidebar Chat",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Open a channel, thread or DM beside the conversation you are in, from its menu (Open Sidebar Chat) or a person's menu, and step back to the one before with Open Previous Chat (a keybind). It stays beside other rooms and comes back on the next start. Yapfast's own Split View plugin does the opening with Ctrl+click as well; this is the Equicord SidebarChat's menu rows and its Open Previous Chat. Popout windows are not possible in Yapfast. A port of Equicord's SidebarChat.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/sidebar-chat",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "7f169ef232351bf6b4a5d6a953d0b8d9d5adb286425ee40ef849b4a98877e1b6",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "87945446d71ebf9d4d9321aa00f0205dc5c770761e21b5b1d2bacf1b572fffb9",
   "category": "Chat",
   "tags": [
     "sidebar",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.copy-profile-colors",
   "name": "Copy Profile Colors",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A row in a person's menu that copies their profile's two theme colours, the gradient Nitro gives a profile, and in a server one more for their server profile's. Copy them as the original's line, hex, RGB, HSL, a CSS gradient, Discord's numbers or JSON, or pick one from a window that shows every form. A profile without a theme can give its banner colour instead. A port of Equicord's CopyProfileColors.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copy-profile-colors",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "9f56e7c258bce7c53a1dc39b01a8cfe9aa5aa6d2aabb81796b1ec266a3432bd6",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "ea312ac45920f6dbc68c180ead6a42eb1071fe8002bd63e6703761c8dfd7ff71",
   "category": "Profile",
   "tags": [
     "profiles",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.google-that",
   "name": "Google That",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A /googlethat command that sends a search link for what you type, to the search engine you pick or one of your own, as a bare link, one that shows no preview, or a named link. A port of Equicord's GoogleThat.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/google-that",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "fa95e9179f32f0d71cf117c9869fc4b33643e15e4ff34ab658e839035b583577",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "5ef3f52402f41f85547ad8f1f1c998fb365e0c54f4955e9a7f2eea7763f99049",
   "category": "Utility",
   "tags": [
     "command",

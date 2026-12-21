@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.copy-status-urls",
   "name": "Copy Status URLs",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A row in a person's menu that copies the links of what they're doing: their stream's address and the links in their custom status and activity, and, when you turn them on, their connected accounts' pages and the links in their bio. One link is copied at once; several are listed to copy one or all. A port of Equicord's CopyStatusUrls.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copy-status-urls",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "f28e98051f7834111088b120fc55ec4c061fffe9b2d76d05e31a2d8d8966df5d",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "83a50719897000a2b2f1fd5e64517ebcba088dc94dd90e7ac525680f6ea67751",
   "category": "Profile",
   "tags": [
     "activity",

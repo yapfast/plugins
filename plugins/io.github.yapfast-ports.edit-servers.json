@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.edit-servers",
   "name": "Edit Servers",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Rename a server, give it another icon or tint on your rail, for your eyes only. Right-click a server, Local server settings, or pick one on the plugin's page. Discord and everyone else keep seeing the real name and icon. Yapfast has no local server rename of its own (its Edit Server Profile and folder names are saved on your Discord account). The new name and icon show on the rail tile (tooltip, initials, picture); Yapfast gives plugins no way to change them in headers, the quick switcher or invites. A port of BetterDiscord's EditServers.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/edit-servers",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "35a61d4fd3ec2a7a782030057eeed4dc693d5fc1b0237da0191dc59a1ba1dedb",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "4b8ac8fb400cbe3b0ef7c99640fa23e32cf56f0daf86edd6c3a3a4847798bca5",
   "category": "Servers",
   "tags": [
     "servers",

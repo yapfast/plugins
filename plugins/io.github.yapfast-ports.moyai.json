@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.moyai",
   "name": "Moyai",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "Plays a \ud83d\uddff sound effect whenever a moyai emoji is sent or reacted in your current channel, with its volume, its quality (Normal or HD), a pause between booms if you want one, and whether it plays while Yapfast is in the background. Heads up: it downloads the sound from GitHub (raw.githubusercontent.com, Equicord's Equibored repository) when it plays, as the original does. A port of Equicord's Moyai.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/moyai",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "afe16baec0d3799c66dfe097ade0ff76b0e00f5990a9bd1fc6c9bed0a3e4a895",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "27d171ab2b778f7eaefe4ce411b0ec91da529e42f1532d515105a0633bb664a5",
   "category": "Fun",
   "tags": [
     "sounds",

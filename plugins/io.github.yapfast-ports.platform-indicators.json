@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.platform-indicators",
   "name": "Platform Indicators",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Shows where someone is signed in, with a small badge for each of Desktop, Mobile, Web and Console, in the member list, beside the name on their messages and on the friends page. Coloured by their status there. A port of Vencord's and Equicord's PlatformIndicators and BetterDiscord's PlatformIndicators.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/platform-indicators",
-  "rev": "4641034beff93497f2b34ed68a5e0dc0359b84a0",
-  "sha256": "e114a7e45959cf3b40fa12a70fceb6e902793f5ab1ee203bbcefd6a64a5d7a6c",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "fc5f30316c07368c9c88fbbb02f8aa63348e7d0d97c560dfb7b062f536394ce1",
   "category": "Appearance",
   "tags": [
     "appearance",
