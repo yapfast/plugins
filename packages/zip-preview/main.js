@@ -8,7 +8,7 @@ function inflateBounded(bytes, limit) {
   }
 }
 import { register } from "@yapfast/sdk";
-import manifest from "./yapfast-plugin.json";
+import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import * as h from "../../kit/helpers";
 import * as hostLib from "../../kit/host";
 import * as uiLib from "../../kit/ui";

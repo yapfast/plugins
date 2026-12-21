@@ -2,7 +2,7 @@ import { call, post, type Answer, type Batch, type Json } from "@yapfast/sdk";
 export { post };
 import { base64_decode, from_utf8, error, clone } from "./helpers";
 
-type Setting = { key: string; type: string; default?: Json; options?: Json[]; min?: number };
+export type Setting = { key: string; type: string; default?: Json; options?: Json[]; min?: number };
 export class Host {
   private defaults = new Map<string, Json>();
   private kinds = new Map<string, string>();

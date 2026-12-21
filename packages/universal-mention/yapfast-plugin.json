@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.universal-mention",
   "name": "Universal Mention",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Mention anyone you have seen on Yapfast, whether or not they can read the channel: a /mention command that finds people by name or id, and @id turned into a real mention. A port of Equicord's UniversalMention.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.voice-channel-log",
   "name": "Voice Channel Log",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Keeps a log of what happens in the voice call you are in, with joins, leaves, mutes, deafens, cameras and screen shares, and shows it with /vclog. A port of Equicord's VoiceChannelLog.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

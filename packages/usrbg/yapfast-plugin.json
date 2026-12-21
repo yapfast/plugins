@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.usrbg",
   "name": "USRBG",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the free custom profile banners people set through USRBG. Each person is looked up once and remembered for a day. A port of Vencord's USRBG.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

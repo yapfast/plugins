@@ -1,5 +1,19 @@
 import { bundle } from "../vendor/sdk/cli/build";
+import { resolve } from "node:path";
+import type { Setting } from "../kit/host";
 import { readdirSync, existsSync } from "node:fs";
+
+// Host.load uses the first option or minimum only when no default is set.
+// Keep the full manifest available to plugins that import it without ?settings.
+function runtimeSettings(manifest: { settings?: Setting[] }) {
+  const settings = (manifest.settings ?? []).map(({ key, type, default: value, options, min }) => ({
+    key,
+    type,
+    default: value,
+    ...(value == null ? { options: options?.slice(0, 1), min } : {}),
+  }));
+  return { settings };
+}
 
 if (Bun.version !== "1.4.3") throw Error("Use Bun 1.4.3 (stable) for reproducible bundles");
 const check = Bun.argv.includes("--check");
@@ -21,26 +35,21 @@ for (const dir of folders) {
     if (existsSync(dir + "/main.js") === existsSync(dir + "/main.ts"))
       throw Error("Expected one main.ts or main.js");
     const source = dir + (existsSync(dir + "/main.ts") ? "/main.ts" : "/main.js");
-    const files: Record<string, string> = {};
+    // Import for registration only, so exports used by source tests can drop out.
+    const entry = "./__register.ts";
+    const files: Record<string, string> = {
+      [entry]: `import "./${source}";`,
+      [resolve(dir, "yapfast-plugin.json") + "?settings"]: JSON.stringify(runtimeSettings(meta)),
+    };
     if (dir === "packages/petpet") {
       const frames = await Promise.all(
         Array.from({ length: 10 }, async (_, i) =>
           Buffer.from(await Bun.file(dir + "/frames/pet" + i + ".gif").bytes()).toString("base64"),
         ),
       );
-      files[process.cwd() + "/" + dir + "/frames.js"] = "export default " + JSON.stringify(frames);
+      files[resolve(dir, "frames.js")] = "export default " + JSON.stringify(frames);
     }
-    let script = await bundle(source, files);
-    // Bun labels virtual modules with the key used to resolve them.
-    // Normalize just that comment, without touching plugin literals.
-    for (const path of Object.keys(files)) {
-      const label = "// " + path;
-      script = Buffer.from(
-        Buffer.from(script)
-          .toString("utf8")
-          .replace(label, "// " + dir + "/frames.js"),
-      );
-    }
+    let script = await bundle(entry, files);
     // Installed plugins only receive their script and declared assets.
     const notices = Bun.file(dir + "/THIRD-PARTY-NOTICES.md");
     if (await notices.exists()) {

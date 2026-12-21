@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.last-message-date",
   "name": "Last Message Date",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Shows when someone last wrote in this server or DM, on their profile: the date of their last message (a press opens it), the channel it was in and a snippet if you like. It asks Discord's search once when you open a full profile and keeps the answer, because Discord limits searches. A port of BetterDiscord's LastMessageDate.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

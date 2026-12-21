@@ -596,19 +596,9 @@ function decodeUtf8(a, lossy) {
 export const from_utf8 = (a) => decodeUtf8(a, false),
   from_utf8_lossy = (a) => decodeUtf8(a, true),
   from_utf16 = (a) => String.fromCharCode(...a);
-const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 export function base64_encode(data) {
   const bytes = typeof data === "string" ? bytesArray(data) : data;
-  let s = "";
-  for (let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-    s +=
-      alphabet[n >>> 18] +
-      alphabet[(n >>> 12) & 63] +
-      (i + 1 < bytes.length ? alphabet[(n >>> 6) & 63] : "=") +
-      (i + 2 < bytes.length ? alphabet[n & 63] : "=");
-  }
-  return s;
+  return (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)).toBase64();
 }
 
 export function hydrate(target, fields) {
@@ -620,25 +610,13 @@ export function records(data, Type) {
   return Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, hydrate(new Type(), v)]));
 }
 export function base64_decode(s) {
-  if (typeof s !== "string" || s.length % 4 === 1) return;
-  let last = s.length;
-  while (last && s[last - 1] === "=") last--;
-  if (s.length - last > 2 || last % 4 === 1) return;
-  let bits = 0,
-    n = 0,
-    i = 0,
-    out = new Uint8Array(Math.floor((last * 3) / 4));
-  for (let j = 0; j < last; j++) {
-    const v = alphabet.indexOf(s[j]);
-    if (v < 0) return;
-    n = (n << 6) | v;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      out[i++] = (n >> bits) & 255;
-    }
+  // The native decoder skips whitespace. Wire values must be contiguous.
+  if (typeof s !== "string" || /\s/.test(s)) return;
+  try {
+    return Uint8Array.fromBase64(s);
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
   }
-  return out;
 }
 export const from_be_bytes = (a) => a.reduce((n, x) => n * 256 + x, 0),
   from_le_bytes = (a) => from_be_bytes([...a].reverse()),

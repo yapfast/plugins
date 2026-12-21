@@ -1,5 +1,5 @@
 import { register } from "@yapfast/sdk";
-import manifest from "./yapfast-plugin.json";
+import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import * as h from "../../kit/helpers";
 import * as filterLib from "./filter";
 import * as formLib from "../../kit/form";

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-peek",
   "name": "Message Peek",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the last message of each direct message under its name in the DM list, as \"Ann: see you at 8\", with how long ago it was beside the name (5m, 3h, 2d). Gifs, voice messages, pictures, files and stickers read as what they are. Hide the preview for muted DMs. A port of Equicord's MessagePeek.",
   "authors": [
     "6gah"

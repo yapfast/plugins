@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.kit-demo",
   "name": "Kit Demo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A test-only plugin for the ports kit's settings pieces: a sectioned form, a colour setting, a migrated setting, lists of people and roles, and a second list of servers. Not a port.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -1,5 +1,5 @@
 import { register } from "@yapfast/sdk";
-import manifest from "./yapfast-plugin.json";
+import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 
 import * as hostLib from "../../kit/host";
 import * as mediaLib from "../../kit/media";

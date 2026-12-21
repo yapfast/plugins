@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-burst",
   "name": "Message Burst",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Sends a quick follow-up as an edit of your last message, when nobody has spoken in between. Heads up: it edits your messages without a click, so it asks to send on its own, and readers see the message grow. A port of Equicord's MessageBurst.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

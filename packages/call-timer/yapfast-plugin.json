@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.call-timer",
   "name": "Call Timer",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Shows how long each person has been in a voice channel as a badge on their own row under the channel in the sidebar, in every voice channel of your servers. Yapfast's own voice panel already shows how long you have been in the call. A port of BetterDiscord's AllCallTimeCounter and CallTimeCounter and of Vencord's and Equicord's CallTimer.",
   "authors": [
     "6gah"

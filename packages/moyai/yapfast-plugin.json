@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.moyai",
   "name": "Moyai",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Plays a 🗿 sound effect whenever a moyai emoji is sent or reacted in your current channel, with its volume, its quality (Normal or HD), a pause between booms if you want one, and whether it plays while Yapfast is in the background. Heads up: it downloads the sound from GitHub (raw.githubusercontent.com, Equicord's Equibored repository) when it plays, as the original does. A port of Equicord's Moyai.",
   "authors": [
     "6gah"

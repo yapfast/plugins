@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.anonymise-file-names",
   "name": "Anonymise File Names",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Renames the files you upload so their names say nothing about you: random characters, one name for every file, the time, the date in a format you write, or your own pattern with the original name, a prefix and a suffix. Everywhere, or only in the servers, channels and DMs you pick (or everywhere except them), with a button beside the composer, and optional SPOILER_ files. A port of Vencord's and Equicord's AnonymiseFileNames and BetterDiscord's FileNameRandomization.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
