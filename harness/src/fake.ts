@@ -167,6 +167,7 @@ export class Fake extends Worker {
     await this.events([{ kind, network: "discord", at: this.clock_ms, room, author, own, payload }]);
   }
   async events(events: Data[]) {
+    assert(events.length <= 64, `Bridge batch exceeds 64 events (${events.length} received)`);
     await this.exchange({ t: "event", plugin: this.id, events }, "event_done");
   }
   async profile_open(person: string, server: string | null, large = false) {

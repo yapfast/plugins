@@ -953,6 +953,7 @@ async function bulk(fake: Fake, count, body) {
     });
     if (size(events) === 32) {
       await fake.events(events);
+      events.length = 0;
     }
   }
   if (!isEmpty(events)) {
