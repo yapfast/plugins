@@ -259,7 +259,7 @@ export function os_tone(os) {
 }
 export function hex(text) {
   if (h.len(text) <= 24) {
-    return h.joinText(h.map(h.bytes(text), (b) => `${h.format(b, "02x")}`));
+    return h.as_bytes(text).toHex();
   }
 
   let hash = 0xcbf2_9ce4_8422_2325;
@@ -273,7 +273,7 @@ export function hex(text) {
 export function read_sessions(value) {
   try {
     return h.collect(
-      h.iter(h.as_array(value)).filter_map((row) => {
+      h.filter_map(h.iter(h.as_array(value)), (row) => {
         try {
           let text = (key) => (h.as_str(row[key]) ?? "").trim();
           return Object.assign(new Session(), {
@@ -325,7 +325,7 @@ export class Sessions {
 
     this.loaded = true;
     {
-      let map = this.host.get("sessions");
+      let map = hostLib.get(this.host, "sessions");
       if (map != null) {
         this.known = true;
         this.saved = h.dictionary(
@@ -352,7 +352,7 @@ export class Sessions {
         return [id, { name: s.name, new: s.new }];
       }),
     );
-    this.host.put("sessions", map);
+    hostLib.put(this.host, "sessions", map);
     this.known = true;
   }
   $name_of(session) {
@@ -379,7 +379,7 @@ export class Sessions {
         if (force) {
           return REFRESH_GAP;
         } else {
-          return h.integer(Math.max(this.host.integer("min_gap"), 5));
+          return h.integer(Math.max(hostLib.integer(this.host, "min_gap"), 5));
         }
       })() * 1000;
     if (!h.equal(this.fetched_at, 0) && h.saturating_sub(now, this.fetched_at) < gap) {
@@ -434,7 +434,7 @@ export class Sessions {
       }
     }
     if (this.host.boolean("forget_gone") && !h.is_empty(list)) {
-      h.retain(this.saved, (id, arg32) => h.iter(list).any((s) => h.equal(s.id, id)));
+      h.retain(this.saved, (id, arg32) => h.any(h.iter(list), (s) => h.equal(s.id, id)));
     }
 
     this.list = list;
@@ -648,7 +648,7 @@ export class Sessions {
   }
   $arm() {
     let wanted = this.host.boolean("background_check")
-      ? (() => h.integer(h.clamp(this.host.integer("check_interval"), 1, 1440)) * 60_000)()
+      ? (() => h.integer(h.clamp(hostLib.integer(this.host, "check_interval"), 1, 1440)) * 60_000)()
       : undefined;
     if (h.equal(wanted, this.armed)) {
       return;

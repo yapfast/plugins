@@ -47,7 +47,7 @@ export class NotificationVolume {
     });
   }
   $percent(key) {
-    return h.integer(h.clamp(this.host.integer(key), 0, 100));
+    return h.integer(h.clamp(hostLib.integer(this.host, key), 0, 100));
   }
   $rules() {
     return Object.assign(new Rules(), {

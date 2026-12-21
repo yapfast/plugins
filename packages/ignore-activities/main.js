@@ -33,13 +33,12 @@ export function key_of(activity) {
 export function listed(list, activity) {
   let id = h.as_str(activity?.["application_id"]) ?? "";
   let name = hooksLib.activity_name(activity);
-  return h
-    .iter(list)
-    .any(
-      (app) =>
-        (!h.is_empty(id) && h.equal(app.key, id)) ||
-        (!h.is_empty(name) && h.eq_ignore_ascii_case(app.key, name)),
-    );
+  return h.any(
+    h.iter(list),
+    (app) =>
+      (!h.is_empty(id) && h.equal(app.key, id)) ||
+      (!h.is_empty(name) && h.eq_ignore_ascii_case(app.key, name)),
+  );
 }
 export function ignored(whitelist, kinds, ignored2, filter, activity) {
   if (hooksLib.is_custom_status(activity)) {
@@ -105,8 +104,8 @@ export class IgnoreActivities {
     let value5 = [h.clone(this.ignored), h.clone(this.filter)];
     let ignored6 = value5[0];
     let filter = value5[1];
-    this.host.put("ignored", ignored6);
-    this.host.put("filter", filter);
+    hostLib.put(this.host, "ignored", ignored6);
+    hostLib.put(this.host, "filter", filter);
   }
   $remember(given) {
     let before = h.clone(this.seen);
@@ -167,7 +166,7 @@ export class IgnoreActivities {
       );
     }
 
-    for (const item10 of h.items(h.iter(this.ignored).enumerate())) {
+    for (const item10 of h.items(h.enumerate(h.iter(this.ignored)))) {
       let index = item10[0];
       let app = item10[1];
       rows = h.append(
@@ -197,7 +196,7 @@ export class IgnoreActivities {
         ),
       ]),
     );
-    for (const item11 of h.items(h.iter(this.filter).enumerate())) {
+    for (const item11 of h.items(h.enumerate(h.iter(this.filter)))) {
       let index = item11[0];
       let app = item11[1];
       rows = h.append(rows, IgnoreActivities.app_row("filter", index, app, app.key, "remove", "Remove"));
@@ -220,7 +219,7 @@ export class IgnoreActivities {
       );
     }
 
-    for (const item12 of h.items(h.iter(this.seen).enumerate())) {
+    for (const item12 of h.items(h.enumerate(h.iter(this.seen)))) {
       let index = item12[0];
       let name = item12[1][0];
       let id = item12[1][1];
@@ -243,7 +242,7 @@ export class IgnoreActivities {
         name: h.clone(name),
       });
       let value14 = (() => {
-        if (h.iter(this.ignored).any((one) => h.equal(one.key, app.key))) {
+        if (h.any(h.iter(this.ignored), (one) => h.equal(one.key, app.key))) {
           return ["allow", "Allow again"];
         } else {
           return ["ignore", "Ignore"];
@@ -266,7 +265,7 @@ export class IgnoreActivities {
     if (
       h.is_empty(app.key) ||
       h.len(list15) >= MOST ||
-      h.iter(list15).any((one) => h.equal(one.key, app.key))
+      h.any(h.iter(list15), (one) => h.equal(one.key, app.key))
     ) {
       return;
     }
@@ -338,7 +337,8 @@ export class IgnoreActivities {
           let value25;
           let at;
           if (
-            ((value25 = h.iter(this.ignored).position((one) => h.equal(one.key, key24))), value25 != null) &&
+            ((value25 = h.position(h.iter(this.ignored), (one) => h.equal(one.key, key24))),
+            value25 != null) &&
             ((at = value25), true)
           ) {
             h.remove(this.ignored, at);
@@ -352,9 +352,9 @@ export class IgnoreActivities {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.ignored = this.host.get("ignored") ?? [];
-    this.filter = this.host.get("filter") ?? [];
-    this.seen = this.host.get("seen") ?? [];
+    this.ignored = hostLib.get(this.host, "ignored") ?? [];
+    this.filter = hostLib.get(this.host, "filter") ?? [];
+    this.seen = hostLib.get(this.host, "seen") ?? [];
     this.$page();
     return undefined;
   }
@@ -384,7 +384,7 @@ export class IgnoreActivities {
     if (h.equal(tag, "seen") && this.seen_dirty) {
       this.seen_dirty = false;
       let seen = h.clone(this.seen);
-      this.host.put("seen", seen);
+      hostLib.put(this.host, "seen", seen);
       this.$page();
     }
 

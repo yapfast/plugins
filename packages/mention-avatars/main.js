@@ -15,7 +15,7 @@ export function small(url) {
     return undefined;
   }
 
-  if (h.chars(url).any(h.is_whitespace) || h.len(url) > 2000) {
+  if (h.any(h.chars(url), h.is_whitespace) || h.len(url) > 2000) {
     return undefined;
   }
 
@@ -44,7 +44,7 @@ export function mentioned(raw) {
       }
       let end = value2;
       let id = h.strip_prefix(rest.slice(0, end), "!") ?? rest.slice(0, end);
-      if (textLib.is_snowflake(id) && !h.iter(found).any((known) => h.equal(known, id))) {
+      if (textLib.is_snowflake(id) && !h.any(h.iter(found), (known) => h.equal(known, id))) {
         found = h.append(found, id);
       }
 
@@ -116,9 +116,9 @@ export class Avatars {
       let value7;
       let name;
       if (
-        ((value7 = h
-          .iter(["display_name", "name", "username"])
-          .find_map((key) => h.filter(h.as_str(view[key]), (name) => !h.is_empty(name.trim())))),
+        ((value7 = h.find_map(h.iter(["display_name", "name", "username"]), (key) =>
+          h.filter(h.as_str(view[key]), (name) => !h.is_empty(name.trim())),
+        )),
         value7 != null) &&
         ((name = value7), true)
       ) {

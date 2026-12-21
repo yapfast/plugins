@@ -108,18 +108,19 @@ export class StartUpPage {
         ((rooms = value5.ok), true)
       ) {
         this.dms = h.collect(
-          h
-            .filter(
+          h.filter_map(
+            h.filter(
               h.iter(rooms),
               (r) => (h.as_bool(r?.["dm"]) ?? false) || (h.as_bool(r?.["group"]) ?? false),
-            )
-            .filter_map((r) => {
+            ),
+            (r) => {
               try {
                 return [h.requireValue(h.as_str(r?.["id"])), h.requireValue(h.as_str(r?.["name"]))];
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
         );
       }
     } catch (error) {

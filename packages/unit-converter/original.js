@@ -367,15 +367,17 @@ export function rules(to_imperial) {
 }
 export function convert(text, to, kinds, digits) {
   let run = (set, text3) =>
-    h
-      .filter(h.iter(set), (arg6) => {
+    h.fold(
+      h.filter(h.iter(set), (arg6) => {
         let kind = arg6[0];
         return h.contains(kinds, kind);
-      })
-      .fold(text3, (text4, arg5) => {
+      }),
+      text3,
+      (text4, arg5) => {
         let rule = arg5[1];
         return rule.$replace_all(text4, digits);
-      });
+      },
+    );
   let imperial = () => rules(true);
   let metric = () => rules(false);
   {
@@ -409,7 +411,7 @@ export class Matcher {
       return this.$seq(parts, at, caps, then);
     } else if (value8?.variant === "Alt") {
       let parts = value8.data;
-      return h.iter(parts).any((part) => this.$go(part, at, caps, then));
+      return h.any(h.iter(parts), (part) => this.$go(part, at, caps, then));
     } else if (value8?.variant === "Rep") {
       let inner = value8.data[0];
       let min = value8.data[1];
@@ -495,7 +497,7 @@ export class Rule {
     }
     let pattern = value18;
     let matcher = Object.assign(new Matcher(), { text: text });
-    return h.range(0, end + 1).any((start) => {
+    return h.any(h.range(0, end + 1), (start) => {
       let caps = Array.from({ length: this.caps + 1 }, () => undefined);
       return matcher.$go(pattern, start, caps, (at, arg19) => h.equal(at, end));
     });
@@ -524,7 +526,7 @@ export class Rule {
       let end22 = value21;
       let groups = h.collect(
         h.map(
-          h.iter_once([at, end22]).chain(h.iter(caps).skip(1)),
+          h.chain(h.iter_once([at, end22]), h.skip(h.iter(caps), 1)),
           (range) =>
             h.map(range, (arg23) => {
               let from = arg23[0];

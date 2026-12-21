@@ -27,13 +27,16 @@ export function joined(old, new_, separator) {
 }
 export function needs_wiring(body) {
   let chars = h.collect(h.chars(body));
-  for (const item3 of h.items(h.iter(chars).enumerate())) {
+  for (const item3 of h.items(h.enumerate(h.iter(chars)))) {
     let i = item3[0];
     let c = item3[1];
     let start = h.equal(i, 0) || !(h.is_alphanumeric(chars[i - 1]) || h.equal(chars[i - 1], "<"));
     if (h.equal(c, "@") && start) {
       let word = h.joinText(
-        h.iter(chars.slice(i + 1, undefined)).take_while((c4) => h.is_alphanumeric(c4) || h.equal(c4, "_")),
+        h.take_while(
+          h.iter(chars.slice(i + 1, undefined)),
+          (c4) => h.is_alphanumeric(c4) || h.equal(c4, "_"),
+        ),
       );
       if (
         !h.is_empty(word) &&
@@ -47,7 +50,10 @@ export function needs_wiring(body) {
 
     if (h.equal(c, ":") && start) {
       let word = h.joinText(
-        h.iter(chars.slice(i + 1, undefined)).take_while((c5) => h.is_alphanumeric(c5) || h.equal(c5, "_")),
+        h.take_while(
+          h.iter(chars.slice(i + 1, undefined)),
+          (c5) => h.is_alphanumeric(c5) || h.equal(c5, "_"),
+        ),
       );
       if (h.len(word) >= 2 && h.equal(h.get(chars, i + 1 + h.chars(word).count()), ":")) {
         return true;
@@ -74,7 +80,7 @@ export class Burst {
   next = 0;
   $warm() {
     [
-      this.host.integer("window"),
+      hostLib.integer(this.host, "window"),
       this.host.string("separator"),
       this.host.boolean("replies"),
       this.host.boolean("dms"),
@@ -195,7 +201,7 @@ export class Burst {
       return "unchanged";
     }
 
-    let window = h.integer(Math.max(this.host.integer("window"), 1)) * 1000;
+    let window = h.integer(Math.max(hostLib.integer(this.host, "window"), 1)) * 1000;
     if (h.saturating_sub(hostLib.now_ms(), last.at) > window) {
       return "unchanged";
     }

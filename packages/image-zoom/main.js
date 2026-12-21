@@ -20,8 +20,8 @@ export class ImageZoom {
     options(
       this.host.boolean("wheel_zoom"),
       this.host.boolean("invert_scroll"),
-      this.host.number("zoom_speed"),
-      this.host.number("max_zoom"),
+      hostLib.number(this.host, "zoom_speed"),
+      hostLib.number(this.host, "max_zoom"),
     ).$send();
   }
   $activate(_ctx, _activation) {

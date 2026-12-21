@@ -32,7 +32,7 @@ export function matches(person, search, fields) {
 export function read(list) {
   try {
     return h.collect(
-      h.iter(list).filter_map((p) => {
+      h.filter_map(h.iter(list), (p) => {
         try {
           return Object.assign(new Blocked(), {
             id: h.requireValue(h.as_str(p?.["id"])),
@@ -78,7 +78,7 @@ export class BetterBlockedUsers {
   $is_blocked(person) {
     let person3 = h.discord_person_id(person);
     return (
-      !h.is_empty(person3) && h.iter(this.people).any((p) => h.equal(h.discord_person_id(p.id), person3))
+      !h.is_empty(person3) && h.any(h.iter(this.people), (p) => h.equal(h.discord_person_id(p.id), person3))
     );
   }
   $decorate(request) {
@@ -285,7 +285,7 @@ export class BetterBlockedUsers {
       this.search = value;
       this.shown = this.$page_size();
       if (this.host.boolean("remember_search")) {
-        this.host.put("last_search", this.search);
+        hostLib.put(this.host, "last_search", this.search);
       }
 
       return this.$page();
@@ -358,14 +358,14 @@ export class BetterBlockedUsers {
     }
   }
   $page_size() {
-    return h.integer(Math.max(this.host.number("page_size"), 1.0));
+    return h.integer(Math.max(hostLib.number(this.host, "page_size"), 1.0));
   }
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
     this.shown = this.$page_size();
     if (this.host.boolean("remember_search")) {
-      this.search = this.host.get("last_search") ?? "";
+      this.search = hostLib.get(this.host, "last_search") ?? "";
     }
 
     this.$page();

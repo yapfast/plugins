@@ -10,7 +10,7 @@ export const SPACING_MS = 1500;
 export function ranks(rows) {
   try {
     let ranks1 = h.collect(
-      h.iter(rows).filter_map((row) => {
+      h.filter_map(h.iter(rows), (row) => {
         try {
           let name = hostLib.field(row, "name").trim();
           if (h.is_empty(name)) {
@@ -51,7 +51,7 @@ export function ranks(rows) {
   }
 }
 export function rank_of(ranks2, days) {
-  return h.find(h.iter(ranks2).rev(), (rank) => days >= rank.days);
+  return h.find(h.rev(h.iter(ranks2)), (rank) => days >= rank.days);
 }
 export function length(days) {
   let days3 = h.integer(Math.floor(Math.max(days, 0.0)));
@@ -182,13 +182,13 @@ export class Ranks {
     this.host.read_all();
     this.clock.$read();
     h.timers_every(60_000, "clock");
-    this.since = this.host.get("since") ?? Object.create(null);
+    this.since = hostLib.get(this.host, "since") ?? Object.create(null);
     this.$refresh_friends();
     uiLib.clear_slot("profile.badges");
     this.$draw_page();
   }
   $ranks() {
-    return ranks(this.host.rows("ranks"));
+    return ranks(hostLib.rows(this.host, "ranks"));
   }
   $refresh_friends() {
     this.friends_at = this.clock.$last();
@@ -229,7 +229,7 @@ export class Ranks {
     if (
       h.contains_key(this.since, person) ||
       h.equal(this.asking, person) ||
-      h.iter(this.queue).any((queued) => h.equal(queued, person))
+      h.any(h.iter(this.queue), (queued) => h.equal(queued, person))
     ) {
       return;
     }
@@ -265,7 +265,7 @@ export class Ranks {
             let friends = value18.ok;
             {
               this.friends = h.dictionary(
-                h.iter(friends).filter_map((friend) => {
+                h.filter_map(h.iter(friends), (friend) => {
                   try {
                     return [bare(h.requireValue(h.as_str(friend?.["id"]))), h.as_str(friend?.["name"]) ?? ""];
                   } catch (error) {
@@ -292,13 +292,13 @@ export class Ranks {
                 }
               }
               if (learned) {
-                this.host.put("since", this.since);
+                hostLib.put(this.host, "since", this.since);
               }
 
               let before = h.len(this.since);
               h.retain(this.since, (person, arg21) => h.contains_key(this.friends, person));
               if (!h.equal(h.len(this.since), before)) {
-                this.host.put("since", this.since);
+                hostLib.put(this.host, "since", this.since);
               }
 
               if (this.host.boolean("lookup_all")) {
@@ -338,10 +338,10 @@ export class Ranks {
           let since = h.as_u64(profile?.["friend_since_ms"]);
           if (since != null) {
             h.insert(this.since, person, since);
-            this.host.put("since", this.since);
+            hostLib.put(this.host, "since", this.since);
             indexLib.redecorate();
             if (
-              h.iter(this.shown).any((arg26) => {
+              h.any(h.iter(this.shown), (arg26) => {
                 let shown = arg26[0];
                 return h.equal(shown, person);
               })
@@ -443,7 +443,7 @@ export class Ranks {
         let value34;
         let index;
         if (
-          ((value34 = h.iter(ranks32).rposition((rank) => days >= rank.days)), value34 != null) &&
+          ((value34 = h.rposition(h.iter(ranks32), (rank) => days >= rank.days)), value34 != null) &&
           ((index = value34), true)
         ) {
           counts[index] += 1;
@@ -583,7 +583,7 @@ export class Ranks {
       this.$draw_badges();
       this.$draw_page();
       if (
-        h.iter(answers.settings).any((key) => h.equal(key, "lookup_all")) &&
+        h.any(h.iter(answers.settings), (key) => h.equal(key, "lookup_all")) &&
         this.host.boolean("lookup_all")
       ) {
         this.$refresh_friends();

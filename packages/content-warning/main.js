@@ -171,7 +171,7 @@ export class ContentWarning {
     let how = this.$matching();
     this.triggers = h.clear(this.triggers);
     this.listed = h.clear(this.listed);
-    for (const item24 of h.items(this.host.rows("words"))) {
+    for (const item24 of h.items(hostLib.rows(this.host, "words"))) {
       let row = item24;
       let word = hostLib.field(row, "word");
       if (h.is_empty(word.trim())) {

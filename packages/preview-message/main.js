@@ -64,7 +64,7 @@ export class Preview {
     let tree = preview(
       draft,
       this.host.boolean("counts"),
-      h.integer(Math.max(this.host.integer("limit"), 1)),
+      h.integer(Math.max(hostLib.integer(this.host, "limit"), 1)),
       this.host.boolean("raw"),
     );
     if (h.equal(this.host.string("where"), "banner")) {

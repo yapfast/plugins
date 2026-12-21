@@ -231,7 +231,7 @@ export class Jpeg {
           this.$finish_segment(out);
         }
       } else if (value9 === "Scan") {
-        const value11 = h.iter(input.slice(at, undefined)).position((byte) => h.equal(byte, 0xff));
+        const value11 = h.position(h.iter(input.slice(at, undefined)), (byte) => h.equal(byte, 0xff));
         if (value11 != null) {
           let run = value11;
 
@@ -260,7 +260,10 @@ export class Jpeg {
       } else if (value9 === "After") {
         let rest = input.slice(at, undefined);
         this.trailing += h.len(rest);
-        this.trailing_loud ||= h.iter(rest).any((byte) => !h.equal(byte, 0) && !h.is_ascii_whitespace(byte));
+        this.trailing_loud ||= h.any(
+          h.iter(rest),
+          (byte) => !h.equal(byte, 0) && !h.is_ascii_whitespace(byte),
+        );
         if (!(this.$all() && this.options.trailing)) {
           h.extend_from_slice(out, rest);
         }

@@ -66,7 +66,7 @@ export class Converter {
     return conversion(
       text,
       kinds4,
-      h.integer(h.clamp(this.host.integer("digits"), 0, 6)),
+      h.integer(h.clamp(hostLib.integer(this.host, "digits"), 0, 6)),
       this.host.string("to"),
     );
   }
@@ -122,9 +122,9 @@ export class Converter {
         let kind = item7;
         settingsLib.migrate(this.host, "kinds", kind, (old) => {
           try {
-            let listed = h
-              .split(h.requireValue(h.as_str(old)), ",")
-              .any((k) => h.eq_ignore_ascii_case(k.trim(), kind));
+            let listed = h.any(h.split(h.requireValue(h.as_str(old)), ","), (k) =>
+              h.eq_ignore_ascii_case(k.trim(), kind),
+            );
             return listed;
           } catch (error) {
             return h.propagate(error);

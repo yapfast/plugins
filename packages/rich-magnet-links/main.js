@@ -154,7 +154,7 @@ export function magnets(body) {
   let found = [];
   for (const item10 of h.items(h.match_indices(lower, "magnet:?"))) {
     let start = item10[0];
-    if (h.is_some_and(h.chars(body.slice(0, start)).next_back(), h.is_alphanumeric)) {
+    if (h.is_some_and(h.next_back(h.chars(body.slice(0, start))), h.is_alphanumeric)) {
       continue;
     }
 
@@ -178,7 +178,7 @@ export function magnets(body) {
     {
       let value12;
       let last;
-      while (((value12 = h.chars(link).next_back()), value12 != null) && ((last = value12), true)) {
+      while (((value12 = h.next_back(h.chars(link))), value12 != null) && ((last = value12), true)) {
         let unbalanced = (open, close) =>
           h.equal(last, close) && h.matches(link, open).count() < h.matches(link, close).count();
         if (
@@ -209,14 +209,14 @@ export function magnets(body) {
         }
       }
     }
-    if (h.len(link) > h.len("magnet:?") && !h.iter(found).any((known) => h.equal(known, link))) {
+    if (h.len(link) > h.len("magnet:?") && !h.any(h.iter(found), (known) => h.equal(known, link))) {
       found = h.append(found, link);
     }
   }
   return found;
 }
 export function in_code(body, link) {
-  return h.match_indices(body, link).any((arg14) => {
+  return h.any(h.match_indices(body, link), (arg14) => {
     let at = arg14[0];
     return h.equal(h.matches(body.slice(0, at), "`").count() % 2, 1);
   });
@@ -306,7 +306,7 @@ export class Magnets {
     let copy = this.host.boolean("copy");
     let rows = [];
     let used = 0;
-    for (const item19 of h.items(h.iter(found).enumerate())) {
+    for (const item19 of h.items(h.enumerate(h.iter(found)))) {
       let index = item19[0];
       let magnet = item19[1];
       let part = [];
@@ -412,7 +412,7 @@ export class Magnets {
       return undefined;
     }
 
-    let most = h.integer(h.clamp(this.host.integer("most"), 1, 8));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 1, 8));
     let found = h.collect(h.map(h.iter(magnets(request.body)).take(most), (link) => parse(link)));
     if (h.is_empty(found)) {
       return undefined;
@@ -421,7 +421,7 @@ export class Magnets {
     let swap = this.host.boolean("replace");
     let swaps = [];
     let replaced = Array.from({ length: h.len(found) }, () => false);
-    for (const item23 of h.items(h.iter(found).enumerate())) {
+    for (const item23 of h.items(h.enumerate(h.iter(found)))) {
       let index = item23[0];
       let magnet = item23[1];
       if (
@@ -463,8 +463,8 @@ export class Magnets {
     let show = this.host.string("show");
     if (this.host.boolean("highlight")) {
       answer.marks = h.collect(
-        h
-          .map(
+        h.flat_map(
+          h.map(
             h.filter(h.zip(h.iter(found), replaced), (arg27) => {
               let done = arg27[1];
               return !done;
@@ -473,12 +473,12 @@ export class Magnets {
               let m = arg26[0];
               return m;
             },
-          )
-          .flat_map((m) =>
+          ),
+          (m) =>
             h.map(h.iter(m.$mark_words()), (words) =>
               indexLib.Mark.new_(words, "highlight").$tip(m.$summary()),
             ),
-          ),
+        ),
       );
     }
 

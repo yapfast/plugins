@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.gif-provider-switcher",
   "name": "GIF Provider Switcher",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A GIFs tab in the emoji and sticker picker that searches Tenor or Giphy, with trending GIFs when the search is empty, and sends the GIF you pick. It uses the original's own access to both, so it needs no key. Heads up: what you search for is sent to Tenor or Giphy. A port of Vencord's GifProviderSwitcher.",
   "authors": [
     "6gah"

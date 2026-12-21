@@ -76,7 +76,7 @@ export class FastDeleteChannels {
   }
   $answered(ctx) {
     let answers = this.host.absorb(ctx);
-    if (h.iter(answers.settings).any((k) => h.equal(k, "show_trash") || h.equal(k, "whole_list"))) {
+    if (h.any(h.iter(answers.settings), (k) => h.equal(k, "show_trash") || h.equal(k, "whole_list"))) {
       this.shown = this.host.boolean("show_trash");
       this.$draw();
     }

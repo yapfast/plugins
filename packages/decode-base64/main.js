@@ -83,7 +83,7 @@ export class Decode {
     }
     let message = value7.ok;
     let body = h.and_then(h.get(message, "body"), h.as_str) ?? "";
-    this.found = decoded(body, h.integer(h.clamp(this.host.integer("min_length"), 4, 64)));
+    this.found = decoded(body, h.integer(h.clamp(hostLib.integer(this.host, "min_length"), 4, 64)));
     if (h.is_empty(this.found)) {
       uiLib.toast("No Base64 that reads as text in that message");
       return;

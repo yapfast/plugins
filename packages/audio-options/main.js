@@ -21,7 +21,7 @@ export class AudioOptions {
   $apply() {
     options(
       this.host.boolean("set_speed"),
-      this.host.number("voice_speed"),
+      hostLib.number(this.host, "voice_speed"),
       this.host.boolean("loop_sounds"),
     ).$send();
   }

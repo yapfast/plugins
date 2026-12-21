@@ -25,7 +25,7 @@ export function app_link(url) {
       if (
         h.len(parts3) >= 2 &&
         h.contains(kinds, h.as_str(parts3[0])) &&
-        h.bytes(parts3[1]).all((b) => h.is_ascii_alphanumeric(b))
+        h.all(h.bytes(parts3[1]), (b) => h.is_ascii_alphanumeric(b))
       ) {
         return ["spotify", "Open in Spotify", `spotify:${parts3[0]}:${parts3[1]}`];
       }
@@ -91,7 +91,7 @@ export function app_link(url) {
       let rest = h.strip_prefix(path, host);
       if (rest != null) {
         let id = h.split(rest, "/").next() ?? "";
-        if (!h.is_empty(id) && h.bytes(id).all((b) => h.is_ascii_digit(b))) {
+        if (!h.is_empty(id) && /^[0-9]*$/.test(id)) {
           return ["roblox", "Play in Roblox", `roblox://placeId=${id}`];
         }
       }
@@ -113,7 +113,7 @@ export function app_link(url) {
     if (name != null) {
       if (
         !h.is_empty(name) &&
-        h.bytes(name).all((b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)))
+        h.all(h.bytes(name), (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)))
       ) {
         return ["telegram", "Open in Telegram", `tg://resolve?domain=${name}`];
       }

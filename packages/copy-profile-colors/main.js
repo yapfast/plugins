@@ -90,9 +90,9 @@ export function formatted(colours, format, upper) {
 }
 export function colours_of(profile, accent) {
   let theme = h.collect(
-    h
-      .iter(h.as_array(profile?.["theme_colours"]))
-      .filter_map((c) => h.map(h.as_u64(c), (c11) => h.integer(c11))),
+    h.filter_map(h.iter(h.as_array(profile?.["theme_colours"])), (c) =>
+      h.map(h.as_u64(c), (c11) => h.integer(c11)),
+    ),
   );
   if (h.len(theme) >= 2) {
     return [h.clone(theme.slice(0, 2)), true];

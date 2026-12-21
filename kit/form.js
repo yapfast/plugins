@@ -40,9 +40,9 @@ export function missing(manifest, parts) {
   return h.collect(
     h.map(
       h.filter(
-        h.iter(h.as_array(manifest6?.["settings"])).filter_map((setting) => h.as_str(setting?.["key"])),
+        h.filter_map(h.iter(h.as_array(manifest6?.["settings"])), (setting) => h.as_str(setting?.["key"])),
         (key) =>
-          !h.iter(parts).any((arg7) => {
+          !h.any(h.iter(parts), (arg7) => {
             let keys = arg7[1];
             return h.contains(keys, key);
           }),

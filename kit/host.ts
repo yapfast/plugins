@@ -7,7 +7,7 @@ export class Host {
   private defaults = new Map<string, Json>();
   private kinds = new Map<string, string>();
   private values = new Map<string, Json>();
-  private storage = new Map<string, Json>();
+  storage?: Map<string, Json>;
   private pending = new Map<string, string>();
   private watch?: string;
 
@@ -62,9 +62,6 @@ export class Host {
     }
     return reply;
   }
-  asking() {
-    return this.pending.size > 0;
-  }
   read_all() {
     for (const key of this.defaults.keys()) this.setting(key);
   }
@@ -88,38 +85,44 @@ export class Host {
     const v = this.setting(key);
     return typeof v === "string" || typeof v === "number" ? String(v) : "";
   }
-  boolean(key: string) {
-    return this.setting(key) === true;
-  }
-  number(key: string) {
-    return Number(this.setting(key)) || 0;
-  }
-  integer(key: string) {
-    return Math.round(this.number(key));
-  }
-  rows(key: string) {
-    const v = this.setting(key);
-    return Array.isArray(v) ? v.filter((row) => row && typeof row === "object" && !Array.isArray(row)) : [];
-  }
   set(key: string, value: Json) {
     this.values.set(key, value);
     post("settings.set", { key, value });
   }
-  get(key: string) {
-    if (!this.storage.has(key)) {
-      const reply = call("storage.get", { key });
-      if (reply !== "unsupported" && "ok" in reply) this.storage.set(key, reply.ok);
-    }
-    return clone(this.storage.get(key)) ?? undefined;
+  boolean(key: string) {
+    return this.setting(key) === true;
   }
-  put(key: string, value: Json) {
-    this.storage.set(key, clone(value));
-    post("storage.set", { key, value });
+}
+
+// Storage is only allocated on first use and belongs to this plugin instance.
+function storage(host: Host) {
+  return (host.storage ??= new Map<string, Json>());
+}
+export function get(host: Host, key: string) {
+  const cache = storage(host);
+  if (!cache.has(key)) {
+    const reply = call("storage.get", { key });
+    if (reply !== "unsupported" && "ok" in reply) cache.set(key, reply.ok);
   }
-  remove(key: string) {
-    this.storage.set(key, null);
-    post("storage.delete", { key });
-  }
+  return clone(cache.get(key)) ?? undefined;
+}
+export function put(host: Host, key: string, value: Json) {
+  storage(host).set(key, clone(value));
+  post("storage.set", { key, value });
+}
+export function remove(host: Host, key: string) {
+  storage(host).set(key, null);
+  post("storage.delete", { key });
+}
+export function number(host: Host, key: string) {
+  return Number(host.setting(key)) || 0;
+}
+export function integer(host: Host, key: string) {
+  return Math.round(number(host, key));
+}
+export function rows(host: Host, key: string) {
+  const v = host.setting(key);
+  return Array.isArray(v) ? v.filter((row) => row && typeof row === "object" && !Array.isArray(row)) : [];
 }
 
 export function field(row: Record<string, Json>, key: string) {

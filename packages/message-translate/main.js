@@ -171,7 +171,7 @@ export function is_noise_word(word) {
     h.len(bare) > 2 &&
     h.starts_with(bare, ":") &&
     h.ends_with(bare, ":") &&
-    h.chars(bare.slice(1, h.len(bare) - 1)).all((c) => h.is_alphanumeric(c) || h.equal(c, "_"))
+    h.all(h.chars(bare.slice(1, h.len(bare) - 1)), (c) => h.is_alphanumeric(c) || h.equal(c, "_"))
   ) {
     return true;
   }
@@ -195,9 +195,10 @@ export function is_noise_word(word) {
   let parts = h.collect(h.split(bare, "."));
   if (
     h.equal(h.len(parts), 4) &&
-    h
-      .iter(parts)
-      .all((part) => !h.is_empty(part) && h.len(part) <= 3 && h.chars(part).all((c) => h.is_ascii_digit(c)))
+    h.all(
+      h.iter(parts),
+      (part) => !h.is_empty(part) && h.len(part) <= 3 && h.all(h.chars(part), (c) => h.is_ascii_digit(c)),
+    )
   ) {
     return true;
   }
@@ -212,7 +213,7 @@ export function is_noise_word(word) {
       ((path = value4[1]), true) &&
       !h.is_empty(path) &&
       h.contains(host, ".") &&
-      h.chars(host).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, ".") || h.equal(c, "-"))
+      h.all(h.chars(host), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, ".") || h.equal(c, "-"))
     ) {
       return true;
     }
@@ -247,7 +248,7 @@ export function noise_spans(text) {
     }
     let c = h.chars(rest).next() ?? " ";
     let starts_word =
-      h.equal(at, 0) || h.is_some_and(h.chars(text.slice(0, at)).next_back(), h.is_whitespace);
+      h.equal(at, 0) || h.is_some_and(h.next_back(h.chars(text.slice(0, at))), h.is_whitespace);
     if (starts_word && !h.is_whitespace(c)) {
       let end = h.find(rest, h.is_whitespace) ?? h.len(rest);
       if (is_noise_word(rest.slice(0, end))) {
@@ -305,7 +306,7 @@ export function unmask(text, tokens) {
     ) {
       let start = at + found;
       let digits_from = start + h.len(marker);
-      let digits = h.joinText(h.chars(lower.slice(digits_from, undefined)).take_while(h.is_ascii_digit));
+      let digits = h.joinText(h.take_while(h.chars(lower.slice(digits_from, undefined)), h.is_ascii_digit));
       if (h.is_empty(digits)) {
         out += text.slice(at, digits_from);
         at = digits_from;
@@ -338,7 +339,7 @@ export function unmask(text, tokens) {
       let before = text.slice(at, start);
       let kept = before.trimEnd();
       let value13 = (() => {
-        const value11 = h.filter(h.chars(kept).next_back(), (c) =>
+        const value11 = h.filter(h.next_back(h.chars(kept)), (c) =>
           (() => {
             const value12 = c;
             if (value12 === "[" || value12 === "【" || value12 === "［") {
@@ -377,7 +378,7 @@ export function junk(text) {
 
   let consonants = (w) =>
     h.contains(h.range(2, 6 + 1), h.chars(w).count()) &&
-    h.chars(w).all((c) => h.contains("bcdfghjklmnpqrstvwxz", c));
+    h.all(h.chars(w), (c) => h.contains("bcdfghjklmnpqrstvwxz", c));
   if (consonants(word)) {
     return true;
   }
@@ -386,26 +387,26 @@ export function junk(text) {
   let letters = h.filter(h.chars(text), (c) => h.is_alphabetic(c)).count();
   if (h.len(words) < 2) {
     let chars = h.collect(h.chars(text));
-    if (h.windows(chars, 4).any((w) => h.iter(w).all((c) => h.equal(c, w[0])))) {
+    if (h.any(h.windows(chars, 4), (w) => h.all(h.iter(w), (c) => h.equal(c, w[0])))) {
       return true;
     }
 
     let squeezed = h.clone(chars);
     h.dedup(squeezed);
-    if (h.chars(text).all((c) => c >= " " && c <= "~") && h.len(squeezed) < 3) {
+    if (h.all(h.chars(text), (c) => c >= " " && c <= "~") && h.len(squeezed) < 3) {
       return true;
     }
   }
 
-  if (letters < 2 && !h.chars(text).any(is_cjk)) {
+  if (letters < 2 && !h.any(h.chars(text), is_cjk)) {
     return true;
   }
 
-  if (h.len(text) >= 12 && h.chars(text).all((c) => h.is_ascii_hexdigit(c))) {
+  if (h.len(text) >= 12 && h.all(h.chars(text), (c) => h.is_ascii_hexdigit(c))) {
     return true;
   }
 
-  if (h.chars(text).all((c) => h.is_whitespace(c) || h.contains("-=*_~`>|[]()", c))) {
+  if (h.all(h.chars(text), (c) => h.is_whitespace(c) || h.contains("-=*_~`>|[]()", c))) {
     return true;
   }
 
@@ -423,13 +424,13 @@ export function junk(text) {
       ((count = value15[0]), true) &&
       ((rest = value15[1]), true) &&
       !h.is_empty(count) &&
-      h.chars(count).all((c) => h.is_ascii_digit(c)) &&
+      h.all(h.chars(count), (c) => h.is_ascii_digit(c)) &&
       h.is_some_and(h.chars(rest).next(), (c) => h.is_ascii_digit(c))
     ) {
       return true;
     }
   }
-  return h.len(words) >= 3 && h.iter(words).all((w) => h.equal(w, words[0]));
+  return h.len(words) >= 3 && h.all(h.iter(words), (w) => h.equal(w, words[0]));
 }
 export function same_words(raw, translated) {
   let words = (text) =>
@@ -466,21 +467,20 @@ export function same_words(raw, translated) {
       return h.contains(raw_words, w);
     }
   };
-  if (h.iter(raw_words).all(in_trans) || h.iter(trans_words).all(in_raw)) {
+  if (h.all(h.iter(raw_words), in_trans) || h.all(h.iter(trans_words), in_raw)) {
     return true;
   }
 
   let removed = h.collect(h.filter(h.iter(raw_words), (w) => !h.contains(trans_words, w)));
   return (
     !h.is_empty(removed) &&
-    h
-      .iter(removed)
-      .all(
-        (w) =>
-          h.contains(SLANG, h.as_str(w)) ||
-          (h.contains(h.range(2, 6 + 1), h.chars(w).count()) &&
-            h.chars(w).all((c) => h.contains("bcdfghjklmnpqrstvwxz", c))),
-      )
+    h.all(
+      h.iter(removed),
+      (w) =>
+        h.contains(SLANG, h.as_str(w)) ||
+        (h.contains(h.range(2, 6 + 1), h.chars(w).count()) &&
+          h.all(h.chars(w), (c) => h.contains("bcdfghjklmnpqrstvwxz", c))),
+    )
   );
 }
 export function google(text, to) {
@@ -533,7 +533,7 @@ export function read_answer(body) {
       let value19;
       let sentences;
       if (((value19 = h.as_array(value?.["sentences"])), value19 != null) && ((sentences = value19), true)) {
-        let text = h.joinText(h.iter(sentences).filter_map((s) => h.as_str(s?.["trans"])));
+        let text = h.joinText(h.filter_map(h.iter(sentences), (s) => h.as_str(s?.["trans"])));
         return Object.assign(new Answer(), {
           text: text,
           from: (h.as_str(value?.["src"]) ?? "?").trim().toLowerCase(),
@@ -553,7 +553,7 @@ export function read_answer(body) {
 }
 export function listed(list, from) {
   let from20 = from.toLowerCase();
-  return h.iter(list).any((code) => {
+  return h.any(h.iter(list), (code) => {
     let code21 = code.toLowerCase();
     return (
       h.equal(code21, from20) ||
@@ -592,7 +592,7 @@ export function options(find, current) {
   );
   if (
     !h.is_empty(current) &&
-    !h.iter(shown).any((arg26) => {
+    !h.any(h.iter(shown), (arg26) => {
       let code = arg26[0];
       return h.eq_ignore_ascii_case(code, current);
     })
@@ -657,13 +657,13 @@ export class MessageTranslate {
   }
   $excluded() {
     if (this.excluded == null) {
-      this.excluded = h.otherwise(this.host.get("excluded"), () => ["en"]);
+      this.excluded = h.otherwise(hostLib.get(this.host, "excluded"), () => ["en"]);
     }
 
     return h.clone(this.excluded) ?? [];
   }
   $set_excluded(list) {
-    this.host.put("excluded", list);
+    hostLib.put(this.host, "excluded", list);
     this.excluded = list;
   }
   $forget_all() {
@@ -732,7 +732,7 @@ export class MessageTranslate {
       return false;
     }
 
-    if (h.chars(text).count() > h.integer(h.clamp(this.host.integer("longest"), 20, 4000))) {
+    if (h.chars(text).count() > h.integer(h.clamp(hostLib.integer(this.host, "longest"), 20, 4000))) {
       return false;
     }
 
@@ -801,7 +801,7 @@ export class MessageTranslate {
       h.pop_front(this.sent);
     }
 
-    let most = h.integer(h.clamp(this.host.integer("per_minute"), 1, 120));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "per_minute"), 1, 120));
     if (!forced && h.len(this.sent) >= most) {
       let wake = h.map(h.front(this.sent), (at) => at + 60_000 - now) ?? 1000;
       return this.$arm(wake + 50);
@@ -866,7 +866,7 @@ export class MessageTranslate {
       return this.$pump();
     }
 
-    let confidence = Number(h.clamp(this.host.number("confidence"), 0.0, 100.0)) / 100.0;
+    let confidence = Number(h.clamp(hostLib.number(this.host, "confidence"), 0.0, 100.0)) / 100.0;
     {
       const value39 = hostLib.body_text(answer);
       if (!h.failed(value39) && value39[0] === 200) {
@@ -1140,7 +1140,7 @@ export class MessageTranslate {
             }
             let code = value58;
             let list = this.$excluded();
-            if (!h.iter(list).any((known) => h.eq_ignore_ascii_case(known, code))) {
+            if (!h.any(h.iter(list), (known) => h.eq_ignore_ascii_case(known, code))) {
               list = h.append(list, code);
               this.$set_excluded(list);
               this.left = h.clear(this.left);
@@ -1239,7 +1239,7 @@ export class MessageTranslate {
     }
     if (answers.touched()) {
       if (
-        h.iter(answers.settings).any((key) =>
+        h.any(h.iter(answers.settings), (key) =>
           (() => {
             const value62 = h.as_str(key);
             if (
@@ -1359,7 +1359,7 @@ export class MessageTranslate {
             () => "this conversation",
           );
           let channels = this.places.scope.channels;
-          if (h.iter(channels).any((channel) => h.equal(channel.id, target))) {
+          if (h.any(h.iter(channels), (channel) => h.equal(channel.id, target))) {
             h.retain(channels, (channel) => !h.equal(channel.id, target));
           } else {
             channels = h.append(
@@ -1368,7 +1368,7 @@ export class MessageTranslate {
             );
           }
 
-          this.host.put(this.places.$name(), this.places.scope);
+          hostLib.put(this.host, this.places.$name(), this.places.scope);
           if (h.equal(this.places.scope.$covers(target), before)) {
             uiLib.toast(
               "Its server is on the list, which decides this one: change it in the plugin's settings",

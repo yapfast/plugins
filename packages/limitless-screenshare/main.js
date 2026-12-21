@@ -15,7 +15,10 @@ export const RESOLUTIONS = [
 export function presets(text, max) {
   let found = h.collect(
     h.filter(
-      h.split(text, (c) => h.equal(c, ",") || h.is_whitespace(c)).filter_map((word) => h.ok(h.parse(word))),
+      h.filter_map(
+        h.split(text, (c) => h.equal(c, ",") || h.is_whitespace(c)),
+        (word) => h.ok(h.parse(word)),
+      ),
       (fps) => h.contains(h.range(1, h.clamp(max, 1, 120) + 1), fps),
     ),
   );
@@ -46,7 +49,7 @@ export class Limitless {
   fps = 0;
   starting = false;
   $max_fps() {
-    return h.integer(h.clamp(this.host.integer("max_fps"), 1, 120));
+    return h.integer(h.clamp(hostLib.integer(this.host, "max_fps"), 1, 120));
   }
   $offered() {
     let shown = h.collect(
@@ -64,14 +67,14 @@ export class Limitless {
   $start_pick() {
     let remembered3;
     if (this.host.boolean("remember")) {
-      remembered3 = this.host.get("last");
+      remembered3 = hostLib.get(this.host, "last");
     } else {
       remembered3 = undefined;
     }
 
     let value4 = h.otherwise(remembered3, () => [
       this.host.string("default_resolution"),
-      h.integer(h.clamp(this.host.integer("default_fps"), 1, 120)),
+      h.integer(h.clamp(hostLib.integer(this.host, "default_fps"), 1, 120)),
     ]);
     let resolution = value4[0];
     let fps = value4[1];
@@ -84,7 +87,7 @@ export class Limitless {
       }
     })();
     if (
-      !h.iter(this.$offered()).any((arg5) => {
+      !h.any(h.iter(this.$offered()), (arg5) => {
         let value = arg5[0];
         return h.equal(value, this.resolution);
       })
@@ -154,7 +157,7 @@ export class Limitless {
       let shown = h.collect(h.map(h.iter(labels11), h.as_str));
       let current12 =
         h.map(
-          h.iter(presets10).position((fps) => h.equal(fps, this.fps)),
+          h.position(h.iter(presets10), (fps) => h.equal(fps, this.fps)),
           (at) => h.as_str(labels11[at]),
         ) ?? "";
       rows = h.append(rows, uiLib.row([uiLib.segmented("preset", shown, current12)]));
@@ -259,7 +262,7 @@ export class Limitless {
       const value18 = answer;
       if (h.has(value18, "ok")) {
         if (this.host.boolean("remember")) {
-          this.host.put("last", [h.clone(this.resolution), this.fps]);
+          hostLib.put(this.host, "last", [h.clone(this.resolution), this.fps]);
         }
 
         this.dialog = false;

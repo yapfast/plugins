@@ -10,11 +10,11 @@ export function nodes(value) {
     let map = value1;
     {
       let own = Number(h.contains_key(map, "kind") || h.contains_key(map, "cells"));
-      return own + h.map(h.values(map), nodes).sum();
+      return own + h.sum(h.map(h.values(map), nodes));
     }
   } else if (Array.isArray(value1)) {
     let items = value1;
-    return h.map(h.iter(items), nodes).sum();
+    return h.sum(h.map(h.iter(items), nodes));
   } else {
     return 0;
   }
@@ -117,7 +117,7 @@ export function entry(rec, index, view, selected, kept_files) {
 
   if (!h.is_empty(rec.files)) {
     if (selected && kept_files) {
-      for (const item4 of h.items(h.iter(rec.files).enumerate())) {
+      for (const item4 of h.items(h.enumerate(h.iter(rec.files)))) {
         let n = item4[0];
         let file = item4[1];
         let sub5;
@@ -204,12 +204,12 @@ export function draw(log, view) {
 
   let start = Math.min(view.offset, h.len(found));
   let drawn = 0;
-  for (const item7 of h.items(h.iter(found).skip(start).take(Math.max(view.page, 1)))) {
+  for (const item7 of h.items(h.skip(h.iter(found), start).take(Math.max(view.page, 1)))) {
     let rec = item7;
     let index = h.len(ids);
     let selected = h.equal(view.selected, h.as_str(rec.id));
     let part = entry(rec, index, view, selected, true);
-    let cost = h.map(h.iter(part), nodes).sum();
+    let cost = h.sum(h.map(h.iter(part), nodes));
     if (cost > budget) {
       break;
     }
@@ -272,7 +272,7 @@ export function history(rec_versions, now) {
   let last = h.len(versions);
   let first = h.saturating_sub(last, 8);
   let panes = h.collect(
-    h.map(h.iter(versions).enumerate().skip(first), (arg10) => {
+    h.map(h.skip(h.enumerate(h.iter(versions)), first), (arg10) => {
       let index = arg10[0];
       let body = arg10[1];
       let label11;

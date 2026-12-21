@@ -1,3 +1,4 @@
+import * as hostLib from "./host";
 import * as h from "./helpers";
 import * as textLib from "./text";
 import * as uiLib from "./ui";
@@ -28,8 +29,10 @@ export class Scope {
       (server) => !h.equal(server, "@me"),
     );
     let listed =
-      h.iter(this.channels).any((channel) => h.equal(channel.id, room)) ||
-      h.is_some_and(server, (server2) => h.iter(this.servers).any((listed) => h.equal(listed.id, server2)));
+      h.any(h.iter(this.channels), (channel) => h.equal(channel.id, room)) ||
+      h.is_some_and(server, (server2) =>
+        h.any(h.iter(this.servers), (listed) => h.equal(listed.id, server2)),
+      );
     if (this.allow) {
       return listed;
     } else {
@@ -128,7 +131,7 @@ export class Picker {
   $load(host) {
     if (!this.loaded) {
       this.loaded = true;
-      this.scope = Object.assign(new Scope(), host.get(this.name));
+      this.scope = Object.assign(new Scope(), hostLib.get(host, this.name));
       {
         let allow = this.fixed;
         if (allow != null) {
@@ -174,7 +177,7 @@ export class Picker {
         let value9;
         let server;
         if (((value9 = h.as_str(room?.["server"])), value9 != null) && ((server = value9), true)) {
-          if (!h.iter(servers).any((known) => h.equal(known.id, server))) {
+          if (!h.any(h.iter(servers), (known) => h.equal(known.id, server))) {
             servers = h.append(servers, Object.assign(new Named(), { id: server }));
           }
 
@@ -205,7 +208,7 @@ export class Picker {
     h.sort_by(named, (a, b) => h.cmp(a.name.toLowerCase(), b.name.toLowerCase()));
     for (const item12 of h.items(servers)) {
       let server = item12;
-      if (!h.iter(named).any((known) => h.equal(known.id, server.id))) {
+      if (!h.any(h.iter(named), (known) => h.equal(known.id, server.id))) {
         let first =
           h.and_then(
             h.find(h.iter(rooms), (room) => h.equal(room?.["server"], h.as_str(server.id))),
@@ -274,7 +277,7 @@ export class Picker {
       h.map(h.get(this.candidates, list), (all) =>
         h.collect(
           h.filter(
-            h.filter(h.iter(all), (c) => !h.iter(taken).any((t) => h.equal(t.id, c.id))),
+            h.filter(h.iter(all), (c) => !h.any(h.iter(taken), (t) => h.equal(t.id, c.id))),
             (c) => h.is_empty(find) || h.contains(c.name.toLowerCase(), find),
           ),
         ),
@@ -346,7 +349,7 @@ export class Picker {
           ]),
         );
       } else {
-        for (const item20 of h.items(h.iter(entries).enumerate())) {
+        for (const item20 of h.items(h.enumerate(h.iter(entries)))) {
           let index = item20[0];
           let entry = item20[1];
           rows = h.append(
@@ -391,7 +394,7 @@ export class Picker {
         let chosen = h.otherwise(
           h.clone(
             h.filter(h.get(this.choosing, list), (chosen) =>
-              h.iter(free).any((c) => h.equal(c.name, chosen)),
+              h.any(h.iter(free), (c) => h.equal(c.name, chosen)),
             ),
           ),
           () => h.clone(free[0].name),
@@ -505,7 +508,7 @@ export class Picker {
         }
       }
     }
-    host.put(this.name, this.scope);
+    hostLib.put(host, this.name, this.scope);
     return true;
   }
 }

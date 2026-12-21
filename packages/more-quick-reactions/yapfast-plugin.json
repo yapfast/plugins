@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.more-quick-reactions",
   "name": "More Quick Reactions",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "One-click reactions of your own choosing: the first two on a message's hover bar and up to four more as rows in its menu. Reacting again with the same emoji takes yours back. A port of Vencord's MoreQuickReactions.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

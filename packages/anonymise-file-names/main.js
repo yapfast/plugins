@@ -38,7 +38,7 @@ export function extension_at(name) {
     let at = h.rfind(lower, ".tar.");
     if (at != null) {
       let tail = lower.slice(at + 5, undefined);
-      if (!h.is_empty(tail) && h.chars(tail).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_"))) {
+      if (!h.is_empty(tail) && h.all(h.chars(tail), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_"))) {
         return at;
       }
     }
@@ -72,7 +72,7 @@ export function extension_wanted(mode, list, ext) {
 
   let full = h.trim_start_matches(ext, ".").toLowerCase();
   let last = h.rsplit(full, ".").next() ?? "";
-  let listed = !h.is_empty(full) && h.iter(list).any((item) => h.equal(item, full) || h.equal(item, last));
+  let listed = !h.is_empty(full) && h.any(h.iter(list), (item) => h.equal(item, full) || h.equal(item, last));
   if (h.equal(mode, "only")) {
     return listed;
   } else {
@@ -326,7 +326,7 @@ export class Naming {
     }
     return Object.assign(new Naming(), {
       method: Method.parse(host.string("method")),
-      random_length: h.integer(h.clamp(host.integer("random_length"), 1, 64)),
+      random_length: h.integer(h.clamp(hostLib.integer(host, "random_length"), 1, 64)),
       chars: pool22,
       consistent: host.string("consistent_name"),
       date_format: host.string("date_format"),
@@ -437,7 +437,7 @@ export class Anonymise {
   }
   $save() {
     let scope = h.clone(this.picker.scope);
-    this.host.put(this.picker.$name(), scope);
+    hostLib.put(this.host, this.picker.$name(), scope);
   }
   static labels() {
     return {

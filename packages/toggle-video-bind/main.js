@@ -8,9 +8,10 @@ import * as voiceLib from "../../kit/voice";
 export function camera_on(call) {
   return (
     (h.as_bool(call?.["video"]) ?? false) ||
-    h
-      .iter(h.as_array(call?.["people"]))
-      .any((p) => (h.as_bool(p?.["own"]) ?? false) && (h.as_bool(p?.["video"]) ?? false))
+    h.any(
+      h.iter(h.as_array(call?.["people"])),
+      (p) => (h.as_bool(p?.["own"]) ?? false) && (h.as_bool(p?.["video"]) ?? false),
+    )
   );
 }
 export function in_call(call) {

@@ -2,7 +2,7 @@ import * as h from "../../kit/helpers";
 export function name_in(found) {
   return h.map(
     h.find(
-      h.iter(["display_name", "name"]).filter_map((key) => h.as_str(found[key])),
+      h.filter_map(h.iter(["display_name", "name"]), (key) => h.as_str(found[key])),
       (name) => !h.is_empty(name),
     ),
     h.to_owned,
@@ -62,7 +62,7 @@ export function readable(body, names) {
       }
       let close = value5;
       let inner = after.slice(0, close);
-      let digits = (text) => !h.is_empty(text) && h.bytes(text).all((b) => h.is_ascii_digit(b));
+      let digits = (text) => !h.is_empty(text) && /^[0-9]*$/.test(text);
       let words6;
       if (h.is_some_and(h.strip_prefix(inner, "@&"), digits)) {
         words6 = "@role";

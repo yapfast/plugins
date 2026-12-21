@@ -60,7 +60,7 @@ export class TypingIndicator {
   shown_rows = [];
   shown_tiles = [];
   $hold() {
-    return h.integer(h.clamp(this.host.integer("hold_seconds"), 3, 30));
+    return h.integer(h.clamp(hostLib.integer(this.host, "hold_seconds"), 3, 30));
   }
   $ignored(person) {
     let one = (id) => h.equal(bare(id), bare(person));
@@ -68,7 +68,7 @@ export class TypingIndicator {
       const value3 = this.host.setting("ignored_people");
       if (value3 != null && Array.isArray(value3)) {
         let list = value3;
-        return h.iter(list).filter_map(h.as_str).any(one);
+        return h.any(h.filter_map(h.iter(list), h.as_str), one);
       } else if (value3 != null && typeof value3 === "string") {
         let id = value3;
         return one(id);
@@ -123,8 +123,8 @@ export class TypingIndicator {
     for (const item9 of h.items(h.filter(h.iter(this.typing), (one) => h.equal(one.room, room)))) {
       let one = item9;
       if (
-        !h.iter(people).any((seen) => h.equal(seen.person, one.person)) &&
-        (blocked_ok || !h.iter(this.blocked).any((b) => h.equal(bare(b), bare(one.person))))
+        !h.any(h.iter(people), (seen) => h.equal(seen.person, one.person)) &&
+        (blocked_ok || !h.any(h.iter(this.blocked), (b) => h.equal(bare(b), bare(one.person))))
       ) {
         people = h.append(people, h.clone(one));
       }
@@ -203,7 +203,7 @@ export class TypingIndicator {
       let room = item16[0];
       let payload = item16[1];
       if (
-        !h.iter(this.shown_rows).any((arg17) => {
+        !h.any(h.iter(this.shown_rows), (arg17) => {
           let r = arg17[0];
           let p = arg17[1];
           return h.equal(r, room) && h.equal(p, payload);
@@ -215,7 +215,7 @@ export class TypingIndicator {
     for (const item18 of h.items(this.shown_rows)) {
       let room = item18[0];
       if (
-        !h.iter(rows_now).any((arg19) => {
+        !h.any(h.iter(rows_now), (arg19) => {
           let r = arg19[0];
           return h.equal(r, room);
         })
@@ -236,7 +236,7 @@ export class TypingIndicator {
 
       let payload = mark.$request().payload;
       if (
-        !h.iter(this.shown_tiles).any((arg21) => {
+        !h.any(h.iter(this.shown_tiles), (arg21) => {
           let s = arg21[0];
           let p = arg21[1];
           return h.equal(s, server) && h.equal(p, payload);
@@ -250,7 +250,7 @@ export class TypingIndicator {
     for (const item22 of h.items(this.shown_tiles)) {
       let server = item22[0];
       if (
-        !h.iter(tiles_now).any((arg23) => {
+        !h.any(h.iter(tiles_now), (arg23) => {
           let s = arg23[0];
           return h.equal(s, server);
         })
@@ -319,7 +319,7 @@ export class TypingIndicator {
       ((value26 = answer), h.has(value26, "ok") && Array.isArray(value26.ok)) &&
       ((list = value26.ok), true)
     ) {
-      this.blocked = h.collect(h.iter(list).filter_map((one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
+      this.blocked = h.collect(h.filter_map(h.iter(list), (one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
     }
   }
   $activate(_ctx, _activation) {

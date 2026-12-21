@@ -40,7 +40,7 @@ export function links(body) {
     if (
       h.len(link) > h.len("https://x") &&
       h.len(link) <= 2048 &&
-      !h.iter(out).any((known) => h.equal(known, link))
+      !h.any(h.iter(out), (known) => h.equal(known, link))
     ) {
       out = h.append(out, link);
     }
@@ -50,11 +50,10 @@ export function links(body) {
 export function is_id(word) {
   return (
     h.equal(h.len(word), 11) &&
-    h
-      .bytes(word)
-      .all(
-        (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)) || h.equal(b, "-".charCodeAt(0)),
-      )
+    h.all(
+      h.bytes(word),
+      (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)) || h.equal(b, "-".charCodeAt(0)),
+    )
   );
 }
 export function start_seconds(value) {
@@ -94,7 +93,7 @@ export function start_seconds(value) {
 }
 export function query_value(query, name) {
   try {
-    return h.split(query, "&").find_map((pair) => {
+    return h.find_map(h.split(query, "&"), (pair) => {
       try {
         return h.strip_prefix(h.requireValue(h.strip_prefix(pair, name)), "=");
       } catch (error) {
@@ -204,7 +203,7 @@ export function without_embed(body, embeds) {
   return h.collect(
     h.filter(h.iter(links(body)), (link) => {
       let wanted = normalise(link);
-      return !h.iter(embeds).any((url) => h.equal(url, wanted) || h.equal(url, link));
+      return !h.any(h.iter(embeds), (url) => h.equal(url, wanted) || h.equal(url, link));
     }),
   );
 }
@@ -213,9 +212,9 @@ export function host_of(url) {
 }
 export function picture(embed) {
   try {
-    return h.iter([embed.image, embed.thumbnail, embed.video]).find_map((field) => {
+    return h.find_map(h.iter([embed.image, embed.thumbnail, embed.video]), (field) => {
       try {
-        return h.iter(["proxy_url", "url"]).find_map((name) => {
+        return h.find_map(h.iter(["proxy_url", "url"]), (name) => {
           try {
             let src = h.requireValue(h.as_str(h.requireValue(h.get(field, name))));
             return h.contains(PICTURE_HOSTS, host_of(src)) ? (() => src)() : undefined;
@@ -374,7 +373,7 @@ export class Show {
         }
         let message = value37;
         let embeds = h.collect(
-          h.iter(message.embeds).filter_map((embed) => h.map(h.as_str(embed?.["url"]), h.to_owned)),
+          h.filter_map(h.iter(message.embeds), (embed) => h.map(h.as_str(embed?.["url"]), h.to_owned)),
         );
         let text38;
         if (h.is_empty(message.body_raw)) {
@@ -383,7 +382,7 @@ export class Show {
           text38 = message.body_raw;
         }
 
-        let most = h.integer(h.clamp(this.host.integer("max_links"), 1, 10));
+        let most = h.integer(h.clamp(hostLib.integer(this.host, "max_links"), 1, 10));
         let wanted = h.collect(h.iter(without_embed(text38, embeds)).take(most));
         if (h.is_empty(wanted)) {
           this.$say(

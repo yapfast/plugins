@@ -113,12 +113,12 @@ export class Rules {
     try {
       let shown = this.$shown(seen);
       let best = h.requireValue(
-        h
-          .map(h.iter(shown), (arg13) => {
+        h.max(
+          h.map(h.iter(shown), (arg13) => {
             let status = arg13[1];
             return status;
-          })
-          .max(),
+          }),
+        ),
       );
       let tone = this.$tone(best);
       let value18 = (() => {
@@ -382,7 +382,7 @@ export class Indicators {
             let ids = h.collect(
               h
                 .map(
-                  h.iter(list).filter_map((friend) => h.as_str(friend?.["id"])),
+                  h.filter_map(h.iter(list), (friend) => h.as_str(friend?.["id"])),
                   (id) => textLib.person_id(id),
                 )
                 .take(200),
@@ -396,7 +396,7 @@ export class Indicators {
         }
       }
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "friends"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "friends"))) {
       this.$load_friends();
     }
 

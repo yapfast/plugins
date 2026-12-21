@@ -57,7 +57,7 @@ export function suggested(list) {
       }
     })()}:${entry.name}:${entry.id}>`;
     let suggestion = pickerLib.Suggestion.new_(entry.name, insert).$detail(entry.server_name);
-    if (suggestion.$usable() && !h.iter(out).any((known) => h.equal(known.insert, suggestion.insert))) {
+    if (suggestion.$usable() && !h.any(h.iter(out), (known) => h.equal(known.insert, suggestion.insert))) {
       out = h.append(out, suggestion);
     }
   }
@@ -87,7 +87,7 @@ export function reaction(key) {
       ((name = value4[0]), true) &&
       ((id = value4[1]), true) &&
       !h.is_empty(id) &&
-      h.bytes(id).all((b) => h.is_ascii_digit(b))
+      /^[0-9]*$/.test(id)
     ) {
       return Object.assign(Allowed.custom(id, name, "", ""), { animated: h.starts_with(key2, "a:") });
     }
@@ -107,7 +107,7 @@ export function import_(text) {
       if (!h.is_empty(surrogates)) {
         entry6 = Object.assign(Allowed.unicode(surrogates), { name: h.as_str(item?.["name"]) ?? "" });
       } else {
-        if (!h.is_empty(id) && h.bytes(id).all((b) => h.is_ascii_digit(b))) {
+        if (!h.is_empty(id) && /^[0-9]*$/.test(id)) {
           entry6 = Object.assign(
             Allowed.custom(
               id,
@@ -122,7 +122,7 @@ export function import_(text) {
         }
       }
 
-      if (!h.iter(out).any((known) => known.$same(entry6))) {
+      if (!h.any(h.iter(out), (known) => known.$same(entry6))) {
         out = h.append(out, entry6);
       }
     }
@@ -159,14 +159,15 @@ export function servers_of_rooms(rooms) {
       continue;
     }
     let server = value8;
-    if (h.equal(server, "@me") || h.iter(servers).any((entry) => h.equal(entry.id, server))) {
+    if (h.equal(server, "@me") || h.any(h.iter(servers), (entry) => h.equal(entry.id, server))) {
       continue;
     }
 
     let names = h.collect(
-      h
-        .filter(h.iter(rooms), (other) => h.equal(other?.["server"], server))
-        .filter_map((other) => h.as_str(other?.["name"])),
+      h.filter_map(
+        h.filter(h.iter(rooms), (other) => h.equal(other?.["server"], server)),
+        (other) => h.as_str(other?.["name"]),
+      ),
     );
     let name9;
     {
@@ -237,7 +238,7 @@ export class Whitelist {
   }
   $save() {
     let list = h.clone(this.list);
-    this.host.put("list", list);
+    hostLib.put(this.host, "list", list);
     this.$apply();
     if (this.page_open) {
       this.$draw_page();
@@ -247,7 +248,7 @@ export class Whitelist {
     let added = 0;
     for (const item11 of h.items(entries)) {
       let entry = item11;
-      if (!h.iter(this.list).any((known) => known.$same(entry))) {
+      if (!h.any(h.iter(this.list), (known) => known.$same(entry))) {
         this.list = h.append(this.list, entry);
         added += 1;
       }
@@ -344,7 +345,7 @@ export class Whitelist {
         const value17 = tag;
         if (value17 === "servers") {
           this.servers = h.collect(
-            h.iter(h.as_array(value15)).filter_map((server) => {
+            h.filter_map(h.iter(h.as_array(value15)), (server) => {
               try {
                 return Object.assign(new Named(), {
                   id: h.requireValue(h.as_str(server?.["id"])),
@@ -370,7 +371,7 @@ export class Whitelist {
           let kind = value19[0];
           let server = value19[1];
           let list = h.collect(
-            h.iter(h.as_array(value15?.["emojis"])).filter_map((emoji) => {
+            h.filter_map(h.iter(h.as_array(value15?.["emojis"])), (emoji) => {
               try {
                 return [h.requireValue(h.as_str(emoji?.["id"])), h.as_str(emoji?.["name"]) ?? "emoji"];
               } catch (error) {
@@ -626,14 +627,14 @@ export class Whitelist {
     let rows = [uiLib.row([uiLib.settings_form(["unicode", "custom", "disable_toasts"])])];
     let shown = 0;
     let defaults = h.collect(
-      h.filter(h.iter(this.list).enumerate(), (arg40) => {
+      h.filter(h.enumerate(h.iter(this.list)), (arg40) => {
         let entry = arg40[1];
         return h.is_empty(entry.server);
       }),
     );
     let groups = Object.create(null);
     for (const item42 of h.items(
-      h.filter(h.iter(this.list).enumerate(), (arg41) => {
+      h.filter(h.enumerate(h.iter(this.list)), (arg41) => {
         let entry = arg41[1];
         return !h.is_empty(entry.server);
       }),
@@ -647,7 +648,7 @@ export class Whitelist {
       sections = h.append(sections, ["Default emojis", "rmgroup.default", defaults]);
     }
 
-    for (const item43 of h.items(h.iter(groups).enumerate())) {
+    for (const item43 of h.items(h.enumerate(h.iter(groups)))) {
       let group = item43[0];
       let server = item43[1][0];
       let entries = item43[1][1];
@@ -765,7 +766,7 @@ export class Whitelist {
                 let id = arg52[0];
                 let name = arg52[1];
                 let mark53;
-                if (h.iter(this.list).any((entry) => h.equal(entry.id, id))) {
+                if (h.any(h.iter(this.list), (entry) => h.equal(entry.id, id))) {
                   mark53 = ALLOWED_MARK;
                 } else {
                   mark53 = "";
@@ -777,7 +778,7 @@ export class Whitelist {
             let chosen = h.otherwise(
               h.clone(
                 h.filter(h.get(this.chosen, "emoji"), (label) =>
-                  h.iter(options54).any((arg55) => {
+                  h.any(h.iter(options54), (arg55) => {
                     let name = arg55[0];
                     return h.equal(name, label);
                   }),
@@ -811,11 +812,12 @@ export class Whitelist {
     rows = h.extended(rows, uiLib.group("Add custom emojis", custom));
     let picks = h.collect(
       h.map(
-        h.filter(h.iter(COMMON).enumerate(), (arg57) => {
+        h.filter(h.enumerate(h.iter(COMMON)), (arg57) => {
           let text = arg57[1];
-          return !h
-            .iter(this.list)
-            .any((entry) => h.is_empty(entry.id) && h.equal(emojiLib.base(entry.text), emojiLib.base(text)));
+          return !h.any(
+            h.iter(this.list),
+            (entry) => h.is_empty(entry.id) && h.equal(emojiLib.base(entry.text), emojiLib.base(text)),
+          );
         }),
         (arg56) => {
           let index = arg56[0];
@@ -1027,7 +1029,7 @@ export class Whitelist {
               let value73;
               let at;
               if (
-                ((value73 = h.iter(this.list).position((known) => known.$same(entry))), value73 != null) &&
+                ((value73 = h.position(h.iter(this.list), (known) => known.$same(entry))), value73 != null) &&
                 ((at = value73), true)
               ) {
                 h.remove(this.list, at);
@@ -1064,7 +1066,7 @@ export class Whitelist {
         let value77;
         let at;
         if (
-          ((value77 = h.iter(this.list).position((known) => known.$same(entry))), value77 != null) &&
+          ((value77 = h.position(h.iter(this.list), (known) => known.$same(entry))), value77 != null) &&
           ((at = value77), true)
         ) {
           h.remove(this.list, at);
@@ -1087,7 +1089,7 @@ export class Whitelist {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.list = (this.host.get("list") ?? []).map((item) => h.hydrate(new Allowed(), item));
+    this.list = (hostLib.get(this.host, "list") ?? []).map((item) => h.hydrate(new Allowed(), item));
     this.$migrate_toasts();
     this.$apply();
     this.$ask("servers.list", {}, "servers");

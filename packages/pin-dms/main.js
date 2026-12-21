@@ -45,26 +45,25 @@ export function room_of(short1) {
 export function next_id(categories) {
   try {
     let top =
-      h
-        .iter(categories)
-        .filter_map((c) => {
+      h.max(
+        h.filter_map(h.iter(categories), (c) => {
           try {
             return h.ok(h.parse(h.requireValue(h.strip_prefix(c.id, "c"))));
           } catch (error) {
             return h.propagate(error);
           }
-        })
-        .max() ?? 0;
+        }),
+      ) ?? 0;
     return `c${top + 1}`;
   } catch (error) {
     return h.propagate(error);
   }
 }
 export function category_of(categories, room) {
-  return h.iter(categories).position((c) => h.iter(c.dms).any((d) => h.equal(d, room)));
+  return h.position(h.iter(categories), (c) => h.any(h.iter(c.dms), (d) => h.equal(d, room)));
 }
 export function pin(categories, room, category, top) {
-  if (!h.iter(categories).any((c) => h.equal(c.id, category))) {
+  if (!h.any(h.iter(categories), (c) => h.equal(c.id, category))) {
     return false;
   }
 
@@ -94,12 +93,12 @@ export function unpin(categories, room) {
   return had;
 }
 export function move_dm(categories, room, step) {
-  let value4 = h.find(h.iter(categories), (c) => h.iter(c.dms).any((d) => h.equal(d, room)));
+  let value4 = h.find(h.iter(categories), (c) => h.any(h.iter(c.dms), (d) => h.equal(d, room)));
   if (!(value4 != null)) {
     return false;
   }
   let category = value4;
-  let at = h.iter(category.dms).position((d) => h.equal(d, room)) ?? 0;
+  let at = h.position(h.iter(category.dms), (d) => h.equal(d, room)) ?? 0;
   let to = h.integer(at) + Number(step);
   if (to < 0 || h.integer(to) >= h.len(category.dms)) {
     return false;
@@ -109,7 +108,7 @@ export function move_dm(categories, room, step) {
   return true;
 }
 export function move_category(categories, id, step) {
-  let value5 = h.iter(categories).position((c) => h.equal(c.id, id));
+  let value5 = h.position(h.iter(categories), (c) => h.equal(c.id, id));
   if (!(value5 != null)) {
     return false;
   }
@@ -140,7 +139,7 @@ export function plain_count(n, word) {
 export function plan(categories, dms, last, auto_folded, opts) {
   let by_id = h.dictionary(h.map(h.iter(dms), (dm) => [h.as_str(dm.id), dm]));
   let all = h.clone(categories);
-  let pinned = h.unique(h.iter(categories).flat_map((c) => h.map(h.iter(c.dms), h.as_str)));
+  let pinned = h.unique(h.flat_map(h.iter(categories), (c) => h.map(h.iter(c.dms), h.as_str)));
   {
     let name = opts.groups;
     if (name != null) {
@@ -166,7 +165,7 @@ export function plan(categories, dms, last, auto_folded, opts) {
   }
   let marks = [];
   let in_a_category = [];
-  for (const item7 of h.items(h.iter(all).enumerate())) {
+  for (const item7 of h.items(h.enumerate(h.iter(all)))) {
     let index = item7[0];
     let category = item7[1];
     let automatic = h.equal(category.id, AUTO_GROUPS);
@@ -182,13 +181,13 @@ export function plan(categories, dms, last, auto_folded, opts) {
       colour8 = category.colour;
     }
 
-    let mentions = h
-      .map(
-        h.iter(shown).filter_map((room) => h.get(by_id, h.as_str(room))),
+    let mentions = h.sum(
+      h.map(
+        h.filter_map(h.iter(shown), (room) => h.get(by_id, h.as_str(room))),
         (dm) => dm.mentions,
-      )
-      .sum();
-    for (const item9 of h.items(h.iter(shown).enumerate())) {
+      ),
+    );
+    for (const item9 of h.items(h.enumerate(h.iter(shown)))) {
       let place = item9[0];
       let room = item9[1];
       h.insert(in_a_category, h.clone(room));
@@ -328,13 +327,13 @@ export class Pins {
     });
   }
   $categories() {
-    return this.host.get("categories") ?? [];
+    return hostLib.get(this.host, "categories") ?? [];
   }
   $save(categories) {
-    this.host.put("categories", h.clone(categories));
+    hostLib.put(this.host, "categories", h.clone(categories));
   }
   $auto_folded() {
-    return this.host.get("auto_folded") ?? false;
+    return hostLib.get(this.host, "auto_folded") ?? false;
   }
   $opts() {
     let name = this.host.string("group_category_name");
@@ -381,9 +380,9 @@ export class Pins {
         ((list = value13.ok), true)
       ) {
         this.dms = h.collect(
-          h
-            .filter(h.iter(list), (room) => h.as_bool(room?.["dm"]) ?? false)
-            .filter_map((room) => {
+          h.filter_map(
+            h.filter(h.iter(list), (room) => h.as_bool(room?.["dm"]) ?? false),
+            (room) => {
               try {
                 return Object.assign(new Dm(), {
                   id: h.requireValue(h.as_str(room?.["id"])),
@@ -394,7 +393,8 @@ export class Pins {
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
         );
       }
     } catch (error) {
@@ -487,7 +487,7 @@ export class Pins {
           let category = categories[at];
           rows = h.append(rows, uiLib.row([uiLib.icon_text("pin", `Pinned in ${category.name}`)]));
           if (custom) {
-            let place = h.iter(category.dms).position((d) => h.equal(d, room)) ?? 0;
+            let place = h.position(h.iter(category.dms), (d) => h.equal(d, room)) ?? 0;
             rows = h.append(
               rows,
               uiLib.row([
@@ -645,7 +645,7 @@ export class Pins {
       );
     }
 
-    for (const item33 of h.items(h.iter(categories).enumerate())) {
+    for (const item33 of h.items(h.enumerate(h.iter(categories)))) {
       let at = item33[0];
       let category = item33[1];
       let sub = `${(() => {
@@ -679,12 +679,12 @@ export class Pins {
           ]),
         ]),
       );
-      for (const item34 of h.items(h.iter(listed(category, this.last, !custom)).enumerate())) {
+      for (const item34 of h.items(h.enumerate(h.iter(listed(category, this.last, !custom))))) {
         let place = item34[0];
         let room = item34[1];
         let actions = [];
         if (custom) {
-          let stored = h.iter(category.dms).position((d) => h.equal(d, room)) ?? 0;
+          let stored = h.position(h.iter(category.dms), (d) => h.equal(d, room)) ?? 0;
           actions = h.append(
             actions,
             uiLib.small(uiLib.enabled(uiLib.ghost(`dup.${short(room)}`, "Up"), stored > 0)),
@@ -751,7 +751,7 @@ export class Pins {
     let categories = this.$categories();
     if (h.equal(id, AUTO_GROUPS)) {
       let now = !this.$auto_folded();
-      this.host.put("auto_folded", now);
+      hostLib.put(this.host, "auto_folded", now);
     } else {
       let value35;
       let category;
@@ -775,9 +775,9 @@ export class Pins {
       }
     }
     let opts = this.$opts();
-    let pinned = h.unique(h.iter(categories).flat_map((c) => h.map(h.iter(c.dms), h.as_str)));
+    let pinned = h.unique(h.flat_map(h.iter(categories), (c) => h.map(h.iter(c.dms), h.as_str)));
     return opts.groups != null &&
-      h.iter(this.dms).any((dm) => h.equal(dm.id, room) && dm.group && !h.contains(pinned, room))
+      h.any(h.iter(this.dms), (dm) => h.equal(dm.id, room) && dm.group && !h.contains(pinned, room))
       ? (() => AUTO_GROUPS)()
       : undefined;
   }
@@ -997,7 +997,7 @@ export class Pins {
         let listed64 = h.collect(h.map(h.iter(this.dms), (dm) => h.clone(dm.id)));
         let pinned = h.collect(
           h.filter(
-            h.iter(this.$categories()).flat_map((c) => h.clone(c.dms)),
+            h.flat_map(h.iter(this.$categories()), (c) => h.clone(c.dms)),
             (room) => h.contains(listed64, room),
           ),
         );

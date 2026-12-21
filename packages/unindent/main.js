@@ -11,12 +11,12 @@ export function unindent(body, tabs) {
   }
 
   let shared =
-    h
-      .map(
+    h.min(
+      h.map(
         h.filter(h.lines(body1), (line) => !h.is_empty(line.trim())),
         (line) => h.len(line) - h.len(h.trim_start_matches(line, " ")),
-      )
-      .min() ?? 0;
+      ),
+    ) ?? 0;
   if (h.equal(shared, 0)) {
     return body1;
   }
@@ -26,7 +26,7 @@ export function unindent(body, tabs) {
       h.map(h.split(body1, "\n"), (line) => {
         if (
           h.len(line) >= shared &&
-          h.bytes(line.slice(0, shared)).all((b) => h.equal(b, " ".charCodeAt(0)))
+          h.all(h.bytes(line.slice(0, shared)), (b) => h.equal(b, " ".charCodeAt(0)))
         ) {
           return line.slice(shared, undefined);
         } else {

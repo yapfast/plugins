@@ -9,7 +9,7 @@ export const KEPT = "kept";
 export const HISTORY = "history";
 export function previous(history, beside, open) {
   return h.find(
-    h.map(h.iter(history).rev(), h.as_str),
+    h.map(h.rev(h.iter(history)), h.as_str),
     (room) => !h.equal(room, beside) && !h.equal(room, open),
   );
 }
@@ -30,7 +30,7 @@ export function dm_of(rooms, names) {
         (name) => !h.is_empty(name),
       ),
     );
-    return h.iter(h.requireValue(h.as_array(rooms))).find_map((room) => {
+    return h.find_map(h.iter(h.requireValue(h.as_array(rooms))), (room) => {
       try {
         let direct = (h.as_bool(room?.["dm"]) ?? false) && !(h.as_bool(room?.["group"]) ?? false);
         let name = h.requireValue(h.as_str(room?.["name"])).trim().toLowerCase();
@@ -53,7 +53,7 @@ export class SidebarChat {
   me = "";
   restored = false;
   $most() {
-    return h.integer(h.clamp(this.host.integer("history_size"), 2, 30));
+    return h.integer(h.clamp(hostLib.integer(this.host, "history_size"), 2, 30));
   }
   $say(words) {
     if (this.host.boolean("say_refusals")) {
@@ -124,7 +124,7 @@ export class SidebarChat {
     }
   }
   $kept() {
-    return h.filter(this.host.get(KEPT), (room) => !h.is_empty(room));
+    return h.filter(hostLib.get(this.host, KEPT), (room) => !h.is_empty(room));
   }
   $restore() {
     if (this.restored || h.is_empty(this.open)) {
@@ -133,7 +133,7 @@ export class SidebarChat {
 
     this.restored = true;
     if (!this.host.boolean("persist_sidebar")) {
-      this.host.remove(KEPT);
+      hostLib.remove(this.host, KEPT);
       return;
     }
 
@@ -145,7 +145,7 @@ export class SidebarChat {
         ((room = value8), true) &&
         !besideLib.open(room).$done()
       ) {
-        this.host.remove(KEPT);
+        hostLib.remove(this.host, KEPT);
       }
     }
   }
@@ -158,13 +158,13 @@ export class SidebarChat {
         {
           let most = this.$most();
           remember(this.history, room, most);
-          this.host.put(HISTORY, this.history);
+          hostLib.put(this.host, HISTORY, this.history);
           if (this.host.boolean("persist_sidebar")) {
-            this.host.put(KEPT, room);
+            hostLib.put(this.host, KEPT, room);
           }
         }
       } else if (value10 == null && (() => this.restored)()) {
-        this.host.remove(KEPT);
+        hostLib.remove(this.host, KEPT);
       } else if (value10 == null) {
       }
     }
@@ -172,7 +172,7 @@ export class SidebarChat {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.history = this.host.get(HISTORY) ?? [];
+    this.history = hostLib.get(this.host, HISTORY) ?? [];
     {
       let value11;
       let me;
@@ -216,7 +216,7 @@ export class SidebarChat {
       }
     }
     if (answers.touched() && !this.host.boolean("persist_sidebar")) {
-      this.host.remove(KEPT);
+      hostLib.remove(this.host, KEPT);
     }
   }
   $event(_ctx, event) {

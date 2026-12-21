@@ -39,7 +39,7 @@ export function next_room(rooms, guild, tried) {
   try {
     let fresh = (room) =>
       h.equal(room?.["server"], guild) &&
-      h.is_some_and(h.as_str(room?.["id"]), (id) => !h.iter(tried).any((t) => h.equal(t, id)));
+      h.is_some_and(h.as_str(room?.["id"]), (id) => !h.any(h.iter(tried), (t) => h.equal(t, id)));
     let pick = h.requireValue(
       h.otherwise(
         h.find(h.filter(h.iter(rooms), fresh), (room) => !h.equal(room?.["voice"], true)),

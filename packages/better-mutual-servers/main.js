@@ -78,7 +78,7 @@ export function server_rows(shared, options, colours) {
         }
         let shown = Math.min(h.len(roles), options.max_roles);
         let hidden = roles.slice(shown, undefined);
-        for (const item6 of h.items(h.iter(roles).take(shown).enumerate())) {
+        for (const item6 of h.items(h.enumerate(h.iter(roles).take(shown)))) {
           let index = item6[0];
           let role = item6[1];
           let colour = h.filter(
@@ -202,7 +202,7 @@ export class MutualServers {
   offset_minutes = 0;
   $options() {
     return Object.assign(new Options(), {
-      max_roles: h.integer(h.clamp(this.host.integer("max_roles"), 0, 250)),
+      max_roles: h.integer(h.clamp(hostLib.integer(this.host, "max_roles"), 0, 250)),
       joined: this.host.boolean("joined"),
       dots: this.host.boolean("dots"),
       icons: this.host.boolean("icons"),
@@ -305,13 +305,7 @@ export class MutualServers {
     order(servers, order_by);
     look.queue = h.collect(
       h.map(
-        h.filter(
-          h
-            .iter(servers)
-            .skip(look.page * PAGE)
-            .take(PAGE),
-          (shared) => shared.member == null,
-        ),
+        h.filter(h.skip(h.iter(servers), look.page * PAGE).take(PAGE), (shared) => shared.member == null),
         (shared) => h.clone(shared.id),
       ),
     );
@@ -456,7 +450,7 @@ export class MutualServers {
               let profile = value45.ok;
               {
                 let servers = h.collect(
-                  h.iter(h.as_array(profile?.["mutual_servers"])).filter_map((server) => {
+                  h.filter_map(h.iter(h.as_array(profile?.["mutual_servers"])), (server) => {
                     try {
                       let id = h.requireValue(h.as_str(server?.["id"]));
                       return Object.assign(new Shared(), {
@@ -508,9 +502,9 @@ export class MutualServers {
               member48 = [
                 h.as_u64(profile?.["joined_ms"]),
                 h.collect(
-                  h
-                    .iter(h.as_array(profile?.["role_names"]))
-                    .filter_map((role) => h.map(h.as_str(role), h.to_owned)),
+                  h.filter_map(h.iter(h.as_array(profile?.["role_names"])), (role) =>
+                    h.map(h.as_str(role), h.to_owned),
+                  ),
                 ),
               ];
             } else {
@@ -522,7 +516,7 @@ export class MutualServers {
             let value50;
             let shared;
             if (
-              ((value50 = h.find(h.iter(look.servers).flatten(), (shared) => h.equal(shared.id, server))),
+              ((value50 = h.find(h.flatten(h.iter(look.servers)), (shared) => h.equal(shared.id, server))),
               value50 != null) &&
               ((shared = value50), true)
             ) {
@@ -580,12 +574,7 @@ export class MutualServers {
             order(servers54, this.host.string("sort"));
             let pages = h.div_ceil(h.len(servers54), PAGE);
             let page = Math.min(look.page, pages - 1);
-            for (const item55 of h.items(
-              h
-                .iter(servers54)
-                .skip(page * PAGE)
-                .take(PAGE),
-            )) {
+            for (const item55 of h.items(h.skip(h.iter(servers54), page * PAGE).take(PAGE))) {
               let shared = item55;
               rows = h.extended(rows, server_rows(shared, options, h.get(this.colours, shared.id)));
             }

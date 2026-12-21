@@ -88,7 +88,7 @@ export function parse(provider, text) {
     let value = value9;
     if (h.equal(provider, "giphy")) {
       return h.collect(
-        h.iter(h.as_array(value?.["data"])).filter_map((g) => {
+        h.filter_map(h.iter(h.as_array(value?.["data"])), (g) => {
           try {
             return Object.assign(new Gif(), {
               id: h.as_str(g?.["id"]) ?? "",
@@ -108,7 +108,7 @@ export function parse(provider, text) {
       );
     } else {
       return h.collect(
-        h.iter(h.as_array(value?.["results"])).filter_map((g) => {
+        h.filter_map(h.iter(h.as_array(value?.["results"])), (g) => {
           try {
             let media = g?.["media"]?.[0];
             return Object.assign(new Gif(), {
@@ -138,12 +138,12 @@ export function merge(each) {
     return !h.equal(provider, "tenor");
   });
   let longest =
-    h
-      .map(h.iter(each), (arg11) => {
+    h.max(
+      h.map(h.iter(each), (arg11) => {
         let gifs = arg11[1];
         return h.len(gifs);
-      })
-      .max() ?? 0;
+      }),
+    ) ?? 0;
   let out = [];
   for (const item12 of h.items(h.range(0, longest))) {
     let i = item12;
@@ -244,7 +244,7 @@ export class Gifs {
     }
 
     let cells = h.collect(
-      h.map(h.iter(this.results).enumerate().take(24), (arg18) => {
+      h.map(h.enumerate(h.iter(this.results)).take(24), (arg18) => {
         let i = arg18[0];
         let gif = arg18[1];
         let cell = uiLib.image(gif.preview, gif.title);
@@ -266,7 +266,7 @@ export class Gifs {
       return;
     }
 
-    let count = h.integer(h.clamp(this.host.integer("count"), 3, 24));
+    let count = h.integer(h.clamp(hostLib.integer(this.host, "count"), 3, 24));
     let each_count19;
     if (h.len(providers) > 1) {
       each_count19 = h.div_ceil(count, h.len(providers));

@@ -134,7 +134,7 @@ export function links(text) {
       let scheme = h.find(h.iter(["https://", "http://"]), (scheme) =>
         h.starts_with(lower.slice(start, undefined), scheme),
       );
-      let in_word = h.is_some_and(h.chars(text.slice(0, start)).next_back(), h.is_alphanumeric);
+      let in_word = h.is_some_and(h.next_back(h.chars(text.slice(0, start))), h.is_alphanumeric);
       let value19 = h.filter(scheme, (arg18) => !in_word);
       if (!(value19 != null)) {
         from = start + 4;
@@ -176,7 +176,7 @@ export function links(text) {
         let value24;
         let last;
         while (
-          ((value24 = h.chars(text.slice(start, end)).next_back()), value24 != null) &&
+          ((value24 = h.next_back(h.chars(text.slice(start, end)))), value24 != null) &&
           ((last = value24), true)
         ) {
           let slice = text.slice(start, end);
@@ -226,7 +226,7 @@ export function links(text) {
   let out = [];
   for (const item27 of h.items(found)) {
     let link = item27[1];
-    if (!h.iter(out).any((known) => h.equal(known.url, link.url))) {
+    if (!h.any(h.iter(out), (known) => h.equal(known.url, link.url))) {
       out = h.append(out, link);
     }
   }
@@ -290,20 +290,19 @@ export function plain_addresses(text) {
     let labels = h.collect(h.split(host33, "."));
     if (
       h.len(labels) < 2 ||
-      h
-        .iter(labels)
-        .any(
-          (label) =>
-            h.is_empty(label) ||
-            h.len(label) > 63 ||
-            !h.chars(label).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-")),
-        )
+      h.any(
+        h.iter(labels),
+        (label) =>
+          h.is_empty(label) ||
+          h.len(label) > 63 ||
+          !h.all(h.chars(label), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-")),
+      )
     ) {
       continue;
     }
 
     let tld = labels[h.len(labels) - 1];
-    if (h.len(tld) < 2 || !h.chars(tld).all((c) => h.is_ascii_alphabetic(c))) {
+    if (h.len(tld) < 2 || !h.all(h.chars(tld), (c) => h.is_ascii_alphabetic(c))) {
       continue;
     }
 
@@ -337,7 +336,7 @@ export function plain_addresses(text) {
       continue;
     }
 
-    if (!h.iter(found).any((known) => h.equal(known, word31))) {
+    if (!h.any(h.iter(found), (known) => h.equal(known, word31))) {
       found = h.append(found, word31);
     }
   }

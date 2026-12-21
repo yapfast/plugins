@@ -79,13 +79,11 @@ export class Block {
     }
 
     this.patterns = h.collect(
-      h
-        .iter(split(this.host.string("words")))
-        .filter_map((word) =>
-          h.ok(
-            compile(word, this.host.boolean("regex"), this.host.boolean("case"), this.host.boolean("exact")),
-          ),
+      h.filter_map(h.iter(split(this.host.string("words"))), (word) =>
+        h.ok(
+          compile(word, this.host.boolean("regex"), this.host.boolean("case"), this.host.boolean("exact")),
         ),
+      ),
     );
     this.key = key;
   }
@@ -139,7 +137,7 @@ export class Block {
     }
 
     this.$rebuild();
-    if (h.is_empty(request.body) || !h.iter(this.patterns).any((re) => re.$is_match(request.body))) {
+    if (h.is_empty(request.body) || !h.any(h.iter(this.patterns), (re) => re.$is_match(request.body))) {
       return undefined;
     }
 

@@ -149,7 +149,7 @@ export class SongLink {
   blocked_until = 0;
   $load() {
     if (!this.loaded) {
-      let saved = this.host.get("cache") ?? [];
+      let saved = hostLib.get(this.host, "cache") ?? [];
       for (const item11 of h.items(saved)) {
         let url = item11[0];
         let found = item11[1];
@@ -169,9 +169,9 @@ export class SongLink {
     }
 
     let all = h.collect(
-      h.iter(this.order).filter_map((u) => h.map(h.get(this.cache, u), (f) => [h.clone(u), h.clone(f)])),
+      h.filter_map(h.iter(this.order), (u) => h.map(h.get(this.cache, u), (f) => [h.clone(u), h.clone(f)])),
     );
-    this.host.put("cache", all);
+    hostLib.put(this.host, "cache", all);
   }
   $lookup(url) {
     if (h.contains(this.asked, url) || hostLib.now_ms() < this.blocked_until) {
@@ -249,7 +249,7 @@ export class SongLink {
     h.sort_by_key(out, (arg18) => {
       let key = arg18[0];
       return (
-        h.iter(SERVICES).position((arg19) => {
+        h.position(h.iter(SERVICES), (arg19) => {
           let k = arg19[0];
           return h.equal(k, key);
         }) ?? 99
@@ -333,7 +333,7 @@ export class SongLink {
     return h.collect(
       h.map(
         h.filter(
-          h.iter(h.as_array(manifest?.["settings"])).filter_map((s) => h.as_str(s?.["key"])),
+          h.filter_map(h.iter(h.as_array(manifest?.["settings"])), (s) => h.as_str(s?.["key"])),
           (k) => h.starts_with(k, "show_") || h.starts_with(k, "native_"),
         ),
         h.to_owned,

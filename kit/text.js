@@ -1,26 +1,20 @@
 import * as h from "./helpers";
+// Query values and path segments leave only RFC 3986 unreserved bytes intact.
 export function url_encode(text) {
-  let out = "";
-  for (const item1 of h.as_bytes(text)) {
-    let byte = item1;
-    {
-      const value2 = byte;
-      if (
-        (value2 >= "A".charCodeAt(0) && value2 <= "Z".charCodeAt(0)) ||
-        (value2 >= "a".charCodeAt(0) && value2 <= "z".charCodeAt(0)) ||
-        (value2 >= "0".charCodeAt(0) && value2 <= "9".charCodeAt(0)) ||
-        value2 === "-".charCodeAt(0) ||
-        value2 === "_".charCodeAt(0) ||
-        value2 === ".".charCodeAt(0) ||
-        value2 === "~".charCodeAt(0)
-      ) {
-        out = h.append(out, String.fromCodePoint(byte));
-      } else {
-        out += `%${h.format(byte, "02X")}`;
-      }
+  // encodeURIComponent throws on isolated surrogates. Preserve the worker's
+  // byte representation for strings sliced across a surrogate pair.
+  if (/[\uD800-\uDFFF]/u.test(text)) {
+    let out = "";
+    for (const byte of h.as_bytes(text)) {
+      const c = String.fromCharCode(byte);
+      out += /[A-Za-z0-9._~-]/.test(c) ? c : "%" + byte.toString(16).padStart(2, "0").toUpperCase();
     }
+    return out;
   }
-  return out;
+  return encodeURIComponent(text).replace(
+    /[!'()*]/g,
+    (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase(),
+  );
 }
 export function fill(template, values) {
   let out = "";
@@ -70,7 +64,7 @@ export function colour(text) {
     {
       const value8 = h.len(hex);
       if (value8 === 3) {
-        full7 = h.joinText(h.chars(hex).flat_map((c) => [c, c]));
+        full7 = h.joinText(h.flat_map(h.chars(hex), (c) => [c, c]));
       } else if (value8 === 6) {
         full7 = hex;
       } else {

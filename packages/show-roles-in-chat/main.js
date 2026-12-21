@@ -25,9 +25,10 @@ export function held(known, table) {
 }
 export function badges(look, server, person, held1, owner, listed) {
   let in_list = (role) =>
-    h
-      .iter(listed)
-      .any((named) => h.equal(named.id, role.id) || (h.is_empty(named.id) && h.equal(named.name, role.name)));
+    h.any(
+      h.iter(listed),
+      (named) => h.equal(named.id, role.id) || (h.is_empty(named.id) && h.equal(named.name, role.name)),
+    );
   let kept = h.collect(
     h.filter(h.iter(held1), (role) => {
       if (h.equal(look.mode, "only")) {
@@ -185,10 +186,10 @@ export class RolesInChat {
     });
   }
   $lists() {
-    return this.host.get("lists") ?? Object.create(null);
+    return hostLib.get(this.host, "lists") ?? Object.create(null);
   }
   $off() {
-    return this.host.get("off") ?? [];
+    return hostLib.get(this.host, "off") ?? [];
   }
   $table(server) {
     return h.map(h.get(this.roles, server), (arg13) => {
@@ -240,7 +241,7 @@ export class RolesInChat {
       }
       let id = value18;
       let ids = h.collect(
-        h.map(h.iter(h.as_array(member?.["roles"])).filter_map(h.as_str), (id19) => rolesLib.bare(id19)),
+        h.map(h.filter_map(h.iter(h.as_array(member?.["roles"])), h.as_str), (id19) => rolesLib.bare(id19)),
       );
       let bot = h.as_bool(member?.["bot"]) ?? false;
       changed |= this.$learn(server, rolesLib.bare(id), (known) => {
@@ -328,7 +329,7 @@ export class RolesInChat {
             let profile;
             if (((value29 = answer), h.has(value29, "ok")) && ((profile = value29.ok), true)) {
               let names = h.collect(
-                h.map(h.iter(h.as_array(profile?.["role_names"])).filter_map(h.as_str), h.to_owned),
+                h.map(h.filter_map(h.iter(h.as_array(profile?.["role_names"])), h.as_str), h.to_owned),
               );
               if (
                 this.$learn(server, person, (known) => {
@@ -373,7 +374,7 @@ export class RolesInChat {
               }
             }
             this.servers = h.collect(
-              h.iter(servers).filter_map((server) => {
+              h.filter_map(h.iter(servers), (server) => {
                 try {
                   return [
                     rolesLib.bare(h.requireValue(h.as_str(server?.["id"]))),
@@ -425,7 +426,7 @@ export class RolesInChat {
       let value38;
       let at;
       if (
-        ((value38 = h.iter(list).position((named) => h.equal(named.id, role))), value38 != null) &&
+        ((value38 = h.position(h.iter(list), (named) => h.equal(named.id, role))), value38 != null) &&
         ((at = value38), true)
       ) {
         h.remove(list, at);
@@ -436,7 +437,7 @@ export class RolesInChat {
       }
     }
     h.retain(lists, (arg39, list40) => !h.is_empty(list40));
-    this.host.put("lists", lists);
+    hostLib.put(this.host, "lists", lists);
     let only = h.equal(this.host.string("mode"), "only");
     let shown = h.equal(listed37, only);
     uiLib.toast(
@@ -466,7 +467,7 @@ export class RolesInChat {
     for (const item41 of h.items(lists)) {
       let server = item41[0];
       let list = item41[1];
-      for (const item42 of h.items(h.iter(list).enumerate())) {
+      for (const item42 of h.items(h.enumerate(h.iter(list)))) {
         let index = item42[0];
         let named = item42[1];
         listed = h.append(listed, [h.clone(server), index, h.clone(named)]);
@@ -613,7 +614,7 @@ export class RolesInChat {
     }
 
     let off_rows = [uiLib.row([uiLib.muted("No roles are shown in these servers at all.")])];
-    for (const item51 of h.items(h.iter(off).enumerate())) {
+    for (const item51 of h.items(h.enumerate(h.iter(off)))) {
       let index = item51[0];
       let named = item51[1];
       let icon = h.clone(h.get(this.server_icons, named.id)) ?? "";
@@ -718,11 +719,11 @@ export class RolesInChat {
           if (role57 != null) {
             let lists = this.$lists();
             let list = h.entry(lists, server).$or_default();
-            if (!h.iter(list).any((named) => h.equal(named.id, role57.id))) {
+            if (!h.any(h.iter(list), (named) => h.equal(named.id, role57.id))) {
               list = h.append(list, Object.assign(new Named(), { id: role57.id, name: role57.name }));
             }
 
-            this.host.put("lists", lists);
+            hostLib.put(this.host, "lists", lists);
             indexLib.redecorate();
           }
         }
@@ -754,11 +755,11 @@ export class RolesInChat {
             ((name = value60[1]), true)
           ) {
             let off = this.$off();
-            if (!h.iter(off).any((named) => h.equal(named.id, server))) {
+            if (!h.any(h.iter(off), (named) => h.equal(named.id, server))) {
               off = h.append(off, Object.assign(new Named(), { id: server, name: name }));
             }
 
-            this.host.put("off", off);
+            hostLib.put(this.host, "off", off);
             indexLib.redecorate();
           }
         }
@@ -775,7 +776,7 @@ export class RolesInChat {
               index < h.len(off)
             ) {
               h.remove(off, index);
-              this.host.put("off", off);
+              hostLib.put(this.host, "off", off);
               indexLib.redecorate();
             }
           }
@@ -802,7 +803,7 @@ export class RolesInChat {
               ) {
                 h.remove(list, index67);
                 h.retain(lists, (arg68, list69) => !h.is_empty(list69));
-                this.host.put("lists", lists);
+                hostLib.put(this.host, "lists", lists);
                 indexLib.redecorate();
               }
             }
@@ -827,7 +828,7 @@ export class RolesInChat {
       }
 
       let server71 = rolesLib.bare(server);
-      if (h.iter(this.$off()).any((named) => h.equal(named.id, server71))) {
+      if (h.any(h.iter(this.$off()), (named) => h.equal(named.id, server71))) {
         return undefined;
       }
 
@@ -891,7 +892,7 @@ export class RolesInChat {
       if (
         !this.host.boolean("member_list") ||
         (request.bot && !this.host.boolean("bots")) ||
-        h.iter(this.$off()).any((named) => h.equal(named.id, server))
+        h.any(h.iter(this.$off()), (named) => h.equal(named.id, server))
       ) {
         return undefined;
       }

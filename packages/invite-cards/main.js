@@ -57,7 +57,7 @@ export function link_code(link) {
     if (h.eq_ignore_ascii_case(host, "discord.gg")) {
       path5 = path;
     } else {
-      if (h.iter(INVITE_HOSTS).any((known) => h.eq_ignore_ascii_case(host, known))) {
+      if (h.any(h.iter(INVITE_HOSTS), (known) => h.eq_ignore_ascii_case(host, known))) {
         path5 = h.requireValue(h.strip_prefix(path, "invite/"));
       } else {
         return undefined;
@@ -75,7 +75,7 @@ export function valid(code) {
   return (
     !h.is_empty(code) &&
     h.len(code) <= 64 &&
-    h.bytes(code).all((byte) => h.is_ascii_alphanumeric(byte) || h.equal(byte, "-".charCodeAt(0)))
+    h.all(h.bytes(code), (byte) => h.is_ascii_alphanumeric(byte) || h.equal(byte, "-".charCodeAt(0)))
   );
 }
 export function counts_line(invite, online, members) {
@@ -108,7 +108,7 @@ export function counts_line(invite, online, members) {
 export function grouped(count) {
   let digits = h.to_string(count);
   let out = "";
-  for (const item9 of h.items(h.chars(digits).enumerate())) {
+  for (const item9 of h.items(h.enumerate(h.chars(digits)))) {
     let index = item9[0];
     let digit = item9[1];
     if (index > 0 && h.equal((h.len(digits) - index) % 3, 0)) {
@@ -126,16 +126,16 @@ export function nodes(value) {
 
     return (
       Number(h.contains_key(map, "kind") || h.contains_key(map, "cells")) +
-      h
-        .map(
-          h.iter(["cells", "rows"]).filter_map((key) => h.get(map, key)),
+      h.sum(
+        h.map(
+          h.filter_map(h.iter(["cells", "rows"]), (key) => h.get(map, key)),
           nodes,
-        )
-        .sum()
+        ),
+      )
     );
   } else if (Array.isArray(value10)) {
     let values = value10;
-    return h.map(h.iter(values), nodes).sum();
+    return h.sum(h.map(h.iter(values), nodes));
   } else {
     return 0;
   }
@@ -320,7 +320,7 @@ export class InviteCards {
             hostLib.post("timers.after", { interval_ms: RETRY_MS, tag: "retry" });
           }
 
-          if (!h.iter(this.failed).any((failed) => h.equal(failed, code))) {
+          if (!h.any(h.iter(this.failed), (failed) => h.equal(failed, code))) {
             this.failed = h.append(this.failed, code);
           }
         }
@@ -358,7 +358,7 @@ export class InviteCards {
       return undefined;
     }
 
-    let max = h.integer(h.clamp(this.host.integer("max_cards"), 1, h.integer(MESSAGE_CARDS)));
+    let max = h.integer(h.clamp(hostLib.integer(this.host, "max_cards"), 1, h.integer(MESSAGE_CARDS)));
     let codes = message_codes(text19);
     h.truncate(codes, max);
     let value20 = [this.$look(), this.host.boolean("invalid_card")];

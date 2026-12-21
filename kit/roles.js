@@ -1,3 +1,4 @@
+import * as hostLib from "./host";
 import * as h from "./helpers";
 import * as uiLib from "./ui";
 export const EXCEPT = "Every role except these";
@@ -36,14 +37,14 @@ export class Roles {
   allow = false;
   roles = [];
   $listed(server, role) {
-    return h.iter(this.roles).any((listed) => h.equal(listed.id, role) && h.equal(listed.server, server));
+    return h.any(h.iter(this.roles), (listed) => h.equal(listed.id, role) && h.equal(listed.server, server));
   }
   $covers(server, role) {
     return h.equal(this.$listed(server, role), this.allow);
   }
   $covers_any(server, roles) {
     return h.equal(
-      h.iter(roles).any((role) => this.$listed(server, role)),
+      h.any(h.iter(roles), (role) => this.$listed(server, role)),
       this.allow,
     );
   }
@@ -141,7 +142,10 @@ export class Picker {
     }
 
     this.loaded = true;
-    this.roles = h.hydrate(Object.assign(new Roles(), { allow: this.default_allow }), host.get(this.name));
+    this.roles = h.hydrate(
+      Object.assign(new Roles(), { allow: this.default_allow }),
+      hostLib.get(host, this.name),
+    );
     {
       let allow = this.fixed;
       if (allow != null) {
@@ -218,7 +222,7 @@ export class Picker {
       }
       let servers = value11.ok;
       this.servers = h.collect(
-        h.iter(servers).filter_map((server) => {
+        h.filter_map(h.iter(servers), (server) => {
           try {
             return Object.assign(new Server(), {
               id: h.requireValue(h.as_str(server?.["id"])),
@@ -263,7 +267,7 @@ export class Picker {
       let details = value15.ok;
       let server_name = this.$server_name(server);
       let roles = h.collect(
-        h.iter(h.as_array(details?.["roles"])).filter_map((role) => {
+        h.filter_map(h.iter(h.as_array(details?.["roles"])), (role) => {
           try {
             let id = h.requireValue(h.as_str(role?.["id"]));
             if (h.equal(id, server)) {
@@ -412,7 +416,7 @@ export class Picker {
       );
     }
 
-    for (const item22 of h.items(h.iter(listed).enumerate())) {
+    for (const item22 of h.items(h.enumerate(h.iter(listed)))) {
       let index = item22[0];
       let role = item22[1];
       let picture23;
@@ -544,7 +548,7 @@ export class Picker {
     {
       const value34 = edit;
       if (value34 === "Changed") {
-        host.put(this.name, this.roles);
+        hostLib.put(host, this.name, this.roles);
         return true;
       } else if (value34 === "Redraw") {
         this.redraw = true;

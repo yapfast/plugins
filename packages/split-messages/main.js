@@ -125,7 +125,7 @@ export function split(text, rules) {
 
   if (rules.numbered) {
     let total = h.len(parts);
-    parts = parts.map((part, i) => h.trim_end_matches(part, " ") + ' (' + (i + 1) + '/' + total + ')');
+    parts = parts.map((part, i) => h.trim_end_matches(part, " ") + " (" + (i + 1) + "/" + total + ")");
   }
 
   return parts;
@@ -136,7 +136,7 @@ export class Split {
   $rules() {
     let at = this.host.string("split_at");
     return Object.assign(new Rules(), {
-      limit: h.integer(h.clamp(this.host.integer("limit"), 100, 4000)),
+      limit: h.integer(h.clamp(hostLib.integer(this.host, "limit"), 100, 4000)),
       lines: h.equal(at, "lines"),
       words: h.equal(at, "words"),
       fences: this.host.boolean("fences"),
@@ -162,7 +162,7 @@ export class Split {
     }
   }
   $schedule() {
-    let seconds = h.clamp(this.host.number("delay"), 0.5, 30.0);
+    let seconds = h.clamp(hostLib.number(this.host, "delay"), 0.5, 30.0);
     hostLib.post("timers.after", { interval_ms: h.integer(Math.round(seconds * 1000.0)), tag: "next-part" });
   }
   $activate(_ctx, _activation) {
@@ -186,7 +186,7 @@ export class Split {
       return "unchanged";
     }
     let draft = value12;
-    let txt_after = h.integer(Math.max(this.host.integer("txt_after"), 0));
+    let txt_after = h.integer(Math.max(hostLib.integer(this.host, "txt_after"), 0));
     if (txt_after > 0 && h.chars(draft.body).count() > txt_after) {
       hostLib.post("messages.send", {
         room: draft.room,
@@ -219,7 +219,7 @@ export class Split {
       parts = parts.map((part) => "@silent " + part);
     }
 
-    let most = h.integer(Math.max(this.host.integer("most"), 0));
+    let most = h.integer(Math.max(hostLib.integer(this.host, "most"), 0));
     if (h.len(parts) < 2) {
       return "unchanged";
     }

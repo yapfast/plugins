@@ -18,9 +18,9 @@ export function emoji(name, id) {
 export function emojis_of(details) {
   try {
     return h.collect(
-      h
-        .filter(h.iter(h.as_array(details?.["emojis"])), (emoji5) => !h.equal(emoji5?.["available"], false))
-        .filter_map((emoji4) => {
+      h.filter_map(
+        h.filter(h.iter(h.as_array(details?.["emojis"])), (emoji5) => !h.equal(emoji5?.["available"], false)),
+        (emoji4) => {
           try {
             return Object.assign(new Emoji(), {
               id: h.requireValue(h.as_str(emoji4?.["id"])),
@@ -30,7 +30,8 @@ export function emojis_of(details) {
           } catch (error) {
             return h.propagate(error);
           }
-        }),
+        },
+      ),
     );
   } catch (error) {
     return h.propagate(error);
@@ -103,7 +104,7 @@ export class Husk {
     let server10 = server;
     {
       const value11 = h.and_then(this.$server_emojis(server10), (all) =>
-        h.find(h.iter(all).rev(), (emoji12) => h.equal(emoji12.name, name)),
+        h.find(h.rev(h.iter(all)), (emoji12) => h.equal(emoji12.name, name)),
       );
       if (value11 != null) {
         let found = value11;
@@ -150,7 +151,7 @@ export class Husk {
       );
       let server_name17;
       if (
-        h.iter(this.servers).any((arg18) => {
+        h.any(h.iter(this.servers), (arg18) => {
           let name = arg18[1];
           return h.equal(name, this.server);
         })
@@ -232,7 +233,7 @@ export class Husk {
       }
       let servers = value24.ok;
       this.servers = h.collect(
-        h.iter(servers).filter_map((server) => {
+        h.filter_map(h.iter(servers), (server) => {
           try {
             let icon = h.filter(h.as_str(server?.["icon"]), (icon) => h.starts_with(icon, "https://")) ?? "";
             return [

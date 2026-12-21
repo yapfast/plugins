@@ -12,7 +12,7 @@ export function own_colour(code) {
     {
       const value2 = h.len(hex);
       if (value2 === 3) {
-        rgb1 = h.joinText(h.chars(hex).flat_map((c) => [c, c]));
+        rgb1 = h.joinText(h.flat_map(h.chars(hex), (c) => [c, c]));
       } else if (value2 === 6) {
         rgb1 = hex;
       } else if (value2 === 8) {

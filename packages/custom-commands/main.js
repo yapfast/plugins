@@ -5,7 +5,7 @@ import * as hostLib from "../../kit/host";
 export function arguments_(text) {
   try {
     return h.collect(
-      h.split(text, ";").filter_map((pair) => {
+      h.filter_map(h.split(text, ";"), (pair) => {
         try {
           let value1 = h.requireValue(h.split_once(pair, "="));
           let name = value1[0];
@@ -113,7 +113,7 @@ export class Tags {
   }
   $all() {
     let all = Object.create(null);
-    for (const item12 of h.items(this.host.rows("tags"))) {
+    for (const item12 of h.items(hostLib.rows(this.host, "tags"))) {
       let row = item12;
       let name = hostLib.field(row, "name").toLowerCase();
       if (!h.is_empty(name)) {
@@ -127,7 +127,7 @@ export class Tags {
         );
       }
     }
-    let made = this.host.get("made") ?? Object.create(null);
+    let made = hostLib.get(this.host, "made") ?? Object.create(null);
     for (const item13 of h.items(made)) {
       let name = item13[0];
       let text = item13[1][0];
@@ -204,18 +204,18 @@ export class Tags {
         } else if (value17 === "tag-add") {
           if (
             h.is_empty(name) ||
-            !h.chars(name).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-") || h.equal(c, "_"))
+            !h.all(h.chars(name), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-") || h.equal(c, "_"))
           ) {
             return { failed: { message: "A tag's name is letters, digits, - and _." } };
           }
 
           let text = h.requireValue(command.options["text"]);
-          let made = this.host.get("made") ?? Object.create(null);
+          let made = hostLib.get(this.host, "made") ?? Object.create(null);
           h.insert(made, h.clone(name), [text, false]);
-          this.host.put("made", made);
+          hostLib.put(this.host, "made", made);
           return { notice: { text: `Saved the tag \`${name}\`.` } };
         } else if (value17 === "tag-delete") {
-          let made = this.host.get("made") ?? Object.create(null);
+          let made = hostLib.get(this.host, "made") ?? Object.create(null);
           if (h.remove(made, name) == null) {
             return {
               failed: {
@@ -224,7 +224,7 @@ export class Tags {
             };
           }
 
-          this.host.put("made", made);
+          hostLib.put(this.host, "made", made);
           return { notice: { text: `Removed the tag \`${name}\`.` } };
         } else {
           let all = this.$all();

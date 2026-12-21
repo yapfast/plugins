@@ -20,7 +20,7 @@ export function read_database(body) {
   try {
     let entries = h.requireValue(h.map_err(h.json(body), (error) => `its list made no sense: ${error}`));
     return h.dictionary(
-      h.iter(entries).filter_map((arg1) => {
+      h.filter_map(h.iter(entries), (arg1) => {
         try {
           let id = arg1[0];
           let entry = arg1[1];
@@ -53,7 +53,7 @@ export function pack(database) {
 export function unpack(text) {
   try {
     return h.dictionary(
-      h.split(text, ",").filter_map((pair) => {
+      h.filter_map(h.split(text, ","), (pair) => {
         try {
           let value3 = h.requireValue(h.split_once(pair, ":"));
           let id = value3[0];
@@ -251,7 +251,7 @@ export class Timezones {
     this.started = true;
     this.host.load(manifest);
     this.host.read_all();
-    this.saved = this.host.get("zones") ?? Object.create(null);
+    this.saved = hostLib.get(this.host, "zones") ?? Object.create(null);
     {
       let value16;
       let me;
@@ -292,7 +292,7 @@ export class Timezones {
     }
     let old = value18;
     h.entry(this.saved, h.clone(this.me)).$or_insert(old);
-    this.host.put("zones", this.saved);
+    hostLib.put(this.host, "zones", this.saved);
   }
   $load_database() {
     if (!this.host.boolean("use_database")) {
@@ -300,7 +300,7 @@ export class Timezones {
       return;
     }
 
-    let kept = this.host.get("database");
+    let kept = hostLib.get(this.host, "database");
     {
       let value19;
       let kept20;
@@ -313,7 +313,7 @@ export class Timezones {
         this.database_at = h.as_u64(kept20?.["at"]) ?? 0;
       }
     }
-    let hours = h.integer(Math.max(this.host.integer("database_hours"), 1));
+    let hours = h.integer(Math.max(hostLib.integer(this.host, "database_hours"), 1));
     let now = hostLib.now_ms();
     if (h.is_empty(this.database) || h.saturating_sub(now, this.database_at) > hours * 3_600_000) {
       this.$fetch_database();
@@ -399,7 +399,7 @@ export class Timezones {
               this.database = database;
               this.database_at = hostLib.now_ms();
               let kept = { table: h.len(zonesLib.ZONES), at: this.database_at, data: pack(this.database) };
-              this.host.put("database", kept);
+              hostLib.put(this.host, "database", kept);
               this.database_state = `${people_s(h.len(this.database))} time zones, read just now.`;
               indexLib.redecorate();
               this.$draw_section();
@@ -425,7 +425,7 @@ export class Timezones {
           ((friends = value29.ok), true)
         ) {
           this.avatars = h.dictionary(
-            h.iter(friends).filter_map((friend) => {
+            h.filter_map(h.iter(friends), (friend) => {
               try {
                 return [
                   h.requireValue(h.as_str(friend?.["id"])),
@@ -437,7 +437,7 @@ export class Timezones {
             }),
           );
           this.friends = h.collect(
-            h.iter(friends).filter_map((friend) => {
+            h.filter_map(h.iter(friends), (friend) => {
               try {
                 return [h.requireValue(h.as_str(friend?.["id"])), h.requireValue(h.as_str(friend?.["name"]))];
               } catch (error) {
@@ -525,7 +525,7 @@ export class Timezones {
     let chosen = h.otherwise(this.$zone_of(person), () => h.and_then(this.system_zone, tzLib.find));
     let region =
       h.and_then(chosen, (zone) =>
-        h.iter(this.regions).position((region) => h.contains(region.zones, zone)),
+        h.position(h.iter(this.regions), (region) => h.contains(region.zones, zone)),
       ) ?? 0;
     this.picker = Object.assign(new Picker(), {
       person: person,
@@ -609,7 +609,7 @@ export class Timezones {
               let value43;
               let index;
               if (
-                ((value43 = h.iter(this.regions).position((region) => h.contains(region.zones, zone))),
+                ((value43 = h.position(h.iter(this.regions), (region) => h.contains(region.zones, zone))),
                 value43 != null) &&
                 ((index = value43), true)
               ) {
@@ -645,7 +645,7 @@ export class Timezones {
     this.$draw_picker();
   }
   $after_change(person, said) {
-    this.host.put("zones", this.saved);
+    hostLib.put(this.host, "zones", this.saved);
     this.picker = undefined;
     uiLib.clear_slot("dialog");
     {
@@ -656,7 +656,7 @@ export class Timezones {
     }
     indexLib.redecorate();
     if (
-      h.iter(this.shown).any((arg47) => {
+      h.any(h.iter(this.shown), (arg47) => {
         let shown = arg47[0];
         return h.equal(bare(shown), bare(person));
       })
@@ -710,7 +710,7 @@ export class Timezones {
         ]),
       );
     } else {
-      for (const item49 of h.items(h.iter(this.saved).take(60).enumerate())) {
+      for (const item49 of h.items(h.enumerate(h.iter(this.saved).take(60)))) {
         let index = item49[0];
         let person = item49[1][0];
         let saved = item49[1][1];
@@ -770,7 +770,7 @@ export class Timezones {
       );
       let chosen55;
       if (
-        h.iter(this.friends).any((arg56) => {
+        h.any(h.iter(this.friends), (arg56) => {
           let name = arg56[1];
           return h.equal(name, this.page_friend);
         })
@@ -868,7 +868,7 @@ export class Timezones {
         let saved = (prefix) =>
           h.and_then(
             h.and_then(h.strip_prefix(other, prefix), (index) => h.ok(h.parse(index))),
-            (index) => h.clone(h.keys(this.saved).nth(index)),
+            (index) => h.clone(h.nth(h.keys(this.saved), index)),
           );
         {
           let person = saved("change.");
@@ -942,7 +942,7 @@ export class Timezones {
     let answers = this.host.absorb(ctx);
     if (answers.touched()) {
       if (
-        h.iter(answers.settings).any((key) => h.equal(key, "use_database")) &&
+        h.any(h.iter(answers.settings), (key) => h.equal(key, "use_database")) &&
         this.host.boolean("use_database") &&
         h.is_empty(this.database)
       ) {

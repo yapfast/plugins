@@ -7,7 +7,7 @@ import * as uiLib from "../../kit/ui";
 export function places(rooms) {
   try {
     return h.collect(
-      h.iter(h.as_array(rooms)).filter_map((room) => {
+      h.filter_map(h.iter(h.as_array(rooms)), (room) => {
         try {
           let voice = h.requireValue(h.as_array(room?.["voice"]));
           if (h.is_empty(voice)) {
@@ -20,7 +20,7 @@ export function places(rooms) {
             server: h.map(h.as_str(room?.["server"]), bare),
             dm: h.equal(room?.["dm"], true),
             people: h.collect(
-              h.iter(voice).filter_map((person) => {
+              h.filter_map(h.iter(voice), (person) => {
                 try {
                   return [
                     h.requireValue(h.as_str(person?.["id"])),
@@ -148,7 +148,7 @@ export function company(others, members, count) {
 export function read_list(value) {
   try {
     return h.collect(
-      h.iter(h.and_then(value, (value9) => h.clone(h.as_array(value9))) ?? []).filter_map((entry) => {
+      h.filter_map(h.iter(h.and_then(value, (value9) => h.clone(h.as_array(value9))) ?? []), (entry) => {
         try {
           return Object.assign(new Named(), {
             id: h.requireValue(h.as_str(entry?.["id"])),
@@ -207,10 +207,10 @@ export class Messages {
   choosing = Object.create(null);
   interval = 0;
   $list(key) {
-    return read_list(this.host.get(key));
+    return read_list(hostLib.get(this.host, key));
   }
   $start_timer() {
-    let interval = h.clamp(this.host.integer("interval"), 2, 120);
+    let interval = h.clamp(hostLib.integer(this.host, "interval"), 2, 120);
     if (h.equal(interval, this.interval)) {
       return;
     }
@@ -327,7 +327,7 @@ export class Messages {
     let mine = h.unique(
       h.map(
         h.filter(h.iter(found), (place) =>
-          h.iter(place.people).any((arg21) => {
+          h.any(h.iter(place.people), (arg21) => {
             let own = arg21[2];
             return own;
           }),
@@ -336,15 +336,15 @@ export class Messages {
       ),
     );
     let lines = h.collect(
-      h
-        .filter(h.iter(changes18), (change) => this.$wanted(change, mine))
-        .filter_map((change) =>
+      h.filter_map(
+        h.filter(h.iter(changes18), (change) => this.$wanted(change, mine)),
+        (change) =>
           h.map(this.$line(change, before), (arg22) => {
             let text = arg22[0];
             let kind = arg22[1];
             return [text, Change.prototype.$room.call(change), kind];
           }),
-        ),
+      ),
     );
     this.$tell(lines);
   }
@@ -380,7 +380,7 @@ export class Messages {
         h.drain(seen, h.range(0, h.len(seen) - 200));
       }
 
-      this.host.put("seen", write_list(seen));
+      hostLib.put(this.host, "seen", write_list(seen));
     }
   }
   $server_name(server) {
@@ -415,14 +415,14 @@ export class Messages {
     }
 
     let person = Change.prototype.$person.call(change);
-    let listed = (key) => h.iter(this.$list(key)).any((entry) => h.equal(entry.id, person));
+    let listed = (key) => h.any(h.iter(this.$list(key)), (entry) => h.equal(entry.id, person));
     if (!h.equal(this.host.string("who"), "everyone")) {
-      if (!h.iter(this.friends).any((friend) => h.equal(friend.id, person))) {
+      if (!h.any(h.iter(this.friends), (friend) => h.equal(friend.id, person))) {
         return false;
       }
 
       let only = this.$list("only");
-      if (!h.is_empty(only) && !h.iter(only).any((entry) => h.equal(entry.id, person))) {
+      if (!h.is_empty(only) && !h.any(h.iter(only), (entry) => h.equal(entry.id, person))) {
         return false;
       }
     }
@@ -451,9 +451,9 @@ export class Messages {
       () => server_of(room),
     );
     let in_lists =
-      h.iter(this.$list("channels")).any((entry) => h.equal(entry.id, room)) ||
+      h.any(h.iter(this.$list("channels")), (entry) => h.equal(entry.id, room)) ||
       h.is_some_and(server, (server30) =>
-        h.iter(this.$list("servers")).any((entry) => h.equal(entry.id, server30)),
+        h.any(h.iter(this.$list("servers")), (entry) => h.equal(entry.id, server30)),
       );
     if (h.equal(this.host.string("places"), "allow")) {
       return in_lists;
@@ -470,23 +470,25 @@ export class Messages {
         h.filter(
           h.map(
             h.find(
-              h
-                .iter([
-                  place,
-                  room_of(
-                    (() => {
-                      const value34 = change;
-                      if (value34?.variant === "Move") {
-                        let from = value34.from;
-                        return from;
-                      } else {
-                        return Change.prototype.$room.call(change);
-                      }
-                    })(),
-                  ),
-                ])
-                .flatten()
-                .flat_map((place33) => h.iter(place33.people)),
+              h.flat_map(
+                h.flatten(
+                  h.iter([
+                    place,
+                    room_of(
+                      (() => {
+                        const value34 = change;
+                        if (value34?.variant === "Move") {
+                          let from = value34.from;
+                          return from;
+                        } else {
+                          return Change.prototype.$room.call(change);
+                        }
+                      })(),
+                    ),
+                  ]),
+                ),
+                (place33) => h.iter(place33.people),
+              ),
               (arg32) => {
                 let id = arg32[0];
                 return h.equal(id, person);
@@ -596,7 +598,7 @@ export class Messages {
       return;
     }
 
-    let most = h.integer(h.clamp(this.host.integer("most"), 1, 50));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 1, 50));
     let value47 = [this.host.boolean("toast"), this.host.boolean("notify"), this.host.boolean("notice")];
     let toast = value47[0];
     let notify = value47[1];
@@ -633,7 +635,10 @@ export class Messages {
 
     if (this.host.boolean("sound")) {
       let kind = lines[0][2];
-      hostLib.post("audio.play", { asset: kind, volume: h.clamp(this.host.integer("volume"), 0, 100) });
+      hostLib.post("audio.play", {
+        asset: kind,
+        volume: h.clamp(hostLib.integer(this.host, "volume"), 0, 100),
+      });
     }
   }
   $candidates(key) {
@@ -651,7 +656,7 @@ export class Messages {
     let taken = this.$list(key);
     let out = [];
     for (const item51 of h.items(
-      h.filter(h.iter(pool49), (entry) => !h.iter(taken).any((t) => h.equal(t.id, entry.id))),
+      h.filter(h.iter(pool49), (entry) => !h.any(h.iter(taken), (t) => h.equal(t.id, entry.id))),
     )) {
       let entry = item51;
       let label52;
@@ -662,7 +667,7 @@ export class Messages {
       }
 
       if (
-        h.iter(out).any((arg53) => {
+        h.any(h.iter(out), (arg53) => {
           let l = arg53[0];
           return h.equal(l, label52);
         })
@@ -725,7 +730,7 @@ export class Messages {
         rows54 = h.append(rows54, uiLib.row([uiLib.muted(empty)]));
       }
 
-      for (const item60 of h.items(h.iter(entries).take(40).enumerate())) {
+      for (const item60 of h.items(h.enumerate(h.iter(entries).take(40)))) {
         let index = item60[0];
         let entry = item60[1];
         rows54 = h.append(
@@ -832,7 +837,10 @@ export class Messages {
     }
 
     if (h.equal(id, "listen")) {
-      hostLib.post("audio.play", { asset: "join", volume: h.clamp(this.host.integer("volume"), 0, 100) });
+      hostLib.post("audio.play", {
+        asset: "join",
+        volume: h.clamp(hostLib.integer(this.host, "volume"), 0, 100),
+      });
       return;
     }
 
@@ -859,7 +867,7 @@ export class Messages {
           if (((value68 = pick), value68 != null) && ((entry = value68[1]), true)) {
             let list = this.$list(key);
             list = h.append(list, h.clone(entry));
-            this.host.put(key, write_list(list));
+            hostLib.put(this.host, key, write_list(list));
             h.remove(this.choosing, key);
           }
         }
@@ -887,7 +895,7 @@ export class Messages {
         let list = this.$list(key);
         if (index72 < h.len(list)) {
           h.remove(list, index72);
-          this.host.put(key, write_list(list));
+          hostLib.put(this.host, key, write_list(list));
         }
 
         this.$draw_page();
@@ -904,11 +912,11 @@ export class Messages {
   }
   $answered(ctx) {
     let answers = this.host.absorb(ctx);
-    if (h.iter(answers.settings).any((key) => h.equal(key, "interval"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "interval"))) {
       this.$start_timer();
     }
 
-    if (h.iter(answers.settings).any((key) => h.equal(key, "ignore_blocked"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "ignore_blocked"))) {
       this.$read_people();
     }
 

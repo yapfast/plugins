@@ -24,7 +24,7 @@ export function plain_words(text) {
       }
       let close = value3;
       let inside = after.slice(0, close);
-      let digits = (s) => !h.is_empty(s) && h.bytes(s).all((b) => h.is_ascii_digit(b));
+      let digits = (s) => !h.is_empty(s) && /^[0-9]*$/.test(s);
       let replaced4;
       if (h.is_some_and(h.strip_prefix(inside, "@&"), digits)) {
         replaced4 = "@role";
@@ -111,7 +111,7 @@ export function to_equicord(rec) {
   let id = bare_id(rec.id);
   let channel = rec.$channel();
   let attachments = h.collect(
-    h.map(h.iter(rec.files).enumerate(), (arg10) => {
+    h.map(h.enumerate(h.iter(rec.files)), (arg10) => {
       let n = arg10[0];
       let file = arg10[1];
       let value = { id: `${id}${n}`, filename: file.name, size: file.bytes };
@@ -224,7 +224,7 @@ export function from_equicord(entry) {
     }
     let ghost = h.as_bool(message?.["ghostPinged"]) ?? false;
     let edits = h.collect(
-      h.iter(h.as_array(message?.["editHistory"])).filter_map((edit) => {
+      h.filter_map(h.iter(h.as_array(message?.["editHistory"])), (edit) => {
         try {
           return Object.assign(new Edit(), {
             at: h.requireValue(timeLib.parse_iso(h.requireValue(h.as_str(edit?.["timestamp"])))),

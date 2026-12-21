@@ -52,7 +52,8 @@ export function pick(pool, turns, turn, seed) {
 export function playable(name, kind, bytes) {
   let lower = name.toLowerCase();
   let sound =
-    h.starts_with(kind, "audio/") || h.iter([".wav", ".ogg", ".mp3"]).any((ext) => h.ends_with(lower, ext));
+    h.starts_with(kind, "audio/") ||
+    h.any(h.iter([".wav", ".ogg", ".mp3"]), (ext) => h.ends_with(lower, ext));
   if (!sound) {
     return h.error(`${name} isn't a WAV, Ogg or MP3 sound`);
   }
@@ -143,7 +144,9 @@ export class Exit {
     }
 
     let out = [Object.assign(new Sound(), { key: BOARD, name: name3 })];
-    for (const item4 of h.items(h.and_then(this.host.get("files"), (v) => h.clone(h.as_array(v))) ?? [])) {
+    for (const item4 of h.items(
+      h.and_then(hostLib.get(this.host, "files"), (v) => h.clone(h.as_array(v))) ?? [],
+    )) {
       let file = item4;
       {
         let value5;
@@ -165,10 +168,10 @@ export class Exit {
     let known = h.collect(h.map(h.iter(this.$sounds()), (sound) => sound.key));
     let pool8;
     {
-      const value9 = this.host.get("pool");
+      const value9 = hostLib.get(this.host, "pool");
       if (value9 != null && Array.isArray(value9)) {
         let keys = value9;
-        pool8 = h.collect(h.iter(keys).filter_map((key) => h.map(h.as_str(key), h.to_owned)));
+        pool8 = h.collect(h.filter_map(h.iter(keys), (key) => h.map(h.as_str(key), h.to_owned)));
       } else {
         pool8 = [BOARD];
       }
@@ -176,20 +179,20 @@ export class Exit {
     return h.collect(h.filter(h.iter(pool8), (key) => h.contains(known, key)));
   }
   $rules() {
-    const value10 = this.host.get("rules");
+    const value10 = hostLib.get(this.host, "rules");
     if (value10 != null && Array.isArray(value10)) {
       let rules = value10;
-      return h.collect(h.iter(rules).filter_map(Rule.read));
+      return h.collect(h.filter_map(h.iter(rules), Rule.read));
     } else {
       return [];
     }
   }
   $put_rules(rules) {
     let value = h.collect(h.map(h.iter(rules), (v) => v.$write()));
-    this.host.put("rules", value);
+    hostLib.put(this.host, "rules", value);
   }
   $play(key, into_call) {
-    let volume = h.clamp(this.host.integer("volume"), 0, 100);
+    let volume = h.clamp(hostLib.integer(this.host, "volume"), 0, 100);
     if (h.equal(key, BOARD)) {
       if (into_call) {
         this.$play_board();
@@ -197,7 +200,7 @@ export class Exit {
     } else {
       let id = h.strip_prefix(key, "f:");
       if (id != null) {
-        const value12 = this.host.get(`file.${id}`);
+        const value12 = hostLib.get(this.host, `file.${id}`);
         if (value12 != null) {
           let bytes = value12;
           hostLib.post("audio.play", { sound_base64: bytes, volume: volume });
@@ -276,14 +279,14 @@ export class Exit {
       } else if (value17 === "pool") {
         let pool = this.$pool();
         let turns = h.equal(this.host.string("order"), "turns");
-        let turn = this.host.get("turn") ?? 0;
+        let turn = hostLib.get(this.host, "turn") ?? 0;
         let value18 = h.clone(pick(pool, turns, turn, hostLib.now_ms()));
         if (!(value18 != null)) {
           return;
         }
         let key = value18;
         if (turns) {
-          this.host.put("turn", turn + 1);
+          hostLib.put(this.host, "turn", turn + 1);
         }
 
         key16 = key;
@@ -291,7 +294,7 @@ export class Exit {
         true &&
         (() => {
           let key = value17;
-          return h.iter(known).any((sound) => h.equal(sound, key));
+          return h.any(h.iter(known), (sound) => h.equal(sound, key));
         })()
       ) {
         let key = value17;
@@ -328,11 +331,11 @@ export class Exit {
           )
         ) {
           let kept = { room: call.room, name: call.name, server: call.server, deafened: call.deafened };
-          this.host.put("call", kept);
+          hostLib.put(this.host, "call", kept);
         }
       } else {
         if (before != null) {
-          this.host.remove("call");
+          hostLib.remove(this.host, "call");
         }
       }
     }
@@ -358,8 +361,8 @@ export class Exit {
     }
   }
   $remember(call) {
-    let calls = h.and_then(this.host.get("calls"), (v) => h.clone(h.as_array(v))) ?? [];
-    if (h.iter(calls).any((known) => h.equal(known?.["id"], h.as_str(call.room)))) {
+    let calls = h.and_then(hostLib.get(this.host, "calls"), (v) => h.clone(h.as_array(v))) ?? [];
+    if (h.any(h.iter(calls), (known) => h.equal(known?.["id"], h.as_str(call.room)))) {
       return;
     }
 
@@ -368,7 +371,7 @@ export class Exit {
       h.remove(calls, 0);
     }
 
-    this.host.put("calls", calls);
+    hostLib.put(this.host, "calls", calls);
   }
   $icon(server) {
     return h.clone(h.get(this.icons, server)) ?? "";
@@ -393,9 +396,9 @@ export class Exit {
         pool26 = h.clone(this.servers);
       } else {
         pool26 = h.collect(
-          h
-            .iter(h.and_then(this.host.get("calls"), (v) => h.clone(h.as_array(v))) ?? [])
-            .filter_map((call) => {
+          h.filter_map(
+            h.iter(h.and_then(hostLib.get(this.host, "calls"), (v) => h.clone(h.as_array(v))) ?? []),
+            (call) => {
               try {
                 let id = h.requireValue(h.as_str(call?.["id"]));
                 let name = h.as_str(call?.["name"]) ?? "";
@@ -415,7 +418,8 @@ export class Exit {
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
         );
       }
 
@@ -430,7 +434,7 @@ export class Exit {
         let label = item30[1];
         let label31;
         if (
-          h.iter(out).any((arg32) => {
+          h.any(h.iter(out), (arg32) => {
             let l = arg32[1];
             return h.equal(l, label);
           })
@@ -515,7 +519,7 @@ export class Exit {
       rules_empty(rows);
     }
 
-    for (const item36 of h.items(h.iter(rules).enumerate().take(30))) {
+    for (const item36 of h.items(h.enumerate(h.iter(rules)).take(30))) {
       let index = item36[0];
       let rule = item36[1];
       let chosen37;
@@ -675,7 +679,7 @@ export class Exit {
           pool = h.append(pool, key);
         }
 
-        this.host.put("pool", pool);
+        hostLib.put(this.host, "pool", pool);
       } else {
         let rest = h.strip_prefix(id, "drop.");
         if (rest != null) {
@@ -683,7 +687,7 @@ export class Exit {
           {
             let n = h.strip_prefix(key, "f:");
             if (n != null) {
-              let files = h.and_then(this.host.get("files"), (v) => h.clone(h.as_array(v))) ?? [];
+              let files = h.and_then(hostLib.get(this.host, "files"), (v) => h.clone(h.as_array(v))) ?? [];
               h.retain(
                 files,
                 (file) =>
@@ -692,8 +696,8 @@ export class Exit {
                     n,
                   ),
               );
-              this.host.put("files", files);
-              this.host.remove(`file.${n}`);
+              hostLib.put(this.host, "files", files);
+              hostLib.remove(this.host, `file.${n}`);
               let rules = this.$rules();
               for (const item56 of h.items(h.filter(h.iter(rules), (rule) => h.equal(rule.sound, key)))) {
                 let rule = item56;
@@ -886,7 +890,7 @@ export class Exit {
           }
         }
         this.servers = h.collect(
-          h.iter(servers).filter_map((server) => {
+          h.filter_map(h.iter(servers), (server) => {
             try {
               let id = h.requireValue(h.as_str(server?.["id"]));
               return [textLib.server_id(id), h.as_str(server?.["name"]) ?? id];
@@ -965,25 +969,22 @@ export class Exit {
           }
 
           let data = h.base64_encode(got);
-          let files = h.and_then(this.host.get("files"), (v) => h.clone(h.as_array(v))) ?? [];
+          let files = h.and_then(hostLib.get(this.host, "files"), (v) => h.clone(h.as_array(v))) ?? [];
           let id = h.map_or(
-            h
-              .iter(files)
-              .filter_map((file) => h.as_u64(file?.["id"]))
-              .max(),
+            h.max(h.filter_map(h.iter(files), (file) => h.as_u64(file?.["id"]))),
             1,
             (n) => n + 1,
           );
-          this.host.put(`file.${id}`, data);
+          hostLib.put(this.host, `file.${id}`, data);
           let shown82 = h.map_or(h.rsplit_once(name, "."), h.as_str(name), (arg81) => {
             let stem = arg81[0];
             return stem;
           });
           files = h.append(files, { id: id, name: uiLib.clip(shown82, 40) });
-          this.host.put("files", files);
+          hostLib.put(this.host, "files", files);
           let pool = this.$pool();
           pool = h.append(pool, `f:${id}`);
-          this.host.put("pool", pool);
+          hostLib.put(this.host, "pool", pool);
           uiLib.toast(`Added ${shown82} and switched it on`);
           this.$draw_page();
         }
@@ -1023,7 +1024,7 @@ export class Exit {
       }
     }
     if (this.call == null) {
-      this.call = h.and_then(this.host.get("call"), Call.read);
+      this.call = h.and_then(hostLib.get(this.host, "call"), Call.read);
     }
 
     return undefined;

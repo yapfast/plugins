@@ -35,7 +35,7 @@ export class Scope {
     let value1 = textLib.room_parts(room) ?? ["", room];
     let server = value1[0];
     let dm = h.equal(server, "@me");
-    let has = (list, id) => h.iter(list).any((entry) => h.equal(entry.id, id));
+    let has = (list, id) => h.any(h.iter(list), (entry) => h.equal(entry.id, id));
     let listed =
       (!dm && has(this.servers, server)) ||
       (!dm && has(this.channels, room)) ||

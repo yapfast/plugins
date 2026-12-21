@@ -384,19 +384,19 @@ export class Oneko {
   held = undefined;
   wanted = undefined;
   $size() {
-    return h.clamp(this.host.integer("size"), 16, 128);
+    return h.clamp(hostLib.integer(this.host, "size"), 16, 128);
   }
   $speed() {
-    return h.clamp(this.host.integer("speed"), 1, 100);
+    return h.clamp(hostLib.integer(this.host, "speed"), 1, 100);
   }
   $fps() {
-    return h.clamp(this.host.integer("fps"), 1, 60);
+    return h.clamp(hostLib.integer(this.host, "fps"), 1, 60);
   }
   $pet() {
     return this.host.boolean("pet");
   }
   $chosen() {
-    return h.otherwise(this.host.get("picked"), () => "classic.neko");
+    return h.otherwise(hostLib.get(this.host, "picked"), () => "classic.neko");
   }
   $choose_sheet() {
     this.$base_sheet();
@@ -455,7 +455,7 @@ export class Oneko {
           return;
         }
         let bytes = value30;
-        let parts = h.map(h.split(made_from, "|").skip(1), (n) => h.parse(n) ?? 0);
+        let parts = h.map(h.skip(h.split(made_from, "|"), 1), (n) => h.parse(n) ?? 0);
         let origin = [parts.next() ?? 0, parts.next() ?? 0];
         let value31 = recoloured(bytes, origin, fur, outline);
         if (!(value31 != null)) {
@@ -550,7 +550,7 @@ export class Oneko {
     let groups = catalogue();
     let chosen = this.$chosen();
     let found = h.find(
-      h.iter(groups).flat_map((arg43) => {
+      h.flat_map(h.iter(groups), (arg43) => {
         let variants = arg43[1];
         return h.iter(variants);
       }),
@@ -560,7 +560,7 @@ export class Oneko {
       h.map(
         h.find(h.iter(groups), (arg45) => {
           let variants = arg45[1];
-          return h.iter(variants).any((variant) => h.equal(variant.key, chosen));
+          return h.any(h.iter(variants), (variant) => h.equal(variant.key, chosen));
         }),
         (arg44) => {
           let title = arg44[0];
@@ -672,12 +672,12 @@ export class Oneko {
         uiLib.switch_("pet", "Petting", "It can be petted: it takes clicks on itself.", this.$pet()),
       ]),
     );
-    let total = h
-      .map(h.iter(groups), (arg50) => {
+    let total = h.sum(
+      h.map(h.iter(groups), (arg50) => {
         let variants = arg50[1];
         return h.len(variants);
-      })
-      .sum();
+      }),
+    );
     rows = h.append(rows, uiLib.row([uiLib.input("search", `Search ${total} sheets`, this.search)]));
     let search = this.search.trim().toLowerCase();
     let tiles = (rows51, shown) => {
@@ -706,15 +706,16 @@ export class Oneko {
         uiLib.row([{ kind: "select", id: "group", options: titles, value: shown_group }]),
       );
       let shown = h.collect(
-        h
-          .filter(h.iter(groups), (arg55) => {
+        h.flat_map(
+          h.filter(h.iter(groups), (arg55) => {
             let title = arg55[0];
             return h.equal(title, shown_group);
-          })
-          .flat_map((arg54) => {
+          }),
+          (arg54) => {
             let variants = arg54[1];
             return h.iter(variants);
-          }),
+          },
+        ),
       );
       tiles(rows, shown);
     } else {
@@ -788,14 +789,14 @@ export class Oneko {
         let value60;
         let kept;
         if (
-          ((value60 = h.filter(this.host.get(key), (kept) => !(kept == null))), value60 != null) &&
+          ((value60 = h.filter(hostLib.get(this.host, key), (kept) => !(kept == null))), value60 != null) &&
           ((kept = value60), true)
         ) {
           if (h.equal(this.host.setting(key), this.host.default_of(key))) {
             this.host.set(key, kept);
           }
 
-          this.host.remove(key);
+          hostLib.remove(this.host, key);
         }
       }
     }
@@ -924,7 +925,7 @@ export class Oneko {
         } else {
           let key = h.strip_prefix(id, "pick.");
           if (key != null) {
-            this.host.put("picked", key);
+            hostLib.put(this.host, "picked", key);
             this.$choose_sheet();
             this.$draw();
           }

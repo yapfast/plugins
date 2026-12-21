@@ -24,11 +24,7 @@ export function mentioned_roles(body) {
       }
       let end = value2;
       let id = rest.slice(0, end);
-      if (
-        !h.is_empty(id) &&
-        h.bytes(id).all((b) => h.is_ascii_digit(b)) &&
-        !h.iter(found).any((f) => h.equal(f, id))
-      ) {
+      if (!h.is_empty(id) && /^[0-9]*$/.test(id) && !h.any(h.iter(found), (f) => h.equal(f, id))) {
         found = h.append(found, id);
       }
 
@@ -64,7 +60,7 @@ export function labels(roles) {
       let role = arg6[0];
       let count = arg6[1];
       let base = uiLib.clip(role.name, 48);
-      const times = seen[base] = (seen[base] ?? 0) + 1;
+      const times = (seen[base] = (seen[base] ?? 0) + 1);
       let label7;
       if (times > 1) {
         label7 = `${base} (${times})`;
@@ -98,7 +94,7 @@ export class Member {
         bot: h.as_bool(value?.["bot"]) ?? false,
         offline: h.is_some_and(h.as_str(value?.["presence"]), (presence) => h.equal(presence, "offline")),
         roles: h.collect(
-          h.map(h.iter(h.as_array(value?.["roles"])).filter_map(h.as_str), (id10) => rolesLib.bare(id10)),
+          h.map(h.filter_map(h.iter(h.as_array(value?.["roles"])), h.as_str), (id10) => rolesLib.bare(id10)),
         ),
         avatar: h.filter(h.as_str(value?.["avatar"]), (avatar) => h.starts_with(avatar, "https://")) ?? "",
       });
@@ -107,7 +103,7 @@ export class Member {
     }
   }
   $has(role, server) {
-    return h.equal(role, server) || h.iter(this.roles).any((id) => h.equal(id, role));
+    return h.equal(role, server) || h.any(h.iter(this.roles), (id) => h.equal(id, role));
   }
 }
 export class Want {
@@ -207,7 +203,7 @@ export class InRole {
         value19[0] != null &&
         (() => {
           let id = value19[0];
-          return h.equal(id, want.server) || h.iter(roles).any((role) => h.equal(role.id, id));
+          return h.equal(id, want.server) || h.any(h.iter(roles), (role) => h.equal(role.id, id));
         })()
       ) {
         let id = value19[0];
@@ -263,7 +259,7 @@ export class InRole {
       const value22 = this.host.ask("people.members", {}, "members");
       if (value22 != null && h.has(value22, "ok") && Array.isArray(value22.ok)) {
         let members = value22.ok;
-        return h.collect(h.iter(members).filter_map(Member.of));
+        return h.collect(h.filter_map(h.iter(members), Member.of));
       } else {
         return h.error("The member list isn't open: open the server's member list and try again.");
       }
@@ -333,7 +329,7 @@ export class InRole {
     }
     for (const item31 of h.items(roles)) {
       let role32 = item31;
-      if (!h.iter(choices).any((chosen) => h.equal(chosen.id, role32.id))) {
+      if (!h.any(h.iter(choices), (chosen) => h.equal(chosen.id, role32.id))) {
         choices = h.append(choices, h.clone(role32));
       }
     }
@@ -348,7 +344,7 @@ export class InRole {
 
     if (h.len(choices) > MOST_OPTIONS) {
       let kept = h.collect(h.clone(h.iter(choices).take(MOST_OPTIONS - 1)));
-      if (!h.iter(kept).any((choice) => h.equal(choice.id, role24.id))) {
+      if (!h.any(h.iter(kept), (choice) => h.equal(choice.id, role24.id))) {
         kept = h.append(kept, h.clone(role24));
       } else {
         kept = h.extended(kept, h.clone(h.get(choices, MOST_OPTIONS - 1)));
@@ -434,12 +430,7 @@ export class InRole {
               ]),
             );
           } else {
-            for (const item39 of h.items(
-              h
-                .iter(listed)
-                .skip(view.page * PAGE)
-                .take(PAGE),
-            )) {
+            for (const item39 of h.items(h.skip(h.iter(listed), view.page * PAGE).take(PAGE))) {
               let member = item39;
               let person = uiLib.list_choice(
                 `open.${member.id}`,

@@ -10,7 +10,7 @@ export function emoji_in(target) {
   try {
     let at = h.requireValue(h.find(target, "/emojis/"));
     let rest = target.slice(at + h.len("/emojis/"), undefined);
-    let digits = h.bytes(rest).take_while(h.is_ascii_digit).count();
+    let digits = h.take_while(h.bytes(rest), h.is_ascii_digit).count();
     if (h.equal(digits, 0)) {
       return undefined;
     }
@@ -30,7 +30,7 @@ export function sticker_in(target) {
   try {
     let at = h.requireValue(h.find(target, "/stickers/"));
     let rest = target.slice(at + h.len("/stickers/"), undefined);
-    let digits = h.bytes(rest).take_while(h.is_ascii_digit).count();
+    let digits = h.take_while(h.bytes(rest), h.is_ascii_digit).count();
     return digits > 0 && h.starts_with(rest.slice(digits, undefined), ".")
       ? (() => rest.slice(0, digits))()
       : undefined;
@@ -41,7 +41,7 @@ export function sticker_in(target) {
 export function param(target, key) {
   try {
     let query = h.requireValue(h.split(h.requireValue(h.split_once(target, "?"))[1], "#").next());
-    return h.split(query, "&").find_map((pair) => {
+    return h.find_map(h.split(query, "&"), (pair) => {
       let value1 = h.split_once(pair, "=") ?? [pair, ""];
       let name = value1[0];
       let value = value1[1];

@@ -197,13 +197,16 @@ test("the_page_adds_a_game_by_name_and_shows_every_setting", async () => {
   ]) {
     assert(includes(page, `\"${key}\"`), `${key} missing from the page`);
   }
-  await fake.set_widget("settings.page", "add.name", "Hades", "");
+  await fake.set_widget("settings.page", "add.name", "Hadès 🎮", "");
   await fake.click("settings.page", "add.go", "");
-  assert.deepEqual(fake.storage.listed, ["Hades"]);
-  assert(includes(words(fake.slots["settings.page"]), "Hades"));
+  assert.deepEqual(fake.storage.listed, ["Hadès 🎮"]);
+  assert(includes(words(fake.slots["settings.page"]), "Hadès 🎮"));
   fake.keep_drawings("auto-dnd-while-playing");
   // Off again: gone from the list, still seen? it was never seen, so gone.
-  const id = `game.${Buffer.from("Hades").toString("hex")}`;
+  const id = `game.${Buffer.from("Hadès 🎮").toString("hex")}`;
+  assert(includes(stringify(fake.slots["settings.page"]), id));
+  await fake.set_widget("settings.page", "game.4g", "true", "");
+  assert.deepEqual(fake.storage.listed, ["Hadès 🎮"]);
   await fake.set_widget("settings.page", id, "false", "");
   assert.deepEqual(fake.storage.listed, []);
   fake.assert_clean();

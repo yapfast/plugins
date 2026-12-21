@@ -33,7 +33,7 @@ export function answer(matched, words, tooltip, list, bold) {
 
   out.marks = h.collect(
     h.map(
-      h.filter(h.iter(words).chain(h.iter(matched)), (arg4) => {
+      h.filter(h.chain(h.iter(words), h.iter(matched)), (arg4) => {
         let word = arg4[0];
         return h.contains(h.range(1, indexLib.Mark.MAX_CHARS + 1), h.chars(word).count());
       }),
@@ -44,7 +44,7 @@ export function answer(matched, words, tooltip, list, bold) {
       },
     ),
   );
-  let all = h.collect(h.iter(matched).chain(h.iter(words)));
+  let all = h.collect(h.chain(h.iter(matched), h.iter(words)));
   {
     const value5 = list;
     if (value5 === "line") {
@@ -180,7 +180,7 @@ export function unique_labels(entries) {
   let seen = Object.create(null);
   for (const entry of entries) {
     const label = entry[0];
-    const count = seen[label] = (seen[label] ?? 0) + 1;
+    const count = (seen[label] = (seen[label] ?? 0) + 1);
     if (count > 1) entry[0] = label + " (" + count + ")";
   }
 }
@@ -202,8 +202,8 @@ export class Scope {
     }
 
     let listed =
-      h.iter(this.servers).any((entry) => h.equal(textLib.server_id(entry.id), server)) ||
-      h.iter(this.channels).any((entry) => h.equal(entry.id, room));
+      h.any(h.iter(this.servers), (entry) => h.equal(textLib.server_id(entry.id), server)) ||
+      h.any(h.iter(this.channels), (entry) => h.equal(entry.id, room));
     return h.equal(listed, allow);
   }
   $list_mut(list) {
@@ -234,7 +234,7 @@ export class Highlighter {
     let case_ = this.host.boolean("case");
     this.patterns = h.clear(this.patterns);
     this.refused = h.clear(this.refused);
-    for (const item19 of h.items(h.iter(this.host.rows("patterns")).enumerate())) {
+    for (const item19 of h.items(h.enumerate(h.iter(hostLib.rows(this.host, "patterns"))))) {
       let index = item19[0];
       let row = item19[1];
       if (!hostLib.flag(row, "on", true)) {
@@ -327,8 +327,10 @@ export class Highlighter {
     }
     let channels = h.collect(
       h
-        .filter(h.iter(this.rooms), (room) => h.equal(room?.["server"], server))
-        .filter_map((room) => h.as_str(room?.["name"]))
+        .filter_map(
+          h.filter(h.iter(this.rooms), (room) => h.equal(room?.["server"], server)),
+          (room) => h.as_str(room?.["name"]),
+        )
         .take(2),
     );
     if (h.is_empty(channels)) {
@@ -339,7 +341,7 @@ export class Highlighter {
   }
   $save_scope() {
     let scope = h.clone(this.scope);
-    this.host.put("scope", scope);
+    hostLib.put(this.host, "scope", scope);
     indexLib.redecorate();
   }
   $scope_edit(list, entry, add) {
@@ -369,7 +371,7 @@ export class Highlighter {
         }
         let server = value33;
         if (
-          !h.iter(servers).any((arg34) => {
+          !h.any(h.iter(servers), (arg34) => {
             let entry = arg34[1];
             return h.equal(entry.id, server);
           })
@@ -385,7 +387,7 @@ export class Highlighter {
         let id = item35[0];
         let name = item35[1];
         if (
-          !h.iter(servers).any((arg36) => {
+          !h.any(h.iter(servers), (arg36) => {
             let entry = arg36[1];
             return h.equal(entry.id, id);
           })
@@ -418,12 +420,12 @@ export class Highlighter {
           },
         ) ?? "";
       let channels = h.collect(
-        h
-          .filter(
+        h.filter_map(
+          h.filter(
             h.iter(this.rooms),
             (room) => h.equal(room?.["server"], h.as_str(chosen_server)) && !h.equal(room?.["dm"], true),
-          )
-          .filter_map((room) => {
+          ),
+          (room) => {
             try {
               let id = h.requireValue(h.as_str(room?.["id"]));
               let label = `#${h.as_str(room?.["name"]) ?? "channel"}`;
@@ -432,7 +434,8 @@ export class Highlighter {
             } catch (error) {
               return h.propagate(error);
             }
-          }),
+          },
+        ),
       );
       unique_labels(channels);
       narrow(channels, h.get(this.finding, "channels"));
@@ -567,7 +570,7 @@ export class Highlighter {
         );
       }
 
-      for (const item48 of h.items(h.iter(entries46).enumerate())) {
+      for (const item48 of h.items(h.enumerate(h.iter(entries46)))) {
         let index = item48[0];
         let entry = item48[1];
         rows = h.append(
@@ -652,7 +655,7 @@ export class Highlighter {
           let chosen = h.otherwise(
             h.clone(
               h.filter(h.get(this.choosing, key), (label) =>
-                h.iter(options).any((arg52) => {
+                h.any(h.iter(options), (arg52) => {
                   let option = arg52[0];
                   return h.equal(option, label);
                 }),
@@ -851,16 +854,19 @@ export class Highlighter {
     let masked = this.host.boolean("masked");
     let matched = h.collect(
       h
-        .filter(h.iter(matchingLib.links(request.body)), (found) => masked || !found.masked)
-        .filter_map((found) => h.map(this.$first_match(found.url), (pattern) => [found.url, pattern]))
+        .filter_map(
+          h.filter(h.iter(matchingLib.links(request.body)), (found) => masked || !found.masked),
+          (found) => h.map(this.$first_match(found.url), (pattern) => [found.url, pattern]),
+        )
         .take(16),
     );
     let words70;
     if (this.host.boolean("plain")) {
       words70 = h.collect(
         h
-          .iter(matchingLib.plain_addresses(request.body))
-          .filter_map((word) => h.map(this.$first_match(`https://${word}`), (pattern) => [word, pattern]))
+          .filter_map(h.iter(matchingLib.plain_addresses(request.body)), (word) =>
+            h.map(this.$first_match(`https://${word}`), (pattern) => [word, pattern]),
+          )
           .take(16),
       );
     } else {
@@ -878,7 +884,7 @@ export class Highlighter {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.scope = this.host.get("scope") ?? new Scope();
+    this.scope = hostLib.get(this.host, "scope") ?? new Scope();
     this.$rebuild();
     this.$ask("rooms.list", { limit: 1000 }, "rooms");
     this.$ask("servers.list", {}, "servers");

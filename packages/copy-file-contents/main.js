@@ -174,7 +174,7 @@ export function is_text(name, kind, more) {
     let extension = arg1[1];
     return extension;
   });
-  if (h.contains(TEXT, extension) || h.iter(more).any((one) => h.equal(one, extension))) {
+  if (h.contains(TEXT, extension) || h.any(h.iter(more), (one) => h.equal(one, extension))) {
     return true;
   }
 
@@ -353,13 +353,13 @@ export class CopyFile {
       let every = this.host.boolean("any_file");
       this.files = h.collect(
         h.filter(
-          h
-            .filter(
+          h.filter_map(
+            h.filter(
               h.iter(h.as_array(message?.["attachments"])),
               (file) =>
                 every || is_text(h.as_str(file?.["name"]) ?? "", h.as_str(file?.["content_type"]), more),
-            )
-            .filter_map((file) => {
+            ),
+            (file) => {
               try {
                 return Object.assign(new File(), {
                   name: h.requireValue(h.as_str(file?.["name"])),
@@ -369,7 +369,8 @@ export class CopyFile {
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
           (file) => !h.is_empty(file.media),
         ),
       );
@@ -383,7 +384,7 @@ export class CopyFile {
           this.$read(0);
         } else {
           let rows = [uiLib.row([uiLib.title("Copy which file?")])];
-          for (const item15 of h.items(h.iter(this.files).enumerate())) {
+          for (const item15 of h.items(h.enumerate(h.iter(this.files)))) {
             let index = item15[0];
             let file = item15[1];
             rows = h.append(

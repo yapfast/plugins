@@ -1,7 +1,7 @@
 import * as h from "../../kit/helpers";
 import * as zonesLib from "./zones";
 export function short_name(name1, offset) {
-  if (h.starts_with(name1, ["+", "-"]) || h.bytes(name1).all((byte) => h.is_ascii_digit(byte))) {
+  if (h.starts_with(name1, ["+", "-"]) || /^[0-9]*$/.test(name1)) {
     return utc_offset(offset);
   }
 
@@ -225,7 +225,7 @@ export function city(index) {
 }
 export function regions() {
   let areas = [];
-  for (const item24 of h.items(h.iter(zonesLib.ZONES).enumerate())) {
+  for (const item24 of h.items(h.enumerate(h.iter(zonesLib.ZONES)))) {
     let index = item24[0];
     let name25 = item24[1][0];
     let offered = item24[1][2];
@@ -300,14 +300,15 @@ export function search(query, most) {
 
   let found = h.collect(
     h.map(
-      h.filter(h.iter(zonesLib.ZONES).enumerate(), (arg36) => {
+      h.filter(h.enumerate(h.iter(zonesLib.ZONES)), (arg36) => {
         let index = arg36[0];
         let name37 = arg36[1][0];
         let name38 = name37.toLowerCase();
         let city39 = city(index).toLowerCase();
-        return h
-          .iter(words)
-          .all((word) => h.contains(name38, h.as_str(word)) || h.contains(city39, h.replace(word, "_", " ")));
+        return h.all(
+          h.iter(words),
+          (word) => h.contains(name38, h.as_str(word)) || h.contains(city39, h.replace(word, "_", " ")),
+        );
       }),
       (arg35) => {
         let index = arg35[0];

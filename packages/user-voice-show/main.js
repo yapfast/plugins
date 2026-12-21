@@ -37,14 +37,14 @@ export function read_rooms(rooms) {
       }
 
       let others = h.collect(
-        h
-          .filter(h.iter(people3), (other) => !h.equal(other?.["id"], person?.["id"]))
-          .filter_map((other) =>
+        h.filter_map(
+          h.filter(h.iter(people3), (other) => !h.equal(other?.["id"], person?.["id"])),
+          (other) =>
             h.map(
               h.filter(h.as_str(other?.["name"]), (name) => !h.is_empty(name)),
               h.to_owned,
             ),
-          ),
+        ),
       );
       h.insert(
         sidebar.voices,
@@ -565,7 +565,7 @@ export class Show {
         if (value39 === "rooms") {
           this.rooms_out = false;
           this.rooms = h.dictionary(
-            h.iter(h.as_array(value)).filter_map((room) => {
+            h.filter_map(h.iter(h.as_array(value)), (room) => {
               try {
                 return [h.requireValue(h.as_str(room?.["id"])), h.requireValue(h.as_str(room?.["name"]))];
               } catch (error) {
@@ -679,7 +679,7 @@ export class Show {
       }
     }
 
-    let with_ = naming(voice.others, h.integer(h.clamp(this.host.integer("profile_people"), 0, 20)));
+    let with_ = naming(voice.others, h.integer(h.clamp(hostLib.integer(this.host, "profile_people"), 0, 20)));
     if (!h.is_empty(with_)) {
       rows = h.append(rows, uiLib.row([uiLib.muted(`With ${with_}`)]));
     }
@@ -693,7 +693,7 @@ export class Show {
 
     rows = h.append(rows, uiLib.row([uiLib.small(uiLib.secondary(view_id(voice.room), label48))]));
     uiLib.set_slot_for("profile.section", person, uiLib.tree(rows));
-    if (!h.iter(this.opened).any((known) => h.equal(known, person))) {
+    if (!h.any(h.iter(this.opened), (known) => h.equal(known, person))) {
       if (h.len(this.opened) >= OPENED) {
         h.remove(this.opened, 0);
       }
@@ -754,7 +754,7 @@ export class Show {
     }
 
     {
-      const value51 = h.iter(list50).position((named) => h.equal(named.id, id));
+      const value51 = h.position(h.iter(list50), (named) => h.equal(named.id, id));
       if (value51 != null) {
         let at = value51;
 
@@ -764,7 +764,7 @@ export class Show {
       }
     }
     let kept = h.clone(this.picker.scope);
-    this.host.put(this.picker.$name(), kept);
+    hostLib.put(this.host, this.picker.$name(), kept);
     let room52;
     if (h.equal(what, "server")) {
       room52 = `discord:${textLib.discord_id(target) ?? target}:`;
@@ -906,7 +906,7 @@ export class Show {
 
       this.$reply(tag, answer);
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "refresh"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "refresh"))) {
       this.$arm();
     }
 

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.typing-indicator",
   "name": "Typing Indicator",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Adds an indicator on a channel's row in the channel list while someone is typing there: an icon badge with how many, and a tooltip naming them. Choose what shows, which channels and people count, and how long a typist is kept. A port of Vencord's TypingIndicator.",
   "authors": [
     "6gah"

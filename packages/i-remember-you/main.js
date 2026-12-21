@@ -59,15 +59,15 @@ export class Remember {
   servers = Object.create(null);
   $load() {
     if (!this.loaded) {
-      this.people = this.host.get("people") ?? Object.create(null);
-      this.places = this.host.get("places") ?? Object.create(null);
+      this.people = hostLib.get(this.host, "people") ?? Object.create(null);
+      this.places = hostLib.get(this.host, "places") ?? Object.create(null);
       this.loaded = true;
     }
   }
   $save() {
     if (this.dirty) {
-      this.host.put("people", this.people);
-      this.host.put("places", this.places);
+      hostLib.put(this.host, "people", this.people);
+      hostLib.put(this.host, "places", this.places);
       this.dirty = false;
     }
 
@@ -123,10 +123,10 @@ export class Remember {
       place.count += 1;
     }
 
-    let most = h.integer(Math.max(this.host.integer("most"), 100));
+    let most = h.integer(Math.max(hostLib.integer(this.host, "most"), 100));
     while (h.len(this.people) > most) {
       let oldest = h.map(
-        h.iter(this.people).min_by_key((arg4) => {
+        h.min_by_key(h.iter(this.people), (arg4) => {
           let p = arg4[1];
           return p.last;
         }),
@@ -379,8 +379,8 @@ export class Remember {
   $forget() {
     this.people = h.clear(this.people);
     this.places = h.clear(this.places);
-    this.host.remove("people");
-    this.host.remove("places");
+    hostLib.remove(this.host, "people");
+    hostLib.remove(this.host, "places");
     this.dirty = false;
     this.confirming = false;
     this.$page();

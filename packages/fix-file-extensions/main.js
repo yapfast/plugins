@@ -87,7 +87,7 @@ export class Fix {
     let file = value9;
     let own = h.collect(
       h.filter(
-        h.map(h.iter(this.host.rows("rules")), (row) => [
+        h.map(h.iter(hostLib.rows(this.host, "rules")), (row) => [
           dotted(hostLib.field(row, "from")),
           dotted(hostLib.field(row, "to")),
         ]),

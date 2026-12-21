@@ -6,7 +6,7 @@ export function bare(id) {
 export function roles_of(details) {
   let roles = h.collect(
     h.filter(
-      h.iter(h.as_array(details?.["roles"])).filter_map((role) => h.ok(h.clone(role))),
+      h.filter_map(h.iter(h.as_array(details?.["roles"])), (role) => h.ok(h.clone(role))),
       (role) => !h.is_empty(role.id),
     ),
   );

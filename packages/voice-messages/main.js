@@ -35,7 +35,7 @@ export class Voice {
     {
       const value3 = this.state;
       if (value3 === "Idle" || value3?.variant === "Ready") {
-        let longest = h.clamp(this.host.integer("longest"), 1, 1200);
+        let longest = h.clamp(hostLib.integer(this.host, "longest"), 1, 1200);
         this.state = { variant: "Recording", ...{ room: room } };
         let answer = this.host.ask("microphone.start", { format: "opus", max_seconds: longest }, "recorded");
         {

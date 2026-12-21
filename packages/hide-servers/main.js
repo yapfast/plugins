@@ -18,7 +18,7 @@ export function folder_of(target) {
   return h.otherwise(foldersLib.folder_of_target(target), () => target.trim());
 }
 export function set_in(list, id, on) {
-  let at = h.iter(list).position((x) => h.equal(x, id));
+  let at = h.position(h.iter(list), (x) => h.equal(x, id));
   {
     const value1 = [on, at];
     if (value1[0] === true && value1[1] == null) {
@@ -36,9 +36,10 @@ export function set_in(list, id, on) {
 }
 export function hidden_count(servers, hidden, hidden_folders, rail) {
   let in_hidden_folder = (id) =>
-    h.iter(rail).any(
+    h.any(
+      h.iter(rail),
       (e) =>
-        h.iter(e.servers).any((s) => h.equal(s, id)) &&
+        h.any(h.iter(e.servers), (s) => h.equal(s, id)) &&
         h.is_some_and(
           h.and_then(e.folder, (f) => f.id),
           (f) => h.contains(hidden_folders, f),
@@ -77,7 +78,7 @@ export function rows(servers, hidden, hidden_folders, rail) {
   }
 
   let listed = h.collect(h.filter(h.iter(servers), (s) => h.contains(hidden, s.id)));
-  h.sort_by_key(listed, (s) => h.iter(order6).position((id) => h.equal(id, s.id)) ?? h.MAX);
+  h.sort_by_key(listed, (s) => h.position(h.iter(order6), (id) => h.equal(id, s.id)) ?? h.MAX);
   for (const item7 of h.items(listed)) {
     let server = item7;
     out = h.append(out, {
@@ -95,7 +96,7 @@ export function servers_of(answer) {
     }
     let list = value8.ok;
     return h.collect(
-      h.iter(list).filter_map((s) => {
+      h.filter_map(h.iter(list), (s) => {
         try {
           return Object.assign(new Server(), {
             id: h.requireValue(h.as_str(s?.["id"])),
@@ -135,15 +136,15 @@ export class HideServers {
     return foldersLib.read(foldersLib.folders().$call()) ?? [];
   }
   $load() {
-    this.hidden_servers = this.host.get("hidden_servers") ?? [];
-    this.hidden_folders = this.host.get("hidden_folders") ?? [];
+    this.hidden_servers = hostLib.get(this.host, "hidden_servers") ?? [];
+    this.hidden_folders = hostLib.get(this.host, "hidden_folders") ?? [];
   }
   $save() {
     let value9 = [h.clone(this.hidden_servers), h.clone(this.hidden_folders)];
     let servers = value9[0];
     let folders = value9[1];
-    this.host.put("hidden_servers", servers);
-    this.host.put("hidden_folders", folders);
+    hostLib.put(this.host, "hidden_servers", servers);
+    hostLib.put(this.host, "hidden_folders", folders);
   }
   $ask_servers() {
     let answer = this.host.ask("servers.list", {}, SERVERS);
@@ -161,9 +162,10 @@ export class HideServers {
   }
   $apply() {
     let wanted = h.collect(
-      h
-        .map(h.iter(this.hidden_servers), (id) => ["Server", h.clone(id)])
-        .chain(h.map(h.iter(this.hidden_folders), (id) => ["Folder", h.clone(id)])),
+      h.chain(
+        h.map(h.iter(this.hidden_servers), (id) => ["Server", h.clone(id)]),
+        h.map(h.iter(this.hidden_folders), (id) => ["Folder", h.clone(id)]),
+      ),
     );
     for (const item12 of h.items(h.take(this.marked, (next) => (this.marked = next)))) {
       let spot = item12[0];

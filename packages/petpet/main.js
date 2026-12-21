@@ -13,11 +13,12 @@ export const STEP_MS = 5;
 export function discord_host(url) {
   let rest = h.strip_prefix(url, "https://") ?? url;
   let host = (
-    h.split(h.split(h.split(rest, ["/", "?", "#"]).next() ?? "", "@").next_back() ?? "", ":").next() ?? ""
+    h.split(h.next_back(h.split(h.split(rest, ["/", "?", "#"]).next() ?? "", "@")) ?? "", ":").next() ?? ""
   ).toLowerCase();
-  return h
-    .iter(["discord.com", "discordapp.com", "discordapp.net", "discord.gg", "discord.media"])
-    .any((d) => h.equal(host, d) || h.ends_with(host, `.${d}`));
+  return h.any(
+    h.iter(["discord.com", "discordapp.com", "discordapp.net", "discord.gg", "discord.media"]),
+    (d) => h.equal(host, d) || h.ends_with(host, `.${d}`),
+  );
 }
 export function attachment_subject(subject) {
   try {
@@ -37,12 +38,12 @@ export function is_picture(file) {
   }
 
   let name = (h.as_str(file?.["name"]) ?? "").toLowerCase();
-  return h.iter(["png", "jpg", "jpeg", "gif", "webp"]).any((ext) => h.ends_with(name, `.${ext}`));
+  return h.any(h.iter(["png", "jpg", "jpeg", "gif", "webp"]), (ext) => h.ends_with(name, `.${ext}`));
 }
 export function last_picture(history) {
   try {
     let best = undefined;
-    for (const item3 of h.items(h.iter(h.requireValue(h.as_array(history))).enumerate())) {
+    for (const item3 of h.items(h.enumerate(h.iter(h.requireValue(h.as_array(history)))))) {
       let order = item3[0];
       let message = item3[1];
       let at = h.as_u64(message?.["at"]) ?? h.integer(order);
@@ -160,7 +161,7 @@ export class Petpet {
   $options(command) {
     let side = h.integer(
       Math.max(
-        h.otherwise(command.options["resolution"], () => this.host.integer("resolution")),
+        h.otherwise(command.options["resolution"], () => hostLib.integer(this.host, "resolution")),
         0,
       ),
     );
@@ -174,18 +175,18 @@ export class Petpet {
       );
     }
 
-    let delay = h.otherwise(command.options["delay"], () => this.host.integer("delay"));
+    let delay = h.otherwise(command.options["delay"], () => hostLib.integer(this.host, "delay"));
     if (delay < 20) {
       return h.error("Delay must be at least 20.");
     }
 
     let size = h.clamp(
-      h.otherwise(command.options["size"], () => this.host.integer("size")),
+      h.otherwise(command.options["size"], () => hostLib.integer(this.host, "size")),
       50,
       100,
     );
     let squish = h.clamp(
-      h.otherwise(command.options["squish"], () => this.host.integer("squish")),
+      h.otherwise(command.options["squish"], () => hostLib.integer(this.host, "squish")),
       0,
       200,
     );
@@ -200,7 +201,7 @@ export class Petpet {
       squish: squish / 100.0,
       shape: shape,
       background: background,
-      loops: h.integer(h.clamp(this.host.integer("loops"), 0, 100)),
+      loops: h.integer(h.clamp(hostLib.integer(this.host, "loops"), 0, 100)),
       mirror: this.host.boolean("mirror"),
     };
     return [side, options];

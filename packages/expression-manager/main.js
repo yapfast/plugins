@@ -99,12 +99,7 @@ export function stem(file) {
   );
 }
 export function acronym(name) {
-  return h.joinText(
-    h
-      .split_whitespace(name)
-      .filter_map((word) => h.chars(word).next())
-      .take(6),
-  );
+  return h.joinText(h.filter_map(h.split_whitespace(name), (word) => h.chars(word).next()).take(6));
 }
 export const ADMINISTRATOR = 1 << 3;
 export const MANAGE_EXPRESSIONS = 1 << 30;
@@ -210,9 +205,9 @@ export class Manager {
       let at;
       if (
         this.host.boolean("last_first") &&
-        ((value11 = this.host.get("last")), value11 != null) &&
+        ((value11 = hostLib.get(this.host, "last")), value11 != null) &&
         ((last = value11), true) &&
-        ((value12 = h.iter(servers).position((arg13) => {
+        ((value12 = h.position(h.iter(servers), (arg13) => {
           let id = arg13[0];
           return h.equal(id, last);
         })),
@@ -363,7 +358,7 @@ export class Manager {
           }
           let server = value24;
           if (
-            h.iter(servers).any((arg25) => {
+            h.any(h.iter(servers), (arg25) => {
               let id = arg25[0];
               return h.equal(id, server);
             })
@@ -374,8 +369,10 @@ export class Manager {
           let channels = h.collect(
             h.map(
               h
-                .filter(h.iter(rooms), (r) => h.equal(r?.["server"], server))
-                .filter_map((r) => h.as_str(r?.["name"]))
+                .filter_map(
+                  h.filter(h.iter(rooms), (r) => h.equal(r?.["server"], server)),
+                  (r) => h.as_str(r?.["name"]),
+                )
                 .take(2),
               (n) => `#${n}`,
             ),
@@ -526,7 +523,7 @@ export class Manager {
     } else {
       let cells = h.collect(
         h.map(
-          h.filter(h.iter(servers).take(MOST_SERVERS).enumerate(), (arg34) => {
+          h.filter(h.enumerate(h.iter(servers).take(MOST_SERVERS)), (arg34) => {
             let id = arg34[1][0];
             return h.get(this.may_add, id) ?? true;
           }),
@@ -594,7 +591,7 @@ export class Manager {
   }
   $clone_to(index) {
     let servers = this.$ordered_servers();
-    let value36 = h.iter(servers).take(MOST_SERVERS).nth(index);
+    let value36 = h.nth(h.iter(servers).take(MOST_SERVERS), index);
     if (!(value36 != null)) {
       return;
     }
@@ -616,7 +613,7 @@ export class Manager {
     this.job.busy = true;
     this.job.status = `Cloning to ${server_name}`;
     this.job.target = server_name;
-    this.host.put("last", server);
+    hostLib.put(this.host, "last", server);
     this.$draw();
     let target = textLib.server_id(server);
     let image = h.base64_encode(bytes);

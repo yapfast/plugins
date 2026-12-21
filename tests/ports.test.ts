@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { encode } from "fast-png";
-import { Host } from "../kit/host";
+import { collect, filter_map, iter, next_back, skip, zip } from "../kit/helpers";
+import { Host, get } from "../kit/host";
 import { xxh64 } from "../packages/irc-colors/hash";
 import { rgba } from "../packages/petpet/png";
 import { unicode_in } from "../packages/whitelisted-emojis/emoji";
@@ -22,6 +23,19 @@ test("preserve the colour hash and the complete Unicode emoji sequence", () => {
   expect(xxh64([])).toBe(0xef46db3751d8e999n);
   expect(xxh64(new TextEncoder().encode("!hello!").subarray(1, 6))).toBe(0x26c7827d889f6da3n);
   expect(unicode_in("ok 👍🏽 and 🇫🇮 and 🐈‍⬛")).toEqual(["👍🏽", "🇫🇮", "🐈‍⬛"]);
+});
+
+test("sequence operations use the remaining rows even when a callback moves the cursor", () => {
+  const rows = iter(["seen", "a", "b", "c"]);
+  rows.next();
+  const values = filter_map(rows, (row) => {
+    if (row === "a") next_back(rows);
+    return row === "b" ? undefined : row;
+  });
+  expect(collect(values)).toEqual(["a", "c"]);
+  expect(collect(zip(rows, [1]))).toEqual([["a", 1]]);
+  expect(collect(skip(rows, 1))).toEqual(["b"]);
+  expect(collect(rows.take(1))).toEqual(["a"]);
 });
 
 test("settings changes and pending calls are independent, and storage reads are snapshots", () => {
@@ -62,9 +76,9 @@ test("settings changes and pending calls are independent, and storage reads are 
     expect(reply.settings).toEqual(["secret"]);
     expect(reply.replies).toEqual([["person", { denied: { reason: "unavailable" } }]]);
     expect(host.string("secret")).toBe("test-only");
-    const item = host.get("item") as { name: string };
+    const item = get(host, "item") as { name: string };
     item.name = "local";
-    expect(host.get("item")).toEqual({ name: "saved" });
+    expect(get(host, "item")).toEqual({ name: "saved" });
     expect(calls).toEqual([]);
   } finally {
     if (previous) Object.defineProperty(globalThis, "yapfast", previous);

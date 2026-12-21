@@ -9,7 +9,7 @@ export function ids(value) {
     h.filter(h.map(h.split(value, [",", " ", "\n"]), h.trim), (id) => !h.is_empty(id)),
   )) {
     let id = item1;
-    if (!h.iter(out).any((known) => h.equal(known, id))) {
+    if (!h.any(h.iter(out), (known) => h.equal(known, id))) {
       out = h.append(out, id);
     }
   }
@@ -98,9 +98,9 @@ export class Channels {
   $build() {
     try {
       this.candidates = h.collect(
-        h
-          .filter(h.iter(this.rooms), (room) => !h.equal(room?.["dm"], true))
-          .filter_map((room) => {
+        h.filter_map(
+          h.filter(h.iter(this.rooms), (room) => !h.equal(room?.["dm"], true)),
+          (room) => {
             try {
               let id = h.requireValue(h.as_str(room?.["id"]));
               let server = h.requireValue(h.as_str(room?.["server"]));
@@ -120,7 +120,8 @@ export class Channels {
             } catch (error) {
               return h.propagate(error);
             }
-          }),
+          },
+        ),
       );
     } catch (error) {
       return h.propagate(error);
@@ -160,7 +161,7 @@ export class Channels {
       rows = h.append(rows, uiLib.row([uiLib.muted(empty)]));
     }
 
-    for (const item11 of h.items(h.iter(taken).enumerate())) {
+    for (const item11 of h.items(h.enumerate(h.iter(taken)))) {
       let index = item11[0];
       let id = item11[1];
       let channel = this.$named(id);
@@ -204,7 +205,9 @@ export class Channels {
       let options = h.collect(h.map(h.iter(free), (c) => [h.clone(c.name), h.clone(c.icon)]));
       let chosen = h.otherwise(
         h.clone(
-          h.filter(h.get(this.choosing, list), (chosen) => h.iter(free).any((c) => h.equal(c.name, chosen))),
+          h.filter(h.get(this.choosing, list), (chosen) =>
+            h.any(h.iter(free), (c) => h.equal(c.name, chosen)),
+          ),
         ),
         () => h.clone(free[0].name),
       );

@@ -17,14 +17,14 @@ export function cdn_picture(icon) {
     h.len(icon1) <= 512 &&
     h.is_some_and(
       h.and_then(h.strip_prefix(icon1, "https://"), (rest) => h.split(rest, ["/", "?", "#"]).next()),
-      (host) => h.iter(CDN).any((cdn) => h.eq_ignore_ascii_case(host, cdn)),
+      (host) => h.any(h.iter(CDN), (cdn) => h.eq_ignore_ascii_case(host, cdn)),
     )
   );
 }
 export function places(list) {
   try {
     return h.collect(
-      h.iter(list).filter_map((entry) => {
+      h.filter_map(h.iter(list), (entry) => {
         try {
           let folder = h.requireValue(entry.folder);
           let id = h.requireValue(h.filter(h.clone(folder.id), (id) => !h.is_empty(id)));
@@ -113,10 +113,10 @@ export class CustomFolderIcons {
   picked = "";
   page_open = false;
   $choices() {
-    return h.records(this.host.get("choices"), Choice);
+    return h.records(hostLib.get(this.host, "choices"), Choice);
   }
   $save(choices) {
-    this.host.put("choices", choices);
+    hostLib.put(this.host, "choices", choices);
   }
   $place(id) {
     return h.find(h.iter(this.folders), (p) => h.equal(p.id, id));
@@ -135,10 +135,7 @@ export class CustomFolderIcons {
       }
     }
     let names = h.collect(
-      h
-        .iter(place.servers)
-        .filter_map((s) => h.map(h.get(this.names, s), h.as_str))
-        .take(3),
+      h.filter_map(h.iter(place.servers), (s) => h.map(h.get(this.names, s), h.as_str)).take(3),
     );
     if (h.is_empty(names)) {
       return "Folder";
@@ -184,7 +181,7 @@ export class CustomFolderIcons {
         ((list = value12.ok), true)
       ) {
         this.names = h.dictionary(
-          h.iter(list).filter_map((s) => {
+          h.filter_map(h.iter(list), (s) => {
             try {
               return [h.requireValue(h.as_str(s?.["id"])), h.requireValue(h.as_str(s?.["name"]))];
             } catch (error) {

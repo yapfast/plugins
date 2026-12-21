@@ -1,3 +1,4 @@
+import * as hostLib from "./host";
 import * as h from "./helpers";
 import * as uiLib from "./ui";
 export const EXCEPT = "Everyone except these";
@@ -20,7 +21,7 @@ export class People {
   allow = false;
   people = [];
   $listed(person) {
-    return h.iter(this.people).any((listed) => h.equal(listed.id, person));
+    return h.any(h.iter(this.people), (listed) => h.equal(listed.id, person));
   }
   $covers(person) {
     return h.equal(this.$listed(person), this.allow);
@@ -114,7 +115,11 @@ export class Picker {
     }
 
     this.loaded = true;
-    this.people = Object.assign(new People(), { allow: this.default_allow, people: [] }, host.get(this.name));
+    this.people = Object.assign(
+      new People(),
+      { allow: this.default_allow, people: [] },
+      hostLib.get(host, this.name),
+    );
     {
       let allow = this.fixed;
       if (allow != null) {
@@ -160,12 +165,13 @@ export class Picker {
   }
   $seen(id, name, avatar) {
     let id6 = h.discord_person_id(id);
-    let fresh = !h.iter(this.known).any((known) => h.equal(known.person.id, id6));
+    let fresh = !h.any(h.iter(this.known), (known) => h.equal(known.person.id, id6));
     if (fresh && h.filter(h.iter(this.known), (known) => h.equal(known.source, "Seen")).count() >= SEEN) {
       let value7;
       let at;
       if (
-        ((value7 = h.iter(this.known).position((known) => h.equal(known.source, "Seen"))), value7 != null) &&
+        ((value7 = h.position(h.iter(this.known), (known) => h.equal(known.source, "Seen"))),
+        value7 != null) &&
         ((at = value7), true)
       ) {
         h.remove(this.known, at);
@@ -366,7 +372,7 @@ export class Picker {
       );
     }
 
-    for (const item18 of h.items(h.iter(listed).enumerate())) {
+    for (const item18 of h.items(h.enumerate(h.iter(listed)))) {
       let index = item18[0];
       let person = item18[1];
       let known = h.map(
@@ -448,7 +454,7 @@ export class Picker {
   $input(host, id, value) {
     const value29 = this.$edit(id, value);
     if (value29 === "Changed") {
-      host.put(this.name, this.people);
+      hostLib.put(host, this.name, this.people);
       return true;
     } else if (value29 === "Redraw") {
       this.redraw = true;
@@ -529,7 +535,7 @@ export class Picker {
       }
     }
     this.$list(person);
-    host.put(this.name, this.people);
+    hostLib.put(host, this.name, this.people);
     return true;
   }
   $remove(host, id) {
@@ -539,7 +545,7 @@ export class Picker {
       return false;
     }
 
-    host.put(this.name, this.people);
+    hostLib.put(host, this.name, this.people);
     return true;
   }
   $person_for(id, name) {

@@ -69,7 +69,7 @@ export class Pack {
   $files() {
     let files = [];
     for (const item2 of h.items(
-      h.iter([this.others, this.backspaces, this.caps, this.enters, this.arrows]).flatten(),
+      h.flatten(h.iter([this.others, this.backspaces, this.caps, this.enters, this.arrows])),
     )) {
       let url = item2;
       if (!h.contains(files, url)) {
@@ -195,7 +195,7 @@ export class Keys {
 
     this.rolls = h.wrapping_add(this.rolls, 1);
     let url = ready[random(h.len(ready), hostLib.now_ms() ^ h.rotate_left(this.rolls, 32))];
-    let volume = h.clamp(this.host.integer("volume"), 0, 100);
+    let volume = h.clamp(hostLib.integer(this.host, "volume"), 0, 100);
     {
       const value16 = h.get(this.loaded, url);
       if (value16 != null) {
@@ -243,7 +243,7 @@ export class Keys {
         }
       }
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "sound"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "sound"))) {
       this.$load();
     }
   }

@@ -43,12 +43,12 @@ export function plural(n, word) {
 export function said(message) {
   let body = h.collect(h.split_whitespace(h.as_str(message?.["body"]) ?? "")).join(" ");
   if (!h.is_empty(body)) {
-    let gif = h.split(body, " ").any((word) => {
+    let gif = h.any(h.split(body, " "), (word) => {
       let word2 = word.toLowerCase();
       return (
         h.starts_with(word2, "http") &&
         (h.is_some_and(h.split(word2, ["?", "#"]).next(), (url) => h.ends_with(url, ".gif")) ||
-          h.iter(["tenor.com", "giphy.com", "klipy.com"]).any((site) => h.contains(word2, site)))
+          h.any(h.iter(["tenor.com", "giphy.com", "klipy.com"]), (site) => h.contains(word2, site)))
       );
     });
     return (() => {
@@ -92,7 +92,7 @@ export function said(message) {
         }
       };
       let first = kind(files4[0]);
-      let same = h.iter(files4).all((file) => h.equal(kind(file), first));
+      let same = h.all(h.iter(files4), (file) => h.equal(kind(file), first));
       return plural(
         h.len(files4),
         (() => {
@@ -153,15 +153,16 @@ export class Peek {
       if (h.has(value7, "ok") && Array.isArray(value7.ok)) {
         let list = value7.ok;
         return h.collect(
-          h
-            .filter(h.iter(list), (room) => h.as_bool(room?.["dm"]) ?? false)
-            .filter_map((room) => {
+          h.filter_map(
+            h.filter(h.iter(list), (room) => h.as_bool(room?.["dm"]) ?? false),
+            (room) => {
               try {
                 return [h.requireValue(h.as_str(room?.["id"])), h.as_bool(room?.["muted"]) ?? false];
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
         );
       } else {
         return [];

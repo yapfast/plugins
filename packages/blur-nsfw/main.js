@@ -47,7 +47,7 @@ export class Blur {
     }
 
     let channel = channelsLib.channel_of(room);
-    if (h.iter(this.ignored).any((id) => h.equal(id, channel))) {
+    if (h.any(h.iter(this.ignored), (id) => h.equal(id, channel))) {
       return false;
     }
 
@@ -56,7 +56,7 @@ export class Blur {
       if (value6 === "all") {
         return true;
       } else if (value6 === "listed") {
-        return h.iter(this.listed).any((id) => h.equal(id, channel)) || this.$is_nsfw(room);
+        return h.any(h.iter(this.listed), (id) => h.equal(id, channel)) || this.$is_nsfw(room);
       } else {
         return this.$is_nsfw(room);
       }

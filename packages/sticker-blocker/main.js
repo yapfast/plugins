@@ -7,14 +7,14 @@ import * as textLib from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const NAMES = 2000;
 export function has(list, id) {
-  return h.iter(list).any((entry) => h.equal(entry.id, id));
+  return h.any(h.iter(list), (entry) => h.equal(entry.id, id));
 }
 export function labels(entries) {
   return h.collect(
     h.map(h.iter(entries), (entry) => {
       let twice = h.filter(h.iter(entries), (other) => h.equal(other.name, entry.name)).count() > 1;
       if (twice) {
-        let tail = h.joinText(h.iter(h.collect(h.chars(entry.id).rev().take(4))).rev());
+        let tail = h.joinText(h.rev(h.iter(h.collect(h.rev(h.chars(entry.id)).take(4)))));
         return `${entry.name} · ${tail}`;
       } else {
         return h.clone(entry.name);
@@ -31,14 +31,15 @@ export function servers_of_rooms(rooms) {
       continue;
     }
     let server = value2;
-    if (h.equal(server, "@me") || h.iter(servers).any((entry) => h.equal(entry.id, server))) {
+    if (h.equal(server, "@me") || h.any(h.iter(servers), (entry) => h.equal(entry.id, server))) {
       continue;
     }
 
     let names = h.collect(
-      h
-        .filter(h.iter(rooms), (other) => h.equal(other?.["server"], server))
-        .filter_map((other) => h.as_str(other?.["name"])),
+      h.filter_map(
+        h.filter(h.iter(rooms), (other) => h.equal(other?.["server"], server)),
+        (other) => h.as_str(other?.["name"]),
+      ),
     );
     let name3;
     {
@@ -128,7 +129,7 @@ export class Lists {
       let value10;
       let at;
       if (
-        ((value10 = h.iter(items).position((item) => h.equal(item.id, entry.id))), value10 != null) &&
+        ((value10 = h.position(h.iter(items), (item) => h.equal(item.id, entry.id))), value10 != null) &&
         ((at = value10), true)
       ) {
         h.remove(items, at);
@@ -172,7 +173,7 @@ export class Blocker {
   page_open = false;
   $save() {
     let lists = h.clone(this.lists);
-    this.host.put("lists", lists);
+    hostLib.put(this.host, "lists", lists);
     indexLib.redecorate();
     if (this.page_open) {
       this.$draw_page();
@@ -187,7 +188,7 @@ export class Blocker {
     }
     return h.otherwise(
       h.map(
-        h.find(h.values(this.stickers).flatten(), (entry) => h.equal(entry.id, id)),
+        h.find(h.flatten(h.values(this.stickers)), (entry) => h.equal(entry.id, id)),
         (entry) => h.clone(entry.name),
       ),
       () => `Sticker ${id}`,
@@ -219,7 +220,7 @@ export class Blocker {
     }
     if (renamed) {
       let lists = h.clone(this.lists);
-      this.host.put("lists", lists);
+      hostLib.put(this.host, "lists", lists);
     }
   }
   $ask(method, payload, tag) {
@@ -257,7 +258,7 @@ export class Blocker {
           this.servers = servers_of_rooms(rooms);
         } else if (value18 === "servers") {
           this.servers = h.collect(
-            h.iter(h.as_array(value)).filter_map((server) => {
+            h.filter_map(h.iter(h.as_array(value)), (server) => {
               try {
                 return Object.assign(new Named(), {
                   id: h.requireValue(h.as_str(server?.["id"])),
@@ -290,7 +291,7 @@ export class Blocker {
           let server = h.strip_prefix(tag, "details:");
           if (server != null) {
             let list = h.collect(
-              h.iter(h.as_array(value?.["stickers"])).filter_map((sticker) => {
+              h.filter_map(h.iter(h.as_array(value?.["stickers"])), (sticker) => {
                 try {
                   return Object.assign(new Named(), {
                     id: h.requireValue(h.as_str(sticker?.["id"])),
@@ -393,7 +394,8 @@ export class Blocker {
       let value31 = this.$offered(`${list}.server`);
       let servers = value31[0];
       let names = labels(servers);
-      let at = h.and_then(label, (label32) => h.iter(names).position((name) => h.equal(name, label32))) ?? 0;
+      let at =
+        h.and_then(label, (label32) => h.position(h.iter(names), (name) => h.equal(name, label32))) ?? 0;
       let server = h.requireValue(h.clone(h.get(servers, at)));
       if (!h.contains_key(this.stickers, server.id)) {
         h.insert(this.stickers, h.clone(server.id), []);
@@ -419,7 +421,7 @@ export class Blocker {
       rows = h.append(rows, uiLib.row([empty]));
     }
 
-    for (const item34 of h.items(h.iter(entries).enumerate())) {
+    for (const item34 of h.items(h.enumerate(h.iter(entries)))) {
       let index = item34[0];
       let entry = item34[1];
       rows = h.append(
@@ -459,7 +461,7 @@ export class Blocker {
     }
     let server = value36;
     let servers = this.$options(offered);
-    let server_label = h.clone(servers[h.iter(offered).position((s) => h.equal(s.id, server.id)) ?? 0][0]);
+    let server_label = h.clone(servers[h.position(h.iter(offered), (s) => h.equal(s.id, server.id)) ?? 0][0]);
     rows = h.append(
       rows,
       uiLib.row([
@@ -481,7 +483,7 @@ export class Blocker {
       let chosen = h.otherwise(
         h.clone(
           h.filter(h.get(this.chosen, `${list}.sticker`), (label) =>
-            h.iter(options).any((arg37) => {
+            h.any(h.iter(options), (arg37) => {
               let name = arg37[0];
               return h.equal(name, label);
             }),
@@ -530,7 +532,7 @@ export class Blocker {
     let chosen = h.otherwise(
       h.clone(
         h.filter(h.get(this.chosen, list), (value) =>
-          h.iter(options).any((arg39) => {
+          h.any(h.iter(options), (arg39) => {
             let name = arg39[0];
             return h.equal(name, value);
           }),
@@ -652,7 +654,8 @@ export class Blocker {
             let names = labels(stickers);
             let label = h.clone(h.get(this.chosen, `${list}.sticker`));
             let at =
-              h.and_then(label, (label46) => h.iter(names).position((name) => h.equal(name, label46))) ?? 0;
+              h.and_then(label, (label46) => h.position(h.iter(names), (name) => h.equal(name, label46))) ??
+              0;
             entry43 = h.clone(h.get(stickers, at));
           } else if (value44 === "people" || value44 === "servers") {
             let value47 = this.$offered(list);
@@ -660,7 +663,8 @@ export class Blocker {
             let names = labels(from);
             let label = h.clone(h.get(this.chosen, list));
             let at =
-              h.and_then(label, (label48) => h.iter(names).position((name) => h.equal(name, label48))) ?? 0;
+              h.and_then(label, (label48) => h.position(h.iter(names), (name) => h.equal(name, label48))) ??
+              0;
             entry43 = h.clone(h.get(from, at));
           } else {
             entry43 = undefined;
@@ -837,7 +841,7 @@ export class Blocker {
       (server) => !h.equal(server, "@me"),
     );
     let hidden = h.collect(
-      h.iter(row.stickers).filter_map((sticker) => {
+      h.filter_map(h.iter(row.stickers), (sticker) => {
         let id = textLib.discord_id(sticker) ?? sticker;
         return h.map(this.lists.$hides(block_all, id, author, server), (why) => [id, why]);
       }),
@@ -910,7 +914,7 @@ export class Blocker {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.lists = this.host.get("lists") ?? new Lists();
+    this.lists = hostLib.get(this.host, "lists") ?? new Lists();
     this.$ask("servers.list", {}, "servers");
     return undefined;
   }

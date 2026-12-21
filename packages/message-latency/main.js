@@ -86,7 +86,7 @@ export class Latency {
     }
 
     let gap = now - made;
-    if (gap / 1000.0 < this.host.number("threshold")) {
+    if (gap / 1000.0 < hostLib.number(this.host, "threshold")) {
       return undefined;
     }
 
@@ -106,7 +106,7 @@ export class Latency {
     try {
       let gap = h.requireValue(h.get(this.gaps, bare(request.message)));
       let said = words(gap, this.host.boolean("millis"));
-      let tone5 = tone(gap, this.host.number("threshold"));
+      let tone5 = tone(gap, hostLib.number(this.host, "threshold"));
       let show = this.host.string("show");
       let decoration = new indexLib.Decoration();
       if (!h.equal(show, "line")) {

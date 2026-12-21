@@ -121,7 +121,7 @@ export function layout(rules, place, equicord, vencord, contributor, discord) {
     return [];
   }
 
-  for (const item6 of h.items(h.iter(Kind.ALL).enumerate())) {
+  for (const item6 of h.items(h.enumerate(h.iter(Kind.ALL)))) {
     let slot = item6[0];
     let kind = item6[1];
     let value7 = rules.kinds[slot];
@@ -181,7 +181,7 @@ export function layout(rules, place, equicord, vencord, contributor, discord) {
     return [position, slot];
   });
   return h.collect(
-    h.iter(groups).flat_map((arg13) => {
+    h.flat_map(h.iter(groups), (arg13) => {
       let items = arg13[2];
       return items;
     }),
@@ -211,17 +211,17 @@ export class Rules {
   wheres = Object.create(null);
   static read(host) {
     let rules = new Rules();
-    for (const item14 of h.items(h.iter(["Chat", "Members", "Dms"]).enumerate())) {
+    for (const item14 of h.items(h.enumerate(h.iter(["Chat", "Members", "Dms"])))) {
       let slot = item14[0];
       let place = item14[1];
       rules.places[slot] = host.boolean(Place.prototype.$setting.call(place));
     }
-    for (const item15 of h.items(h.iter(Kind.ALL).enumerate())) {
+    for (const item15 of h.items(h.enumerate(h.iter(Kind.ALL)))) {
       let slot = item15[0];
       let kind = item15[1];
       rules.kinds[slot] = [
         host.boolean(`show_${Kind.prototype.$key.call(kind)}`),
-        host.integer(`pos_${Kind.prototype.$key.call(kind)}`),
+        hostLib.integer(host, `pos_${Kind.prototype.$key.call(kind)}`),
       ];
     }
     for (const item16 of h.items(FAMILIES)) {
@@ -245,7 +245,7 @@ export class Rules {
     ];
   }
   $wants_discord() {
-    return (this.kinds[4][0] || this.kinds[5][0]) && h.iter(this.places).any((on) => on);
+    return (this.kinds[4][0] || this.kinds[5][0]) && h.any(h.iter(this.places), (on) => on);
   }
 }
 export class ShowBadges {
@@ -274,7 +274,7 @@ export class ShowBadges {
       let kept;
       if (
         h.is_empty(this.discord) &&
-        ((value18 = this.host.get("badges")), value18 != null) &&
+        ((value18 = hostLib.get(this.host, "badges")), value18 != null) &&
         ((kept = value18), true)
       ) {
         let now = this.$now();
@@ -425,7 +425,7 @@ export class ShowBadges {
             at: this.$now(),
             ok: true,
             badges: h.collect(
-              h.iter(list).filter_map((badge) => {
+              h.filter_map(h.iter(list), (badge) => {
                 try {
                   return Object.assign(new Discord(), {
                     id: h.requireValue(h.as_str(badge?.["id"])),
@@ -542,7 +542,7 @@ export class ShowBadges {
     this.$mark_dms();
   }
   $save() {
-    this.host.put("badges", this.discord);
+    hostLib.put(this.host, "badges", this.discord);
   }
   $mark_dms() {
     let want = this.rules.$place("Dms");
@@ -580,7 +580,7 @@ export class ShowBadges {
         }
       }
     }
-    let asked = h.collect(h.iter(list_order).filter_map((room) => h.get(now, room)));
+    let asked = h.collect(h.filter_map(h.iter(list_order), (room) => h.get(now, room)));
     h.truncate(asked, DMS_ASKED);
     for (const item41 of h.items(h.collect(h.clone(h.iter(asked))))) {
       let person = item41;
@@ -661,14 +661,14 @@ export class ShowBadges {
     if (answers.touched()) {
       this.rules = Rules.read(this.host);
       if (
-        h.iter(answers.settings).any((key) => h.equal(key, "reset_cache")) &&
+        h.any(h.iter(answers.settings), (key) => h.equal(key, "reset_cache")) &&
         this.host.boolean("reset_cache")
       ) {
         this.discord = h.clear(this.discord);
         this.queue = h.clear(this.queue);
         this.queued = h.clear(this.queued);
         this.asking = undefined;
-        this.host.remove("badges");
+        hostLib.remove(this.host, "badges");
         this.host.set("reset_cache", false);
       }
 

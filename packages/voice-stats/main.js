@@ -36,13 +36,13 @@ export class Stats {
   dirty = false;
   $load() {
     if (!this.loaded) {
-      this.totals = this.host.get("totals") ?? Object.create(null);
+      this.totals = hostLib.get(this.host, "totals") ?? Object.create(null);
       this.loaded = true;
     }
   }
   $save() {
     if (this.dirty) {
-      this.host.put("totals", this.totals);
+      hostLib.put(this.host, "totals", this.totals);
       this.dirty = false;
     }
   }
@@ -68,7 +68,7 @@ export class Stats {
       this.$load();
       this.$accrue(now);
       let people = h.collect(
-        h.iter(h.as_array(call?.["people"])).filter_map((p) => {
+        h.filter_map(h.iter(h.as_array(call?.["people"])), (p) => {
           try {
             return [
               h.requireValue(h.as_str(p?.["id"])),
@@ -246,7 +246,7 @@ export class Stats {
     this.$load();
     if (h.equal(command.name, "voicestats-reset")) {
       this.totals = h.clear(this.totals);
-      this.host.remove("totals");
+      hostLib.remove(this.host, "totals");
       return { notice: { text: "Forgot all voice time" } };
     }
 
@@ -266,7 +266,7 @@ export class Stats {
       return { notice: { text: "No voice time yet" } };
     }
 
-    let top = h.integer(h.clamp(this.host.integer("top"), 3, 30));
+    let top = h.integer(h.clamp(hostLib.integer(this.host, "top"), 3, 30));
     let lines = h.collect(
       h.map(h.iter(found).take(top), (arg13) => {
         let id = arg13[0];

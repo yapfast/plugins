@@ -13,18 +13,19 @@ export function length(text, spaces) {
   if (spaces) {
     return h.encode_utf16(text).count();
   } else {
-    return h
-      .map(
+    return h.sum(
+      h.map(
         h.filter(h.chars(text), (c) => !h.is_whitespace(c)),
         h.len_utf16,
-      )
-      .sum();
+      ),
+    );
   }
 }
 export function selected(body, selection, spaces) {
   if (!selection) return 0;
   const bytes = h.as_bytes(body);
-  const lo = Math.min(...selection), hi = Math.max(...selection);
+  const lo = Math.min(...selection),
+    hi = Math.max(...selection);
   if (lo < 0 || hi > bytes.length) return 0;
   const part = h.from_utf8(bytes.subarray(lo, hi));
   return typeof part === "string" ? length(part, spaces) : 0;
@@ -153,7 +154,7 @@ export class Counter {
       if (value9 === "nitro") {
         limit8 = 4000;
       } else if (value9 === "custom") {
-        limit8 = h.integer(h.clamp(this.host.integer("custom_limit"), 1, 100_000));
+        limit8 = h.integer(h.clamp(hostLib.integer(this.host, "custom_limit"), 1, 100_000));
       } else {
         limit8 = 2000;
       }
@@ -161,12 +162,12 @@ export class Counter {
     return Object.assign(new Look(), {
       limit: limit8,
       format: this.host.string("format"),
-      show_after: h.clamp(this.host.number("show_after"), 0.0, 100.0),
+      show_after: h.clamp(hostLib.number(this.host, "show_after"), 0.0, 100.0),
       show_empty: this.host.boolean("show_empty"),
       show_selected: this.host.boolean("show_selected"),
       effects: this.host.boolean("colour_effects"),
-      warn_at: this.host.number("warn_at"),
-      danger_at: this.host.number("danger_at"),
+      warn_at: hostLib.number(this.host, "warn_at"),
+      danger_at: hostLib.number(this.host, "danger_at"),
     });
   }
   $clear() {

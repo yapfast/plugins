@@ -16,10 +16,7 @@ export function code_ranges(text) {
     let open;
     while (((value1 = h.find(text.slice(at, undefined), "`")), value1 != null) && ((open = value1), true)) {
       let start = at + open;
-      let ticks = h
-        .chars(text.slice(start, undefined))
-        .take_while((c) => h.equal(c, "`"))
-        .count();
+      let ticks = h.take_while(h.chars(text.slice(start, undefined)), (c) => h.equal(c, "`")).count();
       let fence = h.repeat("`", ticks);
       let after = start + ticks;
       {
@@ -41,7 +38,7 @@ export function code_ranges(text) {
   return out;
 }
 export function in_ranges(ranges, at) {
-  return h.iter(ranges).any((arg3) => {
+  return h.any(h.iter(ranges), (arg3) => {
     let start = arg3[0];
     let end = arg3[1];
     return at >= start && at < end;
@@ -144,7 +141,7 @@ export function capitalise(text, options) {
     }
     let first = value9;
     let lower = rest.toLowerCase();
-    if (h.iter(options.blocked).any((word) => !h.is_empty(word) && h.starts_with(lower, h.as_str(word)))) {
+    if (h.any(h.iter(options.blocked), (word) => !h.is_empty(word) && h.starts_with(lower, h.as_str(word)))) {
       continue;
     }
 
@@ -200,7 +197,7 @@ export class WriteUppercase {
     this.host.load(manifest);
     formLib.show(undefined, SECTIONS);
     this.host.read_all();
-    this.off = this.host.get("off") ?? [];
+    this.off = hostLib.get(this.host, "off") ?? [];
     this.$draw();
     return undefined;
   }
@@ -243,7 +240,7 @@ export class WriteUppercase {
     }
 
     let off = h.clone(this.off);
-    this.host.put("off", off);
+    hostLib.put(this.host, "off", off);
     this.$draw();
   }
   $hook(_ctx, hook) {

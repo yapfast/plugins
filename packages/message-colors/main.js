@@ -6,7 +6,7 @@ import * as indexLib from "../../kit/index";
 import * as uiLib from "../../kit/ui";
 export function hex(text) {
   let digits = h.collect(h.chars(text));
-  let valid = h.iter(digits).all(h.is_ascii_hexdigit);
+  let valid = h.all(h.iter(digits), h.is_ascii_hexdigit);
   {
     const value1 = [h.len(digits), valid];
     if ((value1[0] === 3 || value1[0] === 4) && value1[1] === true) {
@@ -26,9 +26,10 @@ export function hex(text) {
 }
 export function parts(inside) {
   return h.collect(
-    h
-      .filter(h.split(inside, [",", " ", "/"]), (p) => !h.is_empty(p))
-      .filter_map((p) => h.ok(h.decimal(h.trim_end_matches(h.trim_end_matches(p, "%"), "deg")))),
+    h.filter_map(
+      h.filter(h.split(inside, [",", " ", "/"]), (p) => !h.is_empty(p)),
+      (p) => h.ok(h.decimal(h.trim_end_matches(h.trim_end_matches(p, "%"), "deg"))),
+    ),
   );
 }
 export function hsl(h3, s, l) {
@@ -101,7 +102,10 @@ export function codes(body, forms, short, most) {
     let tick = value13[0];
     let fence = value13[1];
     while (i < body.length && out.length < most) {
-      if (!"`#rh".includes(body[i])) { i++; continue; }
+      if (!"`#rh".includes(body[i])) {
+        i++;
+        continue;
+      }
       let rest = body.slice(i, undefined);
       if (h.starts_with(rest, "```")) {
         fence = !fence;
@@ -135,7 +139,7 @@ export function codes(body, forms, short, most) {
           if (value16 === "long") {
             wanted15 = h.len(digits) >= 6;
           } else {
-            wanted15 = h.len(digits) >= 6 || (short && !h.bytes(digits).all((b) => h.is_ascii_digit(b)));
+            wanted15 = h.len(digits) >= 6 || (short && !/^[0-9]*$/.test(digits));
           }
         }
         found14 = h.map(
@@ -195,7 +199,7 @@ export function codes(body, forms, short, most) {
           let length = value19[2];
 
           if (
-            !h.iter(out).any((arg20) => {
+            !h.any(h.iter(out), (arg20) => {
               let known = arg20[0];
               return h.equal(known, written);
             })
@@ -222,7 +226,7 @@ export class Colors {
       return undefined;
     }
 
-    let most = Math.min(h.integer(Math.max(this.host.integer("most"), 1)), indexLib.Mark.MAX);
+    let most = Math.min(h.integer(Math.max(hostLib.integer(this.host, "most"), 1)), indexLib.Mark.MAX);
     let found = codes(request.body, this.host.string("forms"), this.host.boolean("short_hex"), most);
     if (h.is_empty(found)) {
       return undefined;

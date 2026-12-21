@@ -8,9 +8,10 @@ export const AGAIN_MS = 1000;
 export function camera_on(call) {
   return (
     (h.as_bool(call?.["video"]) ?? false) ||
-    h
-      .iter(h.as_array(call?.["people"]))
-      .any((p) => (h.as_bool(p?.["own"]) ?? false) && (h.as_bool(p?.["video"]) ?? false))
+    h.any(
+      h.iter(h.as_array(call?.["people"])),
+      (p) => (h.as_bool(p?.["own"]) ?? false) && (h.as_bool(p?.["video"]) ?? false),
+    )
   );
 }
 export function must_stop(mode, window_s, joined_at, now) {
@@ -82,7 +83,9 @@ export class DisableCameras {
       return undefined;
     }
 
-    if (!must_stop(this.host.string("mode"), this.host.integer("join_seconds"), this.joined_at, at)) {
+    if (
+      !must_stop(this.host.string("mode"), hostLib.integer(this.host, "join_seconds"), this.joined_at, at)
+    ) {
       return undefined;
     }
 

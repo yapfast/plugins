@@ -17,7 +17,7 @@ export function read_line(line) {
       ["Competing in ", "competing"],
     ];
     let value2 = h.requireValue(
-      h.iter(prefixes).find_map((arg1) => {
+      h.find_map(h.iter(prefixes), (arg1) => {
         try {
           let prefix = arg1[0];
           let kind = arg1[1];
@@ -80,9 +80,9 @@ export function badge_parts(activities, special_first, names) {
     for (const item7 of h.items(sorted)) {
       let kind = item7[0];
       if (
-        !h
-          .iter(kinds)
-          .any((seen) => h.equal(Kind.prototype.$mark.call(seen), Kind.prototype.$mark.call(kind)))
+        !h.any(h.iter(kinds), (seen) =>
+          h.equal(Kind.prototype.$mark.call(seen), Kind.prototype.$mark.call(kind)),
+        )
       ) {
         kinds = h.append(kinds, kind);
       }
@@ -135,8 +135,8 @@ export class Activities {
     this.started = true;
     this.host.load(manifest);
     this.host.read_all();
-    this.ignored_people = this.host.get("ignored_people") ?? [];
-    this.ignored_activities = this.host.get("ignored_activities") ?? [];
+    this.ignored_people = hostLib.get(this.host, "ignored_people") ?? [];
+    this.ignored_activities = hostLib.get(this.host, "ignored_activities") ?? [];
     this.$draw_page();
   }
   $read_members() {
@@ -207,14 +207,14 @@ export class Activities {
     }
   }
   $ignored(person) {
-    return h
-      .iter(this.ignored_people)
-      .any((ignored) => h.equal(textLib.discord_id(ignored.id) ?? ignored.id, person));
+    return h.any(h.iter(this.ignored_people), (ignored) =>
+      h.equal(textLib.discord_id(ignored.id) ?? ignored.id, person),
+    );
   }
   $wanted(kind, name) {
     return (
       this.host.boolean(Kind.prototype.$setting.call(kind)) &&
-      !h.iter(this.ignored_activities).any((ignored) => h.eq_ignore_ascii_case(ignored, name))
+      !h.any(h.iter(this.ignored_activities), (ignored) => h.eq_ignore_ascii_case(ignored, name))
     );
   }
   $reply(tag, answer) {
@@ -227,7 +227,7 @@ export class Activities {
         ((friends = value17.ok), true)
       ) {
         this.friends = h.collect(
-          h.iter(friends).filter_map((friend) => {
+          h.filter_map(h.iter(friends), (friend) => {
             try {
               return Object.assign(new Person(), {
                 id: h.requireValue(h.as_str(friend?.["id"])),
@@ -255,7 +255,7 @@ export class Activities {
       ]),
     );
     let people = h.collect(
-      h.map(h.iter(this.ignored_people).enumerate(), (arg18) => {
+      h.map(h.enumerate(h.iter(this.ignored_people)), (arg18) => {
         let index = arg18[0];
         let person = arg18[1];
         return uiLib.row([
@@ -293,7 +293,7 @@ export class Activities {
         h.map(h.iter(candidates), (person) => [h.clone(person.name), h.clone(person.avatar)]),
       );
       let chosen19;
-      if (h.iter(candidates).any((person) => h.equal(person.name, this.pick_person))) {
+      if (h.any(h.iter(candidates), (person) => h.equal(person.name, this.pick_person))) {
         chosen19 = h.as_str(this.pick_person);
       } else {
         chosen19 = h.as_str(options[0][0]);
@@ -311,7 +311,7 @@ export class Activities {
     }
 
     let activities = h.collect(
-      h.map(h.iter(this.ignored_activities).enumerate(), (arg20) => {
+      h.map(h.enumerate(h.iter(this.ignored_activities)), (arg20) => {
         let index = arg20[0];
         let name = arg20[1];
         return uiLib.row([
@@ -375,7 +375,7 @@ export class Activities {
     for (const item22 of h.items(this.names)) {
       let id = item22[0];
       let name = item22[1];
-      if (!h.iter(all).any((person) => h.equal(textLib.discord_id(person.id) ?? person.id, id))) {
+      if (!h.any(h.iter(all), (person) => h.equal(textLib.discord_id(person.id) ?? person.id, id))) {
         all = h.append(
           all,
           Object.assign(new Person(), {
@@ -392,8 +392,8 @@ export class Activities {
     return all;
   }
   $save_lists() {
-    this.host.put("ignored_people", this.ignored_people);
-    this.host.put("ignored_activities", this.ignored_activities);
+    hostLib.put(this.host, "ignored_people", this.ignored_people);
+    hostLib.put(this.host, "ignored_activities", this.ignored_activities);
     this.$draw_page();
   }
   $page_input(id, value) {
@@ -548,9 +548,9 @@ export class Activities {
             let value33;
             let index;
             if (
-              ((value33 = h
-                .iter(this.ignored_people)
-                .position((person) => h.equal(textLib.discord_id(person.id) ?? person.id, id))),
+              ((value33 = h.position(h.iter(this.ignored_people), (person) =>
+                h.equal(textLib.discord_id(person.id) ?? person.id, id),
+              )),
               value33 != null) &&
               ((index = value33), true)
             ) {

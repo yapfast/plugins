@@ -30,7 +30,7 @@ export const SECTIONS = [
 ];
 export function rules(host) {
   let out = [];
-  for (const item1 of h.items(host.rows("extra"))) {
+  for (const item1 of h.items(hostLib.rows(host, "extra"))) {
     let row = item1;
     if (!hostLib.flag(row, "on", true)) {
       continue;
@@ -112,14 +112,13 @@ export function pick(rules7, click) {
 export function waits(rules8, click) {
   return (
     click.clicks < 2 &&
-    h
-      .iter(rules8)
-      .any(
-        (rule) =>
-          h.equal(rule.clicks, 2) &&
-          h.equal(rule.keys, Keys.of(click)) &&
-          Whose.prototype.$fits.call(rule.whose, click.own),
-      )
+    h.any(
+      h.iter(rules8),
+      (rule) =>
+        h.equal(rule.clicks, 2) &&
+        h.equal(rule.keys, Keys.of(click)) &&
+        Whose.prototype.$fits.call(rule.whose, click.own),
+    )
   );
 }
 export function second_of_two(last, click, now, window) {
@@ -186,9 +185,9 @@ export function emoji(text) {
       ((name = value15[0]), true) &&
       ((id = value15[1]), true) &&
       !h.is_empty(name) &&
-      h.chars(name).all((c) => h.is_alphanumeric(c) || h.equal(c, "_") || h.equal(c, "-")) &&
+      h.all(h.chars(name), (c) => h.is_alphanumeric(c) || h.equal(c, "_") || h.equal(c, "-")) &&
       !h.is_empty(id) &&
-      h.chars(id).all((c) => h.is_ascii_digit(c))
+      h.all(h.chars(id), (c) => h.is_ascii_digit(c))
     ) {
       return `${name}:${id}`;
     }
@@ -205,7 +204,10 @@ export function reactions(primary, more, extra) {
 
   let out = [];
   for (const item17 of h.items(
-    h.iter_once(primary).chain(h.split(extra16, (c) => h.is_whitespace(c) || h.equal(c, ","))),
+    h.chain(
+      h.iter_once(primary),
+      h.split(extra16, (c) => h.is_whitespace(c) || h.equal(c, ",")),
+    ),
   )) {
     let one = item17;
     {
@@ -291,7 +293,7 @@ export class MessageClickActions {
   reacting = [];
   $page() {
     let rows = [];
-    if (h.iter(rules(this.host)).any((rule) => h.equal(rule.action, "Delete"))) {
+    if (h.any(h.iter(rules(this.host)), (rule) => h.equal(rule.action, "Delete"))) {
       rows = h.append(
         rows,
         uiLib.row([
@@ -392,7 +394,7 @@ export class MessageClickActions {
 
     let rules30 = rules(this.host);
     let now = event.at;
-    let window = h.integer(Math.max(this.host.integer("click_timeout"), 100)) + 200;
+    let window = h.integer(Math.max(hostLib.integer(this.host, "click_timeout"), 100)) + 200;
     if (click.$double()) {
       this.waiting = undefined;
       this.last_click = undefined;
@@ -441,7 +443,10 @@ export class MessageClickActions {
       this.count += 1;
       let id = this.count;
       this.waiting = [id, room, click, action];
-      h.timers_after(h.integer(h.clamp(this.host.integer("click_timeout"), 100, 1000)), `click:${id}`);
+      h.timers_after(
+        h.integer(h.clamp(hostLib.integer(this.host, "click_timeout"), 100, 1000)),
+        `click:${id}`,
+      );
     } else {
       this.$run(room, click, action);
     }

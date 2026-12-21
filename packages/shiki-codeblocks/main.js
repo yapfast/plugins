@@ -905,7 +905,7 @@ export function colour(text, language2, options) {
         continue;
       }
     }
-    if (h.iter(language2.line_comments).any((open) => starts(at, open))) {
+    if (h.any(h.iter(language2.line_comments), (open) => starts(at, open))) {
       let end = at;
       while (end < h.len(chars) && !h.equal(chars[end], "\n")) {
         end += 1;
@@ -1112,7 +1112,7 @@ export class Shiki {
   $code_block(request) {
     let named = (request.language ?? "").trim().toLowerCase();
     let skip = this.host.string("skip").toLowerCase();
-    if (!h.is_empty(named) && h.split(skip, ",").any((one) => h.equal(one.trim(), named))) {
+    if (!h.is_empty(named) && h.any(h.split(skip, ","), (one) => h.equal(one.trim(), named))) {
       return undefined;
     }
 
@@ -1138,7 +1138,7 @@ export class Shiki {
     let spans = colour(request.text, language17, options);
     if (
       h.is_empty(spans) ||
-      h.iter(spans).all((arg20) => {
+      h.all(h.iter(spans), (arg20) => {
         let tone = arg20[0];
         return h.equal(tone, "plain");
       })

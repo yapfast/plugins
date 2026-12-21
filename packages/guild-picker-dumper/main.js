@@ -434,7 +434,7 @@ export class Dumper {
     this.$put(name, item.kind, bytes25);
   }
   $part_bytes() {
-    return h.integer(h.clamp(this.host.integer("part_kb"), 64, 740)) << 10;
+    return h.integer(h.clamp(hostLib.integer(this.host, "part_kb"), 64, 740)) << 10;
   }
   $put(name, kind, bytes) {
     let zipped = !h.equal(this.host.string("packing"), "files");
@@ -539,7 +539,7 @@ export class Dumper {
           let value = value36.ok;
 
           this.servers = h.collect(
-            h.iter(h.as_array(value)).filter_map((server) => {
+            h.filter_map(h.iter(h.as_array(value)), (server) => {
               try {
                 return [
                   textLib.discord_id(h.requireValue(h.as_str(server?.["id"]))) ?? "",

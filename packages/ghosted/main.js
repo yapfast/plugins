@@ -68,12 +68,12 @@ export class Ghosted {
   badged = [];
   $load() {
     if (!this.loaded) {
-      this.ghosts = this.host.get(KEY) ?? [];
+      this.ghosts = hostLib.get(this.host, KEY) ?? [];
       this.loaded = true;
     }
   }
   $save() {
-    this.host.put(KEY, this.ghosts);
+    hostLib.put(this.host, KEY, this.ghosts);
   }
   $limit() {
     return h.parse(this.host.string("max_inactive")) ?? 0;
@@ -82,10 +82,7 @@ export class Ghosted {
     const value5 = this.host.setting("exempt_people");
     if (value5 != null && Array.isArray(value5)) {
       let list = value5;
-      return h
-        .iter(list)
-        .filter_map(h.as_str)
-        .any((one) => h.equal(one, person));
+      return h.any(h.filter_map(h.iter(list), h.as_str), (one) => h.equal(one, person));
     } else if (value5 != null && typeof value5 === "string") {
       let one = value5;
       return h.equal(one, person);
@@ -110,7 +107,7 @@ export class Ghosted {
 
     let mark = railLib.PlaceMark.rail_item(ACTION)
       .$icon(this.host.string("icon"))
-      .$unread(this.host.boolean("question_dot") && h.iter(this.ghosts).any((g) => g.question));
+      .$unread(this.host.boolean("question_dot") && h.any(h.iter(this.ghosts), (g) => g.question));
     if (this.host.boolean("badge") && !h.is_empty(this.ghosts)) {
       mark = mark.$badge(lookLib.MemberBadge.new_(h.to_string(h.len(this.ghosts)), "accent"));
     }
@@ -146,7 +143,7 @@ export class Ghosted {
     for (const item8 of h.items(h.take(this.badged, (next) => (this.badged = next)))) {
       let room = item8;
       if (
-        !h.iter(wanted7).any((arg9) => {
+        !h.any(h.iter(wanted7), (arg9) => {
           let wanted10 = arg9[0];
           return h.equal(wanted10, room);
         })

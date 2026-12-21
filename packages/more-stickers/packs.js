@@ -3,7 +3,7 @@ export const CDN = "https://stickershop.line-scdn.net";
 export function line_pack(text) {
   let text1 = text.trim();
   let ok_id = (id) =>
-    !h.is_empty(id) && h.len(id) <= 40 && h.bytes(id).all((b) => h.is_ascii_alphanumeric(b));
+    !h.is_empty(id) && h.len(id) <= 40 && h.all(h.bytes(id), (b) => h.is_ascii_alphanumeric(b));
   for (const item2 of h.items([
     ["/stickershop/product/", false],
     ["/emojishop/product/", true],
@@ -35,11 +35,11 @@ export function line_pack(text) {
       }
     }
   }
-  if (!h.is_empty(text1) && h.len(text1) <= 12 && h.bytes(text1).all((b) => h.is_ascii_digit(b))) {
+  if (!h.is_empty(text1) && h.len(text1) <= 12 && /^[0-9]*$/.test(text1)) {
     return { variant: "Stickers", data: text1 };
   }
 
-  if (h.equal(h.len(text1), 24) && h.bytes(text1).all((b) => h.is_ascii_hexdigit(b))) {
+  if (h.equal(h.len(text1), 24) && h.all(h.bytes(text1), (b) => h.is_ascii_hexdigit(b))) {
     return { variant: "Emoji", data: text1.toLowerCase() };
   }
 
@@ -61,7 +61,7 @@ export function line_pack_in_html(html) {
       let at = h.find(html, shop);
       if (at != null) {
         let id = h.joinText(
-          h.chars(html.slice(at + h.len(shop), undefined)).take_while(h.is_ascii_alphanumeric),
+          h.take_while(h.chars(html.slice(at + h.len(shop), undefined)), h.is_ascii_alphanumeric),
         );
         if (
           !h.is_empty(id) &&
@@ -139,7 +139,7 @@ export function localized(names, language) {
       keys12 = [other];
     }
   }
-  for (const item14 of h.items(h.iter(keys12).chain(["en"]))) {
+  for (const item14 of h.items(h.chain(h.iter(keys12), ["en"]))) {
     let key = item14;
     {
       let value15;
@@ -152,7 +152,7 @@ export function localized(names, language) {
       }
     }
   }
-  return h.and_then(h.as_object(names), (all) => h.values(all).find_map(h.as_str)) ?? "";
+  return h.and_then(h.as_object(names), (all) => h.find_map(h.values(all), h.as_str)) ?? "";
 }
 export function sticker_pack(id, meta, language) {
   try {
@@ -162,7 +162,7 @@ export function sticker_pack(id, meta, language) {
       h.equal(meta?.["hasAnimation"], true) || h.contains(kind, "ANIMATION") || h.contains(kind, "POPUP");
     let pack = `line:${id}`;
     let list = h.collect(
-      h.iter(stickers).filter_map((sticker) => {
+      h.filter_map(h.iter(stickers), (sticker) => {
         let sid16;
         {
           const value17 = sticker?.["id"];
@@ -213,7 +213,7 @@ export function emoji_pack(id, meta, title) {
     let orders = h.requireValue(h.as_array(meta?.["orders"]));
     let pack = `line-emoji:${id}`;
     let stickers = h.collect(
-      h.map(h.iter(orders).filter_map(h.as_str), (order) =>
+      h.map(h.filter_map(h.iter(orders), h.as_str), (order) =>
         Object.assign(new Sticker(), {
           id: `${id}:${order}`,
           title: h.as_str(meta?.["altTexts"][order]) ?? order,
@@ -304,7 +304,7 @@ export function import_(text) {
       let item = item25;
       let id = h.as_str(item?.["id"]) ?? "";
       let stickers = h.collect(
-        h.iter(h.as_array(item?.["stickers"])).filter_map((sticker) => {
+        h.filter_map(h.iter(h.as_array(item?.["stickers"])), (sticker) => {
           try {
             let image = h.requireValue(
               h.filter(h.as_str(sticker?.["image"]), (image) => h.starts_with(image, "https://")),

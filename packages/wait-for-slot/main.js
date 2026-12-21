@@ -84,7 +84,7 @@ export class WaitForSlot {
         this.$sound_arrived(answer);
       }
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "notification_sound"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "notification_sound"))) {
       this.$download();
     }
   }

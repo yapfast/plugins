@@ -22,12 +22,12 @@ export function server_of(room) {
   );
 }
 export function listed(scope, room) {
-  if (h.iter(scope.channels).any((channel) => h.equal(channel.id, room))) {
+  if (h.any(h.iter(scope.channels), (channel) => h.equal(channel.id, room))) {
     return "Channel";
   } else {
     if (
       h.is_some_and(server_of(room), (server) =>
-        h.iter(scope.servers).any((listed2) => h.equal(listed2.id, server)),
+        h.any(h.iter(scope.servers), (listed2) => h.equal(listed2.id, server)),
       )
     ) {
       return "Server";
@@ -133,8 +133,8 @@ export class Typing {
       scope: this.picker.scope,
       in_voice: this.host.boolean("in_voice"),
       voice_room: this.voice_room,
-      after_servers: h.integer(Math.max(this.host.integer("after_servers"), 0)),
-      after_dms: h.integer(Math.max(this.host.integer("after_dms"), 0)),
+      after_servers: h.integer(Math.max(hostLib.integer(this.host, "after_servers"), 0)),
+      after_dms: h.integer(Math.max(hostLib.integer(this.host, "after_dms"), 0)),
       last_sent: h.get(this.sent, room),
       now: now,
     });
@@ -142,29 +142,29 @@ export class Typing {
   }
   $save() {
     let scope = h.clone(this.picker.scope);
-    this.host.put(this.picker.$name(), scope);
+    hostLib.put(this.host, this.picker.$name(), scope);
   }
   $window_ms(room) {
     let seconds9;
     if (textLib.is_dm(room)) {
-      seconds9 = this.host.integer("after_dms");
+      seconds9 = hostLib.integer(this.host, "after_dms");
     } else {
-      seconds9 = this.host.integer("after_servers");
+      seconds9 = hostLib.integer(this.host, "after_servers");
     }
 
     return h.integer(Math.max(seconds9, 0)) * 1000;
   }
   $arm_window(now) {
-    let next = h
-      .filter(
+    let next = h.min(
+      h.filter(
         h.map(h.iter(this.sent), (arg10) => {
           let room = arg10[0];
           let at = arg10[1];
           return h.saturating_add(at, this.$window_ms(room));
         }),
         (end) => end > now,
-      )
-      .min();
+      ),
+    );
     {
       let end = next;
       if (end != null) {
@@ -252,7 +252,7 @@ export class Typing {
     }
     let server = value16;
     let name = h.otherwise(h.clone(h.get(this.picker.server_names, server)), () => "this server");
-    if (h.iter(this.picker.scope.servers).any((listed17) => h.equal(listed17.id, server))) {
+    if (h.any(h.iter(this.picker.scope.servers), (listed17) => h.equal(listed17.id, server))) {
       h.retain(this.picker.scope.servers, (listed18) => !h.equal(listed18.id, server));
     } else {
       let icon = h.clone(h.get(this.picker.server_icons, server)) ?? "";
@@ -518,9 +518,9 @@ export class Typing {
         if (((value30 = hook.subject.draft), value30 != null) && ((draft = value30), true)) {
           let window31;
           if (textLib.is_dm(draft.room)) {
-            window31 = this.host.integer("after_dms");
+            window31 = hostLib.integer(this.host, "after_dms");
           } else {
-            window31 = this.host.integer("after_servers");
+            window31 = hostLib.integer(this.host, "after_servers");
           }
 
           if (window31 > 0) {

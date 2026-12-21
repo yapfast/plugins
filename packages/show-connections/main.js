@@ -46,13 +46,10 @@ export function service_key(kind) {
   let kind1 = kind.trim().toLowerCase();
   let kind2 = h.otherwise(h.strip_suffix(kind1, "_legacy"), () => h.strip_suffix(kind1, "-stg")) ?? kind1;
   if (
-    h
-      .iter(KNOWN)
-      .chain(NAMED)
-      .any((arg3) => {
-        let key = arg3[0];
-        return h.equal(key, kind2);
-      })
+    h.any(h.chain(h.iter(KNOWN), NAMED), (arg3) => {
+      let key = arg3[0];
+      return h.equal(key, kind2);
+    })
   ) {
     return kind2;
   } else {
@@ -65,7 +62,7 @@ export function service_name(kind) {
     let value4;
     let name;
     if (
-      ((value4 = h.find(h.iter(KNOWN).chain(NAMED), (arg5) => {
+      ((value4 = h.find(h.chain(h.iter(KNOWN), NAMED), (arg5) => {
         let known = arg5[0];
         return h.equal(known, key);
       })),
@@ -80,7 +77,7 @@ export function service_name(kind) {
     const value6 = chars.next();
     if (value6 != null) {
       let first = value6;
-      return h.joinText(h.chars(first.toUpperCase()).chain(chars));
+      return h.joinText(h.chain(h.chars(first.toUpperCase()), chars));
     } else if (value6 == null) {
       return "Account";
     }
@@ -95,7 +92,7 @@ export function variant(theme) {
 }
 export function logo(kind, theme) {
   let key = service_key(kind);
-  return h.iter(KNOWN).any((arg7) => {
+  return h.any(h.iter(KNOWN), (arg7) => {
     let known = arg7[0];
     return h.equal(known, key);
   })
@@ -118,7 +115,7 @@ export function keep_orgs(kept, login, entry) {
   h.insert(kept, login.toLowerCase(), entry);
   while (h.len(kept) > MAX_KEPT_ORGS) {
     let value14 = h.map(
-      h.iter(kept).min_by_key((arg12) => {
+      h.min_by_key(h.iter(kept), (arg12) => {
         let entry13 = arg12[1];
         return entry13.at;
       }),
@@ -163,7 +160,7 @@ export function valid_login(login) {
   return (
     !h.is_empty(login) &&
     h.len(login) <= 39 &&
-    h.bytes(login).all((byte) => h.is_ascii_alphanumeric(byte) || h.equal(byte, "-".charCodeAt(0)))
+    h.all(h.bytes(login), (byte) => h.is_ascii_alphanumeric(byte) || h.equal(byte, "-".charCodeAt(0)))
   );
 }
 export function tooltip(conn, service, verified, copies) {
@@ -281,7 +278,7 @@ export class ShowConnections {
   $listed() {
     return h.collect(
       h.filter(
-        h.map(h.iter(this.host.rows("services")), (row) => hostLib.field(row, "service")),
+        h.map(h.iter(hostLib.rows(this.host, "services")), (row) => hostLib.field(row, "service")),
         (key) => !h.is_empty(key),
       ),
     );
@@ -307,7 +304,7 @@ export class ShowConnections {
     }
   }
   $read(person, entry) {
-    let minutes = h.integer(Math.max(this.host.integer("cache_minutes"), 0));
+    let minutes = h.integer(Math.max(hostLib.integer(this.host, "cache_minutes"), 0));
     let now = hostLib.now_ms();
     {
       let value21;
@@ -379,7 +376,7 @@ export class ShowConnections {
               let profile = value28.ok;
 
               entry.conns = h.collect(
-                h.iter(h.as_array(profile?.["connections"])).filter_map((c) => {
+                h.filter_map(h.iter(h.as_array(profile?.["connections"])), (c) => {
                   try {
                     let name = h.requireValue(h.as_str(c?.["name"])).trim();
                     return !h.is_empty(name)
@@ -424,13 +421,13 @@ export class ShowConnections {
           {
             let orgs31 = orgs;
             if (orgs31 != null) {
-              let kept = this.host.get("orgs") ?? Object.create(null);
+              let kept = hostLib.get(this.host, "orgs") ?? Object.create(null);
               keep_orgs(
                 kept,
                 login,
                 Object.assign(new KeptOrgs(), { at: hostLib.now_ms(), orgs: h.clone(orgs31) }),
               );
-              this.host.put("orgs", kept);
+              hostLib.put(this.host, "orgs", kept);
               {
                 let entry = h.get_mut(this.loaded, person);
                 if (entry != null) {
@@ -464,7 +461,7 @@ export class ShowConnections {
       return h.collect(
         h.map(
           h.filter(
-            h.iter(list).filter_map((org) => h.as_str(org?.["login"])),
+            h.filter_map(h.iter(list), (org) => h.as_str(org?.["login"])),
             (login) => valid_login(login),
           ),
           h.to_owned,
@@ -505,9 +502,9 @@ export class ShowConnections {
       return;
     }
     let login = value35;
-    let minutes = h.integer(Math.max(this.host.integer("cache_minutes"), 0));
+    let minutes = h.integer(Math.max(hostLib.integer(this.host, "cache_minutes"), 0));
     let now = hostLib.now_ms();
-    let kept = h.and_then(this.host.get("orgs"), (arg36) => {
+    let kept = h.and_then(hostLib.get(this.host, "orgs"), (arg36) => {
       let all = arg36;
       return h.remove(all, login.toLowerCase());
     });
@@ -607,7 +604,7 @@ export class ShowConnections {
     let verified = this.host.boolean("show_verified");
     let service = this.host.boolean("tooltip_service");
     let copy_all = h.equal(this.host.string("click"), "copy");
-    let max = h.integer(Math.max(this.host.integer("max_shown"), 0));
+    let max = h.integer(Math.max(hostLib.integer(this.host, "max_shown"), 0));
     let value48 = (() => {
       if (max > 0 && h.len(shown) > max) {
         return h.split_at(shown, max);
@@ -663,7 +660,7 @@ export class ShowConnections {
         rows = h.append(rows, uiLib.row([uiLib.tip(uiLib.muted(`+${h.len(rest)} more`), names_of(rest))]));
       }
     } else {
-      let size = h.clamp(this.host.integer("icon_size"), 8, 128);
+      let size = h.clamp(hostLib.integer(this.host, "icon_size"), 8, 128);
       let between = spacers(this.host.string("icon_spacing"));
       let cells = [];
       let logo_cell = (src, alt, id, hover, ring) => {
@@ -723,7 +720,7 @@ export class ShowConnections {
         );
       }
       let row = [];
-      for (const item56 of h.items(h.iter(cells).enumerate())) {
+      for (const item56 of h.items(h.enumerate(h.iter(cells)))) {
         let index = item56[0];
         let cell = item56[1];
         if (index > 0) {

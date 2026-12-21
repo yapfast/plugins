@@ -29,9 +29,10 @@ export function is_stage(room) {
   return h.is_some_and(
     h.and_then(rooms, (rooms3) => h.clone(h.as_array(rooms3))),
     (rooms2) =>
-      h
-        .iter(rooms2)
-        .any((r) => h.equal(h.as_str(r?.["room"]), room) && h.equal(h.as_str(r?.["kind"]), "stage")),
+      h.any(
+        h.iter(rooms2),
+        (r) => h.equal(h.as_str(r?.["room"]), room) && h.equal(h.as_str(r?.["kind"]), "stage"),
+      ),
   );
 }
 export function streaming() {
@@ -65,7 +66,7 @@ export class Instant {
       return;
     }
 
-    let value5 = quality(this.host.string("resolution"), this.host.integer("fps"));
+    let value5 = quality(this.host.string("resolution"), hostLib.integer(this.host, "fps"));
     let resolution = value5[0];
     let fps = value5[1];
     let name = this.host.string("source_name");

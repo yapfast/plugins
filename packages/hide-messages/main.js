@@ -18,12 +18,12 @@ export class Hide {
   loaded = false;
   $load() {
     if (!this.loaded) {
-      this.hidden = this.host.get("hidden") ?? new Hidden();
+      this.hidden = hostLib.get(this.host, "hidden") ?? new Hidden();
       this.loaded = true;
     }
   }
   $save() {
-    this.host.put("hidden", this.hidden);
+    hostLib.put(this.host, "hidden", this.hidden);
     indexLib.redecorate();
   }
   $draw() {
@@ -51,7 +51,7 @@ export class Hide {
     this.host.load(manifest);
     this.host.read_all();
     if (activation.state == null) {
-      this.host.remove("hidden");
+      hostLib.remove(this.host, "hidden");
       this.loaded = true;
     }
 

@@ -256,7 +256,7 @@ export function readable(text) {
       }
       let close = value11;
       let inside = after.slice(0, close);
-      let digits = (s) => !h.is_empty(s) && h.bytes(s).all((b) => h.is_ascii_digit(b));
+      let digits = (s) => !h.is_empty(s) && /^[0-9]*$/.test(s);
       let replaced12;
       if (h.is_some_and(h.strip_prefix(inside, "@&"), digits)) {
         replaced12 = "@role";
@@ -424,7 +424,7 @@ export class LastMessageDate {
       }),
       channel: this.host.boolean("channel"),
       snippet: this.host.boolean("snippet"),
-      snippet_length: h.integer(h.clamp(this.host.integer("snippet_length"), 10, 300)),
+      snippet_length: h.integer(h.clamp(hostLib.integer(this.host, "snippet_length"), 10, 300)),
     });
   }
   $page() {
@@ -604,7 +604,7 @@ export class LastMessageDate {
         look.shown = "Loading";
       }
     }
-    if (!h.equal(this.asking, person) && !h.iter(this.queue).any((queued) => h.equal(queued, person))) {
+    if (!h.equal(this.asking, person) && !h.any(h.iter(this.queue), (queued) => h.equal(queued, person))) {
       h.push_back(this.queue, person);
     }
 
@@ -927,7 +927,7 @@ export class LastMessageDate {
     let places = h.collect(
       h.map(
         h.filter(
-          h.keys(this.kept).filter_map((key82) => h.rsplit_once(key82, "|")),
+          h.filter_map(h.keys(this.kept), (key82) => h.rsplit_once(key82, "|")),
           (arg80) => {
             let place = arg80[0];
             let person = arg80[1];

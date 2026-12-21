@@ -23,8 +23,7 @@ export function activities(given, keep) {
 export function rewrite_activities(given, change) {
   let changed = h.collect(
     h
-      .iter(given)
-      .filter_map((activity) => {
+      .filter_map(h.iter(given), (activity) => {
         if (is_custom_status(activity)) {
           return h.clone(activity);
         } else {

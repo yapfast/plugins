@@ -49,7 +49,7 @@ export function imported(text) {
     }
     let overrides = value3;
     return h.collect(
-      h.iter(overrides).filter_map((setting) => {
+      h.filter_map(h.iter(overrides), (setting) => {
         try {
           return [h.requireValue(h.as_str(setting?.["id"])), Override.read(setting)];
         } catch (error) {
@@ -113,17 +113,17 @@ export class Sounds {
   reading = undefined;
   said = false;
   $over(id) {
-    return h.map(this.host.get(`o.${id}`), (value) => Override.read(value)) ?? Override.default_();
+    return h.map(hostLib.get(this.host, `o.${id}`), (value) => Override.read(value)) ?? Override.default_();
   }
   $put_over(id, over) {
-    this.host.put(`o.${id}`, over.$write());
+    hostLib.put(this.host, `o.${id}`, over.$write());
   }
   $files() {
     try {
       return h.collect(
-        h
-          .iter(h.and_then(this.host.get("files"), (files) => h.clone(h.as_array(files))) ?? [])
-          .filter_map((file) => {
+        h.filter_map(
+          h.iter(h.and_then(hostLib.get(this.host, "files"), (files) => h.clone(h.as_array(files))) ?? []),
+          (file) => {
             try {
               return [
                 h.requireValue(h.as_str(file?.["id"])),
@@ -133,7 +133,8 @@ export class Sounds {
             } catch (error) {
               return h.propagate(error);
             }
-          }),
+          },
+        ),
       );
     } catch (error) {
       return h.propagate(error);
@@ -151,7 +152,7 @@ export class Sounds {
       let whole = "";
       for (const item7 of h.items(h.range(0, chunks))) {
         let at = item7;
-        whole += h.requireValue(this.host.get(`file.${id}.${at}`));
+        whole += h.requireValue(hostLib.get(this.host, `file.${id}.${at}`));
       }
       return whole;
     } catch (error) {
@@ -283,7 +284,7 @@ export class Sounds {
       let buttons = [uiLib.small(uiLib.secondary(`upload.${id}`, "Upload new"))];
       if (
         h.is_some_and(over.file, (file) =>
-          h.iter(files).any((arg21) => {
+          h.any(h.iter(files), (arg21) => {
             let known = arg21[0];
             return h.equal(known, file);
           }),
@@ -479,7 +480,7 @@ export class Sounds {
     }
   }
   $drop_file(id) {
-    let files = h.and_then(this.host.get("files"), (v) => h.clone(h.as_array(v))) ?? [];
+    let files = h.and_then(hostLib.get(this.host, "files"), (v) => h.clone(h.as_array(v))) ?? [];
     let chunks = h.map_or(
       h.find(h.iter(this.$files()), (arg46) => {
         let known = arg46[0];
@@ -492,39 +493,38 @@ export class Sounds {
       },
     );
     h.retain(files, (file) => !h.equal(h.as_str(file?.["id"]), id));
-    this.host.put("files", files);
+    hostLib.put(this.host, "files", files);
     for (const item47 of h.items(h.range(0, chunks))) {
       let at = item47;
-      this.host.remove(`file.${id}.${at}`);
+      hostLib.remove(this.host, `file.${id}.${at}`);
     }
   }
   $keep_file(name, bytes) {
     try {
-      let files = h.and_then(this.host.get("files"), (v) => h.clone(h.as_array(v))) ?? [];
+      let files = h.and_then(hostLib.get(this.host, "files"), (v) => h.clone(h.as_array(v))) ?? [];
       let id = h.to_string(
         h.map_or(
-          h
-            .iter(files)
-            .filter_map((file) => {
+          h.max(
+            h.filter_map(h.iter(files), (file) => {
               try {
                 return h.ok(h.parse(h.requireValue(h.as_str(file?.["id"]))));
               } catch (error) {
                 return h.propagate(error);
               }
-            })
-            .max(),
+            }),
+          ),
           1,
           (n) => n + 1,
         ),
       );
       let chunks = h.collect(h.chunks(bytes, CHUNK));
-      for (const item48 of h.items(h.iter(chunks).enumerate())) {
+      for (const item48 of h.items(h.enumerate(h.iter(chunks)))) {
         let at = item48[0];
         let chunk = item48[1];
-        this.host.put(`file.${id}.${at}`, h.base64_encode(chunk));
+        hostLib.put(this.host, `file.${id}.${at}`, h.base64_encode(chunk));
       }
       files = h.append(files, { id: id, name: uiLib.clip(name, 60), chunks: h.len(chunks) });
-      this.host.put("files", files);
+      hostLib.put(this.host, "files", files);
       return id;
     } catch (error) {
       return h.propagate(error);
@@ -532,7 +532,7 @@ export class Sounds {
   }
   $export() {
     let overrides = h.collect(
-      h.iter(SOUNDS).filter_map((arg49) => {
+      h.filter_map(h.iter(SOUNDS), (arg49) => {
         let id = arg49[2];
         let over = this.$over(id);
         return over.enabled || !h.equal(over.selected, "default")
@@ -614,7 +614,7 @@ export class Sounds {
             let id = item57[0];
             let over = item57[1];
             if (
-              h.iter(SOUNDS).any((arg58) => {
+              h.any(h.iter(SOUNDS), (arg58) => {
                 let known = arg58[2];
                 return h.equal(known, id);
               })

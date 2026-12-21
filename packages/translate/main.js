@@ -22,7 +22,7 @@ export const SHOWN = 64;
 export const DETECT = "Detect language";
 export function language_options(auto, find, current) {
   let find1 = find.trim().toLowerCase();
-  let all = h.iter(auto ? ["auto", DETECT] : undefined).chain(h.iter(languagesLib.LANGUAGES));
+  let all = h.chain(h.iter(auto ? ["auto", DETECT] : undefined), h.iter(languagesLib.LANGUAGES));
   let shown = h.collect(
     h.map(
       h.filter(all, (arg3) => {
@@ -41,7 +41,7 @@ export function language_options(auto, find, current) {
   );
   if (
     !h.is_empty(current) &&
-    !h.iter(shown).any((arg4) => {
+    !h.any(h.iter(shown), (arg4) => {
       let code = arg4[0];
       return h.eq_ignore_ascii_case(code, current);
     })
@@ -130,7 +130,7 @@ export function protect(text, prefixes) {
 
   let words = h.collect(
     h.map(h.split(text, " "), (word) => {
-      if (h.iter(prefixes).any((prefix) => !h.is_empty(word) && h.starts_with(word, h.as_str(prefix)))) {
+      if (h.any(h.iter(prefixes), (prefix) => !h.is_empty(word) && h.starts_with(word, h.as_str(prefix)))) {
         excepts = h.append(excepts, word);
         return `{{${excepts.length - 1}}}`;
       } else {
@@ -142,10 +142,10 @@ export function protect(text, prefixes) {
 }
 export function restore(text, excepts, prefixes) {
   let out = text;
-  for (const item9 of h.items(h.iter(excepts).enumerate())) {
+  for (const item9 of h.items(h.enumerate(h.iter(excepts)))) {
     let n = item9[0];
     let word = item9[1];
-    let bare = h.iter(prefixes).find_map((prefix) => h.strip_prefix(word, h.as_str(prefix))) ?? word;
+    let bare = h.find_map(h.iter(prefixes), (prefix) => h.strip_prefix(word, h.as_str(prefix))) ?? word;
     let mark = `{{${n}}}`;
     let found = h.find(h.iter([h.clone(mark), `{{ ${n} }}`, `｛｛${n}｝｝`]), (m) =>
       h.contains(out, h.as_str(m)),
@@ -209,7 +209,7 @@ export function read_answer(body) {
       let value15;
       let sentences;
       if (((value15 = h.as_array(value?.["sentences"])), value15 != null) && ((sentences = value15), true)) {
-        let text = h.joinText(h.iter(sentences).filter_map((s) => h.as_str(s?.["trans"])));
+        let text = h.joinText(h.filter_map(h.iter(sentences), (s) => h.as_str(s?.["trans"])));
         return [text, h.as_str(value?.["src"]) ?? "?"];
       }
     }
@@ -233,7 +233,7 @@ export class Translate {
   $exceptions() {
     return h.collect(
       h.filter(
-        h.map(h.iter(this.host.rows("exceptions")), (row) => hostLib.field(row, "prefix")),
+        h.map(h.iter(hostLib.rows(this.host, "exceptions")), (row) => hostLib.field(row, "prefix")),
         (prefix) => !h.is_empty(prefix),
       ),
     );
@@ -333,7 +333,7 @@ export class Translate {
       } else if (value23?.variant === "Message") {
         let id = value23.data;
         {
-          let kept = this.host.get("kept") ?? Object.create(null);
+          let kept = hostLib.get(this.host, "kept") ?? Object.create(null);
           h.insert(kept, h.clone(id), [h.clone(text22), h.clone(from)]);
           while (h.len(kept) > KEPT) {
             let first = h.clone(h.keys(kept).next());
@@ -345,7 +345,7 @@ export class Translate {
             }
           }
 
-          this.host.put("kept", kept);
+          hostLib.put(this.host, "kept", kept);
           indexLib.redecorate();
           if (!h.equal(this.host.string("show"), "line")) {
             this.$dialog(text22, from, asked.to, asked.original);
@@ -466,7 +466,7 @@ export class Translate {
         return undefined;
       }
 
-      let kept = this.host.get("kept") ?? Object.create(null);
+      let kept = hostLib.get(this.host, "kept") ?? Object.create(null);
       let value36 = h.requireValue(h.get(kept, request.message));
       let text = value36[0];
       let from = value36[1];
@@ -517,7 +517,7 @@ export class Translate {
             ((draft = value41.ok), true)
           ) {
             let prefixes = h.collect(
-              h.map(h.iter(this.host.rows("prefixes")), (row) => [
+              h.map(h.iter(hostLib.rows(this.host, "prefixes")), (row) => [
                 hostLib.field(row, "prefix"),
                 hostLib.field(row, "language"),
               ]),

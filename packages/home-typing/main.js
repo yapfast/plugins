@@ -41,16 +41,13 @@ export class HomeTyping {
   typing = [];
   shown = undefined;
   $hold() {
-    return h.integer(h.clamp(this.host.integer("hold_seconds"), 3, 30));
+    return h.integer(h.clamp(hostLib.integer(this.host, "hold_seconds"), 3, 30));
   }
   $ignored(person) {
     const value2 = this.host.setting("ignored_people");
     if (value2 != null && Array.isArray(value2)) {
       let list = value2;
-      return h
-        .iter(list)
-        .filter_map(h.as_str)
-        .any((one) => h.equal(one, person));
+      return h.any(h.filter_map(h.iter(list), h.as_str), (one) => h.equal(one, person));
     } else if (value2 != null && typeof value2 === "string") {
       let one = value2;
       return h.equal(one, person);
@@ -62,7 +59,7 @@ export class HomeTyping {
     let seen = [];
     for (const item3 of h.items(this.typing)) {
       let typist = item3;
-      if (!h.iter(seen).any((one) => h.equal(one.person, typist.person))) {
+      if (!h.any(h.iter(seen), (one) => h.equal(one.person, typist.person))) {
         seen = h.append(seen, typist);
       }
     }

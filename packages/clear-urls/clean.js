@@ -106,7 +106,7 @@ export function pieces(text, skip_code) {
   while (!h.is_empty(rest)) {
     let fence = skip_code ? (() => h.find(rest, "```"))() : undefined;
     let tick = skip_code ? (() => h.find(rest, "`"))() : undefined;
-    let value14 = h.iter([fence, tick]).flatten().min();
+    let value14 = h.min(h.flatten(h.iter([fence, tick])));
     if (!(value14 != null)) {
       out = h.append(out, [true, rest]);
       break;
@@ -220,12 +220,12 @@ export class Many {
         let one = value18;
         return new Many([one]);
       } else if (value18 == null) {
-        return new Many(h.collect(h.iter(sources).filter_map((source) => compile(source))));
+        return new Many(h.collect(h.filter_map(h.iter(sources), (source) => compile(source))));
       }
     }
   }
   $is_match(text) {
-    return h.iter(this[0]).any((regex) => regex.$is_match(text));
+    return h.any(h.iter(this[0]), (regex) => regex.$is_match(text));
   }
 }
 export class Names {
@@ -236,11 +236,9 @@ export class Names {
       return Object.assign(new Names(), { literals: [], patterns: Many.new_(rules) });
     }
 
-    let value19 = h
-      .iter(rules)
-      .partition((rule) =>
-        h.chars(rule).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_") || h.equal(c, "-")),
-      );
+    let value19 = h.partition(h.iter(rules), (rule) =>
+      h.all(h.chars(rule), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_") || h.equal(c, "-")),
+    );
     let plain = value19[0];
     let patterns = value19[1];
     let anchored = h.collect(h.map(h.iter(patterns), (rule) => `^(?:${rule})$`));
@@ -276,7 +274,7 @@ export class Cleaner {
     for (const p of Object.values(data.providers)) {
       if (!h.object(p) || typeof p.urlPattern !== "string") return;
       for (const key of ["rawRules", "referralMarketing", "exceptions", "rules", "redirections"]) {
-        if (key in p && (!Array.isArray(p[key]) || !p[key].every(x => typeof x === "string"))) return;
+        if (key in p && (!Array.isArray(p[key]) || !p[key].every((x) => typeof x === "string"))) return;
       }
     }
     let providers = Object.values(data.providers).map((p) => ({
@@ -316,7 +314,7 @@ export class Cleaner {
     return h.filter(h.iter(this.providers), (provider) => !h.equal(provider.url_pattern, ".*")).count();
   }
   $parameter_rules() {
-    return h.map(h.iter(this.providers), (provider) => h.len(provider.rules)).sum();
+    return h.sum(h.map(h.iter(this.providers), (provider) => h.len(provider.rules)));
   }
   $url_regex(index) {
     return this.built[index].url.$get_or_init(() => compile(this.providers[index].url_pattern));
@@ -334,12 +332,12 @@ export class Cleaner {
   }
   $raw(index) {
     return this.built[index].raw.$get_or_init(() =>
-      h.collect(h.iter(this.providers[index].raw_rules).filter_map((rule) => compile(rule))),
+      h.collect(h.filter_map(h.iter(this.providers[index].raw_rules), (rule) => compile(rule))),
     );
   }
   $redirections(index) {
     return this.built[index].redirections.$get_or_init(() =>
-      h.collect(h.iter(this.providers[index].redirections).filter_map((rule) => compile(rule))),
+      h.collect(h.filter_map(h.iter(this.providers[index].redirections), (rule) => compile(rule))),
     );
   }
   $regex(source) {
@@ -369,7 +367,7 @@ export class Cleaner {
     h.retain(params, (part) => {
       let raw = param_name(part);
       let decoded = decode(h.replace(raw, "+", " "));
-      if (h.iter(keep).any((param) => this.$param_hits(param, host, decoded))) {
+      if (h.any(h.iter(keep), (param) => this.$param_hits(param, host, decoded))) {
         return true;
       }
 
@@ -397,7 +395,10 @@ export class Cleaner {
       }
       let link = value26;
       if (
-        h.iter(options.skip_sites).any((site) => site_covers(site, link.$host()) && !h.is_empty(site.trim()))
+        h.any(
+          h.iter(options.skip_sites),
+          (site) => site_covers(site, link.$host()) && !h.is_empty(site.trim()),
+        )
       ) {
         return Object.assign(new Outcome(), { url: url, removed: [] });
       }
@@ -465,9 +466,10 @@ export class Cleaner {
       }
     }
     let own = (raw, decoded) =>
-      h
-        .iter(options.custom)
-        .any((param) => this.$param_hits(param, host, raw) || this.$param_hits(param, host, decoded));
+      h.any(
+        h.iter(options.custom),
+        (param) => this.$param_hits(param, host, raw) || this.$param_hits(param, host, decoded),
+      );
     {
       let value35;
       let query;

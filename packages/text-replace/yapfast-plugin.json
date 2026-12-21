@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.text-replace",
   "name": "Text Replace",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Find-and-replace rules on what you send: plain words or regular expressions, case and whole-word switches, rules that apply only when a message says something, and code and links left alone. A port of Vencord's TextReplace.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

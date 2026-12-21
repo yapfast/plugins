@@ -171,7 +171,7 @@ export class JumpTo {
           h.equal(which17, "First") &&
           total > h.map_or(h.as_array(value?.["hits"]), 0, (hits) => h.integer(h.len(hits)))
         ) {
-          let author = h.split(tag, ":").nth(2) ?? "";
+          let author = h.nth(h.split(tag, ":"), 2) ?? "";
           let again = `personend:${author}:${room}`;
           {
             let answer19 = this.host.ask(

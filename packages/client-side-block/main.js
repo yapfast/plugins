@@ -55,13 +55,13 @@ export class Block {
       });
       this.users.$load(this.host);
       {
-        let menu = this.host.get("hidden");
+        let menu = hostLib.get(this.host, "hidden");
         if (menu != null) {
           for (const item2 of h.items(h.keys(menu))) {
             let id = item2;
             this.users.$add_from_menu(this.host, id, "");
           }
-          this.host.remove("hidden");
+          hostLib.remove(this.host, "hidden");
         }
       }
     } catch (error) {
@@ -83,8 +83,8 @@ export class Block {
     } else if (value4 != null) {
       let server = value4[0];
       return (
-        !h.iter(this.off).any((id) => h.equal(id, server)) &&
-        (h.is_empty(this.only) || h.iter(this.only).any((id) => h.equal(id, server)))
+        !h.any(h.iter(this.off), (id) => h.equal(id, server)) &&
+        (h.is_empty(this.only) || h.any(h.iter(this.only), (id) => h.equal(id, server)))
       );
     } else if (value4 == null) {
       return true;

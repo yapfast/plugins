@@ -45,12 +45,12 @@ export class VoiceRejoin {
       let room = value2;
 
       this.was_in = true;
-      this.host.put(LAST, { room: room, at: at });
-      this.host.put(SESSION, true);
+      hostLib.put(this.host, LAST, { room: room, at: at });
+      hostLib.put(this.host, SESSION, true);
     } else {
       if (this.was_in) {
         this.was_in = false;
-        this.host.put(SESSION, false);
+        hostLib.put(this.host, SESSION, false);
       }
     }
   }
@@ -60,13 +60,13 @@ export class VoiceRejoin {
     }
 
     this.offered = true;
-    let in_call = this.host.get(SESSION);
+    let in_call = hostLib.get(this.host, SESSION);
     if (h.equal(in_call, false)) {
-      this.host.remove(LAST);
+      hostLib.remove(this.host, LAST);
       return;
     }
 
-    let value3 = this.host.get(LAST);
+    let value3 = hostLib.get(this.host, LAST);
     if (!(value3 != null)) {
       return;
     }
@@ -79,7 +79,7 @@ export class VoiceRejoin {
     let at = value4[1];
     let value5 = requestLib.Request.new_("rooms.get", { room: room }).$call();
     if (!h.has(value5, "ok")) {
-      this.host.put(SESSION, false);
+      hostLib.put(this.host, SESSION, false);
       return;
     }
     let view = value5.ok;
@@ -100,7 +100,7 @@ export class VoiceRejoin {
         }
       })()
     ) {
-      this.host.put(SESSION, false);
+      hostLib.put(this.host, SESSION, false);
       return;
     }
 
@@ -116,14 +116,14 @@ export class VoiceRejoin {
     if (
       !wanted(
         age,
-        this.host.number("rejoin_timeout"),
+        hostLib.number(this.host, "rejoin_timeout"),
         dm,
         this.host.boolean("apply_only_to_dms"),
         this.host.string("prevent_reconnect_if_call_ended"),
         others,
       )
     ) {
-      this.host.put(SESSION, false);
+      hostLib.put(this.host, SESSION, false);
       return;
     }
 
@@ -157,7 +157,7 @@ export class VoiceRejoin {
       if (value7 === "voice_state") {
         this.$state(event.payload, event.at);
       } else if (value7 === "account_ready") {
-        let ms = h.integer(Math.max(Math.round(this.host.number("rejoin_delay") * 1000.0), 500.0));
+        let ms = h.integer(Math.max(Math.round(hostLib.number(this.host, "rejoin_delay") * 1000.0), 500.0));
         this.offered = false;
         h.timers_after(ms, "offer");
       } else {

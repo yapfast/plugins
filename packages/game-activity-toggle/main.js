@@ -85,7 +85,7 @@ export class Toggle {
     })();
     let play = value6[0];
     let pick = value6[1];
-    let volume = h.clamp(this.host.integer("volume"), 0, 100);
+    let volume = h.clamp(hostLib.integer(this.host, "volume"), 0, 100);
     if (!this.host.boolean(play) || h.equal(volume, 0)) {
       return;
     }
@@ -106,7 +106,7 @@ export class Toggle {
   $set(shown) {
     this.before = this.shown;
     this.shown = shown;
-    this.host.put("shown", shown);
+    hostLib.put(this.host, "shown", shown);
     this.$sound(shown);
     if (this.host.boolean("notice")) {
       uiLib.toast_icon(
@@ -155,7 +155,7 @@ export class Toggle {
             ((before = value10), true)
           ) {
             this.shown = before;
-            this.host.put("shown", before);
+            hostLib.put(this.host, "shown", before);
             this.$draw();
           }
         }
@@ -198,7 +198,7 @@ export class Toggle {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    let kept = this.host.get("shown");
+    let kept = hostLib.get(this.host, "shown");
     this.shown = kept ?? true;
     if (h.equal(kept, false) && this.host.boolean("restore")) {
       this.host.ask("discord.set_activity", { enabled: false }, "restore");

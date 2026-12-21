@@ -33,7 +33,7 @@ export function symbols(text) {
   let count = h.chars(text).count();
   return (
     h.contains(h.range(1, 3 + 1), count) &&
-    h.chars(text).all((c) => !h.is_alphanumeric(c) && !h.is_whitespace(c) && !h.is_control(c))
+    h.all(h.chars(text), (c) => !h.is_alphanumeric(c) && !h.is_whitespace(c) && !h.is_control(c))
   );
 }
 export function parse_template(template) {
@@ -141,22 +141,18 @@ export function compose(items, names, make) {
   try {
     let outs = h.collect(
       h.map(
-        h
-          .iter(items)
-          .filter_map((item) =>
-            h
-              .iter(item.kinds)
-              .find_map((kind) =>
-                h.map(names.$get(kind), (name) =>
-                  Object.assign(new Out(), {
-                    kind: kind,
-                    name: name,
-                    prefix: h.clone(item.prefix),
-                    suffix: h.clone(item.suffix),
-                  }),
-                ),
-              ),
+        h.filter_map(h.iter(items), (item) =>
+          h.find_map(h.iter(item.kinds), (kind) =>
+            h.map(names.$get(kind), (name) =>
+              Object.assign(new Out(), {
+                kind: kind,
+                name: name,
+                prefix: h.clone(item.prefix),
+                suffix: h.clone(item.suffix),
+              }),
+            ),
           ),
+        ),
         h.to_owned,
       ),
     );
@@ -166,14 +162,14 @@ export function compose(items, names, make) {
 
     if (make.remove_duplicates) {
       let different = [];
-      for (const item10 of h.items(h.iter(outs).flatten())) {
+      for (const item10 of h.items(h.flatten(h.iter(outs)))) {
         let out = item10;
         h.insert(different, out.name.toLowerCase());
       }
       let prioritise_user = h.len(different) > 1;
-      for (const item11 of h.items(h.range(1, h.len(outs)).rev())) {
+      for (const item11 of h.items(h.rev(h.range(1, h.len(outs))))) {
         let later = item11;
-        for (const item12 of h.items(h.range(0, later).rev())) {
+        for (const item12 of h.items(h.rev(h.range(0, later)))) {
           let earlier = item12;
           let value13 = [outs[earlier], outs[later]];
           if (!(value13[0] != null && value13[1] != null)) {
@@ -194,7 +190,7 @@ export function compose(items, names, make) {
       }
     }
 
-    let left = h.iter(outs).flatten();
+    let left = h.flatten(h.iter(outs));
     let text = h.requireValue(left.next()).name;
     for (const item14 of h.items(left)) {
       let out = item14;
@@ -394,10 +390,7 @@ export class Smyn {
       const value21 = this.host.setting("skip_people");
       if (value21 != null && Array.isArray(value21)) {
         let list = value21;
-        return h
-          .iter(list)
-          .filter_map(h.as_str)
-          .any((skipped) => h.equal(norm(skipped), id));
+        return h.any(h.filter_map(h.iter(list), h.as_str), (skipped) => h.equal(norm(skipped), id));
       } else if (value21 != null && typeof value21 === "string") {
         let one = value21;
         return !h.is_empty(one) && h.equal(norm(one), id);
@@ -731,7 +724,7 @@ export class Smyn {
       rows = h.append(rows, uiLib.row([uiLib.muted(this.named.labels.empty_except)]));
     }
 
-    for (const item44 of h.items(h.iter(listed).enumerate())) {
+    for (const item44 of h.items(h.enumerate(h.iter(listed)))) {
       let index = item44[0];
       let person = item44[1];
       let nickname = h.clone(h.get(this.names, norm(person.id))) ?? "";
@@ -746,11 +739,11 @@ export class Smyn {
       );
     }
     let skip = 1 + Math.max(h.len(listed), 1);
-    rows = h.extended(rows, h.iter(this.named.$rows("")).skip(skip));
+    rows = h.extended(rows, h.skip(h.iter(this.named.$rows("")), skip));
     uiLib.set_slot("settings.page", uiLib.tree(rows));
   }
   $settle() {
-    this.names = this.host.get("names") ?? Object.create(null);
+    this.names = hostLib.get(this.host, "names") ?? Object.create(null);
     let names = this.names;
     h.retain(this.named.people.people, (person) => h.contains_key(names, norm(person.id)));
     for (const item45 of h.items(h.keys(this.names))) {
@@ -763,7 +756,7 @@ export class Smyn {
       }
     }
     let list = h.clone(this.named.people);
-    this.host.put("named", list);
+    hostLib.put(this.host, "named", list);
   }
   $open(person) {
     let current = h.clone(h.get(this.names, norm(person))) ?? "";
@@ -839,7 +832,7 @@ export class Smyn {
       h.remove(this.names, id);
     }
 
-    this.host.put("names", this.names);
+    hostLib.put(this.host, "names", this.names);
     let who = h.take(this.who, (v) => (this.who = undefined));
     if (saved) {
       let value52 = h.clone(who) ?? "";
@@ -875,7 +868,7 @@ export class Smyn {
         }
       }
       let list = h.clone(this.named.people);
-      this.host.put("named", list);
+      hostLib.put(this.host, "named", list);
     } else {
       this.named.$remove(this.host, id);
     }
@@ -1015,7 +1008,7 @@ export class Smyn {
                 let before65 = h.len(this.names);
                 h.retain(this.names, (person, arg66) => h.contains(keep, person));
                 if (!h.equal(h.len(this.names), before65)) {
-                  this.host.put("names", this.names);
+                  hostLib.put(this.host, "names", this.names);
                   indexLib.refresh_identity(undefined);
                 }
 

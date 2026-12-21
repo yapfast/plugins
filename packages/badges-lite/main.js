@@ -7,7 +7,7 @@ import * as uiLib from "../../kit/ui";
 export function badges_of(answer) {
   try {
     return h.collect(
-      h.iter(h.as_array(answer)).filter_map((badge) => {
+      h.filter_map(h.iter(h.as_array(answer)), (badge) => {
         try {
           let description = h.requireValue(h.as_str(badge?.["description"])).trim();
           return !h.is_empty(description)

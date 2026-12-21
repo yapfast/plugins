@@ -25,7 +25,7 @@ export function readable(text, names) {
       }
       let close = value2;
       let inside = after.slice(0, close);
-      let digits = (s) => !h.is_empty(s) && h.bytes(s).all((b) => h.is_ascii_digit(b));
+      let digits = (s) => !h.is_empty(s) && /^[0-9]*$/.test(s);
       let replaced3;
       if (h.is_some_and(h.strip_prefix(inside, "@&"), digits)) {
         replaced3 = "@role";
@@ -153,7 +153,7 @@ export class Keywords {
 
     if (this.compiled == null) {
       let compiled = h.collect(
-        h.iter(this.$keywords()).filter_map((k) => h.map(k.$pattern(), (p) => [k, p])),
+        h.filter_map(h.iter(this.$keywords()), (k) => h.map(k.$pattern(), (p) => [k, p])),
       );
       if (h.is_empty(compiled)) {
         return;
@@ -228,13 +228,13 @@ export class Keywords {
       hostLib.post("notify.send", { text: uiLib.clip(h.replace(text, ["*", "`"], ""), 300) });
     }
 
-    let size = h.integer(Math.max(this.host.integer("log_size"), 0));
+    let size = h.integer(Math.max(hostLib.integer(this.host, "log_size"), 0));
     if (size > 0) {
-      let log = this.host.get("log") ?? [];
+      let log = hostLib.get(this.host, "log") ?? [];
       log = h.append(log, h.clone(text));
       let over = h.saturating_sub(h.len(log), size);
       h.drain(log, h.range(0, over));
-      this.host.put("log", log);
+      hostLib.put(this.host, "log", log);
     }
 
     let now = hostLib.now_ms();
@@ -258,7 +258,7 @@ export class Keywords {
         }
       }
     }
-    let value24 = h.iter(h.take(this.waiting, (next) => (this.waiting = next))).partition((arg23) => {
+    let value24 = h.partition(h.iter(h.take(this.waiting, (next) => (this.waiting = next))), (arg23) => {
       let m = arg23[0];
       return h.equal(m.room, room);
     });
@@ -313,13 +313,13 @@ export class Keywords {
     return undefined;
   }
   $command(_ctx, _command) {
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     if (h.is_empty(log)) {
       return { notice: { text: "Nothing has matched your keywords yet." } };
     }
 
     let text = "";
-    for (const item29 of h.items(h.iter(log).rev())) {
+    for (const item29 of h.items(h.rev(h.iter(log)))) {
       let line = item29;
       let line30 = `- ${line}\n`;
       if (h.len(text) + h.len(line30) > 1900) {
@@ -392,18 +392,17 @@ export class Keyword {
       return false;
     }
 
-    let parts = h.split(room, ":").skip(1);
+    let parts = h.skip(h.split(room, ":"), 1);
     let value33 = [parts.next() ?? "", parts.next() ?? ""];
     let server = value33[0];
     let channel = value33[1];
     let author34 = editorLib.plain(author);
     let on = (ids) =>
-      h
-        .iter(ids)
-        .any(
-          (id) =>
-            h.equal(id, channel) || h.equal(id, author34) || (h.equal(id, server) && !h.equal(server, "@me")),
-        );
+      h.any(
+        h.iter(ids),
+        (id) =>
+          h.equal(id, channel) || h.equal(id, author34) || (h.equal(id, server) && !h.equal(server, "@me")),
+      );
     let value35 = [on(this.whitelist), on(this.blacklist)];
     let white = value35[0];
     let black = value35[1];
@@ -420,7 +419,7 @@ export class Keyword {
     if (
       bot &&
       this.ignore_bots &&
-      (h.is_empty(this.whitelist) || !h.iter(this.whitelist).any((id) => h.equal(id, author34)))
+      (h.is_empty(this.whitelist) || !h.any(h.iter(this.whitelist), (id) => h.equal(id, author34)))
     ) {
       return false;
     }

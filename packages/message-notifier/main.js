@@ -62,12 +62,12 @@ export class Notifier {
       {
         let value1;
         let picked;
-        if (((value1 = this.host.get("picked")), value1 != null) && ((picked = value1), true)) {
+        if (((value1 = hostLib.get(this.host, "picked")), value1 != null) && ((picked = value1), true)) {
           for (const item2 of h.items(picked)) {
             let id = item2;
             this.users.$add_from_menu(this.host, id, "");
           }
-          this.host.remove("picked");
+          hostLib.remove(this.host, "picked");
         }
       }
     } catch (error) {
@@ -184,9 +184,9 @@ export class Notifier {
         }
       }
     }
-    let value12 = h
-      .iter(h.take(this.waiting, (next) => (this.waiting = next)))
-      .partition((m) => h.equal(m.room, room));
+    let value12 = h.partition(h.iter(h.take(this.waiting, (next) => (this.waiting = next))), (m) =>
+      h.equal(m.room, room),
+    );
     let ready = value12[0];
     let rest = value12[1];
     this.waiting = rest;

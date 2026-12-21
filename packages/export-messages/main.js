@@ -123,7 +123,7 @@ export function usernames(answer) {
     return [];
   }
   let people = value9.ok;
-  return h.collect(h.iter(people).filter_map((person) => h.map(h.as_str(person?.["name"]), h.to_owned)));
+  return h.collect(h.filter_map(h.iter(people), (person) => h.map(h.as_str(person?.["name"]), h.to_owned)));
 }
 export function contacts_json(friends, blocked) {
   return (

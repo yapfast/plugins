@@ -78,7 +78,7 @@ export function extension_of(name) {
     return !h.is_empty(stem) &&
       !h.is_empty(ext) &&
       h.len(ext) <= 8 &&
-      h.bytes(ext).all((b) => h.is_ascii_alphanumeric(b))
+      h.all(h.bytes(ext), (b) => h.is_ascii_alphanumeric(b))
       ? (() => ext.toLowerCase())()
       : undefined;
   } catch (error) {
@@ -130,13 +130,14 @@ export const SIGNS = [
   ],
 ];
 export function sniff(bytes) {
-  return h.iter(SIGNS).find_map((arg8) => {
+  return h.find_map(h.iter(SIGNS), (arg8) => {
     let name = arg8[0];
     let signs = arg8[1];
-    return h.iter(signs).any(
+    return h.any(
+      h.iter(signs),
       (sign) =>
         h.len(sign) <= h.len(bytes) &&
-        h.zip(h.iter(sign), bytes).all((arg9) => {
+        h.all(h.zip(h.iter(sign), bytes), (arg9) => {
           let want = arg9[0];
           let got = arg9[1];
           return h.is_none_or(want, (want10) => h.equal(want10, got));
@@ -358,24 +359,26 @@ export function saved_name(name, most, ext) {
 
   let clean = h.joinText(
     h
-      .map(h.chars(stem), (c) => {
-        if (
-          h.is_control(c) ||
-          (() => {
-            const value29 = c;
-            if (value29 === "/" || value29 === "\\" || value29 === ":") {
-              return true;
-            } else {
-              return false;
-            }
-          })()
-        ) {
-          return "_";
-        } else {
-          return c;
-        }
-      })
-      .skip_while((c) => h.equal(c, "."))
+      .skip_while(
+        h.map(h.chars(stem), (c) => {
+          if (
+            h.is_control(c) ||
+            (() => {
+              const value29 = c;
+              if (value29 === "/" || value29 === "\\" || value29 === ":") {
+                return true;
+              } else {
+                return false;
+              }
+            })()
+          ) {
+            return "_";
+          } else {
+            return c;
+          }
+        }),
+        (c) => h.equal(c, "."),
+      )
       .take(h.clamp(most, 1, 100)),
   );
   let clean30;
@@ -453,7 +456,7 @@ export function gallery_of(messages, keeps) {
   let rows = h.collect(
     h.map(h.iter(h.as_array(messages)), (message) => {
       let pics = h.collect(
-        h.filter(h.iter(h.as_array(message?.["attachments"])).filter_map(pic_of), (pic) =>
+        h.filter(h.filter_map(h.iter(h.as_array(message?.["attachments"])), pic_of), (pic) =>
           h.is_some_and(extension_of(pic.name), (ext) => keeps(ext)),
         ),
       );
@@ -465,7 +468,7 @@ export function gallery_of(messages, keeps) {
     return at;
   });
   return h.collect(
-    h.iter(rows).flat_map((arg36) => {
+    h.flat_map(h.iter(rows), (arg36) => {
       let pics = arg36[1];
       return pics;
     }),
@@ -666,7 +669,7 @@ export class ImageUtilities {
       rows = h.append(rows, uiLib.row(cells));
     }
 
-    let most = this.host.number("zoom_level");
+    let most = hostLib.number(this.host, "zoom_level");
     if (this.host.boolean("zoom_mode") && most > 1.0) {
       rows = h.append(rows, uiLib.row([uiLib.fill(uiLib.slider("zoom", "Zoom", viewer.zoom, 1.0, most))]));
     }
@@ -832,7 +835,8 @@ export class ImageUtilities {
           if (
             ((value72 = this.viewer), value72 != null) &&
             ((viewer = value72), true) &&
-            ((value73 = h.iter(gallery).position((pic) => h.equal(pic.id, current.id))), value73 != null) &&
+            ((value73 = h.position(h.iter(gallery), (pic) => h.equal(pic.id, current.id))),
+            value73 != null) &&
             ((index = value73), true)
           ) {
             viewer.gallery = gallery;
@@ -855,7 +859,11 @@ export class ImageUtilities {
           ext75 = "";
         }
 
-        let name = saved_name(pic.name, h.integer(Math.max(this.host.integer("save_name_length"), 1)), ext75);
+        let name = saved_name(
+          pic.name,
+          h.integer(Math.max(hostLib.integer(this.host, "save_name_length"), 1)),
+          ext75,
+        );
         this.held = [h.clone(name), h.clone(encoded)];
         this.$hand_over(name, encoded);
       } else if (value66 === "saved") {
@@ -904,7 +912,7 @@ export class ImageUtilities {
       let answer = item77[1];
       this.$reply(tag, h.clone(answer));
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "nsfw_mode"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "nsfw_mode"))) {
       indexLib.redecorate();
     }
 

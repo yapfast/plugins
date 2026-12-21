@@ -17,7 +17,7 @@ export function known(answer, picture) {
     }
     let items = value1.ok;
     return h.dictionary(
-      h.iter(items).filter_map((item) => {
+      h.filter_map(h.iter(items), (item) => {
         try {
           let id = h.requireValue(h.as_str(item?.["id"]));
           let name = h.as_str(item?.["display_name"]) ?? h.as_str(item?.["name"]) ?? id;
@@ -114,13 +114,13 @@ export class Notifier {
       uiLib.notice(words);
     }
 
-    let keep = h.integer(h.clamp(this.host.integer("keep"), 0, 1000));
+    let keep = h.integer(h.clamp(hostLib.integer(this.host, "keep"), 0, 1000));
     if (keep > 0) {
-      let log = this.host.get("log") ?? [];
+      let log = hostLib.get(this.host, "log") ?? [];
       log = h.append(log, [at, words, picture7, round]);
       let over = h.saturating_sub(h.len(log), keep);
       h.drain(log, h.range(0, over));
-      this.host.put("log", log);
+      hostLib.put(this.host, "log", log);
     }
   }
   $name(person) {
@@ -218,7 +218,7 @@ export class Notifier {
     }
     let friends = value17[0];
     let servers = value17[1];
-    let before = this.host.get("snapshot") ?? new Snapshot();
+    let before = hostLib.get(this.host, "snapshot") ?? new Snapshot();
     if (!this.compared) {
       this.compared = true;
       if (this.host.boolean("offline_removals")) {
@@ -262,7 +262,11 @@ export class Notifier {
       servers21 = servers;
     }
 
-    this.host.put("snapshot", Object.assign(new Snapshot(), { friends: friends20, servers: servers21 }));
+    hostLib.put(
+      this.host,
+      "snapshot",
+      Object.assign(new Snapshot(), { friends: friends20, servers: servers21 }),
+    );
   }
   $activate(_ctx, _activation) {
     this.host.load(manifest);
@@ -399,11 +403,11 @@ export class Notifier {
   }
   $command(_ctx, command) {
     if (h.equal(command.name, "relationships-clear")) {
-      this.host.remove("log");
+      hostLib.remove(this.host, "log");
       return { notice: { text: "Cleared the log" } };
     }
 
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     let rows = [uiLib.row([uiLib.title("Friends and servers lately")])];
     if (h.is_empty(log)) {
       rows = h.append(
@@ -427,7 +431,7 @@ export class Notifier {
       rows = h.append(rows, uiLib.row([uiLib.muted(said31)]));
       rows = h.extended(
         rows,
-        h.map(h.iter(log).rev().take(SHOWN), (entry) => {
+        h.map(h.rev(h.iter(log)).take(SHOWN), (entry) => {
           let value32 = Logged.prototype.$parts.call(
             Array.isArray(entry)
               ? { variant: entry.length === 2 ? "Plain" : "Pictured", data: entry }

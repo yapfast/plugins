@@ -148,11 +148,10 @@ export function custom_at(text) {
     if (
       h.is_empty(name) ||
       h.len(name) > 64 ||
-      !h
-        .bytes(name)
-        .all(
-          (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)) || h.equal(b, "~".charCodeAt(0)),
-        )
+      !h.all(
+        h.bytes(name),
+        (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)) || h.equal(b, "~".charCodeAt(0)),
+      )
     ) {
       return undefined;
     }
@@ -160,7 +159,7 @@ export function custom_at(text) {
     let after = rest3.slice(name_end + 1, undefined);
     let id_end = h.requireValue(h.find(after, ">"));
     let id = after.slice(0, id_end);
-    if (h.is_empty(id) || h.len(id) > 21 || !h.bytes(id).all((b) => h.is_ascii_digit(b))) {
+    if (h.is_empty(id) || h.len(id) > 21 || !/^[0-9]*$/.test(id)) {
       return undefined;
     }
 

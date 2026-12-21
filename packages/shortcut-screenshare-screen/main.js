@@ -216,7 +216,7 @@ export class Shortcut {
     let answers = this.host.absorb(ctx);
     let audio = this.host.boolean("share_audio");
     if (
-      h.iter(answers.settings).any((key) => h.equal(key, "share_audio")) &&
+      h.any(h.iter(answers.settings), (key) => h.equal(key, "share_audio")) &&
       !h.equal(audio, this.applied_audio)
     ) {
       this.applied_audio = audio;

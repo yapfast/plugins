@@ -83,7 +83,7 @@ export function mention_ids(text) {
         let end = h.find(rest, ">");
         if (end != null) {
           let id = rest.slice(0, end);
-          if (!h.is_empty(id) && h.bytes(id).all((b) => h.is_ascii_digit(b)) && !h.contains(found, id)) {
+          if (!h.is_empty(id) && /^[0-9]*$/.test(id) && !h.contains(found, id)) {
             found = h.append(found, id);
           }
 
@@ -110,8 +110,7 @@ export function swaps(body_raw, names) {
   try {
     return h.collect(
       h
-        .iter(mention_ids(body_raw))
-        .filter_map((id) => {
+        .filter_map(h.iter(mention_ids(body_raw)), (id) => {
           try {
             return indexLib.TextSwap.new_(`<#${id}>`, `#${plain(h.requireValue(h.get(names, id)))}`);
           } catch (error) {
@@ -189,10 +188,10 @@ export class Edits {
   picked = "";
   page_open = false;
   $edits() {
-    return h.records(this.host.get("edits"), Edit);
+    return h.records(hostLib.get(this.host, "edits"), Edit);
   }
   $save(edits) {
-    this.host.put("edits", edits);
+    hostLib.put(this.host, "edits", edits);
   }
   $item(id) {
     return h.find(h.iter(this.items), (item) => h.equal(item.id, id));
@@ -227,7 +226,7 @@ export class Edits {
         if (h.has(value15, "ok") && Array.isArray(value15.ok)) {
           let list16 = value15.ok;
           servers14 = h.collect(
-            h.iter(list16).filter_map((s) => {
+            h.filter_map(h.iter(list16), (s) => {
               try {
                 return [h.requireValue(h.as_str(s?.["id"])), h.requireValue(h.as_str(s?.["name"]))];
               } catch (error) {
@@ -484,7 +483,7 @@ export class Edits {
     uiLib.dialog(uiLib.tree(rows));
   }
   $category_target(id) {
-    return h.iter(this.items).any((item) => item.category && h.equal(item.id, id));
+    return h.any(h.iter(this.items), (item) => item.category && h.equal(item.id, id));
   }
   $open(id, category) {
     if (h.is_empty(id)) {
@@ -538,7 +537,10 @@ export class Edits {
   }
   $id_of_widget(wid) {
     return h.find(
-      h.map(h.iter(this.items), (item) => h.clone(item.id)).chain(h.into_keys(this.$edits())),
+      h.chain(
+        h.map(h.iter(this.items), (item) => h.clone(item.id)),
+        h.into_keys(this.$edits()),
+      ),
       (id) => h.equal(widget_id(id), wid),
     );
   }

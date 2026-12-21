@@ -38,12 +38,14 @@ export class StreamingChannels {
   }
   $marked_room(room) {
     return (
-      h.iter(this.channels).any((one) => same(one, room)) ||
-      h.iter(this.rooms).any((arg2) => {
+      h.any(h.iter(this.channels), (one) => same(one, room)) ||
+      h.any(h.iter(this.rooms), (arg2) => {
         let r = arg2[0];
         let category = arg2[2];
         return (
-          same(r, room) && !h.is_empty(category) && h.iter(this.categories).any((one) => same(one, category))
+          same(r, room) &&
+          !h.is_empty(category) &&
+          h.any(h.iter(this.categories), (one) => same(one, category))
         );
       })
     );
@@ -68,8 +70,8 @@ export class StreamingChannels {
     let value4 = [h.clone(this.channels), h.clone(this.categories)];
     let channels = value4[0];
     let categories = value4[1];
-    this.host.put("channels", channels);
-    this.host.put("categories", categories);
+    hostLib.put(this.host, "channels", channels);
+    hostLib.put(this.host, "categories", categories);
   }
   $rows() {
     let hide = this.$now() && this.host.boolean("hide_rows");
@@ -79,7 +81,7 @@ export class StreamingChannels {
       for (const item5 of h.items(this.rooms)) {
         let room = item5[0];
         let category = item5[2];
-        if (!h.is_empty(category) && h.iter(this.categories).any((one) => same(one, category))) {
+        if (!h.is_empty(category) && h.any(h.iter(this.categories), (one) => same(one, category))) {
           every = h.append(every, h.clone(room));
         }
       }
@@ -116,7 +118,7 @@ export class StreamingChannels {
       }
       let list = value8.ok;
       this.rooms = h.collect(
-        h.iter(list).filter_map((one) => {
+        h.filter_map(h.iter(list), (one) => {
           try {
             let room = h.requireValue(h.otherwise(h.as_str(one?.["room"]), () => h.as_str(one?.["id"])));
             let text = (key) => h.as_str(one[key]) ?? "";
@@ -136,7 +138,7 @@ export class StreamingChannels {
     this.in_call = h.is_object(value);
   }
   static toggle(list, id) {
-    const value9 = h.iter(list).position((one) => same(one, id));
+    const value9 = h.position(h.iter(list), (one) => same(one, id));
     if (value9 != null) {
       let at = value9;
 
@@ -172,7 +174,7 @@ export class StreamingChannels {
       );
     }
 
-    for (const item10 of h.items(h.iter(this.channels).enumerate())) {
+    for (const item10 of h.items(h.enumerate(h.iter(this.channels)))) {
       let index = item10[0];
       let id = item10[1];
       rows = h.append(
@@ -192,7 +194,7 @@ export class StreamingChannels {
       );
     }
 
-    for (const item11 of h.items(h.iter(this.categories).enumerate())) {
+    for (const item11 of h.items(h.enumerate(h.iter(this.categories)))) {
       let index = item11[0];
       let id = item11[1];
       rows = h.append(
@@ -250,8 +252,8 @@ export class StreamingChannels {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.channels = this.host.get("channels") ?? [];
-    this.categories = this.host.get("categories") ?? [];
+    this.channels = hostLib.get(this.host, "channels") ?? [];
+    this.categories = hostLib.get(this.host, "categories") ?? [];
     {
       let answer = this.host.ask("rooms.list", {}, "rooms");
       if (answer != null) {

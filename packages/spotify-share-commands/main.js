@@ -11,7 +11,7 @@ export function link(kind, now) {
       return h.error("You're not listening to any music.");
     }
 
-    let artists = h.collect(h.iter(h.as_array(now?.["artists"])).filter_map(h.as_str));
+    let artists = h.collect(h.filter_map(h.iter(h.as_array(now?.["artists"])), h.as_str));
     {
       const value1 = kind;
       if (value1 === "track") {

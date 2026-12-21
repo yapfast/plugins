@@ -73,7 +73,7 @@ export const MORSE = [
   ["9", "----."],
 ];
 export function morse(text) {
-  let is_code = h.chars(text).all((c) =>
+  let is_code = h.all(h.chars(text), (c) =>
     (() => {
       const value2 = c;
       if (value2 === "." || value2 === "-" || value2 === " " || value2 === "/") {
@@ -113,7 +113,7 @@ export function morse(text) {
           h.map(h.split_whitespace(text), (word) =>
             h
               .collect(
-                h.chars(word).filter_map((c) =>
+                h.filter_map(h.chars(word), (c) =>
                   h.map(
                     h.find(h.iter(MORSE), (arg6) => {
                       let known = arg6[0];
@@ -148,7 +148,7 @@ export function uwuify(text, face) {
 
       let chars = h.collect(h.chars(word));
       let out = "";
-      for (const item7 of h.items(h.iter(chars).enumerate())) {
+      for (const item7 of h.items(h.enumerate(h.iter(chars)))) {
         let at = item7[0];
         let c = item7[1];
         {
@@ -350,7 +350,7 @@ export class More {
           if (h.equal(count, 1)) {
             text18 = `🎲 Rolled a d${sides}: ${rolls[0]}`;
           } else {
-            text18 = `🎲 Rolled ${count}d${sides}: ${h.collect(h.map(h.iter(rolls), h.to_string)).join(", ")} (total ${h.iter(rolls).sum()})`;
+            text18 = `🎲 Rolled ${count}d${sides}: ${h.collect(h.map(h.iter(rolls), h.to_string)).join(", ")} (total ${h.sum(h.iter(rolls))})`;
           }
         } else if (value19 === "flipcoin") {
           text18 = (() => {
@@ -364,7 +364,7 @@ export class More {
           let question = h.requireValue(command.options["question"]);
           let answers = h.collect(
             h.filter(
-              h.map(h.iter(this.host.rows("ball")), (row) => hostLib.field(row, "answer").trim()),
+              h.map(h.iter(hostLib.rows(this.host, "ball")), (row) => hostLib.field(row, "answer").trim()),
               (a) => !h.is_empty(a),
             ),
           );
@@ -393,7 +393,7 @@ export class More {
             } else if (value24 === "uppercase") {
               one23 = text.toUpperCase();
             } else if (value24 === "reverse") {
-              one23 = h.joinText(h.chars(text).rev());
+              one23 = h.joinText(h.rev(h.chars(text)));
             } else if (value24 === "spongebob") {
               one23 = spongebob(text);
             } else {

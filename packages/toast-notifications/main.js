@@ -113,7 +113,7 @@ export class Toasts {
       (!direct &&
         this.host.boolean("friends") &&
         h.contains(this.friends, Toasts.plain(message.author.id))) ||
-      h.iter(this.notify_for).any((id) => h.equal(id, channel_of(message.room)))
+      h.any(h.iter(this.notify_for), (id) => h.equal(id, channel_of(message.room)))
     );
   }
   $show(message) {
@@ -159,7 +159,7 @@ export class Toasts {
       }
     }
     let shown = Object.assign(stackLib.Shown.new_(message.author.avatar, who, body3), { header: header5 });
-    let most = h.integer(h.clamp(this.host.integer("max"), 1, 5));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "max"), 1, 5));
     let now = hostLib.now_ms();
     this.stack.$push(now, shown, message.room, message.id, most);
     this.stack.$draw(now, KEEP_MS);
@@ -258,7 +258,7 @@ export class Toasts {
         ) {
           this.friends = h.unique(
             h.map(
-              h.iter(people).filter_map((person) => h.as_str(person?.["id"])),
+              h.filter_map(h.iter(people), (person) => h.as_str(person?.["id"])),
               Toasts.plain,
             ),
           );
@@ -307,9 +307,9 @@ export class Toasts {
         }
       }
     }
-    let value19 = h
-      .iter(h.take(this.waiting, (next) => (this.waiting = next)))
-      .partition((m) => h.equal(m.room, room));
+    let value19 = h.partition(h.iter(h.take(this.waiting, (next) => (this.waiting = next))), (m) =>
+      h.equal(m.room, room),
+    );
     let ready = value19[0];
     let rest = value19[1];
     this.waiting = rest;
@@ -334,7 +334,7 @@ export class Toasts {
       "Example Notification",
       "This is an example toast notification!",
     );
-    let most = h.integer(h.clamp(this.host.integer("max"), 1, 5));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "max"), 1, 5));
     let now = hostLib.now_ms();
     this.stack.$push(now, shown, "", "", most);
     this.stack.$draw(now, KEEP_MS);
@@ -370,7 +370,7 @@ export class Toasts {
   $answered(ctx) {
     let answers = this.host.absorb(ctx);
     let touched = answers.touched();
-    let friends_changed = h.iter(answers.settings).any((key) => h.equal(key, "friends"));
+    let friends_changed = h.any(h.iter(answers.settings), (key) => h.equal(key, "friends"));
     let redraw = false;
     for (const item24 of h.items(answers.replies)) {
       let tag = item24[0];

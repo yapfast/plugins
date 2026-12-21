@@ -15,7 +15,7 @@ export function plain(c) {
     let value1;
     let at;
     if (
-      ((value1 = h.chars(SMALL_CAPS).position((small) => h.equal(small, c))), value1 != null) &&
+      ((value1 = h.position(h.chars(SMALL_CAPS), (small) => h.equal(small, c))), value1 != null) &&
       ((at = value1), true)
     ) {
       return String.fromCodePoint("a".charCodeAt(0) + h.integer(at));
@@ -245,7 +245,7 @@ export class Clean {
           let cleaned12 = clean(label, false, rules);
           if (
             !h.equal(cleaned12, label) &&
-            !h.iter(wanted).any((arg13) => {
+            !h.any(h.iter(wanted), (arg13) => {
               let id14 = arg13[0];
               return h.equal(id14, category);
             })
@@ -278,7 +278,7 @@ export class Clean {
     let cleaned = this.scope.scope.$covers(room);
     let allow = this.scope.scope.allow;
     let channels = this.scope.scope.channels;
-    let listed = h.iter(channels).any((channel) => h.equal(channel.id, room));
+    let listed = h.any(h.iter(channels), (channel) => h.equal(channel.id, room));
     if (h.equal(cleaned, allow)) {
       h.retain(channels, (channel) => !h.equal(channel.id, room));
     } else {
@@ -294,7 +294,7 @@ export class Clean {
       }
     }
 
-    this.host.put(this.scope.$name(), this.scope.scope);
+    hostLib.put(this.host, this.scope.$name(), this.scope.scope);
     uiLib.toast(
       (() => {
         if (cleaned) {

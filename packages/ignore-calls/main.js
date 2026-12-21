@@ -8,7 +8,7 @@ import * as uiLib from "../../kit/ui";
 export const ROOMS = "rooms";
 export const RING_TOAST = "toast";
 export function stored(host) {
-  return host.get(ROOMS) ?? [];
+  return hostLib.get(host, ROOMS) ?? [];
 }
 export function short(room) {
   return h.rsplit(room, ":").next() ?? room;
@@ -30,7 +30,7 @@ export class IgnoreCalls {
     return stored(this.host);
   }
   $is_ignored(room) {
-    return h.contains(this.temporary, room) || h.iter(this.$permanent()).any((r) => h.equal(r, room));
+    return h.contains(this.temporary, room) || h.any(h.iter(this.$permanent()), (r) => h.equal(r, room));
   }
   $name_of(room) {
     return h.otherwise(
@@ -54,9 +54,9 @@ export class IgnoreCalls {
         ((list = value2.ok), true)
       ) {
         this.dms = h.collect(
-          h
-            .filter(h.iter(list), (room) => h.as_bool(room?.["dm"]) ?? false)
-            .filter_map((room) => {
+          h.filter_map(
+            h.filter(h.iter(list), (room) => h.as_bool(room?.["dm"]) ?? false),
+            (room) => {
               try {
                 return Object.assign(new Dm(), {
                   id: h.requireValue(h.as_str(room?.["id"])),
@@ -66,7 +66,8 @@ export class IgnoreCalls {
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
         );
       }
     } catch (error) {
@@ -76,7 +77,7 @@ export class IgnoreCalls {
   $toggle_temporary(room) {
     let name = this.$name_of(room);
     if (h.remove(this.temporary, room)) {
-      if (!h.iter(this.$permanent()).any((r) => h.equal(r, room))) {
+      if (!h.any(h.iter(this.$permanent()), (r) => h.equal(r, room))) {
         ignore(room, false);
       }
 
@@ -96,7 +97,7 @@ export class IgnoreCalls {
       let value3;
       let at;
       if (
-        ((value3 = h.iter(rooms).position((r) => h.equal(r, room))), value3 != null) &&
+        ((value3 = h.position(h.iter(rooms), (r) => h.equal(r, room))), value3 != null) &&
         ((at = value3), true)
       ) {
         h.remove(rooms, at);
@@ -111,7 +112,7 @@ export class IgnoreCalls {
         uiLib.toast_icon(`Calls from ${name} are always ignored`, "bell-off");
       }
     }
-    this.host.put(ROOMS, rooms);
+    hostLib.put(this.host, ROOMS, rooms);
     this.$page();
   }
   $incoming(room, caller_name, group) {
@@ -162,7 +163,7 @@ export class IgnoreCalls {
     let room = value5;
     uiLib.clear_slot(RING_TOAST);
     ignore(room, true);
-    let seconds = h.integer(h.clamp(this.host.integer("ignore_seconds"), 10, 600));
+    let seconds = h.integer(h.clamp(hostLib.integer(this.host, "ignore_seconds"), 10, 600));
     h.timers_after(seconds * 1000, `ring:${room}`);
     if (this.host.boolean("say")) {
       uiLib.toast_icon(`Ignoring ${this.$name_of(room)} for ${seconds} seconds`, "bell-off");
@@ -385,10 +386,10 @@ export class IgnoreCalls {
           }
         } else {
           if (h.equal(id, "add")) {
-            this.host.put("picked", value);
+            hostLib.put(this.host, "picked", value);
           } else {
             if (h.equal(id, "add_go")) {
-              let picked = this.host.get("picked") ?? "";
+              let picked = hostLib.get(this.host, "picked") ?? "";
               {
                 let value18;
                 let dm;

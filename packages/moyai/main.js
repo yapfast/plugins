@@ -23,7 +23,7 @@ export function count_moyai(text) {
       let name = after.slice(0, end);
       if (
         !h.is_empty(name) &&
-        h.chars(name).all((c) => h.is_alphanumeric(c) || h.equal(c, "_")) &&
+        h.all(h.chars(name), (c) => h.is_alphanumeric(c) || h.equal(c, "_")) &&
         is_moyai_name(name)
       ) {
         count += 1;
@@ -55,7 +55,7 @@ export class Moyai {
     }
 
     let now = hostLib.now_ms();
-    let gap = h.integer(Math.max(this.host.integer("cooldown"), 0)) * 1000;
+    let gap = h.integer(Math.max(hostLib.integer(this.host, "cooldown"), 0)) * 1000;
     if (!h.equal(this.last, 0) && h.saturating_sub(now, this.last) < gap) {
       return;
     }
@@ -92,7 +92,7 @@ export class Moyai {
       return;
     }
     let sound = value4;
-    let volume = h.clamp(this.host.integer("volume"), 0, 100);
+    let volume = h.clamp(hostLib.integer(this.host, "volume"), 0, 100);
     {
       const value5 = sound;
       if (value5?.variant === "Bytes") {
@@ -109,7 +109,7 @@ export class Moyai {
     }
   }
   $fetch(url) {
-    if (h.iter(this.asked).any((asked) => h.equal(asked, url))) {
+    if (h.any(h.iter(this.asked), (asked) => h.equal(asked, url))) {
       return;
     }
 
@@ -167,7 +167,7 @@ export class Moyai {
           ((people = value12.ok), true)
         ) {
           this.blocked = h.unique(
-            h.iter(people).filter_map((person) => h.map(h.as_str(person?.["id"]), h.to_owned)),
+            h.filter_map(h.iter(people), (person) => h.map(h.as_str(person?.["id"]), h.to_owned)),
           );
         }
       }
@@ -239,7 +239,7 @@ export class Moyai {
       let answer = item19[1];
       this.$reply(tag, answer);
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "ignore_blocked"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "ignore_blocked"))) {
       this.$read_blocked();
     }
   }

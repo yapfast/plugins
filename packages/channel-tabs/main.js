@@ -91,7 +91,7 @@ export class ChannelTabs {
     return this.host.string("on_startup");
   }
   $max_tabs() {
-    return h.integer(Math.max(this.host.integer("max_open_tabs"), 0));
+    return h.integer(Math.max(hostLib.integer(this.host, "max_open_tabs"), 0));
   }
   $info(room) {
     return h.clone(h.get(this.rooms, room)) ?? "";
@@ -153,7 +153,7 @@ export class ChannelTabs {
     }
   }
   $tab_index(id) {
-    return h.iter(this.tabs).position((tab) => h.equal(tab.id, id));
+    return h.position(h.iter(this.tabs), (tab) => h.equal(tab.id, id));
   }
   $open_tab() {
     return h.and_then(this.open, (id) => h.find(h.iter(this.tabs), (tab) => h.equal(tab.id, id)));
@@ -175,9 +175,9 @@ export class ChannelTabs {
         this.$setting_on("one_tab_per_server") &&
         ((value7 = server), value7 != null) &&
         ((server8 = value7), true) &&
-        ((value9 = h
-          .iter(this.tabs)
-          .position((tab) => h.equal(this.$server_of(tab.room), h.as_str(server8)))),
+        ((value9 = h.position(h.iter(this.tabs), (tab) =>
+          h.equal(this.$server_of(tab.room), h.as_str(server8)),
+        )),
         value9 != null) &&
         ((existing = value9), true)
       ) {
@@ -253,7 +253,7 @@ export class ChannelTabs {
     h.retain(this.history, (held) => !h.equal(held, id));
     if (h.equal(this.open, id)) {
       let next = h.otherwise(
-        h.find(h.iter(this.history).rev(), (held) => this.$tab_index(held) != null),
+        h.find(h.rev(h.iter(this.history)), (held) => this.$tab_index(held) != null),
         () => {
           let fallback13;
           if (index < h.len(this.tabs)) {
@@ -285,7 +285,7 @@ export class ChannelTabs {
     let removed = h.collect(
       h.filter(h.drain(this.tabs, h.range(0, undefined)), (tab) => !h.equal(tab.id, id)),
     );
-    for (const item15 of h.items(h.iter(removed).rev())) {
+    for (const item15 of h.items(h.rev(h.iter(removed)))) {
       let tab = item15;
       this.$remember_closed(tab);
     }
@@ -301,7 +301,7 @@ export class ChannelTabs {
     }
     let index = value16;
     let removed = h.collect(h.drain(this.tabs, h.range(index + 1, undefined)));
-    for (const item17 of h.items(h.iter(removed).rev())) {
+    for (const item17 of h.items(h.rev(h.iter(removed)))) {
       let tab = item17;
       this.$remember_closed(tab);
     }
@@ -324,7 +324,7 @@ export class ChannelTabs {
     }
     let index = value20;
     let removed = h.collect(h.drain(this.tabs, h.range(0, index)));
-    for (const item21 of h.items(h.iter(removed).rev())) {
+    for (const item21 of h.items(h.rev(h.iter(removed)))) {
       let tab = item21;
       this.$remember_closed(tab);
     }
@@ -410,7 +410,9 @@ export class ChannelTabs {
     }
     if (this.$setting_on("create_new_tab_if_not_exists")) {
       let now = now_ms();
-      let window_ms = h.integer(Math.max(this.host.number("rapid_navigation_threshold"), 1.0) * 1000.0);
+      let window_ms = h.integer(
+        Math.max(hostLib.number(this.host, "rapid_navigation_threshold"), 1.0) * 1000.0,
+      );
       let rapid = h.saturating_sub(now, this.last_switch_ms) < window_ms;
       this.last_switch_ms = now;
       {
@@ -468,8 +470,8 @@ export class ChannelTabs {
     {
       const value33 = h.as_str(this.$startup());
       if (value33 === "remember") {
-        let saved = this.host.get(OPEN_TABS) ?? [];
-        let index = this.host.get(OPEN_INDEX) ?? 0;
+        let saved = hostLib.get(this.host, OPEN_TABS) ?? [];
+        let index = hostLib.get(this.host, OPEN_INDEX) ?? 0;
         if (h.is_empty(saved)) {
           uiLib.toast("Channel Tabs: no saved tabs to restore");
         } else {
@@ -480,7 +482,7 @@ export class ChannelTabs {
           this.open = h.map(h.get(this.tabs, index) ?? h.first(this.tabs), (tab) => tab.id);
         }
       } else if (value33 === "preset") {
-        let set = this.host.get(TAB_SET) ?? [];
+        let set = hostLib.get(this.host, TAB_SET) ?? [];
         for (const item35 of h.items(set)) {
           let tab = item35;
           this.$create_tab(tab.room, false, tab.compact, true);
@@ -506,18 +508,18 @@ export class ChannelTabs {
   $save() {
     let tabs = h.clone(this.tabs);
     let index = h.and_then(this.open, (id) => this.$tab_index(id)) ?? 0;
-    this.host.put(OPEN_TABS, tabs);
-    this.host.put(OPEN_INDEX, index);
+    hostLib.put(this.host, OPEN_TABS, tabs);
+    hostLib.put(this.host, OPEN_INDEX, index);
     this.$draw();
   }
   $save_set() {
     let tabs = h.clone(this.tabs);
-    this.host.put(TAB_SET, tabs);
+    hostLib.put(this.host, TAB_SET, tabs);
     uiLib.toast(`Saved ${h.len(tabs)} tab(s) as the start set`);
   }
   $save_bookmarks() {
     let bookmarks = h.clone(this.bookmarks);
-    this.host.put(BOOKMARKS, bookmarks);
+    hostLib.put(this.host, BOOKMARKS, bookmarks);
     this.$draw();
   }
   $add_bookmark(room) {
@@ -684,7 +686,7 @@ export class ChannelTabs {
       );
     }
 
-    for (const item51 of h.items(h.iter(folder.items).enumerate())) {
+    for (const item51 of h.items(h.enumerate(h.iter(folder.items)))) {
       let inner = item51[0];
       let bookmark = item51[1];
       rows = h.append(
@@ -855,7 +857,7 @@ export class ChannelTabs {
       let dot = this.$setting_on("bookmark_notification_dot");
       let pills = this.$setting_on("show_fav_mention_badges");
       bookmarks62 = h.collect(
-        h.map(h.iter(this.bookmarks).enumerate(), (arg63) => {
+        h.map(h.enumerate(h.iter(this.bookmarks)), (arg63) => {
           let index = arg63[0];
           let bookmark = arg63[1];
           if (bookmark.$is_folder()) {
@@ -887,7 +889,7 @@ export class ChannelTabs {
       bookmarks62 = [];
     }
 
-    let width = h.integer(h.clamp(this.host.integer("tab_width_scale"), 50, 200));
+    let width = h.integer(h.clamp(hostLib.integer(this.host, "tab_width_scale"), 50, 200));
     if (this.$setting_on("wider_tabs_and_bookmarks")) {
       width = h.integer(Math.min(Math.trunc((Number(width) * 4) / 3), 200));
     }
@@ -1027,7 +1029,7 @@ export class ChannelTabs {
         ((number = value74), true) &&
         this.$setting_on("enable_number_key_switching") &&
         number >= 1 &&
-        number <= h.integer(h.clamp(this.host.integer("number_key_switch_count"), 1, 9)) &&
+        number <= h.integer(h.clamp(hostLib.integer(this.host, "number_key_switch_count"), 1, 9)) &&
         ((value75 = h.get(this.tabs, number - 1)), value75 != null) &&
         ((tab = value75), true)
       ) {
@@ -1039,10 +1041,10 @@ export class ChannelTabs {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.bookmarks = this.host.get(BOOKMARKS) ?? [];
-    let saved = this.host.get(OPEN_TABS) ?? [];
-    let set = this.host.get(TAB_SET) ?? [];
-    this.next_id = h.map(h.iter(saved).chain(h.iter(set)), (tab) => tab.id).max() ?? 0;
+    this.bookmarks = hostLib.get(this.host, BOOKMARKS) ?? [];
+    let saved = hostLib.get(this.host, OPEN_TABS) ?? [];
+    let set = hostLib.get(this.host, TAB_SET) ?? [];
+    this.next_id = h.max(h.map(h.chain(h.iter(saved), h.iter(set)), (tab) => tab.id)) ?? 0;
     this.$ask_rooms();
     {
       let value76;

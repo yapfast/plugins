@@ -4,7 +4,7 @@ import * as h from "../../kit/helpers";
 import * as hostLib from "../../kit/host";
 import * as uiLib from "../../kit/ui";
 export function flip(text) {
-  return h.joinText(h.chars(text).rev());
+  return h.joinText(h.rev(h.chars(text)));
 }
 export function untouchable(word) {
   let named = h.trim_end_matches(word, [".", ",", "!", "?", ")", ";"]);
@@ -12,7 +12,7 @@ export function untouchable(word) {
     h.len(named) >= 3 &&
     h.starts_with(named, ":") &&
     h.ends_with(named, ":") &&
-    h.chars(named.slice(1, h.len(named) - 1)).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_"));
+    h.all(h.chars(named.slice(1, h.len(named) - 1)), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_"));
   return (
     h.starts_with(word, "http://") ||
     h.starts_with(word, "https://") ||
@@ -37,10 +37,7 @@ export function runs(text) {
       }
 
       let from = rest.slice(at, undefined);
-      let ticks = h
-        .chars(from)
-        .take_while((c) => h.equal(c, "`"))
-        .count();
+      let ticks = h.take_while(h.chars(from), (c) => h.equal(c, "`")).count();
       let fence = from.slice(0, ticks);
       let end = h.map_or(
         h.find(from.slice(ticks, undefined), fence),
@@ -91,7 +88,7 @@ export function plain(text, mode, keep) {
 
   let words = h.collect(
     h.map(
-      h.filter(h.iter(pieces).enumerate(), (arg4) => {
+      h.filter(h.enumerate(h.iter(pieces)), (arg4) => {
         let p = arg4[1];
         return p[0];
       }),
@@ -105,7 +102,7 @@ export function plain(text, mode, keep) {
     let originals = h.collect(h.map(h.iter(pieces), (p) => h.clone(p[1])));
     let n = h.len(originals);
     let out = Array.from({ length: n }, () => "");
-    for (const item5 of h.items(h.iter(originals).enumerate())) {
+    for (const item5 of h.items(h.enumerate(h.iter(originals)))) {
       let i = item5[0];
       let piece = item5[1];
       let target = n - 1 - i;
@@ -125,7 +122,7 @@ export function plain(text, mode, keep) {
   if (h.equal(mode, "words")) {
     let movable = h.collect(h.filter(h.iter(words), (i) => !keepable(i)));
     let values = h.collect(h.map(h.iter(movable), (i) => h.clone(pieces[i][1])));
-    for (const item6 of h.items(h.zip(h.iter(movable), h.iter(values).rev()))) {
+    for (const item6 of h.items(h.zip(h.iter(movable), h.rev(h.iter(values))))) {
       let slot = item6[0];
       let value = item6[1];
       pieces[slot][1] = value;
@@ -150,7 +147,7 @@ export function reversed(text, mode, keep) {
   if (h.equal(mode, "letters")) {
     let n = h.len(parts);
     let out = Array.from({ length: n }, () => "");
-    for (const item8 of h.items(h.iter(parts).enumerate())) {
+    for (const item8 of h.items(h.enumerate(h.iter(parts)))) {
       let i = item8[0];
       let code = item8[1][0];
       let piece = item8[1][1];

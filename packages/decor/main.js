@@ -31,8 +31,8 @@ export class Decor {
       }
 
       let id = h.requireValue(textLib.discord_id(request.person));
-      let known = this.host.get("known") ?? Object.create(null);
-      let stale = h.integer(Math.max(this.host.integer("hours"), 1)) * 3_600_000;
+      let known = hostLib.get(this.host, "known") ?? Object.create(null);
+      let stale = h.integer(Math.max(hostLib.integer(this.host, "hours"), 1)) * 3_600_000;
       {
         let value2;
         let asset;
@@ -67,7 +67,7 @@ export class Decor {
   $answered(ctx) {
     let answers = this.host.absorb(ctx);
     this.now = hostLib.now_ms();
-    let known = this.host.get("known") ?? Object.create(null);
+    let known = hostLib.get(this.host, "known") ?? Object.create(null);
     let changed = false;
     for (const item3 of h.items(answers.replies)) {
       let tag = item3[0];
@@ -102,7 +102,7 @@ export class Decor {
       }
     }
     if (changed) {
-      this.host.put("known", known);
+      hostLib.put(this.host, "known", known);
     }
   }
   $event(_ctx, event) {

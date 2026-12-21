@@ -8,7 +8,7 @@ export const AT_ONCE = 6;
 export const GESTURE_MS = 4_500;
 export function parse(value) {
   return h.collect(
-    h.iter(h.as_array(value)).filter_map((gif) => {
+    h.filter_map(h.iter(h.as_array(value)), (gif) => {
       let url = (h.as_str(gif?.["url"]) ?? "").trim();
       let src = (h.as_str(gif?.["src"]) ?? "").trim();
       if (h.is_empty(url) && h.is_empty(src)) {
@@ -73,7 +73,7 @@ export function way(url, check_discord) {
 
   if (
     h.starts_with(url, "https://") &&
-    h.iter(["tenor.com", "giphy.com", "imgur.com"]).any((domain) => under(host, domain))
+    h.any(h.iter(["tenor.com", "giphy.com", "imgur.com"]), (domain) => under(host, domain))
   ) {
     return "Site";
   }
@@ -168,7 +168,7 @@ export function render(gifs, format, address, title) {
     return out;
   } else if (value6 === "md") {
     let out = `# ${title}\n\n`;
-    for (const item8 of h.items(h.iter(gifs).enumerate())) {
+    for (const item8 of h.items(h.enumerate(h.iter(gifs)))) {
       let index = item8[0];
       let gif = item8[1];
       let links = h.collect(h.map(h.iter(addresses(gif, address)), (url) => `<${url}>`));
@@ -234,7 +234,7 @@ export function parts(name, text, most) {
   let ext = value14[1];
   let count = h.len(pieces);
   return h.collect(
-    h.map(h.iter(pieces).enumerate(), (arg15) => {
+    h.map(h.enumerate(h.iter(pieces)), (arg15) => {
       let index = arg15[0];
       let text16 = arg15[1];
       return [`${stem}-part${index + 1}of${count}.${ext}`, text16];

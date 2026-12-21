@@ -29,16 +29,19 @@ export function spans(body, syntaxes2) {
   let at = 0;
   while (at < h.len(body)) {
     let rest = body.slice(at, undefined);
-    let next = h
-      .filter(
-        h.iter(syntaxes2),
-        (syntax) => !h.equal(syntax.style, "off") && !h.is_empty(syntax.open) && !h.is_empty(syntax.close),
-      )
-      .filter_map((syntax) => h.map(h.find(rest, syntax.open), (start) => [start, syntax]))
-      .min_by_key((arg3) => {
+    let next = h.min_by_key(
+      h.filter_map(
+        h.filter(
+          h.iter(syntaxes2),
+          (syntax) => !h.equal(syntax.style, "off") && !h.is_empty(syntax.open) && !h.is_empty(syntax.close),
+        ),
+        (syntax) => h.map(h.find(rest, syntax.open), (start) => [start, syntax]),
+      ),
+      (arg3) => {
         let start = arg3[0];
         return start;
-      });
+      },
+    );
     let value4 = next;
     if (!(value4 != null)) {
       break;
@@ -149,10 +152,10 @@ export function code_ranges(text) {
 }
 export function in_code(text, whole) {
   let code = code_ranges(text);
-  return h.match_indices(text, whole).any((arg13) => {
+  return h.any(h.match_indices(text, whole), (arg13) => {
     let start = arg13[0];
     let found = arg13[1];
-    return h.iter(code).any((arg14) => {
+    return h.any(h.iter(code), (arg14) => {
       let from = arg14[0];
       let to = arg14[1];
       return start >= from && start + h.len(found) <= to;
@@ -175,12 +178,12 @@ export function plan(body, raw, syntaxes15, hide) {
     let plain = h.equal(h.len(pieces), 1) && h.equal(pieces[0], span.inner.trim());
     if (plain && h.chars(span.whole).count() <= MAX_CHARS) {
       let inner = pieces[0];
-      let inside = h
-        .map(
+      let inside = h.sum(
+        h.map(
           h.filter(h.iter(found), (other) => h.contains(other.inner, h.as_str(inner))),
           (other) => h.matches(other.inner, h.as_str(inner)).count(),
-        )
-        .sum();
+        ),
+      );
       if (h.matches(body, h.as_str(inner)).count() > inside) {
         push(span.whole, span.style, marks16);
         kept = h.append(kept, true);
@@ -204,14 +207,14 @@ export function plan(body, raw, syntaxes15, hide) {
     }
 
     let raw_found = spans(raw19, syntaxes15);
-    for (const item20 of h.items(h.iter(raw_found).enumerate())) {
+    for (const item20 of h.items(h.enumerate(h.iter(raw_found)))) {
       let index = item20[0];
       let span = item20[1];
       let same21;
       if (h.equal(h.len(raw_found), h.len(found))) {
         same21 = index;
       } else {
-        same21 = h.iter(found).position((other) => h.equal(other.whole, span.whole));
+        same21 = h.position(h.iter(found), (other) => h.equal(other.whole, span.whole));
       }
 
       let value22 = same21;

@@ -36,13 +36,13 @@ export class FollowVoiceUser {
         ) {
           this.friends = h.collect(
             h.map(
-              h.iter(list).filter_map((f) => h.as_str(f?.["id"])),
+              h.filter_map(h.iter(list), (f) => h.as_str(f?.["id"])),
               (id) => bare(id),
             ),
           );
           this.friends_known = true;
           this.names = h.collect(
-            h.iter(list).filter_map((f) => {
+            h.filter_map(h.iter(list), (f) => {
               try {
                 return [bare(h.requireValue(h.as_str(f?.["id"]))), h.requireValue(h.as_str(f?.["name"]))];
               } catch (error) {

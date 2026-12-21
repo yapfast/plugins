@@ -64,7 +64,7 @@ export function activity(get, started, midnight) {
   h.insert(out, "kind", get("kind"));
   let app = get("app_id");
   let app3 = app.trim();
-  let app_ok = !h.is_empty(app3) && h.len(app3) <= 20 && h.bytes(app3).all((b) => h.is_ascii_digit(b));
+  let app_ok = !h.is_empty(app3) && h.len(app3) <= 20 && /^[0-9]*$/.test(app3);
   for (const item4 of h.items([
     "details",
     "state",
@@ -91,7 +91,7 @@ export function activity(get, started, midnight) {
       "https://youtube.com/",
       "https://www.youtube.com/",
     ];
-    if (h.iter(streams).any((start) => h.starts_with(url, start))) {
+    if (h.any(h.iter(streams), (start) => h.starts_with(url, start))) {
       h.insert(out, "url", url);
     } else {
       h.insert(out, "kind", "playing");
@@ -135,12 +135,12 @@ export function activity(get, started, midnight) {
     }
   }
   let buttons = h.collect(
-    h
-      .iter([
+    h.filter_map(
+      h.iter([
         ["button1", "url1"],
         ["button2", "url2"],
-      ])
-      .filter_map((arg7) => {
+      ]),
+      (arg7) => {
         let label = arg7[0];
         let url = arg7[1];
         let value8 = [get(label), get(url)];
@@ -149,7 +149,8 @@ export function activity(get, started, midnight) {
         return !h.is_empty(label9.trim()) && h.starts_with(url10, "https://")
           ? (() => ({ label: label9.trim(), url: url10 }))()
           : undefined;
-      }),
+      },
+    ),
   );
   if (!h.is_empty(buttons)) {
     h.insert(out, "buttons", buttons);
@@ -201,7 +202,7 @@ export function preview(activity11) {
     uiLib.list_row(picture15, text("name"), lines.join("\n"), false, []),
   ];
   let buttons = h.collect(
-    h.map(h.iter(h.as_array(activity11?.["buttons"])).enumerate(), (arg16) => {
+    h.map(h.enumerate(h.iter(h.as_array(activity11?.["buttons"]))), (arg16) => {
       let i = arg16[0];
       let button = arg16[1];
       return uiLib.enabled(uiLib.secondary(`preview.button${i}`, h.as_str(button?.["label"]) ?? ""), false);
@@ -255,20 +256,20 @@ export class Rpc {
   }
   $snapshot() {
     return h.dictionary(
-      h.iter(PROFILE_KEYS).filter_map((key) => h.map(this.host.setting(key), (value) => [key, value])),
+      h.filter_map(h.iter(PROFILE_KEYS), (key) => h.map(this.host.setting(key), (value) => [key, value])),
     );
   }
   $save_profiles() {
     let value19 = [h.clone(this.profiles), h.clone(this.selected)];
     let profiles = value19[0];
     let selected = value19[1];
-    this.host.put("profiles", profiles);
-    this.host.put("selected", selected);
+    hostLib.put(this.host, "profiles", profiles);
+    hostLib.put(this.host, "selected", selected);
   }
   $load_profiles() {
-    this.profiles = this.host.get("profiles") ?? [];
-    this.selected = this.host.get("selected") ?? "";
-    if (h.is_empty(this.profiles) && this.host.get("profiles_made") == null) {
+    this.profiles = hostLib.get(this.host, "profiles") ?? [];
+    this.selected = hostLib.get(this.host, "selected") ?? "";
+    if (h.is_empty(this.profiles) && hostLib.get(this.host, "profiles_made") == null) {
       let name = this.host.string("name");
       let label20;
       if (h.is_empty(name.trim())) {
@@ -282,11 +283,11 @@ export class Rpc {
         Object.assign(new Profile(), { id: "default", label: label20, values: this.$snapshot() }),
       );
       this.selected = "default";
-      this.host.put("profiles_made", true);
+      hostLib.put(this.host, "profiles_made", true);
       this.$save_profiles();
     }
 
-    if (!h.iter(this.profiles).any((p) => h.equal(p.id, this.selected))) {
+    if (!h.any(h.iter(this.profiles), (p) => h.equal(p.id, this.selected))) {
       this.selected = h.map(h.first(this.profiles), (p) => h.clone(p.id)) ?? "";
     }
   }
@@ -329,7 +330,7 @@ export class Rpc {
   $add_profile() {
     let id = `p${hostLib.now_ms()}`;
     let values = h.collect(
-      h.iter(PROFILE_KEYS).filter_map((key) => h.map(this.host.default_of(key), (v) => [key, h.clone(v)])),
+      h.filter_map(h.iter(PROFILE_KEYS), (key) => h.map(this.host.default_of(key), (v) => [key, h.clone(v)])),
     );
     this.$keep_in_profile();
     this.profiles = h.append(
@@ -343,7 +344,7 @@ export class Rpc {
     if (value24 === "profile.pick") {
       let names = profile_names(this.profiles);
       {
-        const value25 = h.iter(names).position((name) => h.equal(name, value));
+        const value25 = h.position(h.iter(names), (name) => h.equal(name, value));
         if (
           value25 != null &&
           (() => {
@@ -412,7 +413,7 @@ export class Rpc {
   }
   $profile_rows() {
     let names = profile_names(this.profiles);
-    let at = h.iter(this.profiles).position((p) => h.equal(p.id, this.selected));
+    let at = h.position(h.iter(this.profiles), (p) => h.equal(p.id, this.selected));
     let options = h.collect(h.map(h.iter(names), h.as_str));
     let shown = h.map_or(at, "", (at30) => options[at30]);
     let rows = [

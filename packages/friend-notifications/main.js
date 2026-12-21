@@ -109,7 +109,7 @@ export class Friends {
           let people = h.collect(
             h.map(
               h.filter(
-                h.iter(rows).filter_map((row) => h.as_object(row)),
+                h.filter_map(h.iter(rows), (row) => h.as_object(row)),
                 (row) => hostLib.flag(row, "on", true) && !h.is_empty(hostLib.field(row, "id")),
               ),
               (row) => ({ id: hostLib.field(row, "id"), name: hostLib.field(row, "name") }),
@@ -124,13 +124,13 @@ export class Friends {
       {
         let value5;
         let picked;
-        if (((value5 = this.host.get("picked")), value5 != null) && ((picked = value5), true)) {
+        if (((value5 = hostLib.get(this.host, "picked")), value5 != null) && ((picked = value5), true)) {
           for (const item6 of h.items(picked)) {
             let id = item6[0];
             let name = item6[1];
             this.people.$add_from_menu(this.host, id, name);
           }
-          this.host.remove("picked");
+          hostLib.remove(this.host, "picked");
         }
       }
     } catch (error) {
@@ -173,7 +173,7 @@ export class Friends {
 
     if (!h.equal(how, "notify")) {
       let avatar = h.clone(h.get(this.avatars, person)) ?? "";
-      let seconds = h.integer(h.clamp(this.host.integer("toast_seconds"), 1, 60));
+      let seconds = h.integer(h.clamp(hostLib.integer(this.host, "toast_seconds"), 1, 60));
       let toast = uiLib.Toast.new_(bare).$timeout_ms(seconds * 1000);
       if (stamped) {
         toast = toast.$from(time_of_day(at, this.offset));
@@ -308,7 +308,7 @@ export class Friends {
       return undefined;
     }
 
-    let quiet = h.integer(Math.max(this.host.integer("quiet"), 0)) * 1000;
+    let quiet = h.integer(Math.max(hostLib.integer(this.host, "quiet"), 0)) * 1000;
     if (h.is_some_and(h.get(this.last, person), (last) => h.saturating_sub(event.at, last) < quiet)) {
       return undefined;
     }
@@ -383,7 +383,7 @@ export class Friends {
     } else {
       rows = h.extended(
         rows,
-        h.map(h.iter(this.recent).rev(), (arg21) => {
+        h.map(h.rev(h.iter(this.recent)), (arg21) => {
           let at = arg21[0];
           let person = arg21[1];
           let words = arg21[2];

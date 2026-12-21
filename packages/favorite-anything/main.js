@@ -26,19 +26,19 @@ export function label(text) {
 }
 export function sort_folders(folders, by, descending) {
   let first = (items) =>
-    h
-      .map(h.iter(items), (arg2) => {
+    h.min(
+      h.map(h.iter(items), (arg2) => {
         let index = arg2[0];
         return index;
-      })
-      .min() ?? 0;
+      }),
+    ) ?? 0;
   let last = (items) =>
-    h
-      .map(h.iter(items), (arg3) => {
+    h.max(
+      h.map(h.iter(items), (arg3) => {
         let index = arg3[0];
         return index;
-      })
-      .max() ?? 0;
+      }),
+    ) ?? 0;
   {
     const value4 = by;
     if (value4 === "created") {
@@ -93,7 +93,7 @@ export class Favourites {
     return h.clone(this.room);
   }
   $all() {
-    return this.host.get("all") ?? [];
+    return hostLib.get(this.host, "all") ?? [];
   }
   $add(texts, folder) {
     return this.$add_items(h.collect(h.map(h.iter(texts), (text) => [text, undefined])), folder);
@@ -106,7 +106,7 @@ export class Favourites {
       let media = item8[1];
       let twice =
         this.host.boolean("prevent_duplicates") &&
-        h.iter(all).any((kept) => h.equal(kept.text, text) && h.equal(kept.media, media));
+        h.any(h.iter(all), (kept) => h.equal(kept.text, text) && h.equal(kept.media, media));
       if (h.is_empty(text.trim()) || twice) {
         continue;
       }
@@ -114,10 +114,10 @@ export class Favourites {
       all = h.append(all, Object.assign(new Favourite(), { text: text, folder: folder, media: media }));
       added += 1;
     }
-    let most = h.integer(h.clamp(this.host.integer("most"), 10, 2000));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 10, 2000));
     let over = h.saturating_sub(h.len(all), most);
     h.drain(all, h.range(0, over));
-    this.host.put("all", all);
+    hostLib.put(this.host, "all", all);
     this.$draw();
     return added;
   }
@@ -152,7 +152,7 @@ export class Favourites {
     }
   }
   $draw() {
-    let all = h.collect(h.iter(this.$all()).enumerate());
+    let all = h.collect(h.enumerate(h.iter(this.$all())));
     let stored = h.len(all);
     if (this.host.boolean("newest")) {
       all.reverse();
@@ -291,7 +291,7 @@ export class Favourites {
         this.$remove(index);
       } else {
         if (h.equal(what, "reset")) {
-          this.host.put("all", []);
+          hostLib.put(this.host, "all", []);
           this.$draw();
           uiLib.toast("Removed every favourite");
         } else {
@@ -306,7 +306,7 @@ export class Favourites {
     let all = this.$all();
     if (index < h.len(all)) {
       h.remove(all, index);
-      this.host.put("all", all);
+      hostLib.put(this.host, "all", all);
       this.$draw();
     }
   }
@@ -357,7 +357,7 @@ export class Favourites {
               let list = value23;
               {
                 let count = h.len(list);
-                this.host.put("all", list);
+                hostLib.put(this.host, "all", list);
                 this.$draw();
                 uiLib.toast(`Imported ${count} favourites`);
               }
@@ -564,7 +564,7 @@ export class Favourites {
             hostLib.post("clipboard.write", { text: favourite.text });
           } else if (value36 === "del" && (() => this.host.boolean("skip_confirm"))()) {
             h.remove(all, index33);
-            this.host.put("all", all);
+            hostLib.put(this.host, "all", all);
             this.$draw();
           } else if (value36 === "del") {
             this.$confirm(`del.${index33}`, "This removes the favourite from its folder.", "Remove");

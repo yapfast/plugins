@@ -114,11 +114,11 @@ export function does_match(filter, rec, names) {
       if (value11 === "attachment") {
         return !h.is_empty(rec.files);
       } else if (value11 === "image") {
-        return h.iter(rec.files).any((file) => file.$is_image());
+        return h.any(h.iter(rec.files), (file) => file.$is_image());
       } else if (value11 === "video") {
-        return h.iter(rec.files).any((file) => file.$is_video());
+        return h.any(h.iter(rec.files), (file) => file.$is_video());
       } else if (value11 === "embed" || value11 === "link") {
-        return h.iter(LINK).any((link) => h.contains(rec.body, link));
+        return h.any(h.iter(LINK), (link) => h.contains(rec.body, link));
       } else {
         return false;
       }
@@ -132,13 +132,12 @@ export function passes(query, rec, names) {
   let filters = value12[0];
   let words = value12[1];
   return (
-    h.iter(filters).all((filter) => !h.equal(does_match(filter, rec, names), filter.negate)) &&
-    h
-      .iter(words)
-      .all(
-        (word) =>
-          contains_ci(rec.body, word) || h.iter(rec.edits).any((edit) => contains_ci(edit.body, word)),
-      )
+    h.all(h.iter(filters), (filter) => !h.equal(does_match(filter, rec, names), filter.negate)) &&
+    h.all(
+      h.iter(words),
+      (word) =>
+        contains_ci(rec.body, word) || h.any(h.iter(rec.edits), (edit) => contains_ci(edit.body, word)),
+    )
   );
 }
 export class Filter {

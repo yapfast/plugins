@@ -130,14 +130,14 @@ export class EditUsers {
     });
   }
   $edits() {
-    let all = h.records(this.host.get("edits"), Edit);
-    let moved = this.host.get(settingsLib.marker("people", "people_rows")) ?? false;
+    let all = h.records(hostLib.get(this.host, "edits"), Edit);
+    let moved = hostLib.get(this.host, settingsLib.marker("people", "people_rows")) ?? false;
     for (const item9 of h.items(
       (() => {
         if (moved) {
           return [];
         } else {
-          return this.host.rows("people");
+          return hostLib.rows(this.host, "people");
         }
       })(),
     )) {
@@ -280,7 +280,7 @@ export class EditUsers {
       rows = h.append(rows, uiLib.row([uiLib.muted(this.changed.labels.empty_except)]));
     }
 
-    for (const item17 of h.items(h.iter(listed).enumerate())) {
+    for (const item17 of h.items(h.enumerate(h.iter(listed)))) {
       let index = item17[0];
       let person = item17[1];
       let sub = h.map(h.get(edits, person.id), summary) ?? "";
@@ -295,7 +295,7 @@ export class EditUsers {
       );
     }
     let skip = 1 + Math.max(h.len(listed), 1);
-    rows = h.extended(rows, h.iter(this.changed.$rows("")).skip(skip));
+    rows = h.extended(rows, h.skip(h.iter(this.changed.$rows("")), skip));
     if (!h.is_empty(listed)) {
       rows = h.append(
         rows,
@@ -313,12 +313,12 @@ export class EditUsers {
   }
   $settle() {
     settingsLib.migrate(this.host, "people", "people_rows", h.to_owned);
-    let all = h.records(this.host.get("edits"), Edit);
+    let all = h.records(hostLib.get(this.host, "edits"), Edit);
     {
       let value18;
       let rows;
       if (
-        ((value18 = this.host.get("people_rows")), value18 != null && Array.isArray(value18)) &&
+        ((value18 = hostLib.get(this.host, "people_rows")), value18 != null && Array.isArray(value18)) &&
         ((rows = value18), true)
       ) {
         for (const item19 of h.items(rows)) {
@@ -340,8 +340,8 @@ export class EditUsers {
             h.insert(all, id, edit);
           }
         }
-        this.host.put("edits", all);
-        this.host.put("people_rows", null);
+        hostLib.put(this.host, "edits", all);
+        hostLib.put(this.host, "people_rows", null);
       }
     }
     let all20 = this.$edits();
@@ -358,7 +358,7 @@ export class EditUsers {
     }
     if (!h.equal(this.changed.people, before)) {
       let list = h.clone(this.changed.people);
-      this.host.put("changed", list);
+      hostLib.put(this.host, "changed", list);
     }
   }
   $open(person) {
@@ -413,13 +413,13 @@ export class EditUsers {
       }
     }
     let list = h.clone(this.changed.people);
-    this.host.put("changed", list);
+    hostLib.put(this.host, "changed", list);
   }
   $reset_all() {
-    this.host.put("edits", Object.create(null));
+    hostLib.put(this.host, "edits", Object.create(null));
     this.changed.people.people = h.clear(this.changed.people.people);
     let list = h.clone(this.changed.people);
-    this.host.put("changed", list);
+    hostLib.put(this.host, "changed", list);
     indexLib.refresh_identity(undefined);
     uiLib.toast("Reset every changed user");
   }
@@ -548,9 +548,9 @@ export class EditUsers {
                   this.changed.$remove(this.host, added);
                   this.$open(added);
                 } else {
-                  let all = h.records(this.host.get("edits"), Edit);
+                  let all = h.records(hostLib.get(this.host, "edits"), Edit);
                   h.retain(all, (person, arg33) => h.contains(now, person));
-                  this.host.put("edits", all);
+                  hostLib.put(this.host, "edits", all);
                   indexLib.refresh_identity(undefined);
                 }
               }
@@ -620,7 +620,7 @@ export class EditUsers {
             edit.pronouns = value;
           } else if (value35 === "save" || value35 === "reset") {
             let person37 = h.clone(person);
-            let all = h.records(this.host.get("edits"), Edit);
+            let all = h.records(hostLib.get(this.host, "edits"), Edit);
             let saved = h.equal(id, "save") && edit.$answer() != null;
             if (saved) {
               h.insert(all, h.clone(person37), h.clone(edit));
@@ -628,7 +628,7 @@ export class EditUsers {
               h.remove(all, person37);
             }
 
-            this.host.put("edits", all);
+            hostLib.put(this.host, "edits", all);
             this.editing = undefined;
             uiLib.clear_slot("dialog");
             this.$relist(person37, saved);

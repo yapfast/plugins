@@ -7,9 +7,17 @@ The API 2 worker loads one script per plugin. Bun includes the imported parts of
 - [Helpers](helpers.js) contains collection, byte, string and result operations shared by the JavaScript ports. Many files started as mechanical translations of the original Rust sources. A method prefixed with a dollar sign can coexist with a serialized field of the same name. Restore stored records into the expected shape before using their methods.
 - [Demo](demo/main.js) exercises shared widgets in the production worker. The [harness](../harness/tests/kit_demo.test.ts) checks the page and migration of old settings.
 
+## Optional operations
+
+Bun can omit unused module exports, but it keeps every method of a class that a plugin instantiates. Add optional operations as named exports. Pass the sequence or host as the first argument. For example, `h.filter_map(h.iter(rows), readRow)` takes a snapshot from the current cursor. Moving the cursor in the callback leaves that snapshot intact.
+
+Use `hostLib.get(host, key)`, `hostLib.put(host, key, value)` and `hostLib.remove(host, key)` for storage. Each host allocates its cache on first use. Reads return a copy so a plugin can edit a value without changing the saved copy. The `number`, `integer` and `rows` setting readers also take the host first.
+
 ## Text and binary data
 
 Use `encodeUtf8` and `decodeUtf8` from the [SDK](../vendor/sdk/README.md#text-and-bytes) for text in plugin callbacks. The kit's `as_bytes` returns a `Uint8Array`. Use `subarray` for a read-only range. Use `from_utf8` when malformed text should fail and `from_utf8_lossy` for previews. Test these calls in the worker. They require a worker with the local UTF-8 functions.
+
+Use `url_encode` from [text.js](text.js) for URL components. It escapes punctuation in path segments and query values, including the parentheses used in Markdown links. Use `as_bytes(text).toHex()` for lowercase hexadecimal keys and `Uint8Array.fromHex` to read them. The [CRC-32 helper](crc32.js) accepts byte arrays and typed views. For a PNG chunk, `crc32(data, crc32(kind))` checks both parts without concatenating them.
 
 For a fixed file signature, export a constant from [markers.js](markers.js). Bun evaluates [fixedBytes](../scripts/fixed-bytes.ts) during the build and keeps only the arrays a bundle uses. Treat them as read-only and copy before modifying one.
 

@@ -11,8 +11,7 @@ export const PICTURE_HOST = "images.steamusercontent.com";
 export const SERVICE_URL = "https://doggybootsy.com/api/v1/plugins/SteamWorkshopEmbedder/%c";
 export function item_of(url, steam) {
   try {
-    let all_digits = (id) =>
-      !h.is_empty(id) && h.len(id) <= 20 && h.bytes(id).all((b) => h.is_ascii_digit(b));
+    let all_digits = (id) => !h.is_empty(id) && h.len(id) <= 20 && /^[0-9]*$/.test(id);
     {
       let value1;
       let rest;
@@ -37,7 +36,7 @@ export function item_of(url, steam) {
         }
 
         let query6 = h.split(query, "#").next() ?? "";
-        let id = h.requireValue(h.split(query6, "&").find_map((pair) => h.strip_prefix(pair, "id=")));
+        let id = h.requireValue(h.find_map(h.split(query6, "&"), (pair) => h.strip_prefix(pair, "id=")));
         return all_digits(id) ? (() => id)() : undefined;
       }
     }
@@ -195,7 +194,7 @@ export function parse(body) {
       description: h.replace(text(embed?.["description"]), "\r", ""),
       fields: fields,
       picture: h.map(
-        h.iter(["url", "proxy_url"]).find_map((k) => h.as_str(embed?.["thumbnail"][k])),
+        h.find_map(h.iter(["url", "proxy_url"]), (k) => h.as_str(embed?.["thumbnail"][k])),
         h.to_owned,
       ),
       footer: footer,
@@ -245,7 +244,7 @@ export class Workshop {
     }
   }
   $ttl_ms() {
-    return h.integer(h.clamp(this.host.integer("cache_minutes"), 1, 1440)) * 60_000;
+    return h.integer(h.clamp(hostLib.integer(this.host, "cache_minutes"), 1, 1440)) * 60_000;
   }
   $ask(id) {
     let now = hostLib.now_ms();
@@ -352,7 +351,7 @@ export class Workshop {
       cells = h.append(cells, uiLib.link(`web.${id}`, uiLib.clip(item.title, 256)));
     }
 
-    let length = h.integer(h.clamp(h28.integer("description_length"), 40, 4096));
+    let length = h.integer(h.clamp(hostLib.integer(h28, "description_length"), 40, 4096));
     if (h28.boolean("description") && !h.is_empty(item.description)) {
       cells = h.append(cells, uiLib.text(clip_words(item.description, length)));
     }
@@ -416,7 +415,7 @@ export class Workshop {
         let value = arg33[1];
         return uiLib.text(value);
       });
-      cells = h.append(cells, uiLib.grid(h.integer(h.len(line)), h.collect(names.chain(values))));
+      cells = h.append(cells, uiLib.grid(h.integer(h.len(line)), h.collect(h.chain(names, values))));
     }
     inline = h.clear(inline);
   }
@@ -452,7 +451,7 @@ export class Workshop {
       return undefined;
     }
 
-    let most = h.integer(h.clamp(this.host.integer("most"), 1, 10));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 1, 10));
     let ids = h.collect(h.iter(items(text34, this.host.boolean("steam_links"))).take(most));
     let cards = [];
     for (const item35 of h.items(ids)) {
@@ -519,7 +518,7 @@ export class Workshop {
     }
     let what = value40[0];
     let item = value40[1];
-    if (h.is_empty(item) || !h.bytes(item).all((b) => h.is_ascii_digit(b))) {
+    if (h.is_empty(item) || !/^[0-9]*$/.test(item)) {
       return;
     }
 

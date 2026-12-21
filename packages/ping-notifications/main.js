@@ -48,7 +48,7 @@ export function readable(body, name_of) {
                 h.split(stamp, ":").next(),
                 (n) =>
                   !h.is_empty(n) &&
-                  h.bytes(n).all((b) => h.is_ascii_digit(b) || h.equal(b, "-".charCodeAt(0))),
+                  h.all(h.bytes(n), (b) => h.is_ascii_digit(b) || h.equal(b, "-".charCodeAt(0))),
               )
                 ? (() => "a date")()
                 : undefined;
@@ -142,24 +142,25 @@ export class Ping {
       if (value15 === "friends") {
         this.friends = h.unique(
           h.map(
-            h.iter(items).filter_map((person) => h.as_str(person?.["id"])),
+            h.filter_map(h.iter(items), (person) => h.as_str(person?.["id"])),
             plain,
           ),
         );
       } else if (value15 === "servers") {
         this.muted_servers = h.unique(
           h.map(
-            h
-              .filter(h.iter(items), (server) => h.equal(server?.["muted"], true))
-              .filter_map((server) => h.as_str(server?.["id"])),
+            h.filter_map(
+              h.filter(h.iter(items), (server) => h.equal(server?.["muted"], true)),
+              (server) => h.as_str(server?.["id"]),
+            ),
             h.to_owned,
           ),
         );
         this.muted_channels = h.unique(
-          h
-            .iter(items)
-            .flat_map((server) => h.clone(h.as_array(server?.["muted_channels"])) ?? [])
-            .filter_map((channel) => h.map(h.as_str(channel), h.to_owned)),
+          h.filter_map(
+            h.flat_map(h.iter(items), (server) => h.clone(h.as_array(server?.["muted_channels"])) ?? []),
+            (channel) => h.map(h.as_str(channel), h.to_owned),
+          ),
         );
       } else {
       }
@@ -198,7 +199,7 @@ export class Ping {
       let answer = item18[1];
       this.$answer(tag, answer);
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "friends") || h.equal(key, "ignore_muted"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "friends") || h.equal(key, "ignore_muted"))) {
       this.asked_at = 0;
       this.$refresh();
     }
@@ -257,7 +258,7 @@ export class Ping {
         );
         let names = this.names;
         let body = readable(message.body, (id) => h.clone(h.get(names, id)));
-        let most = h.integer(Math.max(this.host.integer("length"), 20));
+        let most = h.integer(Math.max(hostLib.integer(this.host, "length"), 20));
         let shown = uiLib.clip(body, most);
         let shown24;
         if (h.is_empty(shown) && !h.is_empty(message.attachments)) {

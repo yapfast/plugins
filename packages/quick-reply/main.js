@@ -14,7 +14,7 @@ export const KEPT = 300;
 export function step(ids, cursor, up, wrap) {
   try {
     let last = h.requireValue(h.checked_sub(h.len(ids), 1));
-    let value1 = h.and_then(cursor, (id) => h.iter(ids).position((one) => h.equal(one, id)));
+    let value1 = h.and_then(cursor, (id) => h.position(h.iter(ids), (one) => h.equal(one, id)));
     if (!(value1 != null)) {
       return h.clone(ids[last]);
     }
@@ -60,7 +60,7 @@ export class QuickReply {
     }
 
     {
-      const value4 = h.iter(this.messages).position((one) => h.equal(one.id, message.id));
+      const value4 = h.position(h.iter(this.messages), (one) => h.equal(one.id, message.id));
       if (value4 != null) {
         let at = value4;
         this.messages[at] = message;
@@ -180,7 +180,7 @@ export class QuickReply {
     ) {
       let list = value9[1].ok;
 
-      this.blocked = h.unique(h.iter(list).filter_map((one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
+      this.blocked = h.unique(h.filter_map(h.iter(list), (one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
     } else {
     }
   }

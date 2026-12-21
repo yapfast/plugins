@@ -32,7 +32,7 @@ export function readable(text, names) {
       }
       let close = value2;
       let inside = after.slice(0, close);
-      let digits = (s) => !h.is_empty(s) && h.bytes(s).all((b) => h.is_ascii_digit(b));
+      let digits = (s) => !h.is_empty(s) && /^[0-9]*$/.test(s);
       let replaced3;
       if (h.is_some_and(h.strip_prefix(inside, "@&"), digits)) {
         replaced3 = "@role";
@@ -112,9 +112,10 @@ export function plain_words(text) {
 }
 export function server_label(rooms, server) {
   let names = h.collect(
-    h
-      .filter(h.iter(rooms), (room) => h.equal(room?.["server"], server))
-      .filter_map((room) => h.as_str(room?.["name"])),
+    h.filter_map(
+      h.filter(h.iter(rooms), (room) => h.equal(room?.["server"], server)),
+      (room) => h.as_str(room?.["name"]),
+    ),
   );
   {
     const value9 = h.len(names);
@@ -204,11 +205,11 @@ export function nodes(value) {
     let map = value16;
     {
       let own = Number(h.contains_key(map, "kind") || h.contains_key(map, "cells"));
-      return own + h.map(h.values(map), nodes).sum();
+      return own + h.sum(h.map(h.values(map), nodes));
     }
   } else if (Array.isArray(value16)) {
     let items = value16;
-    return h.map(h.iter(items), nodes).sum();
+    return h.sum(h.map(h.iter(items), nodes));
   } else {
     return 0;
   }
@@ -220,7 +221,7 @@ export function log_tree(log, view) {
   for (const item17 of h.items(TABS)) {
     let tab = item17;
     let order = h.collect(
-      h.filter(h.iter(log).enumerate(), (arg18) => {
+      h.filter(h.enumerate(h.iter(log)), (arg18) => {
         let entry = arg18[1];
         return on_tab(entry, tab) && matches(entry, view.filter);
       }),
@@ -304,7 +305,7 @@ export function log_tree(log, view) {
       }
 
       for (const item24 of h.items(
-        h.zip(h.iter(entry.said.files), h.iter(entry.said.files.map((_, i) => entry.kept?.[i]))).enumerate(),
+        h.enumerate(h.zip(h.iter(entry.said.files), h.iter(entry.said.files.map((_, i) => entry.kept?.[i])))),
       )) {
         let number = item24[0];
         let name = item24[1][0];
@@ -323,7 +324,7 @@ export function log_tree(log, view) {
           ]),
         );
       }
-      let cost = h.map(h.iter(part), nodes).sum();
+      let cost = h.sum(h.map(h.iter(part), nodes));
       if (cost > budget) {
         break;
       }
@@ -435,9 +436,9 @@ export class Logger {
   reading = undefined;
   $config() {
     if (this.config == null) {
-      let config = h.restore(configLib.Config.default_(), this.host.get("config"));
+      let config = h.restore(configLib.Config.default_(), hostLib.get(this.host, "config"));
       if (config.$migrate()) {
-        this.host.put("config", config);
+        hostLib.put(this.host, "config", config);
       }
 
       this.config = config;
@@ -448,7 +449,7 @@ export class Logger {
   $change(edit) {
     let config = h.clone(this.$config());
     edit(config);
-    this.host.put("config", config);
+    hostLib.put(this.host, "config", config);
     this.config = config;
   }
   $ignored(said, own) {
@@ -546,7 +547,7 @@ export class Logger {
       return;
     }
 
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     log = h.append(log, entry);
     this.$trim_and_put(log);
   }
@@ -560,7 +561,7 @@ export class Logger {
     }
 
     trim(log, config.$most(), config.minutes, hostLib.now_ms(), spare32);
-    this.host.put("log", log);
+    hostLib.put(this.host, "log", log);
   }
   $keep_files(message, said) {
     let config = h.clone(this.$config());
@@ -568,9 +569,9 @@ export class Logger {
       return Array.from({ length: h.len(said.files) }, () => undefined);
     }
 
-    let index = this.host.get("files") ?? [];
+    let index = hostLib.get(this.host, "files") ?? [];
     let kept = [];
-    for (const item33 of h.items(h.zip(h.iter(said.files), said.media).enumerate())) {
+    for (const item33 of h.items(h.enumerate(h.zip(h.iter(said.files), said.media)))) {
       let number = item33[0];
       let name = item33[1][0];
       let media = item33[1][1];
@@ -593,30 +594,30 @@ export class Logger {
       }
 
       let key = `file:${message}:${number}`;
-      this.host.put(key, { name: name, bytes_base64: file?.["bytes_base64"] });
+      hostLib.put(this.host, key, { name: name, bytes_base64: file?.["bytes_base64"] });
       index = h.append(index, [h.clone(key), bytes]);
       kept = h.append(kept, key);
     }
     let total = h.integer(config.files_total_kb) * 1024;
     while (
-      h
-        .map(h.iter(index), (arg35) => {
+      h.sum(
+        h.map(h.iter(index), (arg35) => {
           let bytes = arg35[1];
           return bytes;
-        })
-        .sum() > total &&
+        }),
+      ) > total &&
       !h.is_empty(index)
     ) {
       let value36 = h.remove(index, 0);
       let old = value36[0];
-      this.host.remove(old);
+      hostLib.remove(this.host, old);
     }
 
-    this.host.put("files", index);
+    hostLib.put(this.host, "files", index);
     return kept;
   }
   $versions(message) {
-    let edits = this.host.get("edits") ?? Object.create(null);
+    let edits = hostLib.get(this.host, "edits") ?? Object.create(null);
     return h.clone(h.get(edits, message)) ?? [];
   }
   $apply_look() {
@@ -678,7 +679,7 @@ export class Logger {
     return h.clamp(h.integer(this.$config().page_size), 1, 1000);
   }
   $draw_log() {
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     let newest = h.is_none_or(this.config, (config) => config.newest_first);
     let where_from = h.is_some_and(this.config, (config) => config.where_from);
     let place = (room) => {
@@ -698,7 +699,7 @@ export class Logger {
     uiLib.dialog(log_tree(log, view));
   }
   $confirm_clear(what) {
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     let body45;
     {
       const value46 = what;
@@ -748,14 +749,14 @@ export class Logger {
   }
   $gone() {
     if (this.gone == null) {
-      this.gone = this.host.get("gone") ?? [];
+      this.gone = hostLib.get(this.host, "gone") ?? [];
     }
 
     return this.gone;
   }
   $note_gone(id, room) {
     let gone = this.$gone();
-    if (h.iter(gone).any((g) => h.equal(g.id, id))) {
+    if (h.any(h.iter(gone), (g) => h.equal(g.id, id))) {
       return;
     }
 
@@ -763,38 +764,38 @@ export class Logger {
     let over = h.saturating_sub(h.len(gone), GONE);
     h.drain(gone, h.range(0, over));
     let all = h.clone(gone);
-    this.host.put("gone", all);
+    hostLib.put(this.host, "gone", all);
   }
   $forget(drop, hide) {
-    let log = this.host.get("log") ?? [];
-    let value50 = h.iter(log).partition((entry) => drop(entry));
+    let log = hostLib.get(this.host, "log") ?? [];
+    let value50 = h.partition(h.iter(log), (entry) => drop(entry));
     let removed = value50[0];
     let kept = value50[1];
     let touched = h.unique(h.map(h.iter(removed), (entry) => h.clone(entry.message)));
     if (!h.is_empty(removed)) {
-      this.host.put("log", kept);
-      let edits = this.host.get("edits") ?? Object.create(null);
-      let files = this.host.get("files") ?? [];
+      hostLib.put(this.host, "log", kept);
+      let edits = hostLib.get(this.host, "edits") ?? Object.create(null);
+      let files = hostLib.get(this.host, "files") ?? [];
       for (const item51 of h.items(removed)) {
         let entry = item51;
         h.remove(edits, entry.message);
-        for (const item52 of h.items(h.iter(entry.kept).flatten())) {
+        for (const item52 of h.items(h.flatten(h.iter(entry.kept)))) {
           let key = item52;
-          this.host.remove(key);
+          hostLib.remove(this.host, key);
           h.retain(files, (arg53) => {
             let name = arg53[0];
             return !h.equal(name, key);
           });
         }
       }
-      this.host.put("edits", edits);
-      this.host.put("files", files);
+      hostLib.put(this.host, "edits", edits);
+      hostLib.put(this.host, "files", files);
     }
 
     let changed = false;
     for (const item54 of h.items(h.filter(h.iter(removed), (entry) => h.equal(entry.kind, "deleted")))) {
       let entry = item54;
-      if (!h.iter(this.$gone()).any((g) => h.equal(g.id, entry.message))) {
+      if (!h.any(h.iter(this.$gone()), (g) => h.equal(g.id, entry.message))) {
         let room = h.clone(entry.said.room);
         h.append(
           this.$gone(),
@@ -826,7 +827,7 @@ export class Logger {
     }
     if (changed) {
       let all = h.clone(this.$gone());
-      this.host.put("gone", all);
+      hostLib.put(this.host, "gone", all);
       indexLib.redecorate();
     }
 
@@ -839,9 +840,9 @@ export class Logger {
       (g) => h.equal(g.id, message),
     );
     if (h.equal(touched, 0) && had_edits) {
-      let edits = this.host.get("edits") ?? Object.create(null);
+      let edits = hostLib.get(this.host, "edits") ?? Object.create(null);
       h.remove(edits, message);
-      this.host.put("edits", edits);
+      hostLib.put(this.host, "edits", edits);
     }
 
     indexLib.redecorate();
@@ -875,11 +876,11 @@ export class Logger {
       (arg57) => true,
       (arg58) => true,
     );
-    this.host.remove("log");
-    this.host.remove("edits");
+    hostLib.remove(this.host, "log");
+    hostLib.remove(this.host, "edits");
   }
   $export() {
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     let json_wanted = h.is_some_and(this.config, (config) => h.equal(config.export, "json"));
     let value59 = (() => {
       if (json_wanted) {
@@ -936,7 +937,7 @@ export class Logger {
         ((kind = value64[1]), true)
       ) {
         let scope = this.$config().scope;
-        let listed = h.iter(scope.$list(list)).any((entry) => h.equal(entry.id, target63));
+        let listed = h.any(h.iter(scope.$list(list)), (entry) => h.equal(entry.id, target63));
         let logged_now = h.equal(listed, scope.allow);
         let action65 = `${(() => {
           if (logged_now) {
@@ -1086,7 +1087,7 @@ export class Logger {
         if (((value77 = h.as_str(room?.["server"])), value77 != null) && ((server = value77), true)) {
           let icon = h.clone(h.get(this.server_icons, server)) ?? "";
           if (
-            !h.iter(servers).any((arg78) => {
+            !h.any(h.iter(servers), (arg78) => {
               let entry = arg78[1];
               return h.equal(entry.id, server);
             })
@@ -1160,7 +1161,9 @@ export class Logger {
             h.insert(this.muted_servers, id);
           }
 
-          for (const item85 of h.items(h.iter(h.as_array(server?.["muted_channels"])).filter_map(h.as_str))) {
+          for (const item85 of h.items(
+            h.filter_map(h.iter(h.as_array(server?.["muted_channels"])), h.as_str),
+          )) {
             let channel = item85;
             h.insert(this.muted_channels, channel);
           }
@@ -1177,7 +1180,7 @@ export class Logger {
     let people = value86.ok;
     this.blocked = h.unique(
       h.map(
-        h.iter(people).filter_map((person) => h.as_str(person?.["id"])),
+        h.filter_map(h.iter(people), (person) => h.as_str(person?.["id"])),
         (id) => textLib.discord_id(id) ?? id,
       ),
     );
@@ -1230,19 +1233,18 @@ export class Logger {
       return uiLib.toast("Couldn't import the logs: the file isn't a JSON log Export logs wrote");
     }
     let found = value92;
-    let log = this.host.get("log") ?? [];
+    let log = hostLib.get(this.host, "log") ?? [];
     let before = h.len(log);
     for (const item93 of h.items(found)) {
       let entry = item93;
       if (
-        !h
-          .iter(log)
-          .any(
-            (known) =>
-              h.equal(known.kind, entry.kind) &&
-              h.equal(known.message, entry.message) &&
-              h.equal(known.when, entry.when),
-          )
+        !h.any(
+          h.iter(log),
+          (known) =>
+            h.equal(known.kind, entry.kind) &&
+            h.equal(known.message, entry.message) &&
+            h.equal(known.when, entry.when),
+        )
       ) {
         log = h.append(log, Object.assign(entry, { kept: [] }));
       }
@@ -1451,7 +1453,7 @@ export class Logger {
       }
 
       rows = h.append(rows, uiLib.row([uiLib.caption(caption103)]));
-      for (const item104 of h.items(h.iter(entries).enumerate())) {
+      for (const item104 of h.items(h.enumerate(h.iter(entries)))) {
         let index = item104[0];
         let entry = item104[1];
         let icon = this.$icon_of(list, entry);
@@ -1914,19 +1916,19 @@ export class Logger {
   }
   $decorate(request) {
     try {
-      if (h.iter(this.$gone()).any((g) => g.cleared && h.equal(g.id, request.message))) {
+      if (h.any(h.iter(this.$gone()), (g) => g.cleared && h.equal(g.id, request.message))) {
         return { hide: true };
       }
 
       let config = h.clone(this.$config());
       if (config.collapse && !h.contains(this.opened, request.message)) {
-        let log = this.host.get("log") ?? [];
+        let log = hostLib.get(this.host, "log") ?? [];
         {
           let value131;
           let entry;
           if (
             ((value131 = h.find(
-              h.iter(log).rev(),
+              h.rev(h.iter(log)),
               (entry) => h.equal(entry.kind, "deleted") && h.equal(entry.message, request.message),
             )),
             value131 != null) &&
@@ -1948,22 +1950,18 @@ export class Logger {
       }
 
       let versions = this.$versions(request.message);
-      let shown = h.collect(
-        h
-          .iter(versions)
-          .rev()
-          .take(h.integer(Math.max(config.max_edits, 1))),
-      );
+      let shown = h.collect(h.rev(h.iter(versions)).take(h.integer(Math.max(config.max_edits, 1))));
       let last = h.requireValue(h.first(shown));
       {
         const value132 = h.as_str(config.show_edits);
         if (value132 === "card") {
-          let rows = h
-            .iter_once(uiLib.row([uiLib.caption("Earlier versions")]))
-            .chain(h.map(h.iter(shown), (body) => uiLib.row([uiLib.text(plain_words(body))])));
+          let rows = h.chain(
+            h.iter_once(uiLib.row([uiLib.caption("Earlier versions")])),
+            h.map(h.iter(shown), (body) => uiLib.row([uiLib.text(plain_words(body))])),
+          );
           return indexLib.Decoration.card(uiLib.tree(rows)).$into_answer();
         } else if (value132 === "inline") {
-          let chain = h.collect(h.map(h.iter(shown).rev(), (body) => `${plain_words(body)} (edited)`));
+          let chain = h.collect(h.map(h.rev(h.iter(shown)), (body) => `${plain_words(body)} (edited)`));
           return indexLib.Decoration.annotation(chain.join("\n"), "muted").$into_answer();
         } else {
           return indexLib.Decoration.annotation(
@@ -2060,7 +2058,7 @@ export class Logger {
           uiLib.toast(`${before.name} edited: ${uiLib.clip(readable(message.body, this.names), 120)}`);
         }
 
-        let edits = this.host.get("edits") ?? Object.create(null);
+        let edits = hostLib.get(this.host, "edits") ?? Object.create(null);
         h.append(h.entry(edits, h.clone(message.id)).$or_default(), h.clone(before.body));
         while (h.len(edits) > EDITED) {
           let first = h.clone(h.keys(edits).next());
@@ -2072,7 +2070,7 @@ export class Logger {
           }
         }
 
-        this.host.put("edits", edits);
+        hostLib.put(this.host, "edits", edits);
         this.$log(
           Object.assign(new Entry(), {
             kind: "edited",
@@ -2171,7 +2169,7 @@ export class Logger {
         let last = h.len(versions);
         let first = h.saturating_sub(last, 8);
         let panes = h.collect(
-          h.map(h.iter(versions).enumerate().skip(first), (arg146) => {
+          h.map(h.skip(h.enumerate(h.iter(versions)), first), (arg146) => {
             let index = arg146[0];
             let body = arg146[1];
             let label147;
@@ -2313,7 +2311,7 @@ export class Logger {
       {
         let rest = h.strip_prefix(id, "save.");
         if (rest != null) {
-          let log = this.host.get("log") ?? [];
+          let log = hostLib.get(this.host, "log") ?? [];
           let parts = h.split(rest, ".");
           let value150 = [
             h.and_then(parts.next(), (n) => h.ok(h.parse(n))),
@@ -2330,7 +2328,7 @@ export class Logger {
           }
           let key = value151;
           {
-            let file = this.host.get(key);
+            let file = hostLib.get(this.host, key);
             if (file != null) {
               hostLib.post("files.save", { name: file?.["name"], bytes_base64: file?.["bytes_base64"] });
             }

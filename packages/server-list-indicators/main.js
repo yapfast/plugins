@@ -22,10 +22,7 @@ export function counts(status, idle, dnd) {
 }
 export function person_online(platforms, idle, dnd) {
   return h.is_some_and(h.as_object(platforms), (clients) =>
-    h
-      .values(clients)
-      .filter_map(h.as_str)
-      .any((status) => counts(status, idle, dnd)),
+    h.any(h.filter_map(h.values(clients), h.as_str), (status) => counts(status, idle, dnd)),
   );
 }
 export class ServerListIndicators {
@@ -88,7 +85,7 @@ export class ServerListIndicators {
 
       now = h.append(now, [which, h.clone(mark4.$request().payload)]);
       if (
-        !h.iter(this.shown).any((arg6) => {
+        !h.any(h.iter(this.shown), (arg6) => {
           let w = arg6[0];
           let p = arg6[1];
           return h.equal(w, which) && h.equal(p, mark4.$request().payload);
@@ -117,7 +114,7 @@ export class ServerListIndicators {
     h.timers_after(Number(this.$refresh()) * 1000, REFRESH);
   }
   $refresh() {
-    return h.integer(h.clamp(this.host.integer("refresh_seconds"), 15, 600));
+    return h.integer(h.clamp(hostLib.integer(this.host, "refresh_seconds"), 15, 600));
   }
   $reply(tag, answer) {
     let value9 = answer;
@@ -131,7 +128,9 @@ export class ServerListIndicators {
         this.servers = h.len(list);
         this.$draw();
       } else if (value10 === "friends") {
-        this.friends = h.collect(h.iter(list).filter_map((one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
+        this.friends = h.collect(
+          h.filter_map(h.iter(list), (one) => h.map(h.as_str(one?.["id"]), h.to_owned)),
+        );
         this.online = 0;
         this.waiting = 0;
         let chunks = h.collect(h.map(h.chunks(this.friends, CHUNK), h.clone));
@@ -140,7 +139,7 @@ export class ServerListIndicators {
           this.$draw();
         }
 
-        for (const item11 of h.items(h.iter(chunks).enumerate())) {
+        for (const item11 of h.items(h.enumerate(h.iter(chunks)))) {
           let index = item11[0];
           let people = item11[1];
           this.waiting += 1;

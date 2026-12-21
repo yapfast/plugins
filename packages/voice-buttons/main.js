@@ -6,7 +6,7 @@ import * as uiLib from "../../kit/ui";
 export function people(call) {
   try {
     return h.collect(
-      h.iter(h.as_array(call?.["people"])).filter_map((person) => {
+      h.filter_map(h.iter(h.as_array(call?.["people"])), (person) => {
         try {
           return Object.assign(new Person(), {
             id: h.requireValue(h.as_str(person?.["id"])),
@@ -125,10 +125,10 @@ export class Buttons {
     let in_call = this.room != null;
     let shown = this.$visible();
     if (in_call && this.host.boolean("list") && !h.is_empty(shown)) {
-      let most = h.integer(h.clamp(this.host.integer("most"), 1, 14));
+      let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 1, 14));
       let rows = h.collect(
         h.map(h.iter(shown).take(most), (person) => {
-          let index = h.iter(this.call).position((p) => h.equal(p.id, person.id)) ?? 0;
+          let index = h.position(h.iter(this.call), (p) => h.equal(p.id, person.id)) ?? 0;
           return this.$row(person, index);
         }),
       );
@@ -191,7 +191,7 @@ export class Buttons {
 
     for (const item9 of h.items(h.iter(this.$visible()).take(40))) {
       let person = item9;
-      let index = h.iter(this.call).position((p) => h.equal(p.id, person.id)) ?? 0;
+      let index = h.position(h.iter(this.call), (p) => h.equal(p.id, person.id)) ?? 0;
       rows = h.append(rows, this.$row(person, index));
     }
     uiLib.dialog(uiLib.tree(rows));

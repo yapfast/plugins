@@ -34,14 +34,14 @@ export function codes_in(text) {
       })(),
     );
     let word4 = h.trim_start_matches(h.trim_start_matches(word3, "https://"), "http://");
-    let rest = h
-      .iter(["discord.gg/", "discord.com/invite/", "discordapp.com/invite/"])
-      .find_map((p) => h.strip_prefix(word4, p));
+    let rest = h.find_map(h.iter(["discord.gg/", "discord.com/invite/", "discordapp.com/invite/"]), (p) =>
+      h.strip_prefix(word4, p),
+    );
     {
       let code = rest;
       if (code != null) {
         let code6 = h.joinText(
-          h.chars(code).take_while((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-")),
+          h.take_while(h.chars(code), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-")),
         );
         if (!h.is_empty(code6) && !h.contains(out, code6)) {
           out = h.append(out, code6);

@@ -56,10 +56,10 @@ export class Folding {
     return this.host.boolean(key);
   }
   $millis(key) {
-    return h.integer(h.clamp(this.host.integer(key), 0, 1500));
+    return h.integer(h.clamp(hostLib.integer(this.host, key), 0, 1500));
   }
   $pinned(key) {
-    return this.host.get(key) ?? false;
+    return hostLib.get(this.host, key) ?? false;
   }
   $apply() {
     let common = (this_, on, pin, sliver) =>
@@ -113,7 +113,7 @@ export class Folding {
       }
     }
     if (!h.equal(this.$pinned(key5), pinned)) {
-      this.host.put(key5, pinned);
+      hostLib.put(this.host, key5, pinned);
     }
   }
   $toggle_channels() {

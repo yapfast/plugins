@@ -34,7 +34,7 @@ export function canonical(data) {
   const value3 = data;
   if (Array.isArray(value3)) {
     let items = value3;
-    h.iter(items).for_each(canonical);
+    h.for_each(h.iter(items), canonical);
   } else if (h.object(value3)) {
     let object = value3;
 

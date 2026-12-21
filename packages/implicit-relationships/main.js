@@ -19,9 +19,9 @@ export function ranked(users, sort, friends, most) {
   try {
     let key = sort_key(sort);
     let out = h.collect(
-      h
-        .filter(h.iter(users), (user) => friends || !h.equal(user?.["is_friend"], true))
-        .filter_map((user) => {
+      h.filter_map(
+        h.filter(h.iter(users), (user) => friends || !h.equal(user?.["is_friend"], true)),
+        (user) => {
           try {
             let person = h.requireValue(h.as_str(user?.["person"]));
             let score = h.otherwise(h.as_f64(user[key]), () => h.as_f64(user?.["affinity"])) ?? 0.0;
@@ -29,7 +29,8 @@ export function ranked(users, sort, friends, most) {
           } catch (error) {
             return h.propagate(error);
           }
-        }),
+        },
+      ),
     );
     h.sort_by(out, (a, b) => h.partial_cmp(b[1], a[1]) ?? "Equal");
     h.truncate(out, most);
@@ -124,7 +125,7 @@ export class Implicit {
       users4,
       this.host.string("sort"),
       this.host.boolean("friends"),
-      h.integer(h.clamp(this.host.integer("most"), 5, 100)),
+      h.integer(h.clamp(hostLib.integer(this.host, "most"), 5, 100)),
     );
     this.people = h.collect(
       h.map(h.iter(ranked6), (arg7) => {
@@ -174,7 +175,7 @@ export class Implicit {
     }
 
     this.shown = h.clear(this.shown);
-    for (const item8 of h.items(h.iter(matching).enumerate())) {
+    for (const item8 of h.items(h.enumerate(h.iter(matching)))) {
       let index = item8[0];
       let person = item8[1];
       if (index > 0) {
@@ -215,7 +216,7 @@ export class Implicit {
           ((value11 = answer), h.has(value11, "ok")) &&
           ((found = value11.ok), true) &&
           !(found == null) &&
-          ((value12 = h.iter(this.people).position((listed) => h.equal(listed.id, person))),
+          ((value12 = h.position(h.iter(this.people), (listed) => h.equal(listed.id, person))),
           value12 != null) &&
           ((place = value12), true)
         ) {

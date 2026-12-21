@@ -29,7 +29,7 @@ export function parse(text) {
         parts = h.append(parts, "");
         if (h.equal(h.len(parts), 3)) {
           let flags = h.joinText(h.iter(rest.slice(i + 1, undefined)));
-          if (h.chars(flags).all((f) => h.contains("rgmisudyv", f))) {
+          if (h.all(h.chars(flags), (f) => h.contains("rgmisudyv", f))) {
             return Object.assign(new Sed(), {
               find: h.clone(parts[0]),
               replace: h.clone(parts[1]),
@@ -62,7 +62,7 @@ export function unescape_plain(text) {
     let value2;
     let c;
     while (((value2 = chars.next()), value2 != null) && ((c = value2), true)) {
-      if (h.equal(c, "\\") && h.is_some_and(chars.peek(), (n) => h.contains("*?+/", n))) {
+      if (h.equal(c, "\\") && h.is_some_and(h.peek(chars), (n) => h.contains("*?+/", n))) {
         out = h.append(out, chars.next());
       } else {
         out = h.append(out, c);
@@ -177,7 +177,7 @@ export class SedEnhanced {
           let id = value9;
           target8 = h.requireValue(
             h.ok_or(
-              h.iter(list).position((m) => h.equal(m.id, id)),
+              h.position(h.iter(list), (m) => h.equal(m.id, id)),
               "you can only edit your own messages",
             ),
           );
@@ -212,7 +212,7 @@ export class SedEnhanced {
       return;
     }
     let messages = value10[0].ok;
-    let messages11 = h.collect(h.iter(messages).filter_map((message) => h.ok(message)));
+    let messages11 = h.collect(h.filter_map(h.iter(messages), (message) => h.ok(message)));
     h.sort_by_key(messages11, (message) => message.at);
     for (const item12 of h.items(messages11)) {
       let message = item12;

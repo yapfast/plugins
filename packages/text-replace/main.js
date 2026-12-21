@@ -6,7 +6,6 @@ import * as textLib from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export function token(text, loose) {
   try {
-
     {
       const value1 = text.charCodeAt(0);
       if (value1 === "<".charCodeAt(0)) {
@@ -27,8 +26,8 @@ export function token(text, loose) {
         let name = text.slice(1, end);
         let fits =
           h.len(name) >= 2 &&
-          h.chars(name).all((c) => h.is_alphanumeric(c) || h.equal(c, "_")) &&
-          h.chars(name).any(h.is_alphabetic);
+          h.all(h.chars(name), (c) => h.is_alphanumeric(c) || h.equal(c, "_")) &&
+          h.any(h.chars(name), h.is_alphabetic);
         return fits ? end + 1 : undefined;
       } else {
         return undefined;
@@ -45,31 +44,31 @@ export function pieces(text, options, loose) {
     let fence = options.skip_code ? (() => h.find(rest, "```"))() : undefined;
     let tick = options.skip_code ? (() => h.find(rest, "`"))() : undefined;
     let link = options.skip_links
-      ? (() =>
-          h
-            .iter(["https://", "http://"])
-            .filter_map((scheme) => h.find(rest, scheme))
-            .min())()
+      ? (() => h.min(h.filter_map(h.iter(["https://", "http://"]), (scheme) => h.find(rest, scheme))))()
       : undefined;
     let tag;
     const stop = Math.min(fence ?? rest.length, tick ?? rest.length, link ?? rest.length);
     for (let i = 0; i < stop; i++) {
       if (!"<@:".includes(rest[i])) continue;
       const length = token(rest.slice(i), loose);
-      if (length) { tag = [i, length]; break; }
+      if (length) {
+        tag = [i, length];
+        break;
+      }
     }
-    let next = h
-      .iter([
-        fence,
-        tick,
-        link,
-        h.map(tag, (arg4) => {
-          let at = arg4[0];
-          return at;
-        }),
-      ])
-      .flatten()
-      .min();
+    let next = h.min(
+      h.flatten(
+        h.iter([
+          fence,
+          tick,
+          link,
+          h.map(tag, (arg4) => {
+            let at = arg4[0];
+            return at;
+          }),
+        ]),
+      ),
+    );
     let value5 = next;
     if (!(value5 != null)) {
       out = h.append(out, [true, rest]);
@@ -173,7 +172,7 @@ export class TextReplace {
   test = "";
   $rules() {
     return h.collect(
-      h.map(h.iter(this.host.rows("rules")), (row) =>
+      h.map(h.iter(hostLib.rows(this.host, "rules")), (row) =>
         Object.assign(new Rule(), {
           name: hostLib.field(row, "name"),
           find: hostLib.field(row, "find"),

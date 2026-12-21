@@ -13,20 +13,20 @@ export class Hide {
   ids = undefined;
   $ids() {
     if (this.ids == null) {
-      this.ids = this.host.get("ids") ?? [];
+      this.ids = hostLib.get(this.host, "ids") ?? [];
     }
 
     return this.ids;
   }
   $toggle(id) {
     let id1 = key(id);
-    let most = h.integer(Math.max(this.host.integer("most"), 50));
+    let most = h.integer(Math.max(hostLib.integer(this.host, "most"), 50));
     let ids = this.$ids();
     {
       let value2;
       let at;
       if (
-        ((value2 = h.iter(ids).position((known) => h.equal(known, id1))), value2 != null) &&
+        ((value2 = h.position(h.iter(ids), (known) => h.equal(known, id1))), value2 != null) &&
         ((at = value2), true)
       ) {
         h.remove(ids, at);
@@ -40,7 +40,7 @@ export class Hide {
   }
   $save() {
     let ids = h.clone(this.$ids());
-    this.host.put("ids", ids);
+    hostLib.put(this.host, "ids", ids);
     indexLib.redecorate();
   }
   $draw() {

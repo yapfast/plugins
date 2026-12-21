@@ -51,7 +51,7 @@ export class BetterFolders {
   }
   $folder_of(server) {
     return h.find(h.iter(this.folders), (folder) =>
-      h.iter(folder.servers).any((held) => h.equal(held, server)),
+      h.any(h.iter(folder.servers), (held) => h.equal(held, server)),
     );
   }
   $ask_folders() {
@@ -291,7 +291,7 @@ export class BetterFolders {
             let open = value24[1];
             this.folders = folders;
             if (
-              h.iter(entries).any((entry) => h.is_some_and(entry.folder, (folder) => folder.open != null))
+              h.any(h.iter(entries), (entry) => h.is_some_and(entry.folder, (folder) => folder.open != null))
             ) {
               this.open = open;
             }

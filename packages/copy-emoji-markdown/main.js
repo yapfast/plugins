@@ -27,11 +27,10 @@ export function custom_at(text) {
     let fits =
       !h.is_empty(name) &&
       h.len(name) <= 32 &&
-      h
-        .bytes(name)
-        .all(
-          (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)) || h.equal(b, "~".charCodeAt(0)),
-        ) &&
+      h.all(
+        h.bytes(name),
+        (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "_".charCodeAt(0)) || h.equal(b, "~".charCodeAt(0)),
+      ) &&
       textLib.is_snowflake(id);
     let used = h.len(text) - h.len(rest4) + close + 1;
     return fits
@@ -48,7 +47,7 @@ export function plain_name(name) {
     (() => {
       let base = value6[0];
       let digits = value6[1];
-      return !h.is_empty(base) && !h.is_empty(digits) && h.bytes(digits).all((b) => h.is_ascii_digit(b));
+      return !h.is_empty(base) && !h.is_empty(digits) && /^[0-9]*$/.test(digits);
     })()
   ) {
     let base = value6[0];
@@ -145,15 +144,15 @@ export class Names {
   rows = [];
   longest = 0;
   static load() {
-    let rows = h.collect(h.lines(NAMES).filter_map((line) => h.split_once(line, "\t")));
+    let rows = h.collect(h.filter_map(h.lines(NAMES), (line) => h.split_once(line, "\t")));
     h.sort_unstable(rows);
     let longest =
-      h
-        .map(h.iter(rows), (arg13) => {
+      h.max(
+        h.map(h.iter(rows), (arg13) => {
           let glyph = arg13[0];
           return h.chars(glyph).count();
-        })
-        .max() ?? 1;
+        }),
+      ) ?? 1;
     return Object.assign(new Names(), { rows: rows, longest: longest });
   }
   $find(glyph) {
@@ -176,7 +175,9 @@ export class Names {
           return name;
         }
       }
-      let tone = h.requireValue(h.chars(plain).find_map((c) => h.iter(TONES).position((t) => h.equal(t, c))));
+      let tone = h.requireValue(
+        h.find_map(h.chars(plain), (c) => h.position(h.iter(TONES), (t) => h.equal(t, c))),
+      );
       let base = h.joinText(h.filter(h.chars(plain), (c) => !h.contains(TONES, c)));
       return h.map(this.$find(base), (name) => `${name}_tone${tone + 1}`);
     } catch (error) {
@@ -189,7 +190,7 @@ export class Names {
     let at = 0;
     while (at < h.len(chars)) {
       let matched = 0;
-      for (const item16 of h.items(h.range(1, Math.min(this.longest, h.len(chars) - at) + 1).rev())) {
+      for (const item16 of h.items(h.rev(h.range(1, Math.min(this.longest, h.len(chars) - at) + 1)))) {
         let length = item16;
         let piece = h.joinText(h.iter(chars.slice(at, at + length)));
         if (this.$find(piece) != null) {
@@ -336,7 +337,7 @@ export class CopyEmoji {
   }
   $offer(title, emoji, places) {
     let rows = [uiLib.row([uiLib.title(title)])];
-    for (const item24 of h.items(h.iter(emoji).enumerate())) {
+    for (const item24 of h.items(h.enumerate(h.iter(emoji)))) {
       let index = item24[0];
       let one = item24[1];
       let text = this.$text_of(one);

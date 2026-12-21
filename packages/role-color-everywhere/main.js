@@ -66,7 +66,7 @@ export class RoleColor {
           return undefined;
         }
       }
-      let lighten_by = h.integer(h.clamp(this.host.integer("lighten"), 0, 60));
+      let lighten_by = h.integer(h.clamp(hostLib.integer(this.host, "lighten"), 0, 60));
       let places6 = h.requireValue(places((key) => this.host.boolean(key), lighten_by));
       let colour = h.integer(
         h.requireValue(h.filter(h.as_u64(member4?.["colour"]), (colour) => !h.equal(colour, 0))),

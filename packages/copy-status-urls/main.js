@@ -22,10 +22,7 @@ export function links_in(text) {
     ),
   )) {
     let word = item2;
-    let start = h
-      .iter(["https://", "http://", "www."])
-      .filter_map((p) => h.find(word, p))
-      .min();
+    let start = h.min(h.filter_map(h.iter(["https://", "http://", "www."]), (p) => h.find(word, p)));
     let value3 = start;
     if (!(value3 != null)) {
       continue;
@@ -72,7 +69,7 @@ export function links_in(text) {
 export function gather(profile, status, sources) {
   let out = [];
   let add = (url, from) => {
-    if (!h.iter(out).any((link) => h.equal(link.url, url))) {
+    if (!h.any(h.iter(out), (link) => h.equal(link.url, url))) {
       out = h.append(out, Object.assign(new Link(), { url: url, from: from }));
     }
   };
@@ -165,7 +162,9 @@ export function service(kind) {
     let other = value17;
     {
       let letters = h.chars(other);
-      return h.map(letters.next(), (first) => h.joinText(h.chars(first.toUpperCase()).chain(letters))) ?? "";
+      return (
+        h.map(letters.next(), (first) => h.joinText(h.chain(h.chars(first.toUpperCase()), letters))) ?? ""
+      );
     }
   }
 }
@@ -226,7 +225,7 @@ export class CopyLinks {
             ((value21 = answer), h.has(value21, "ok") && Array.isArray(value21.ok)) &&
             ((members = value21.ok), true)
           ) {
-            this.status = h.iter(members).find_map((member) => {
+            this.status = h.find_map(h.iter(members), (member) => {
               try {
                 let id = h.requireValue(
                   h.otherwise(h.as_str(member?.["id"]), () => h.as_str(member?.["person"])),
@@ -311,7 +310,7 @@ export class CopyLinks {
   }
   $offer(name, links) {
     let rows = [uiLib.row([uiLib.title(`${name}'s links`)])];
-    for (const item27 of h.items(h.iter(links).enumerate())) {
+    for (const item27 of h.items(h.enumerate(h.iter(links)))) {
       let index = item27[0];
       let link = item27[1];
       rows = h.append(

@@ -7,10 +7,7 @@ export const KEPT = 60;
 export function parse(body) {
   try {
     let body1 = body.trim();
-    let pluses = h
-      .bytes(body1)
-      .take_while((b) => h.equal(b, "+".charCodeAt(0)))
-      .count();
+    let pluses = h.take_while(h.bytes(body1), (b) => h.equal(b, "+".charCodeAt(0))).count();
     if (h.equal(pluses, 0)) {
       return undefined;
     }
@@ -30,15 +27,15 @@ export function parse(body) {
       ) {
         let valid =
           h.contains(h.range(2, 32 + 1), h.len(name)) &&
-          h.chars(name).all((c) => h.is_alphanumeric(c) || h.equal(c, "_"));
+          h.all(h.chars(name), (c) => h.is_alphanumeric(c) || h.equal(c, "_"));
         return valid ? (() => [pluses, rest])() : undefined;
       }
     }
     let single =
       !h.is_empty(rest) &&
       h.chars(rest).count() <= 8 &&
-      h.chars(rest).all((c) => !h.is_ascii(c) || h.equal(c, "\u{2764}")) &&
-      !h.chars(rest).any(h.is_whitespace);
+      h.all(h.chars(rest), (c) => !h.is_ascii(c) || h.equal(c, "\u{2764}")) &&
+      !h.any(h.chars(rest), h.is_whitespace);
     return single ? (() => [pluses, rest])() : undefined;
   } catch (error) {
     return h.propagate(error);
@@ -50,7 +47,7 @@ export class Plus {
   $note(room, id, own) {
     let list = h.entry(this.recent, room).$or_default();
     if (
-      !h.iter(list).any((arg3) => {
+      !h.any(h.iter(list), (arg3) => {
         let known = arg3[0];
         return h.equal(known, id);
       })
@@ -90,11 +87,11 @@ export class Plus {
         }
       }
       let list = h.entry(this.recent, room).$or_default();
-      for (const item10 of h.items(h.iter(seen).rev())) {
+      for (const item10 of h.items(h.rev(h.iter(seen)))) {
         let id = item10[0];
         let own = item10[1];
         if (
-          !h.iter(list).any((arg11) => {
+          !h.any(h.iter(list), (arg11) => {
             let known = arg11[0];
             return h.equal(known, id);
           })
@@ -157,7 +154,7 @@ export class Plus {
           }),
         ),
       ) ?? [];
-    if (pluses > h.integer(Math.max(this.host.integer("most"), 1)) || pluses > h.len(candidates)) {
+    if (pluses > h.integer(Math.max(hostLib.integer(this.host, "most"), 1)) || pluses > h.len(candidates)) {
       return { block: { reason: "Nothing that far up to react to" } };
     }
 

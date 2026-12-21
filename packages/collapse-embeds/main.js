@@ -22,7 +22,7 @@ export function contents(message) {
   } else {
     embeds1 = h.collect(
       h.map(
-        h.iter(message.embeds).filter_map((embed) => h.ok(h.clone(embed))),
+        h.filter_map(h.iter(message.embeds), (embed) => h.ok(h.clone(embed))),
         (embed) => label(embed),
       ),
     );
@@ -101,7 +101,7 @@ export class Collapse {
   saved_at = 0;
   $states() {
     if (this.states == null) {
-      this.states = this.host.get("states") ?? Object.create(null);
+      this.states = hostLib.get(this.host, "states") ?? Object.create(null);
     }
 
     return this.states;
@@ -169,7 +169,7 @@ export class Collapse {
   }
   $save() {
     let states = h.clone(this.$states());
-    this.host.put("states", states);
+    hostLib.put(this.host, "states", states);
     this.dirty = false;
     this.saved_at = this.now;
   }
@@ -179,7 +179,10 @@ export class Collapse {
     }
   }
   $cleanup() {
-    let oldest = h.saturating_sub(this.now, h.integer(Math.max(this.host.integer("save_days"), 0)) * DAY_MS);
+    let oldest = h.saturating_sub(
+      this.now,
+      h.integer(Math.max(hostLib.integer(this.host, "save_days"), 0)) * DAY_MS,
+    );
     let before = h.len(this.$states());
     h.retain(this.$states(), (arg14, state) => state.seen >= oldest);
     if (!h.equal(h.len(this.$states()), before)) {
@@ -345,7 +348,7 @@ export class Collapse {
     let answers = this.host.absorb(ctx);
     let late = !h.is_empty(answers.replies);
     let touched = answers.touched();
-    let answers_days = h.iter(answers.settings).any((key22) => h.equal(key22, "save_days"));
+    let answers_days = h.any(h.iter(answers.settings), (key22) => h.equal(key22, "save_days"));
     for (const item23 of h.items(answers.replies)) {
       let tag = item23[0];
       let answer = item23[1];

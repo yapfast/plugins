@@ -25,7 +25,7 @@ export function protected_(text, code) {
           } else {
             if (
               (h.starts_with(rest, "@") || h.starts_with(rest, "#")) &&
-              !h.is_some_and(h.chars(text.slice(0, at)).next_back(), h.is_alphanumeric)
+              !h.is_some_and(h.next_back(h.chars(text.slice(0, at))), h.is_alphanumeric)
             ) {
               let word =
                 h.find(
@@ -47,7 +47,7 @@ export function protected_(text, code) {
             } else {
               if (
                 h.starts_with(rest, ":") &&
-                !h.is_some_and(h.chars(text.slice(0, at)).next_back(), h.is_alphanumeric)
+                !h.is_some_and(h.next_back(h.chars(text.slice(0, at))), h.is_alphanumeric)
               ) {
                 let word =
                   h.find(rest.slice(1, undefined), (c) => !(h.is_alphanumeric(c) || h.equal(c, "_"))) ??
@@ -109,7 +109,7 @@ export function ingtonise(word, suffix) {
   let suffix_lower = suffix.toLowerCase();
   let chars = h.collect(h.chars(suffix_lower));
   let overlap = 0;
-  for (const item5 of h.items(h.range(1, Math.min(h.len(chars), h.chars(lower).count()) + 1).rev())) {
+  for (const item5 of h.items(h.rev(h.range(1, Math.min(h.len(chars), h.chars(lower).count()) + 1)))) {
     let k = item5;
     let head = h.joinText(h.iter(chars.slice(0, k)));
     if (h.ends_with(lower, head)) {
@@ -121,8 +121,8 @@ export function ingtonise(word, suffix) {
     return undefined;
   }
 
-  let tail = h.joinText(h.chars(suffix).skip(overlap));
-  let shout = h.chars(word).count() > 1 && h.chars(word).all((c) => !h.is_lowercase(c));
+  let tail = h.joinText(h.skip(h.chars(suffix), overlap));
+  let shout = h.chars(word).count() > 1 && h.all(h.chars(word), (c) => !h.is_lowercase(c));
   return `${word}${(() => {
     if (shout) {
       return tail.toUpperCase();
@@ -139,10 +139,10 @@ export function apply(body, suffix, count, code, seed) {
   let skip = protected_(body, code);
   let words = [];
   let start = undefined;
-  for (const item6 of h.items(h.char_indices(body).chain(h.iter_once([h.len(body), " "])))) {
+  for (const item6 of h.items(h.chain(h.char_indices(body), h.iter_once([h.len(body), " "])))) {
     let at = item6[0];
     let c = item6[1];
-    let inside = h.iter(skip).any((arg7) => {
+    let inside = h.any(h.iter(skip), (arg7) => {
       let a = arg7[0];
       let b = arg7[1];
       return at >= a && at < b;
@@ -224,7 +224,7 @@ export class Ington {
     {
       const value13 = settingsLib.migrate(this.host, "on", "is_enabled", h.to_owned);
       if (value13?.variant === "Moved" || value13 === "Kept") {
-        this.host.put(settingsLib.marker("start_on", "is_enabled"), true);
+        hostLib.put(this.host, settingsLib.marker("start_on", "is_enabled"), true);
       } else if (value13 === "Nothing") {
         settingsLib.migrate(this.host, "start_on", "is_enabled", h.to_owned);
       } else if (value13 === "Later") {
@@ -248,10 +248,10 @@ export class Ington {
     let draft = value15;
     let seed =
       hostLib.now_ms() ^
-      h
-        .bytes(draft.body)
-        .fold(0xcbf2_9ce4_8422_2325, (h16, b) => h.wrapping_mul(h16 ^ Number(b), 0x100_0000_01b3));
-    let count = h.integer(Math.max(this.host.integer("words"), 1));
+      h.fold(h.bytes(draft.body), 0xcbf2_9ce4_8422_2325, (h16, b) =>
+        h.wrapping_mul(h16 ^ Number(b), 0x100_0000_01b3),
+      );
+    let count = h.integer(Math.max(hostLib.integer(this.host, "words"), 1));
     let suffix = this.host.string("suffix");
     {
       const value17 = apply(draft.body, suffix, count, this.host.boolean("skip_code"), seed | 1);

@@ -139,9 +139,9 @@ export class HopOn {
   }
   $keep(list) {
     this.blocked = h.unique(
-      h
-        .iter(h.as_array(list))
-        .filter_map((one) => h.map(h.as_str(one?.["id"]), (id) => textLib.person_id(id))),
+      h.filter_map(h.iter(h.as_array(list)), (one) =>
+        h.map(h.as_str(one?.["id"]), (id) => textLib.person_id(id)),
+      ),
     );
   }
   $open_room() {}

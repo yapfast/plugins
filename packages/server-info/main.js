@@ -139,7 +139,7 @@ export function date(ms, offset_minutes, format, time) {
 export function grouped(n) {
   let digits = h.to_string(n);
   let out = "";
-  for (const item10 of h.items(h.chars(digits).enumerate())) {
+  for (const item10 of h.items(h.enumerate(h.chars(digits)))) {
     let i = item10[0];
     let c = item10[1];
     if (i > 0 && h.equal((h.len(digits) - i) % 3, 0)) {
@@ -349,7 +349,7 @@ export class ServerInfo {
           ((list = value15.ok), true)
         ) {
           this.servers = h.collect(
-            h.iter(list).filter_map((s) => {
+            h.filter_map(h.iter(list), (s) => {
               try {
                 return [
                   textLib.discord_id(h.requireValue(h.as_str(s?.["id"]))) ?? "",
@@ -722,7 +722,7 @@ export class ServerInfo {
     let answers = this.host.absorb(ctx);
     if (answers.touched()) {
       this.$draw();
-      let known = h.collect(h.values(this.about).filter_map((a) => h.clone(a.owner)));
+      let known = h.collect(h.filter_map(h.values(this.about), (a) => h.clone(a.owner)));
       for (const item47 of h.items(known)) {
         let owner = item47;
         this.$ask_owner(owner);

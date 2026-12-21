@@ -75,7 +75,7 @@ export class OnePing {
       which: this.host.string("channel_to_affect"),
       mentions: this.host.boolean("allow_mentions"),
       everyone: this.host.boolean("allow_everyone"),
-      forget_ms: h.integer(Math.max(this.host.integer("forget_after"), 0)) * 60_000,
+      forget_ms: h.integer(Math.max(hostLib.integer(this.host, "forget_after"), 0)) * 60_000,
     });
   }
   $page() {
@@ -90,7 +90,7 @@ export class OnePing {
   $keep() {
     while (h.len(this.pinged) > KEPT) {
       let value4 = h.map(
-        h.iter(this.pinged).min_by_key((arg3) => {
+        h.min_by_key(h.iter(this.pinged), (arg3) => {
           let at = arg3[1];
           return at;
         }),
@@ -106,7 +106,7 @@ export class OnePing {
       h.remove(this.pinged, oldest);
     }
 
-    this.host.put("pinged", this.pinged);
+    hostLib.put(this.host, "pinged", this.pinged);
   }
   $notification(n) {
     let rules = this.$rules();
@@ -143,7 +143,7 @@ export class OnePing {
   }
   $activate(_ctx, _activation) {
     this.host.load(manifest);
-    this.pinged = this.host.get("pinged") ?? Object.create(null);
+    this.pinged = hostLib.get(this.host, "pinged") ?? Object.create(null);
     this.always.$load(this.host);
     this.$page();
     return undefined;

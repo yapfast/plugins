@@ -19,7 +19,7 @@ export function label_of(key, emoji) {
     (() => {
       let name = value1[0];
       let id = value1[1];
-      return !h.is_empty(id) && h.bytes(id).all((b) => h.is_ascii_digit(b));
+      return !h.is_empty(id) && /^[0-9]*$/.test(id);
     })()
   ) {
     let name = value1[0];
@@ -93,7 +93,7 @@ export class WhoReacted {
   blocked = [];
   me = "";
   $avatars() {
-    return h.integer(h.clamp(this.host.integer("avatars"), 1, 10));
+    return h.integer(h.clamp(hostLib.integer(this.host, "avatars"), 1, 10));
   }
   $start_pump() {
     if (!this.pumping && !h.is_empty(this.queue)) {
@@ -158,7 +158,7 @@ export class WhoReacted {
             return;
           }
           let list = value10.ok;
-          let most = h.integer(h.clamp(this.host.integer("most_reactions"), 1, 25));
+          let most = h.integer(h.clamp(hostLib.integer(this.host, "most_reactions"), 1, 25));
           let entry = Object.assign(new Entry(), { room: room, message: message });
           if (h.len(list) > most) {
             entry.skipped = true;
@@ -253,7 +253,7 @@ export class WhoReacted {
         h.filter(
           h.filter(
             h.iter(chip.users),
-            (one) => !(hide_blocked && h.iter(this.blocked).any((b) => h.equal(bare(b), bare(one.id)))),
+            (one) => !(hide_blocked && h.any(h.iter(this.blocked), (b) => h.equal(bare(b), bare(one.id)))),
           ),
           (one) => show_own || !h.equal(bare(one.id), bare(this.me)),
         ),
@@ -420,7 +420,7 @@ export class WhoReacted {
       ((value29 = answer), h.has(value29, "ok") && Array.isArray(value29.ok)) &&
       ((list = value29.ok), true)
     ) {
-      this.blocked = h.collect(h.iter(list).filter_map((one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
+      this.blocked = h.collect(h.filter_map(h.iter(list), (one) => h.map(h.as_str(one?.["id"]), h.to_owned)));
     }
   }
 }

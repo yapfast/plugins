@@ -78,7 +78,7 @@ export function blank(xmp, matches) {
       if (!h.is_empty(name) && matches(name)) {
         let close = `</${name}>`;
         let tag_end = h.map(
-          h.iter(xmp.slice(end, undefined)).position((b) => h.equal(b, ">".charCodeAt(0))),
+          h.position(h.iter(xmp.slice(end, undefined)), (b) => h.equal(b, ">".charCodeAt(0))),
           (p) => end + p,
         );
         let stop4;
@@ -114,7 +114,7 @@ export function blank(xmp, matches) {
       }
 
       let value8 = h.map(
-        h.iter(xmp.slice(end, undefined)).position((b) => h.equal(b, ">".charCodeAt(0))),
+        h.position(h.iter(xmp.slice(end, undefined)), (b) => h.equal(b, ">".charCodeAt(0))),
         (p) => end + p,
       );
       if (!(value8 != null)) {
@@ -150,7 +150,7 @@ export function blank(xmp, matches) {
         }
         let quote10 = value9;
         let value_end = h.map(
-          h.iter(xmp.slice(name_end + 2, undefined)).position((b) => h.equal(b, quote10)),
+          h.position(h.iter(xmp.slice(name_end + 2, undefined)), (b) => h.equal(b, quote10)),
           (p) => name_end + 2 + p,
         );
         let value11 = value_end;
@@ -180,7 +180,7 @@ export function find(haystack, needle) {
     return undefined;
   }
 
-  return h.windows(haystack, h.len(needle)).position((window) => h.equal(window, needle));
+  return h.position(h.windows(haystack, h.len(needle)), (window) => h.equal(window, needle));
 }
 export function has_location(xmp) {
   let copy = h.clone(xmp);
@@ -253,7 +253,7 @@ export function blank_iptc_datasets(iptc) {
           return false;
         }
       })() &&
-      h.iter(iptc.slice(at + 5, end)).any((byte) => !h.equal(byte, " ".charCodeAt(0)))
+      h.any(h.iter(iptc.slice(at + 5, end)), (byte) => !h.equal(byte, " ".charCodeAt(0)))
     ) {
       iptc.fill(" ".charCodeAt(0), at + 5, end);
       any = true;

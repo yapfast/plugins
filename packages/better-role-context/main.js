@@ -341,7 +341,7 @@ export class RoleContext {
             let search;
             if (((value34 = this.search), value34 != null) && ((search = value34), true)) {
               for (const item35 of h.items(
-                h.iter(servers).filter_map((server) => h.as_str(server?.["id"])),
+                h.filter_map(h.iter(servers), (server) => h.as_str(server?.["id"])),
               )) {
                 let server = item35;
                 h.push_back(search.queue, rolesLib.bare(server));
@@ -490,16 +490,16 @@ export class RoleContext {
       }
       let everyone = h.equal(role.id, server);
       let names = h.collect(
-        h
-          .filter(
+        h.filter_map(
+          h.filter(
             h.iter(members46),
             (member) =>
               everyone ||
               h.is_some_and(h.as_array(member?.["roles"]), (roles) =>
-                h.iter(roles).any((id) => h.equal(h.map(h.as_str(id), rolesLib.bare), h.as_str(role.id))),
+                h.any(h.iter(roles), (id) => h.equal(h.map(h.as_str(id), rolesLib.bare), h.as_str(role.id))),
               ),
-          )
-          .filter_map((member) => {
+          ),
+          (member) => {
             try {
               let name = h.requireValue(h.as_str(member?.["name"]));
               let avatar =
@@ -509,7 +509,8 @@ export class RoleContext {
             } catch (error) {
               return h.propagate(error);
             }
-          }),
+          },
+        ),
       );
       let count = h.len(names);
       return [names, count];
@@ -553,9 +554,9 @@ export class RoleContext {
       rows = h.append(
         rows,
         uiLib.row(
-          h
-            .optional(h.take(picture_cell, (v) => (picture_cell = undefined)))
-            .chain([uiLib.muted(context.join(" \u{b7} "))]),
+          h.chain(h.optional(h.take(picture_cell, (v) => (picture_cell = undefined))), [
+            uiLib.muted(context.join(" \u{b7} ")),
+          ]),
         ),
       );
     }

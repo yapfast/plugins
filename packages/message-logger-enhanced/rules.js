@@ -1,7 +1,7 @@
 import * as h from "../../kit/helpers";
 import * as textLib from "../../kit/text";
 export function has(list, id) {
-  return !h.is_empty(id) && h.iter(list).any((item) => h.equal(item, id));
+  return !h.is_empty(id) && h.any(h.iter(list), (item) => h.equal(item, id));
 }
 export function should_ignore(rules, world, muted, subject) {
   if (

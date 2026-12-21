@@ -156,7 +156,7 @@ export class Tags {
     });
   }
   $looks(what) {
-    return this.host.get(`${what}_looks`) ?? Object.create(null);
+    return hostLib.get(this.host, `${what}_looks`) ?? Object.create(null);
   }
   $tag_for(member, place) {
     let custom = h.equal(place, "Members") || this.host.boolean("custom_messages");
@@ -336,7 +336,7 @@ export class Tags {
         return label;
       }),
     );
-    for (const item25 of h.items(h.iter(entries).enumerate())) {
+    for (const item25 of h.items(h.enumerate(h.iter(entries)))) {
       let index = item25[0];
       let id = item25[1][0];
       let picture = item25[1][1];
@@ -358,7 +358,7 @@ export class Tags {
         ]),
       );
     }
-    rows = h.extended(rows, h.iter(picker_rows).skip(1 + Math.max(h.len(entries), 1)));
+    rows = h.extended(rows, h.skip(h.iter(picker_rows), 1 + Math.max(h.len(entries), 1)));
     return rows;
   }
   $set_look(id, value) {
@@ -405,16 +405,16 @@ export class Tags {
         return false;
       }
     }
-    this.host.put(`${what}_looks`, looks);
+    hostLib.put(this.host, `${what}_looks`, looks);
     return true;
   }
   $menu_tagged() {
-    return this.host.get(MENU_TAGGED) ?? [];
+    return hostLib.get(this.host, MENU_TAGGED) ?? [];
   }
   $drop_old_picked() {
     if (
       (() => {
-        const value33 = this.host.get("picked");
+        const value33 = hostLib.get(this.host, "picked");
         if (value33 != null && (Array.isArray(value33) || h.object(value33))) {
           return true;
         } else {
@@ -422,7 +422,7 @@ export class Tags {
         }
       })()
     ) {
-      this.host.remove("picked");
+      hostLib.remove(this.host, "picked");
     }
 
     if (
@@ -466,7 +466,7 @@ export class Tags {
       }
 
       h.retain(looks, (id, arg37) =>
-        h.iter(entries36).any((arg38) => {
+        h.any(h.iter(entries36), (arg38) => {
           let entry = arg38[0];
           return h.equal(entry, id);
         }),
@@ -479,7 +479,7 @@ export class Tags {
         );
       }
       if (!h.equal(looks, before)) {
-        this.host.put(`${what}_looks`, looks);
+        hostLib.put(this.host, `${what}_looks`, looks);
       }
     }
   }
@@ -492,7 +492,7 @@ export class Tags {
     ])) {
       let old = item40[0];
       let what = item40[1];
-      let value41 = this.host.get(old);
+      let value41 = hostLib.get(this.host, old);
       if (!(value41 != null && Array.isArray(value41))) {
         continue;
       }
@@ -522,7 +522,7 @@ export class Tags {
           tone: h.filter(h.as_str(row?.["tone"]), (tone) => !h.is_empty(tone)) ?? default_tone(what),
         });
         if (h.equal(what, "tag_roles")) {
-          if (!h.iter(this.roles.roles.roles).any((role) => h.equal(role.id, id))) {
+          if (!h.any(h.iter(this.roles.roles.roles), (role) => h.equal(role.id, id))) {
             this.roles.roles.roles = h.append(
               this.roles.roles.roles,
               Object.assign(new rolesLib.Role(), { id: h.clone(id), name: `Role ${id}` }),
@@ -539,16 +539,16 @@ export class Tags {
 
         h.insert(looks, id, look);
       }
-      this.host.put(`${what}_looks`, looks);
+      hostLib.put(this.host, `${what}_looks`, looks);
       if (h.equal(what, "tag_roles")) {
         let list = h.clone(this.roles.roles);
-        this.host.put(what, list);
+        hostLib.put(this.host, what, list);
       } else {
         let list = h.clone(this.people.people);
-        this.host.put(what, list);
+        hostLib.put(this.host, what, list);
       }
 
-      this.host.put(old, null);
+      hostLib.put(this.host, old, null);
     }
   }
   $refresh_page() {
@@ -650,7 +650,7 @@ export class Tags {
           h.insert(picked, id);
         }
 
-        this.host.put(MENU_TAGGED, picked);
+        hostLib.put(this.host, MENU_TAGGED, picked);
         indexLib.redecorate_members();
         indexLib.redecorate();
         uiLib.toast(

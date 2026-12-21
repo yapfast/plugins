@@ -176,7 +176,7 @@ export class Private {
       let server = server_of(room);
       let by_room = h.find(h.zip(h.iter(LEVELS), this.lists), (arg13) => {
         let list = arg13[1];
-        return h.iter(list.scope.channels).any((channel) => h.equal(channel.id, room));
+        return h.any(h.iter(list.scope.channels), (channel) => h.equal(channel.id, room));
       });
       {
         let value14;
@@ -189,7 +189,7 @@ export class Private {
       return h.map(
         h.find(h.zip(h.iter(LEVELS), this.lists), (arg17) => {
           let list = arg17[1];
-          return h.iter(list.scope.servers).any((listed) => h.equal(listed.id, server15));
+          return h.any(h.iter(list.scope.servers), (listed) => h.equal(listed.id, server15));
         }),
         (arg16) => {
           let level = arg16[0];
@@ -285,7 +285,7 @@ export class Private {
     }
   }
   $picker(level) {
-    let at = h.iter(LEVELS).position((l) => h.equal(l, level)) ?? 0;
+    let at = h.position(h.iter(LEVELS), (l) => h.equal(l, level)) ?? 0;
     return this.lists[at];
   }
   static labels(_level) {
@@ -312,7 +312,7 @@ export class Private {
     let value22 = [picker.$name(), h.clone(picker.scope)];
     let name = value22[0];
     let scope = value22[1];
-    this.host.put(name, scope);
+    hostLib.put(this.host, name, scope);
   }
   $only_here(keep) {
     let value23 = (() => {
@@ -347,14 +347,14 @@ export class Private {
     }
     let name27;
     if (h.equal(kind, "servers")) {
-      name27 = h.iter(this.lists).find_map((l) => h.clone(h.get(l.server_names, id)));
+      name27 = h.find_map(h.iter(this.lists), (l) => h.clone(h.get(l.server_names, id)));
     } else {
       name27 = undefined;
     }
 
     let icon28;
     if (h.equal(kind, "servers")) {
-      icon28 = h.iter(this.lists).find_map((l) => h.clone(h.get(l.server_icons, id))) ?? "";
+      icon28 = h.find_map(h.iter(this.lists), (l) => h.clone(h.get(l.server_icons, id))) ?? "";
     } else {
       icon28 = "";
     }
@@ -363,7 +363,7 @@ export class Private {
   }
   $cycle(kind, id) {
     let listed = (level, this_) => {
-      let list = this_.lists[h.iter(LEVELS).position((l) => h.equal(l, level)) ?? 0];
+      let list = this_.lists[h.position(h.iter(LEVELS), (l) => h.equal(l, level)) ?? 0];
       let entries29;
       if (h.equal(kind, "servers")) {
         entries29 = list.scope.servers;
@@ -371,7 +371,7 @@ export class Private {
         entries29 = list.scope.channels;
       }
 
-      return h.iter(entries29).any((n) => h.equal(n.id, id));
+      return h.any(h.iter(entries29), (n) => h.equal(n.id, id));
     };
     let now = h.find(h.iter(LEVELS), (level) => listed(level, this));
     let next30;
@@ -510,7 +510,7 @@ export class Private {
         ),
       ]),
     );
-    for (const item38 of h.items(h.iter(LEVELS).enumerate())) {
+    for (const item38 of h.items(h.enumerate(h.iter(LEVELS)))) {
       let at = item38[0];
       let level = item38[1];
       if (!h.equal(at, this.view)) {
@@ -764,9 +764,9 @@ export class Private {
               let value52;
               let at;
               if (
-                ((value52 = h
-                  .iter(LEVELS)
-                  .position((level) => h.equal(Level.prototype.$short.call(level), value))),
+                ((value52 = h.position(h.iter(LEVELS), (level) =>
+                  h.equal(Level.prototype.$short.call(level), value),
+                )),
                 value52 != null) &&
                 ((at = value52), true)
               ) {

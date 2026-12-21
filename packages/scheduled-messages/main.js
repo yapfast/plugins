@@ -10,7 +10,8 @@ export const RETRY_MS = 30_000;
 export const TRIES = 3;
 export function next_allowed(queue, fired, now, most) {
   let minute = Math.trunc(now / 60_000);
-  return h.iter(queue).position(
+  return h.position(
+    h.iter(queue),
     (item) =>
       item.at <= now &&
       h
@@ -190,11 +191,11 @@ export class Scheduled {
   fired = [];
   dialog = "None";
   $queue() {
-    return this.host.get("queue") ?? [];
+    return hostLib.get(this.host, "queue") ?? [];
   }
   $keep(queue) {
     h.sort_by_key(queue, (item) => [item.at, item.n]);
-    this.host.put("queue", queue);
+    hostLib.put(this.host, "queue", queue);
     this.$arm(queue);
   }
   $arm(queue) {
@@ -209,7 +210,7 @@ export class Scheduled {
   }
   $send_due() {
     let now = hostLib.now_ms();
-    let grace = h.integer(Math.max(this.host.integer("grace"), 0)) * 60_000;
+    let grace = h.integer(Math.max(hostLib.integer(this.host, "grace"), 0)) * 60_000;
     let queue = this.$queue();
     let dropped = 0;
     h.retain(queue, (item) => {
@@ -235,7 +236,7 @@ export class Scheduled {
       );
     }
 
-    let most = h.integer(h.clamp(this.host.integer("per_minute"), 1, 5));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "per_minute"), 1, 5));
     let minute = Math.trunc(now / 60_000);
     h.retain(this.fired, (arg20) => {
       let at = arg20[0];
@@ -243,7 +244,7 @@ export class Scheduled {
     });
     let allowed = next_allowed(queue, this.fired, now, most);
     if (allowed == null && h.is_some_and(h.first(queue), (item) => item.at <= now)) {
-      this.host.put("queue", queue);
+      hostLib.put(this.host, "queue", queue);
       hostLib.post("timers.after", { interval_ms: 60_000 - (now % 60_000) + 50, tag: "due" });
       return;
     }
@@ -253,7 +254,7 @@ export class Scheduled {
       if (index != null) {
         let item = h.remove(queue, index);
         this.fired = h.append(this.fired, [minute, h.clone(item.room)]);
-        this.host.put("queue", queue);
+        hostLib.put(this.host, "queue", queue);
         let tag = `sent:${item.n}`;
         {
           const value22 = this.host.ask("messages.send", { room: item.room, body: item.text }, tag);
@@ -276,7 +277,7 @@ export class Scheduled {
           ) {
             let next = value24;
             hostLib.post("timers.after", { interval_ms: SPACING_MS, tag: "due" });
-          } else if (true && (() => h.iter(queue23).any((item25) => item25.at <= now))()) {
+          } else if (true && (() => h.any(h.iter(queue23), (item25) => item25.at <= now))()) {
             hostLib.post("timers.after", { interval_ms: SPACING_MS, tag: "due" });
           } else {
             this.$arm(queue23);
@@ -318,7 +319,7 @@ export class Scheduled {
     }
 
     let queue = this.$queue();
-    let n = (h.map(h.iter(queue), (item) => item.n).max() ?? 0) + 1;
+    let n = (h.max(h.map(h.iter(queue), (item) => item.n)) ?? 0) + 1;
     queue = h.append(queue, Object.assign(new Item(), { n: n, room: room, text: text, at: at, tries: 0 }));
     this.$keep(queue);
     return `Scheduled ${when_words(at, now)}.`;
@@ -469,7 +470,7 @@ export class Scheduled {
           let said42;
           if (
             !specific39 &&
-            h.chars(when40.trim()).all((c) => h.is_ascii_digit(c)) &&
+            h.all(h.chars(when40.trim()), (c) => h.is_ascii_digit(c)) &&
             !h.is_empty(when40.trim())
           ) {
             said42 = `${when40.trim()}m`;

@@ -1,3 +1,4 @@
+import { crc32 } from "../../kit/crc32";
 import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 import * as exifLib from "./exif";
@@ -31,48 +32,13 @@ export const PICTURE = [
   fileBytes.acTL,
   fileBytes.fcTL,
 ];
-export function crc_table() {
-  let table = Array.from({ length: 256 }, () => 0);
-  let n = 0;
-  while (n < 256) {
-    let c = h.integer(n);
-    let k = 0;
-    while (k < 8) {
-      c = (() => {
-        if (!h.equal(c & 1, 0)) {
-          return 0xedb8_8320 ^ (c >>> 1);
-        } else {
-          return c >>> 1;
-        }
-      })();
-      k += 1;
-    }
-
-    table[n] = c;
-    n += 1;
-  }
-
-  return table;
-}
-export const CRC = crc_table();
-export function crc32(parts) {
-  let c = 0xffff_ffff;
-  for (const item1 of h.items(parts)) {
-    let part = item1;
-    for (const item2 of h.items(part)) {
-      let byte = item2;
-      c = CRC[h.integer((c ^ h.integer(byte)) & 0xff)] ^ (c >>> 8);
-    }
-  }
-  return c ^ 0xffff_ffff;
-}
 export function text_start(data, key_end) {
   try {
     let at = key_end + 3;
     for (const item3 of h.items(h.range(0, 2))) {
       at +=
         h.requireValue(
-          h.iter(h.requireValue(h.get(data, h.range(at, undefined)))).position((byte) => h.equal(byte, 0)),
+          h.position(h.iter(h.requireValue(h.get(data, h.range(at, undefined)))), (byte) => h.equal(byte, 0)),
         ) + 1;
     }
     return at <= h.len(data) ? at : undefined;
@@ -84,7 +50,7 @@ export function chunk(kind, data) {
   let out = h.clone(h.to_be_bytes(h.integer(h.len(data))));
   h.extend_from_slice(out, kind);
   h.extend_from_slice(out, data);
-  h.extend_from_slice(out, h.to_be_bytes(crc32([kind, data])));
+  h.extend_from_slice(out, h.to_be_bytes(crc32(data, crc32(kind))));
   return out;
 }
 export class Png {
@@ -117,7 +83,7 @@ export class Png {
     if (
       critical ||
       h.equal(kind, fileBytes.fdAT) ||
-      h.iter(PICTURE).any((known) => h.equal(known, kind))
+      h.any(h.iter(PICTURE), (known) => h.equal(known, kind))
     ) {
       return "Pass";
     }
@@ -173,12 +139,12 @@ export class Png {
     let all = h.equal(this.options.mode, "All");
     let size = h.len(this.chunk) - 4;
     let kind = this.kind;
-    let data = h.clone(this.chunk.slice(0, size));
+    let data = this.chunk.slice(0, size);
     let emit = (out5, kind6, data7) => {
       h.extend_from_slice(out5, h.to_be_bytes(h.integer(h.len(data7))));
       h.extend_from_slice(out5, kind6);
       h.extend_from_slice(out5, data7);
-      h.extend_from_slice(out5, h.to_be_bytes(crc32([kind6, data7])));
+      h.extend_from_slice(out5, h.to_be_bytes(crc32(data7, crc32(kind6))));
     };
     {
       const value8 = kind;
@@ -215,7 +181,7 @@ export class Png {
           }
         }
       } else if (h.equal(value8, fileBytes.iTXt)) {
-        let key_end = h.iter(data).position((byte) => h.equal(byte, 0)) ?? h.len(data);
+        let key_end = h.position(h.iter(data), (byte) => h.equal(byte, 0)) ?? h.len(data);
         let is_xmp = h.equal(data.slice(0, key_end), XMP_KEYWORD);
         if (all) {
           if (is_xmp) {
@@ -248,7 +214,7 @@ export class Png {
           }
         }
       } else {
-        let key_end = h.iter(data).position((byte) => h.equal(byte, 0)) ?? h.len(data);
+        let key_end = h.position(h.iter(data), (byte) => h.equal(byte, 0)) ?? h.len(data);
         if (all) {
           this.found.text = true;
         } else {

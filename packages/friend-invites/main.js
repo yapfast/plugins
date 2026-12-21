@@ -192,7 +192,7 @@ export function clean_code(code) {
   return (
     !h.is_empty(code) &&
     h.len(code) <= 64 &&
-    h.chars(code).all((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-") || h.equal(c, "_"))
+    h.all(h.chars(code), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "-") || h.equal(c, "_"))
   );
 }
 export function read_invite(value) {
@@ -209,7 +209,7 @@ export function read_invite(value) {
   }
 }
 export function read_invites(value) {
-  return h.map(h.as_array(value), (list) => h.collect(h.iter(list).filter_map(read_invite))) ?? [];
+  return h.map(h.as_array(value), (list) => h.collect(h.filter_map(h.iter(list), read_invite))) ?? [];
 }
 export function link(form, code) {
   const value21 = form;
@@ -468,7 +468,7 @@ export class FriendInvites {
           this.loaded = true;
           this.fetched_at = hostLib.now_ms();
           this.list = read_invites(value);
-          h.retain(this.fresh, (code) => h.iter(this.list).any((invite) => h.equal(invite.code, code)));
+          h.retain(this.fresh, (code) => h.any(h.iter(this.list), (invite) => h.equal(invite.code, code)));
         } else {
           let other = value38;
 

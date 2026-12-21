@@ -45,7 +45,7 @@ export function new_folder(servers4) {
   return { folder: {}, servers: h.collect(h.map(h.iter(servers4), h.to_owned)) };
 }
 export function servers(list) {
-  return h.collect(h.iter(list).flat_map((e) => h.map(h.iter(e.servers), h.as_str)));
+  return h.collect(h.flat_map(h.iter(list), (e) => h.map(h.iter(e.servers), h.as_str)));
 }
 export function find(list, id) {
   return h.find(h.iter(list), (e) =>

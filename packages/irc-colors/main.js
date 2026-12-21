@@ -82,8 +82,8 @@ export class Irc {
     let colour = colour_of(
       id,
       this.host.string("seed"),
-      this.host.number("saturation"),
-      this.host.number("lightness"),
+      hostLib.number(this.host, "saturation"),
+      hostLib.number(this.host, "lightness"),
     );
     return { name_colour: colour };
   }

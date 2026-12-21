@@ -224,7 +224,7 @@ export class RpcEditor {
         ),
       ]),
     );
-    return [uiLib.card(h.iter(part).flat_map((row) => h.clone(h.as_array(row?.["cells"])) ?? []))];
+    return [uiLib.card(h.flat_map(h.iter(part), (row) => h.clone(h.as_array(row?.["cells"])) ?? []))];
   }
   static seen_label(name, id) {
     if (h.is_empty(id)) {
@@ -367,7 +367,7 @@ export class RpcEditor {
   }
   $save() {
     let rules = h.clone(this.rules);
-    this.host.put("rules", rules);
+    hostLib.put(this.host, "rules", rules);
   }
   $page() {
     let rows = [
@@ -402,7 +402,7 @@ export class RpcEditor {
       );
     }
 
-    for (const item20 of h.items(h.iter(this.rules).enumerate())) {
+    for (const item20 of h.items(h.enumerate(h.iter(this.rules)))) {
       let index = item20[0];
       let rule = item20[1];
       if (h.equal(this.open, index)) {
@@ -466,7 +466,7 @@ export class RpcEditor {
   }
   $remember(given) {
     let before = h.clone(this.seen);
-    for (const item24 of h.items(h.iter(given).rev())) {
+    for (const item24 of h.items(h.rev(h.iter(given)))) {
       let activity = item24;
       if (hooksLib.is_custom_status(activity)) {
         continue;
@@ -494,8 +494,8 @@ export class RpcEditor {
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.seen = this.host.get("seen") ?? [];
-    this.rules = (this.host.get("rules") ?? []).map((r) => h.hydrate(new Rule(), r));
+    this.seen = hostLib.get(this.host, "seen") ?? [];
+    this.rules = (hostLib.get(this.host, "rules") ?? []).map((r) => h.hydrate(new Rule(), r));
     this.$page();
     return undefined;
   }
@@ -531,7 +531,7 @@ export class RpcEditor {
     if (h.equal(tag, "seen") && this.seen_dirty) {
       this.seen_dirty = false;
       let value = h.clone(this.seen);
-      this.host.put("seen", value);
+      hostLib.put(this.host, "seen", value);
       this.$page();
     }
 

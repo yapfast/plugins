@@ -9,12 +9,12 @@ export const STARTS = [
 ];
 export function attachment_name(address) {
   try {
-    let path = h.requireValue(h.iter(STARTS).find_map((start) => h.strip_prefix(address, start)));
+    let path = h.requireValue(h.find_map(h.iter(STARTS), (start) => h.strip_prefix(address, start)));
     let path1 = h.split(path, ["?", "#"]).next() ?? "";
     let parts = h.split(path1, "/");
     let ids = [h.requireValue(parts.next()), h.requireValue(parts.next())];
     let name = h.requireValue(parts.next());
-    return h.iter(ids).all((id) => !h.is_empty(id) && h.bytes(id).all((b) => h.is_ascii_digit(b))) &&
+    return h.all(h.iter(ids), (id) => !h.is_empty(id) && /^[0-9]*$/.test(id)) &&
       !h.is_empty(name) &&
       parts.next() == null
       ? name
@@ -92,7 +92,7 @@ export function addresses(text) {
         continue;
       }
 
-      let before = h.chars(text.slice(0, at)).next_back();
+      let before = h.next_back(h.chars(text.slice(0, at)));
       let after = h.chars(text.slice(at + h.len(address), undefined)).next();
       let entry = h.entry(found, address).$or_insert_with(() => [0, 0]);
       let tail_clean =

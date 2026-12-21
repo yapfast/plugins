@@ -193,8 +193,8 @@ export class Narrator {
       payload["voice"] = voice.trim();
     }
 
-    payload["rate"] = h.clamp(this.host.integer("rate"), 50, 200);
-    payload["volume"] = h.clamp(this.host.integer("volume"), 0, 100);
+    payload["rate"] = h.clamp(hostLib.integer(this.host, "rate"), 50, 200);
+    payload["volume"] = h.clamp(hostLib.integer(this.host, "volume"), 0, 100);
     hostLib.post("audio.speak", payload);
   }
   $say(setting, person) {
@@ -290,7 +290,7 @@ export class Narrator {
         !h.is_some_and(h.get(this.call.people, id), (p) => p.own)
       );
     });
-    let most = h.integer(h.clamp(this.host.integer("most"), 1, 20));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 1, 20));
     if (h.len(lines) > most) {
       let joined = h
         .filter(h.iter(lines), (arg16) => {
@@ -359,7 +359,7 @@ export class Narrator {
         }
       }
     }
-    let value25 = h.iter(h.take(this.waiting, (next) => (this.waiting = next))).partition((arg24) => {
+    let value25 = h.partition(h.iter(h.take(this.waiting, (next) => (this.waiting = next))), (arg24) => {
       let who = arg24[1];
       return h.equal(who, id);
     });

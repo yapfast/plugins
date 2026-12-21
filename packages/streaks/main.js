@@ -92,7 +92,7 @@ export class Streaks {
   partners = undefined;
   $rooms() {
     if (this.rooms == null) {
-      this.rooms = this.host.get("rooms") ?? Object.create(null);
+      this.rooms = hostLib.get(this.host, "rooms") ?? Object.create(null);
     }
 
     return this.rooms;
@@ -113,15 +113,16 @@ export class Streaks {
     this.dirty ||= changed;
     while (h.len(this.$rooms()) > ROOMS) {
       let quietest = h.map(
-        h
-          .filter(h.iter(this.$rooms()), (arg8) => {
+        h.min_by_key(
+          h.filter(h.iter(this.$rooms()), (arg8) => {
             let key = arg8[0];
             return !h.equal(h.as_str(key), room);
-          })
-          .min_by_key((arg6) => {
-            let days7 = arg6[1];
-            return h.keys(days7).next_back() ?? h.MIN;
           }),
+          (arg6) => {
+            let days7 = arg6[1];
+            return h.next_back(h.keys(days7)) ?? h.MIN;
+          },
+        ),
         (arg5) => {
           let key = arg5[0];
           return h.clone(key);
@@ -141,7 +142,7 @@ export class Streaks {
   }
   $partners() {
     if (this.partners == null) {
-      this.partners = this.host.get("partners") ?? Object.create(null);
+      this.partners = hostLib.get(this.host, "partners") ?? Object.create(null);
     }
 
     return this.partners;
@@ -151,7 +152,7 @@ export class Streaks {
     if (!h.equal(h.map(h.get(this.$partners(), id), h.as_str), room)) {
       h.insert(this.$partners(), id, room);
       let partners = h.clone(this.$partners());
-      this.host.put("partners", partners);
+      hostLib.put(this.host, "partners", partners);
     }
   }
   $save() {
@@ -163,7 +164,7 @@ export class Streaks {
         prune(days, today);
       }
       let rooms = h.clone(this.$rooms());
-      this.host.put("rooms", rooms);
+      hostLib.put(this.host, "rooms", rooms);
       indexLib.redecorate();
     }
   }
@@ -264,7 +265,7 @@ export class Streaks {
       let value19 = streak(days, today);
       let count = value19[0];
       let today_done = value19[1];
-      if (count < h.integer(Math.max(this.host.integer("min"), 1))) {
+      if (count < h.integer(Math.max(hostLib.integer(this.host, "min"), 1))) {
         return undefined;
       }
 
@@ -293,11 +294,11 @@ export class Streaks {
     this.host.read_all();
     this.$read_offset();
     this.$rooms();
-    let stale = h.keys(this.$partners()).any((key) => h.starts_with(key, "n:"));
+    let stale = h.any(h.keys(this.$partners()), (key) => h.starts_with(key, "n:"));
     if (stale) {
       h.retain(this.$partners(), (key, arg22) => !h.starts_with(key, "n:"));
       let partners = h.clone(this.$partners());
-      this.host.put("partners", partners);
+      hostLib.put(this.host, "partners", partners);
     }
 
     draw_page();

@@ -67,7 +67,7 @@ export function server_of_room(room) {
 export function read(list) {
   try {
     return h.collect(
-      h.iter(list).filter_map((r) => {
+      h.filter_map(h.iter(list), (r) => {
         try {
           return Object.assign(new Hidden(), {
             room: h.requireValue(h.as_str(r?.["room"])),
@@ -179,7 +179,7 @@ export class ShowHiddenChannels {
               h.map(h.as_array(access?.["overwrites"]), (a) => {
                 try {
                   return h.collect(
-                    h.iter(a).filter_map((o) => {
+                    h.filter_map(h.iter(a), (o) => {
                       try {
                         return [
                           h.requireValue(h.as_str(o?.["id"])),
@@ -207,7 +207,7 @@ export class ShowHiddenChannels {
               h.map(h.as_array(details?.["roles"]), (r) => {
                 try {
                   return h.collect(
-                    h.iter(r).filter_map((r16) => {
+                    h.filter_map(h.iter(r), (r16) => {
                       try {
                         return [
                           h.requireValue(h.as_str(r16?.["id"])),
@@ -232,7 +232,7 @@ export class ShowHiddenChannels {
             ((list = value17.ok), true)
           ) {
             this.servers = h.dictionary(
-              h.iter(list).filter_map((s) => {
+              h.filter_map(h.iter(list), (s) => {
                 try {
                   return [
                     guild_of(h.requireValue(h.as_str(s?.["id"]))),
@@ -285,7 +285,7 @@ export class ShowHiddenChannels {
       let value21;
       let at;
       if (
-        ((value21 = h.iter(this.open).position((r) => h.equal(r, room))), value21 != null) &&
+        ((value21 = h.position(h.iter(this.open), (r) => h.equal(r, room))), value21 != null) &&
         ((at = value21), true)
       ) {
         h.remove(this.open, at);
@@ -327,7 +327,7 @@ export class ShowHiddenChannels {
       let v = value25.ok;
       return (
         h.map(h.as_array(v?.["voice"]), (a) =>
-          h.collect(h.iter(a).filter_map((p) => h.map(h.as_str(p?.["name"]), h.to_owned))),
+          h.collect(h.filter_map(h.iter(a), (p) => h.map(h.as_str(p?.["name"]), h.to_owned))),
         ) ?? []
       );
     } else {

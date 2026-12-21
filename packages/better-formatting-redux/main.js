@@ -120,7 +120,7 @@ export function format_part(part, format, toggle) {
 }
 export function format_part_with(part, format, toggle, wrapper) {
   if (h.equal(format, "quote")) {
-    let all = h.lines(part).all((line) => h.starts_with(line, "> "));
+    let all = h.all(h.lines(part), (line) => h.starts_with(line, "> "));
     return (() => {
       if (toggle && all && !h.is_empty(part)) {
         return h.collect(h.map(h.lines(part), (line) => h.trim_start_matches(line, "> "))).join("\n");
@@ -201,8 +201,8 @@ export const THICC_LIST =
   "　!\"#$%&'()*+,-./0123456789:;<=>?@卂乃匚刀乇下厶卄工丁长乚从ん口尸㔿尺丂丅凵リ山乂丫乙[\\]^_`卂乃匚刀乇下厶卄工丁长乚从ん口尸㔿尺丂丅凵リ山乂丫乙{|}";
 export function mapped(list, c) {
   try {
-    let index = h.requireValue(h.chars(REPLACE_LIST).position((r) => h.equal(r, c)));
-    return h.chars(list).nth(index);
+    let index = h.requireValue(h.position(h.chars(REPLACE_LIST), (r) => h.equal(r, c)));
+    return h.nth(h.chars(list), index);
   } catch (error) {
     return h.propagate(error);
   }
@@ -217,26 +217,22 @@ export function protected_mask(chars) {
       if (value8 === "<") {
         end7 = h.map(
           h.filter(
-            h.iter(chars.slice(at, undefined)).position((c) => h.equal(c, ">")),
-            (close) => !h.iter(chars.slice(at, at + close)).any((c) => h.is_whitespace(c)),
+            h.position(h.iter(chars.slice(at, undefined)), (c) => h.equal(c, ">")),
+            (close) => !h.any(h.iter(chars.slice(at, at + close)), (c) => h.is_whitespace(c)),
           ),
           (close) => at + close + 1,
         );
       } else if (value8 === "@" && (() => h.equal(at, 0) || h.is_whitespace(chars[at - 1]))()) {
-        let word = h
-          .iter(chars.slice(at + 1, undefined))
-          .take_while((c) => !h.is_whitespace(c))
-          .count();
+        let word = h.take_while(h.iter(chars.slice(at + 1, undefined)), (c) => !h.is_whitespace(c)).count();
         end7 = word > 0 ? at + 1 + word : undefined;
       } else if (value8 === ":") {
         let name = h
-          .iter(chars.slice(at + 1, undefined))
-          .take_while((c) => h.is_alphanumeric(c) || h.equal(c, "_"))
+          .take_while(h.iter(chars.slice(at + 1, undefined)), (c) => h.is_alphanumeric(c) || h.equal(c, "_"))
           .count();
         end7 =
           name >= 2 &&
           h.equal(h.get(chars, at + 1 + name), ":") &&
-          h.iter(chars.slice(at + 1, at + 1 + name)).any((c) => !h.is_ascii_digit(c))
+          h.any(h.iter(chars.slice(at + 1, at + 1 + name)), (c) => !h.is_ascii_digit(c))
             ? at + name + 2
             : undefined;
       } else {
@@ -282,7 +278,7 @@ export function transform(format, middle, convert11) {
   }
   let out = [];
   let letter = 0;
-  for (const item14 of h.items(h.iter(chars).enumerate())) {
+  for (const item14 of h.items(h.enumerate(h.iter(chars)))) {
     let at = item14[0];
     let c = item14[1];
     if (keep[at]) {
@@ -367,16 +363,13 @@ export function transform(format, middle, convert11) {
       }
     }
     out = h.collect(
-      h
-        .iter(runs)
-        .rev()
-        .flat_map((run) => {
-          if (run[0][1]) {
-            return run;
-          } else {
-            return h.collect(h.iter(run).rev());
-          }
-        }),
+      h.flat_map(h.rev(h.iter(runs)), (run) => {
+        if (run[0][1]) {
+          return run;
+        } else {
+          return h.collect(h.rev(h.iter(run)));
+        }
+      }),
     );
   }
 

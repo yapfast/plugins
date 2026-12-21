@@ -63,11 +63,11 @@ export class Split {
     return this.host.boolean("split_view");
   }
   $kept() {
-    return h.filter(this.host.get(KEPT), (room) => !h.is_empty(room));
+    return h.filter(hostLib.get(this.host, KEPT), (room) => !h.is_empty(room));
   }
   $forget() {
     if (this.$kept() != null) {
-      this.host.remove(KEPT);
+      hostLib.remove(this.host, KEPT);
     }
   }
   $show(room) {
@@ -148,7 +148,7 @@ export class Split {
         let room = value5;
         {
           let room6 = h.clone(room);
-          this.host.put(KEPT, room6);
+          hostLib.put(this.host, KEPT, room6);
         }
       } else if (value5 == null && (() => this.restored)()) {
         this.$forget();

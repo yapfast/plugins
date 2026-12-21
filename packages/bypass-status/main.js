@@ -112,7 +112,7 @@ export class Bypass {
       let value3;
       let at;
       if (
-        ((value3 = h.iter(entries1).position((entry) => h.equal(entry.id, id))), value3 != null) &&
+        ((value3 = h.position(h.iter(entries1), (entry) => h.equal(entry.id, id))), value3 != null) &&
         ((at = value3), true)
       ) {
         h.remove(entries1, at);
@@ -125,7 +125,7 @@ export class Bypass {
         on2 = true;
       }
     }
-    this.host.put(this.places.$name(), this.places.scope);
+    hostLib.put(this.host, this.places.$name(), this.places.scope);
     return [name, on2];
   }
   $activate(_ctx, _activation) {

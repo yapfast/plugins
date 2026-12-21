@@ -23,7 +23,7 @@ export class ClearUrls {
     return h.collect(
       h.filter(
         h.map(
-          h.filter(h.iter(this.host.rows(key)), (row) => hostLib.flag(row, "on", true)),
+          h.filter(h.iter(hostLib.rows(this.host, key)), (row) => hostLib.flag(row, "on", true)),
           (row) => ({
             site: hostLib.field(row, "site"),
             name: hostLib.field(row, "param"),
@@ -42,7 +42,7 @@ export class ClearUrls {
       skip_sites: h.collect(
         h.filter(
           h.map(
-            h.filter(h.iter(this.host.rows("skip_sites")), (row) => hostLib.flag(row, "on", true)),
+            h.filter(h.iter(hostLib.rows(this.host, "skip_sites")), (row) => hostLib.flag(row, "on", true)),
             (row) => hostLib.field(row, "site"),
           ),
           (site) => !h.is_empty(site.trim()),

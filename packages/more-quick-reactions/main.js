@@ -15,20 +15,20 @@ export class Quick {
   $emojis() {
     return emoji_list(
       this.host.string("emojis"),
-      h.integer(h.clamp(this.host.integer("reaction_count"), 0, 6)),
+      h.integer(h.clamp(hostLib.integer(this.host, "reaction_count"), 0, 6)),
     );
   }
   $draw() {
     let all = this.$emojis();
     let bar = h.collect(
-      h.map(h.iter(all).take(2).enumerate(), (arg1) => {
+      h.map(h.enumerate(h.iter(all).take(2)), (arg1) => {
         let i = arg1[0];
         let e = arg1[1];
         return uiLib.tip(uiLib.button(`r${i}`, e), "React");
       }),
     );
     let menu = h.collect(
-      h.map(h.iter(all).skip(2).enumerate(), (arg2) => {
+      h.map(h.enumerate(h.skip(h.iter(all), 2)), (arg2) => {
         let i = arg2[0];
         let e = arg2[1];
         let row = uiLib.button(`r${i + 2}`, `React ${e}`);

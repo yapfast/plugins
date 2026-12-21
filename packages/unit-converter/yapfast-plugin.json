@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.unit-converter",
   "name": "Unit Converter",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Converts the lengths, weights, temperatures, volumes and speeds a message mentions between metric and imperial: from a message's menu, with /convert, or as a line under every message that has any. A port of Equicord's UnitConverter.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

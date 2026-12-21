@@ -15,7 +15,7 @@ export function is_animated(url) {
   return (
     h.starts_with(file, "a_") ||
     h.ends_with(file, ".gif") ||
-    h.split(query, "&").any((part) => h.equal(part, "animated=true"))
+    h.any(h.split(query, "&"), (part) => h.equal(part, "animated=true"))
   );
 }
 export function restyled(url, format, animated_format, size) {
@@ -76,7 +76,7 @@ export function describe(url) {
   let path = value8[0];
   let query = value8[1];
   let kind = (h.rsplit(path, ".").next() ?? "").toUpperCase();
-  let size = h.split(query, "&").find_map((part) => h.strip_prefix(part, "size="));
+  let size = h.find_map(h.split(query, "&"), (part) => h.strip_prefix(part, "size="));
   {
     const value9 = size;
     if (value9 != null) {

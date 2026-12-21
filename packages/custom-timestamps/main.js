@@ -43,7 +43,7 @@ export class CustomTimestamps {
     let chosen = this.host.string("preset");
     let base = preset(chosen);
     let out = [];
-    for (const item2 of h.items(h.iter(DAYS).enumerate())) {
+    for (const item2 of h.items(h.enumerate(h.iter(DAYS)))) {
       let index = item2[0];
       let key = item2[1][0];
       out[index] = h.otherwise(
@@ -95,7 +95,7 @@ export class CustomTimestamps {
     let now = h.integer(Math.trunc(hostLib.now_ms() / 1000)) + this.offset_minutes * 60;
     let patterns = this.$patterns();
     let rows = uiLib.group("Preview", []);
-    for (const item8 of h.items(h.iter(DAYS).enumerate())) {
+    for (const item8 of h.items(h.enumerate(h.iter(DAYS)))) {
       let index = item8[0];
       let label = item8[1][1];
       let text9;

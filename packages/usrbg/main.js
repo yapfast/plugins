@@ -9,7 +9,7 @@ export class Usrbg {
   host = new hostLib.Host();
   now = 0;
   $known() {
-    return this.host.get("known") ?? Object.create(null);
+    return hostLib.get(this.host, "known") ?? Object.create(null);
   }
   $identity(request) {
     try {
@@ -22,7 +22,7 @@ export class Usrbg {
       }
 
       let id = h.requireValue(textLib.discord_id(request.person));
-      let stale = h.integer(Math.max(this.host.integer("hours"), 1)) * 3_600_000;
+      let stale = h.integer(Math.max(hostLib.integer(this.host, "hours"), 1)) * 3_600_000;
       {
         const value1 = h.get(this.$known(), id);
         if (
@@ -90,7 +90,7 @@ export class Usrbg {
       }
     }
     if (changed) {
-      this.host.put("known", known);
+      hostLib.put(this.host, "known", known);
     }
   }
   $event(_ctx, event) {

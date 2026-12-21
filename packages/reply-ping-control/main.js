@@ -133,7 +133,7 @@ export class ReplyPingControl {
         let member = value4.ok;
         return (
           h.map(h.as_array(member?.["roles"]), (roles) =>
-            h.collect(h.iter(roles).filter_map((role) => h.map(h.as_str(role), h.to_owned))),
+            h.collect(h.filter_map(h.iter(roles), (role) => h.map(h.as_str(role), h.to_owned))),
           ) ?? []
         );
       } else {

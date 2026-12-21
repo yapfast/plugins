@@ -109,7 +109,7 @@ export class Search {
         },
       ),
     );
-    for (const item9 of h.items(this.host.rows("custom"))) {
+    for (const item9 of h.items(hostLib.rows(this.host, "custom"))) {
       let row = item9;
       let name = hostLib.field(row, "name");
       let address = hostLib.field(row, "url");
@@ -262,7 +262,7 @@ export class Search {
             let server = h.strip_prefix(tag, "servers:");
             if (server != null) {
               let bare = textLib.discord_id(server) ?? server;
-              let icon = h.iter(h.as_array(value17)).find_map((one) => {
+              let icon = h.find_map(h.iter(h.as_array(value17)), (one) => {
                 try {
                   let id = h.requireValue(h.as_str(one?.["id"]));
                   return h.equal(textLib.discord_id(id) ?? id, bare)
@@ -343,7 +343,7 @@ export class Search {
     let rows = [uiLib.row([uiLib.title("Search Image")]), uiLib.row([uiLib.muted(uiLib.clip(what, 120))])];
     rows = h.extended(
       rows,
-      h.map(h.iter(engines).enumerate(), (arg31) => {
+      h.map(h.enumerate(h.iter(engines)), (arg31) => {
         let index = arg31[0];
         let engine = arg31[1];
         return uiLib.row([

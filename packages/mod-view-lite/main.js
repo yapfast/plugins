@@ -99,7 +99,7 @@ export function left(seconds) {
     [seconds % 60, "s"],
   ];
   let first =
-    h.iter(parts).position((arg4) => {
+    h.position(h.iter(parts), (arg4) => {
       let count = arg4[0];
       return count > 0;
     }) ?? 3;
@@ -140,7 +140,7 @@ export function ago(ms) {
 export function parse_roles(details) {
   try {
     return h.collect(
-      h.iter(h.as_array(details?.["roles"])).filter_map((role) => {
+      h.filter_map(h.iter(h.as_array(details?.["roles"])), (role) => {
         try {
           return Object.assign(new Role(), {
             id: h.requireValue(h.as_str(role?.["id"])),
@@ -176,7 +176,7 @@ export function bits(text) {
   return h.parse(text.trim()) ?? 0;
 }
 export function may_open(permissions) {
-  return h.iter(OPENS).any((bit) => !h.equal(h.bitAnd(permissions, 2 ** bit), 0));
+  return h.any(h.iter(OPENS), (bit) => !h.equal(h.bitAnd(permissions, 2 ** bit), 0));
 }
 export function held(roles, server, ids, names) {
   let found = h.collect(
@@ -184,9 +184,9 @@ export function held(roles, server, ids, names) {
       h.filter(h.iter(roles), (role) => !same(role.id, server)),
       (role) => {
         if (h.is_empty(ids)) {
-          return h.iter(names).any((name) => h.equal(name, role.name));
+          return h.any(h.iter(names), (name) => h.equal(name, role.name));
         } else {
-          return h.iter(ids).any((id) => same(id, role.id));
+          return h.any(h.iter(ids), (id) => same(id, role.id));
         }
       },
     ),
@@ -200,13 +200,13 @@ export function base_bits(roles, server, held9) {
     0,
     (role) => role.permissions,
   );
-  return h.iter(held9).fold(everyone, (base, role) => h.bitOr(base, role.permissions));
+  return h.fold(h.iter(held9), everyone, (base, role) => h.bitOr(base, role.permissions));
 }
 export function granted(roles, server, held10, owner) {
   let everyone = h.find(h.iter(roles), (role) => same(role.id, server));
   let chain = h.collect(h.map(h.iter(held10), (role) => [h.as_str(role.name), role.permissions]));
   chain = h.append(chain, ["@everyone", h.map_or(everyone, 0, (role) => role.permissions)]);
-  let base = h.iter(chain).fold(0, (base, arg11) => {
+  let base = h.fold(h.iter(chain), 0, (base, arg11) => {
     let bits12 = arg11[1];
     return h.bitOr(base, bits12);
   });
@@ -214,7 +214,7 @@ export function granted(roles, server, held10, owner) {
   return h.collect(
     h.map(
       h.filter(
-        h.iter(permsLib.GROUPS).flat_map((arg18) => {
+        h.flat_map(h.iter(permsLib.GROUPS), (arg18) => {
           let list = arg18[1];
           return h.iter(list);
         }),
@@ -248,7 +248,7 @@ export function granted(roles, server, held10, owner) {
   );
 }
 export function info(bit) {
-  return h.iter(permsLib.GROUPS).find_map((arg19) => {
+  return h.find_map(h.iter(permsLib.GROUPS), (arg19) => {
     let group = arg19[0];
     let list = arg19[1];
     return h.map(
@@ -342,7 +342,7 @@ export function effective(base, server, ids, person, overwrites) {
   for (const item32 of h.items(
     h.filter(
       h.iter(overwrites),
-      (o) => o.$is_role() && !same(o.id, server) && h.iter(ids).any((id) => same(id, o.id)),
+      (o) => o.$is_role() && !same(o.id, server) && h.any(h.iter(ids), (id) => same(id, o.id)),
     ),
   )) {
     let overwrite = item32;
@@ -364,19 +364,19 @@ export function effective(base, server, ids, person, overwrites) {
 }
 export function channel_changes(base, effective34) {
   return h.collect(
-    h
-      .iter(permsLib.GROUPS)
-      .flat_map((arg37) => {
+    h.filter_map(
+      h.flat_map(h.iter(permsLib.GROUPS), (arg37) => {
         let list = arg37[1];
         return h.iter(list);
-      })
-      .filter_map((arg35) => {
+      }),
+      (arg35) => {
         let bit = arg35[0];
         let value36 = [!h.equal(h.bitAnd(base, 2 ** bit), 0), !h.equal(h.bitAnd(effective34, 2 ** bit), 0)];
         let had = value36[0];
         let has = value36[1];
         return !h.equal(had, has) ? [bit, has] : undefined;
-      }),
+      },
+    ),
   );
 }
 export const TIMES = [60, 300, 600, 3600, 86_400, 604_800];
@@ -521,10 +521,10 @@ export const SECTIONS = [
   ["Dates", ["date_format"]],
 ];
 export function time_index(words) {
-  return h.iter(TIMES).position((seconds) => h.equal(span(seconds), words)) ?? 0;
+  return h.position(h.iter(TIMES), (seconds) => h.equal(span(seconds), words)) ?? 0;
 }
 export function history_index(words) {
-  return h.iter(BAN_HISTORY).position((seconds) => h.equal(history(seconds), words)) ?? 0;
+  return h.position(h.iter(BAN_HISTORY), (seconds) => h.equal(history(seconds), words)) ?? 0;
 }
 export function line(icon, words, value, tone) {
   let label = uiLib.icon_text(icon, words);
@@ -980,9 +980,9 @@ export class ModViewLite {
                   h.to_owned,
                 ),
                 role_ids: h.collect(
-                  h
-                    .iter(h.as_array(member?.["roles"]))
-                    .filter_map((role) => h.map(h.as_str(role), h.to_owned)),
+                  h.filter_map(h.iter(h.as_array(member?.["roles"])), (role) =>
+                    h.map(h.as_str(role), h.to_owned),
+                  ),
                 ),
                 timed_out_until: h.as_u64(member?.["timed_out_until"]),
               }),
@@ -1006,7 +1006,7 @@ export class ModViewLite {
           let member = value78.ok;
 
           view.my_role_ids = h.collect(
-            h.iter(h.as_array(member?.["roles"])).filter_map((role) => h.map(h.as_str(role), h.to_owned)),
+            h.filter_map(h.iter(h.as_array(member?.["roles"])), (role) => h.map(h.as_str(role), h.to_owned)),
           );
           view.my_roles_known = true;
         } else {
@@ -1025,9 +1025,9 @@ export class ModViewLite {
         let profile;
         if (((value80 = answer), h.has(value80, "ok")) && ((profile = value80.ok), true)) {
           view.my_role_names = h.collect(
-            h
-              .iter(h.as_array(profile?.["role_names"]))
-              .filter_map((role) => h.map(h.as_str(role), h.to_owned)),
+            h.filter_map(h.iter(h.as_array(profile?.["role_names"])), (role) =>
+              h.map(h.as_str(role), h.to_owned),
+            ),
           );
           view.my_roles_known = true;
         }
@@ -1044,9 +1044,9 @@ export class ModViewLite {
                 created_ms: h.as_u64(profile?.["created_ms"]) ?? 0,
                 joined_ms: h.filter(h.as_u64(profile?.["joined_ms"]), (joined) => !h.equal(joined, 0)),
                 role_names: h.collect(
-                  h
-                    .iter(h.as_array(profile?.["role_names"]))
-                    .filter_map((role) => h.map(h.as_str(role), h.to_owned)),
+                  h.filter_map(h.iter(h.as_array(profile?.["role_names"])), (role) =>
+                    h.map(h.as_str(role), h.to_owned),
+                  ),
                 ),
               }),
             };
@@ -1472,10 +1472,10 @@ export class ModViewLite {
         }
       }
 
-      h.retain(ids117, (id) => !h.iter(view.taken).any((taken) => same(taken, id)));
+      h.retain(ids117, (id) => !h.any(h.iter(view.taken), (taken) => same(taken, id)));
       for (const item122 of h.items(view.given)) {
         let role = item122;
-        if (!h.iter(ids117).any((id) => same(id, role))) {
+        if (!h.any(h.iter(ids117), (id) => same(id, role))) {
           ids117 = h.append(ids117, h.clone(role));
         }
       }
@@ -1500,7 +1500,7 @@ export class ModViewLite {
     let their_top = h.map_or(h.first(held125), 0, (role) => role.position);
     let my_top = this.$my_top(view, server);
     let ranks = outranks(server, this.me, my_top, their_top, view.person);
-    let admin = h.iter(held125).any((role) => !h.equal(h.bitAnd(role.permissions, 2 ** ADMINISTRATOR), 0));
+    let admin = h.any(h.iter(held125), (role) => !h.equal(h.bitAnd(role.permissions, 2 ** ADMINISTRATOR), 0));
     return [abilities(server.my_bits, is_me, ranks, admin), my_top];
   }
   $my_top(view, server) {
@@ -1615,7 +1615,7 @@ export class ModViewLite {
         if (this.host.boolean("quick_timeouts")) {
           rows = h.append(rows, uiLib.row([uiLib.muted("Time out for")]));
           let cells = h.collect(
-            h.map(h.iter(QUICK).enumerate(), (arg133) => {
+            h.map(h.enumerate(h.iter(QUICK)), (arg133) => {
               let at = arg133[0];
               let words = arg133[1];
               return uiLib.tip(
@@ -1628,7 +1628,7 @@ export class ModViewLite {
         }
       }
 
-      let days = h.integer(h.clamp(this.host.integer("new_account_days"), 0, 90));
+      let days = h.integer(h.clamp(hostLib.integer(this.host, "new_account_days"), 0, 90));
       let signals = [];
       if (
         this.host.boolean("signals") &&
@@ -1732,7 +1732,7 @@ export class ModViewLite {
                 rows = h.append(rows, uiLib.row([uiLib.muted("No Mod Permissions")]));
               } else {
                 let chips = h.collect(
-                  h.iter(mods).filter_map((granted144) => {
+                  h.filter_map(h.iter(mods), (granted144) => {
                     try {
                       let value145 = h.requireValue(info(granted144.bit));
                       let title = value145[1];
@@ -1826,7 +1826,7 @@ export class ModViewLite {
                     h.iter(server147.roles),
                     (role) =>
                       !same(role.id, view.server) &&
-                      !h.iter(held137).any((h150) => h.equal(h150.id, role.id)) &&
+                      !h.any(h.iter(held137), (h150) => h.equal(h150.id, role.id)) &&
                       may_grant(role, server147, this.me, my_top),
                   )
                   .take(60),
@@ -2311,7 +2311,7 @@ export class ModViewLite {
                   !view191.counted
                 ) {
                   view191.counted = true;
-                  view191.queue = h.collect(h.range(1, h.len(SEARCHES)).rev());
+                  view191.queue = h.collect(h.rev(h.range(1, h.len(SEARCHES))));
                 }
               }
               this.$draw();

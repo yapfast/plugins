@@ -68,13 +68,13 @@ export function without_apostrophe(word) {
 }
 export function like(word, shape) {
   let letters = h.collect(h.filter(h.chars(shape), (c) => h.is_alphabetic(c)));
-  if (h.len(letters) > 1 && h.iter(letters).all((c) => h.is_uppercase(c))) {
+  if (h.len(letters) > 1 && h.all(h.iter(letters), (c) => h.is_uppercase(c))) {
     return word.toUpperCase();
   }
 
   if (h.is_some_and(h.first(letters), (c) => h.is_uppercase(c))) {
     let chars = h.chars(word);
-    return h.map(chars.next(), (c) => h.joinText(h.chars(c.toUpperCase()).chain(chars))) ?? [];
+    return h.map(chars.next(), (c) => h.joinText(h.chain(h.chars(c.toUpperCase()), chars))) ?? [];
   }
 
   return word;
@@ -130,10 +130,7 @@ export function set_aside(text) {
     let at;
     while (((value5 = h.find(rest, "`")), value5 != null) && ((at = value5), true)) {
       out += rest.slice(0, at);
-      let ticks = h
-        .chars(rest.slice(at, undefined))
-        .take_while((c) => h.equal(c, "`"))
-        .count();
+      let ticks = h.take_while(h.chars(rest.slice(at, undefined)), (c) => h.equal(c, "`")).count();
       let fence = h.repeat(
         "`",
         (() => {
@@ -214,13 +211,10 @@ export function ends_sentence(word) {
     let stem = h.strip_suffix(trimmed, ".");
     if (stem != null) {
       let letters = h.joinText(
-        h
-          .chars(stem)
-          .rev()
-          .take_while((c) => h.is_alphanumeric(c) || h.equal(c, ".")),
+        h.take_while(h.rev(h.chars(stem)), (c) => h.is_alphanumeric(c) || h.equal(c, ".")),
       );
       return !(
-        (h.equal(h.chars(letters).count(), 1) && h.chars(letters).all((c) => h.is_alphabetic(c))) ||
+        (h.equal(h.chars(letters).count(), 1) && h.all(h.chars(letters), (c) => h.is_alphabetic(c))) ||
         h.contains(letters, ".")
       );
     }
@@ -267,12 +261,16 @@ export function polish(text, options, period) {
         core16 = `I${core16.slice(1, undefined)}`;
       }
 
-      if (start && !h.iter(options.blocked).any((b) => h.equal(b, lower)) && !h.starts_with(core16, "http")) {
+      if (
+        start &&
+        !h.any(h.iter(options.blocked), (b) => h.equal(b, lower)) &&
+        !h.starts_with(core16, "http")
+      ) {
         let chars = h.chars(core16);
         {
           let first = chars.next();
           if (first != null) {
-            core16 = h.joinText(h.chars(first.toUpperCase()).chain(chars));
+            core16 = h.joinText(h.chain(h.chars(first.toUpperCase()), chars));
           }
         }
       }
@@ -361,7 +359,7 @@ export class Polish {
         ),
       ),
     });
-    let chance = h.integer(h.clamp(this.host.integer("frequency"), 0, 100));
+    let chance = h.integer(h.clamp(hostLib.integer(this.host, "frequency"), 0, 100));
     let body = polish(draft.body, options, hostLib.now_ms() % 100 < chance || h.equal(chance, 100));
     if (h.equal(body, draft.body)) {
       return "unchanged";

@@ -100,13 +100,13 @@ export class Pfp {
   }
   $db() {
     if (this.db == null) {
-      this.db = this.host.get("db") ?? Object.create(null);
+      this.db = hostLib.get(this.host, "db") ?? Object.create(null);
     }
 
     return this.db;
   }
   $mine(id) {
-    let local = this.host.get("local") ?? Object.create(null);
+    let local = hostLib.get(this.host, "local") ?? Object.create(null);
     {
       let value4;
       let url;
@@ -119,7 +119,7 @@ export class Pfp {
     }
     return h.filter(
       h.map(
-        h.find(h.iter(this.host.rows("mine")), (row) =>
+        h.find(h.iter(hostLib.rows(this.host, "mine")), (row) =>
           h.equal(textLib.discord_id(hostLib.field(row, "person")), id),
         ),
         (row) => hostLib.field(row, "url"),
@@ -132,9 +132,9 @@ export class Pfp {
       return;
     }
 
-    let at = this.host.get("db_at") ?? 0;
+    let at = hostLib.get(this.host, "db_at") ?? 0;
     let now = hostLib.now_ms();
-    let every = h.integer(Math.max(this.host.integer("hours"), 1)) * 3_600_000;
+    let every = h.integer(Math.max(hostLib.integer(this.host, "hours"), 1)) * 3_600_000;
     if (h.equal(now, 0) || (!h.equal(at, 0) && h.saturating_sub(now, at) < every)) {
       return;
     }
@@ -198,8 +198,8 @@ export class Pfp {
       return;
     }
     let db = value12;
-    this.host.put("db", db);
-    this.host.put("db_at", hostLib.now_ms());
+    hostLib.put(this.host, "db", db);
+    hostLib.put(this.host, "db_at", hostLib.now_ms());
     this.db = db;
     indexLib.refresh_identity(undefined);
   }
@@ -210,11 +210,11 @@ export class Pfp {
     }
     let id = value13[0];
     let url = value13[1];
-    let set = h.contains_key(this.host.get("local") ?? Object.create(null), id);
+    let set = h.contains_key(hostLib.get(this.host, "local") ?? Object.create(null), id);
     let cdn = (src) =>
-      h
-        .iter(["https://cdn.discordapp.com/", "https://media.discordapp.net/"])
-        .any((cdn) => h.starts_with(src, cdn));
+      h.any(h.iter(["https://cdn.discordapp.com/", "https://media.discordapp.net/"]), (cdn) =>
+        h.starts_with(src, cdn),
+      );
     let local = this.$mine(id) ?? "";
     let local14;
     if (cdn(local)) {
@@ -304,13 +304,13 @@ export class Pfp {
   }
   $settle_avatars() {
     settingsLib.migrate(this.host, "mine", "mine_rows", h.to_owned);
-    let local = this.host.get("local") ?? Object.create(null);
+    let local = hostLib.get(this.host, "local") ?? Object.create(null);
     let changed = false;
     {
       let value19;
       let rows;
       if (
-        ((value19 = this.host.get("mine_rows")), value19 != null && Array.isArray(value19)) &&
+        ((value19 = hostLib.get(this.host, "mine_rows")), value19 != null && Array.isArray(value19)) &&
         ((rows = value19), true)
       ) {
         for (const item20 of h.items(rows)) {
@@ -329,8 +329,8 @@ export class Pfp {
             }
           }
         }
-        this.host.put("local", local);
-        this.host.put("mine_rows", null);
+        hostLib.put(this.host, "local", local);
+        hostLib.put(this.host, "mine_rows", null);
         changed = true;
       }
     }
@@ -348,7 +348,7 @@ export class Pfp {
     }
     if (changed || !h.equal(before, h.len(this.avatars.people.people))) {
       let list = h.clone(this.avatars.people);
-      this.host.put("avatars", list);
+      hostLib.put(this.host, "avatars", list);
     }
   }
   $edit(id) {
@@ -360,7 +360,7 @@ export class Pfp {
         this.$person_answered(answer);
       }
     }
-    let local = this.host.get("local") ?? Object.create(null);
+    let local = hostLib.get(this.host, "local") ?? Object.create(null);
     let url = h.clone(h.get(local, id)) ?? "";
     this.editing = [id, url];
     this.$draw_dialog();
@@ -474,9 +474,9 @@ export class Pfp {
                 this.avatars.$remove(this.host, added);
                 this.$edit(added);
               } else {
-                let local = this.host.get("local") ?? Object.create(null);
+                let local = hostLib.get(this.host, "local") ?? Object.create(null);
                 h.retain(local, (person, arg31) => h.contains(now, person));
-                this.host.put("local", local);
+                hostLib.put(this.host, "local", local);
                 indexLib.refresh_identity(undefined);
               }
             }
@@ -514,7 +514,7 @@ export class Pfp {
           } else if (value33 === "save" || value33 === "delete") {
             let person34 = h.clone(person);
             let url35 = h.clone(url);
-            let local = this.host.get("local") ?? Object.create(null);
+            let local = hostLib.get(this.host, "local") ?? Object.create(null);
             if (h.equal(id, "save") && !h.is_empty(url35)) {
               if (!h.starts_with(url35, "https://")) {
                 uiLib.toast("Couldn't save: the address must start with https://");
@@ -528,7 +528,7 @@ export class Pfp {
               this.avatars.$remove(this.host, person34);
             }
 
-            this.host.put("local", local);
+            hostLib.put(this.host, "local", local);
             this.editing = undefined;
             uiLib.clear_slot("dialog");
             indexLib.refresh_identity(undefined);

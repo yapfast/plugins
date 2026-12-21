@@ -133,7 +133,7 @@ export class Presets {
   offset_minutes = 0;
   $all() {
     let all = Object.create(null);
-    for (const item11 of h.items(this.host.rows("presets"))) {
+    for (const item11 of h.items(hostLib.rows(this.host, "presets"))) {
       let row = item11;
       let name = hostLib.field(row, "name").trim();
       if (!h.is_empty(name)) {
@@ -152,7 +152,7 @@ export class Presets {
         );
       }
     }
-    let made = this.host.get("made") ?? Object.create(null);
+    let made = hostLib.get(this.host, "made") ?? Object.create(null);
     for (const item12 of h.items(made)) {
       let name = item12[0];
       let preset = item12[1];
@@ -189,7 +189,7 @@ export class Presets {
         ]),
       );
     } else {
-      for (const item15 of h.items(h.iter(all).enumerate())) {
+      for (const item15 of h.items(h.enumerate(h.iter(all)))) {
         let i = item15[0];
         let name = item15[1][0];
         let preset = item15[1][1];
@@ -296,12 +296,13 @@ export class Presets {
         ((id = value21.id), true) &&
         ((value22 = h.and_then(h.strip_prefix(id, "p"), (n) => h.ok(h.parse(n)))), value22 != null) &&
         ((index = value22), true) &&
-        ((value23 = h
-          .filter(h.iter(this.$all()), (arg24) => {
+        ((value23 = h.nth(
+          h.filter(h.iter(this.$all()), (arg24) => {
             let preset = arg24[1];
             return preset.on;
-          })
-          .nth(index)),
+          }),
+          index,
+        )),
         value23 != null) &&
         ((preset = value23[1]), true)
       ) {
@@ -349,19 +350,19 @@ export class Presets {
             status: "",
             on: true,
           });
-          let made = this.host.get("made") ?? Object.create(null);
+          let made = hostLib.get(this.host, "made") ?? Object.create(null);
           h.insert(made, h.clone(name), preset);
-          this.host.put("made", made);
+          hostLib.put(this.host, "made", made);
           this.$draw();
           return { notice: { text: `Successfully Saved Status \`${name}\`` } };
         } else if (value25 === "status-delete") {
-          let made = this.host.get("made") ?? Object.create(null);
+          let made = hostLib.get(this.host, "made") ?? Object.create(null);
           let wanted = name.toLowerCase();
           let key = h.clone(h.find(h.keys(made), (k) => h.equal(k.toLowerCase(), wanted)));
           {
             const value29 = h.and_then(key, (k) => h.remove(made, k));
             if (value29 != null) {
-              this.host.put("made", made);
+              hostLib.put(this.host, "made", made);
               this.$draw();
               return { notice: { text: `Removed the preset \`${name}\`.` } };
             } else if (value29 == null) {

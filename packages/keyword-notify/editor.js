@@ -1,3 +1,4 @@
+import * as hostLib from "../../kit/host";
 import * as h from "../../kit/helpers";
 import * as settingsLib from "../../kit/settings";
 import * as textLib from "../../kit/text";
@@ -73,10 +74,10 @@ export class Editor {
   finding = Object.create(null);
   choosing = Object.create(null);
   $load(host) {
-    this.entries = host.get("entries") ?? [];
+    this.entries = hostLib.get(host, "entries") ?? [];
   }
   $save(host) {
-    host.put("entries", this.entries);
+    hostLib.put(host, "entries", this.entries);
   }
   $refresh(host) {
     let calls = [
@@ -152,7 +153,7 @@ export class Editor {
           this.rooms = h.clone(h.as_array(value)) ?? [];
         } else if (value4 === "kn.servers") {
           this.servers = h.collect(
-            h.iter(h.as_array(value)).filter_map((server) => {
+            h.filter_map(h.iter(h.as_array(value)), (server) => {
               try {
                 return Object.assign(new Named(), {
                   id: h.requireValue(h.as_str(server?.["id"])),
@@ -189,7 +190,7 @@ export class Editor {
     }
   }
   $seen_person(person) {
-    if (h.is_empty(person.id) || h.iter(this.people).any((known) => h.equal(known.id, person.id))) {
+    if (h.is_empty(person.id) || h.any(h.iter(this.people), (known) => h.equal(known.id, person.id))) {
       return false;
     }
 
@@ -269,7 +270,7 @@ export class Editor {
     let find = h.map(h.get(this.finding, key), (f) => f.trim().toLowerCase()) ?? "";
     let matching = h.collect(
       h.filter(
-        h.filter(h.iter(this.candidates), (c) => !h.iter(taken).any((t) => h.equal(t.id, c.id))),
+        h.filter(h.iter(this.candidates), (c) => !h.any(h.iter(taken), (t) => h.equal(t.id, c.id))),
         (c) => h.is_empty(find) || h.contains(c.name.toLowerCase(), find),
       ),
     );
@@ -293,7 +294,7 @@ export class Editor {
     }
 
     let rows = [uiLib.row([uiLib.caption(caption16)])];
-    for (const item17 of h.items(h.iter(taken).enumerate())) {
+    for (const item17 of h.items(h.enumerate(h.iter(taken)))) {
       let at = item17[0];
       let named = item17[1];
       let shown = this.$shown(named);
@@ -354,7 +355,7 @@ export class Editor {
       let chosen = h.otherwise(
         h.clone(
           h.filter(h.get(this.choosing, key), (chosen) =>
-            h.iter(options).any((arg21) => {
+            h.any(h.iter(options), (arg21) => {
               let name = arg21[0];
               return h.equal(name, chosen);
             }),
@@ -406,7 +407,7 @@ export class Editor {
       );
     }
 
-    for (const item22 of h.items(h.iter(this.entries).enumerate())) {
+    for (const item22 of h.items(h.enumerate(h.iter(this.entries)))) {
       let index = item22[0];
       let entry = item22[1];
       let title = `Keyword Entry ${index + 1}`;
@@ -468,7 +469,7 @@ export class Editor {
       );
       rows = h.append(
         rows,
-        uiLib.card(h.iter(part).flat_map((row) => h.clone(h.as_array(row?.["cells"])) ?? [])),
+        uiLib.card(h.flat_map(h.iter(part), (row) => h.clone(h.as_array(row?.["cells"])) ?? [])),
       );
     }
     if (h.len(this.entries) < MOST) {

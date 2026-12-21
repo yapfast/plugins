@@ -306,7 +306,7 @@ export class HiddenThings {
       ) {
         this.servers = h.collect(
           h.map(
-            h.iter(list).filter_map((s) => h.as_str(s?.["id"])),
+            h.filter_map(h.iter(list), (s) => h.as_str(s?.["id"])),
             (id) => textLib.discord_id(id) ?? id,
           ),
         );
@@ -511,9 +511,9 @@ export class HiddenThings {
     let answers = this.host.absorb(ctx);
     if (answers.touched()) {
       this.$redraw();
-      let named = h
-        .iter(TILE_SETTINGS)
-        .any((key) => h.iter(answers.settings).any((changed) => h.equal(changed, key)));
+      let named = h.any(h.iter(TILE_SETTINGS), (key) =>
+        h.any(h.iter(answers.settings), (changed) => h.equal(changed, key)),
+      );
       let tiles = named && !h.equal(this.$tile_state(), this.tile_seen);
       if (tiles && this.$wants_tiles()) {
         this.$queue_all();

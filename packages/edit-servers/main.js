@@ -16,7 +16,7 @@ export function cdn_picture(icon) {
     h.len(icon1) <= 512 &&
     h.is_some_and(
       h.and_then(h.strip_prefix(icon1, "https://"), (rest) => h.split(rest, ["/", "?", "#"]).next()),
-      (host) => h.iter(CDN).any((cdn) => h.eq_ignore_ascii_case(host, cdn)),
+      (host) => h.any(h.iter(CDN), (cdn) => h.eq_ignore_ascii_case(host, cdn)),
     )
   );
 }
@@ -31,7 +31,7 @@ export function servers_of(answer) {
     }
     let list = value2.ok;
     return h.collect(
-      h.iter(list).filter_map((s) => {
+      h.filter_map(h.iter(list), (s) => {
         try {
           return Object.assign(new Server(), {
             id: h.requireValue(h.as_str(s?.["id"])),
@@ -151,10 +151,10 @@ export class EditServers {
   picked = "";
   page_open = false;
   $edits() {
-    return h.records(this.host.get("edits"), Edit);
+    return h.records(hostLib.get(this.host, "edits"), Edit);
   }
   $save(edits) {
-    this.host.put("edits", edits);
+    hostLib.put(this.host, "edits", edits);
   }
   $server(id) {
     return h.find(h.iter(this.servers), (server) => h.equal(server.id, id));

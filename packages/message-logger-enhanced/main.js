@@ -249,16 +249,16 @@ export class Logger {
     return (this.log ??= []);
   }
   $find(id) {
-    return h.iter(this.$log()).position((rec) => h.equal(rec.id, id));
+    return h.position(h.iter(this.$log()), (rec) => h.equal(rec.id, id));
   }
   $load_log() {
     try {
-      let count = this.host.get("logs.n") ?? 0;
+      let count = hostLib.get(this.host, "logs.n") ?? 0;
       let log = [];
       this.written = h.clear(this.written);
       for (const item2 of h.items(h.range(0, count))) {
         let index = item2;
-        let piece = h.requireValue(this.host.get(`logs.${index}`));
+        let piece = h.requireValue(hostLib.get(this.host, `logs.${index}`));
         this.written = h.append(this.written, h.json_to_string(piece) ?? "");
         log = h.extended(
           log,
@@ -284,16 +284,16 @@ export class Logger {
     return this.log != null;
   }
   $mark_dirty() {
-    let weight = h
-      .map(
+    let weight = h.sum(
+      h.map(
         h.iter(this.$log()),
         (rec) =>
           h.len(rec.body) +
           h.len(rec.name) +
-          h.map(h.iter(rec.edits), (edit) => h.len(edit.body) + 40).sum() +
+          h.sum(h.map(h.iter(rec.edits), (edit) => h.len(edit.body) + 40)) +
           160,
-      )
-      .sum();
+      ),
+    );
     if (weight <= WRITE_AT_ONCE) {
       return this.$flush();
     }
@@ -314,7 +314,7 @@ export class Logger {
       h.map(h.iter(log), (rec) => h.map_or(h.json_to_string(rec), 0, (text) => byteLength(text) + 1)),
     );
     let dropped = [];
-    while (h.iter(sizes).sum() > LOG_BYTES && h.len(log) > 1) {
+    while (h.sum(h.iter(sizes)) > LOG_BYTES && h.len(log) > 1) {
       let cut = Math.max(Math.trunc(h.len(log) / 10), 1);
       dropped = h.extended(dropped, h.drain(log, h.range(0, cut)));
       h.drain(sizes, h.range(0, cut));
@@ -329,7 +329,7 @@ export class Logger {
     let value6 = [0, 0];
     let start = value6[0];
     let weight = value6[1];
-    for (const item7 of h.items(h.iter(sizes).enumerate())) {
+    for (const item7 of h.items(h.enumerate(h.iter(sizes)))) {
       let at = item7[0];
       let size = item7[1];
       if (weight > 0 && weight + size + 1 > SHARD_BYTES) {
@@ -343,13 +343,13 @@ export class Logger {
       pieces = h.append(pieces, [start, h.len(log4)]);
     }
 
-    for (const item8 of h.items(h.iter(pieces).enumerate())) {
+    for (const item8 of h.items(h.enumerate(h.iter(pieces)))) {
       let index = item8[0];
       let from = item8[1][0];
       let to = item8[1][1];
       let text = h.json_to_string(log4.slice(from, to)) ?? "";
       if (!h.equal(h.get(this.written, index), text)) {
-        this.host.put(`logs.${index}`, h.clone(log4.slice(from, to)));
+        hostLib.put(this.host, `logs.${index}`, h.clone(log4.slice(from, to)));
         if (index < h.len(this.written)) {
           this.written[index] = text;
         } else {
@@ -359,13 +359,13 @@ export class Logger {
     }
     for (const item9 of h.items(h.range(h.len(pieces), h.len(this.written)))) {
       let index = item9;
-      this.host.remove(`logs.${index}`);
+      hostLib.remove(this.host, `logs.${index}`);
     }
     h.truncate(this.written, h.len(pieces));
-    this.host.put("logs.n", h.integer(h.len(pieces)));
+    hostLib.put(this.host, "logs.n", h.integer(h.len(pieces)));
   }
   $most() {
-    let limit = h.integer(Math.max(this.host.integer("message_limit"), 0));
+    let limit = h.integer(Math.max(hostLib.integer(this.host, "message_limit"), 0));
     if (h.equal(limit, 0)) {
       return MOST_KEPT;
     } else {
@@ -375,7 +375,7 @@ export class Logger {
   $upsert(rec) {
     let log = this.$log_mut();
     {
-      const value10 = h.iter(log).position((old) => h.equal(old.id, rec.id));
+      const value10 = h.position(h.iter(log), (old) => h.equal(old.id, rec.id));
       if (value10 != null) {
         let at = value10;
         log[at] = rec;
@@ -386,7 +386,7 @@ export class Logger {
     }
   }
   $trim_and_save(now) {
-    let minutes = h.integer(Math.max(this.host.integer("time_cleanup_minutes"), 0));
+    let minutes = h.integer(Math.max(hostLib.integer(this.host, "time_cleanup_minutes"), 0));
     if (minutes > 0 && now > 0 && h.saturating_sub(now, this.last_cleanup) > 60_000) {
       this.last_cleanup = now;
       let cutoff = h.saturating_sub(now, minutes * 60_000);
@@ -419,21 +419,21 @@ export class Logger {
     this.$mark_dirty();
   }
   $forget_files(rec) {
-    let keys = h.collect(h.iter(rec.files).filter_map((file) => h.clone(file.kept)));
+    let keys = h.collect(h.filter_map(h.iter(rec.files), (file) => h.clone(file.kept)));
     if (h.is_empty(keys)) {
       return;
     }
 
-    let index = this.host.get("files") ?? [];
+    let index = hostLib.get(this.host, "files") ?? [];
     for (const item13 of h.items(keys)) {
       let key = item13;
-      this.host.remove(key);
+      hostLib.remove(this.host, key);
     }
     h.retain(index, (arg14) => {
       let key = arg14[0];
       return !h.contains(keys, key);
     });
-    this.host.put("files", index);
+    hostLib.put(this.host, "files", index);
   }
   $rules() {
     let ids = (scope, people) => ({
@@ -506,7 +506,7 @@ export class Logger {
         h.insert(this.muted.servers, id);
       }
 
-      for (const item20 of h.items(h.iter(h.as_array(server?.["muted_channels"])).filter_map(h.as_str))) {
+      for (const item20 of h.items(h.filter_map(h.iter(h.as_array(server?.["muted_channels"])), h.as_str))) {
         let channel = item20;
         h.insert(this.muted.channels, channel);
       }
@@ -560,7 +560,7 @@ export class Logger {
         ((rooms = value26.ok), true)
       ) {
         this.rooms = h.dictionary(
-          h.iter(rooms).filter_map((room) => {
+          h.filter_map(h.iter(rooms), (room) => {
             try {
               return [
                 h.requireValue(h.as_str(room?.["id"])),
@@ -643,7 +643,7 @@ export class Logger {
 
     let limit31;
     {
-      const value32 = h.integer(Math.max(this.host.integer("cache_limit"), 0));
+      const value32 = h.integer(Math.max(hostLib.integer(this.host, "cache_limit"), 0));
       if (value32 === 0) {
         limit31 = SEEN_MAX;
       } else {
@@ -672,7 +672,7 @@ export class Logger {
       server35 = server;
     }
 
-    let on = (list, id) => !h.is_empty(id) && h.iter(list).any((named) => h.equal(named.id, id));
+    let on = (list, id) => !h.is_empty(id) && h.any(h.iter(list), (named) => h.equal(named.id, id));
     let whitelisted =
       this.white_people.$listed(said.author) ||
       on(this.white_scope.scope.channels, said.room) ||
@@ -844,7 +844,7 @@ export class Logger {
     }
   }
   $keep_files(id, said, rec) {
-    let most = h.integer(h.clamp(this.host.integer("attachment_size_limit_kb"), 1, 700)) * 1024;
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "attachment_size_limit_kb"), 1, 700)) * 1024;
     let wanted = h.collect(
       h.filter(
         h.map(h.split(this.host.string("attachment_file_extensions"), ","), (ext) =>
@@ -853,8 +853,8 @@ export class Logger {
         (ext) => !h.is_empty(ext),
       ),
     );
-    let index = this.host.get("files") ?? [];
-    for (const item43 of h.items(h.iter(said.files).enumerate())) {
+    let index = hostLib.get(this.host, "files") ?? [];
+    for (const item43 of h.items(h.enumerate(h.iter(said.files)))) {
       let number = item43[0];
       let file = item43[1];
       let ext =
@@ -877,7 +877,7 @@ export class Logger {
       }
 
       let key = `file:${id}:${number}`;
-      this.host.put(key, { name: file.name, bytes_base64: got?.["bytes_base64"] });
+      hostLib.put(this.host, key, { name: file.name, bytes_base64: got?.["bytes_base64"] });
       index = h.append(index, [h.clone(key), bytes]);
       {
         let slot = h.get_mut(rec.files, number);
@@ -887,17 +887,17 @@ export class Logger {
       }
     }
     while (
-      h
-        .map(h.iter(index), (arg47) => {
+      h.sum(
+        h.map(h.iter(index), (arg47) => {
           let bytes = arg47[1];
           return bytes;
-        })
-        .sum() > FILES_BYTES &&
+        }),
+      ) > FILES_BYTES &&
       !h.is_empty(index)
     ) {
       let value48 = h.remove(index, 0);
       let old = value48[0];
-      this.host.remove(old);
+      hostLib.remove(this.host, old);
       for (const item49 of h.items(h.iter(this.$log_mut()))) {
         let other = item49;
         for (const item50 of h.items(other.files)) {
@@ -915,10 +915,10 @@ export class Logger {
       }
     }
 
-    this.host.put("files", index);
+    hostLib.put(this.host, "files", index);
   }
   $page_size() {
-    return h.integer(h.clamp(this.host.integer("messages_to_display_at_once"), 1, 1000));
+    return h.integer(h.clamp(hostLib.integer(this.host, "messages_to_display_at_once"), 1, 1000));
   }
   $open_log(filter) {
     this.filter = filter;
@@ -990,17 +990,17 @@ export class Logger {
     return count;
   }
   $clear_all() {
-    let keys = this.host.get("files") ?? [];
+    let keys = hostLib.get(this.host, "files") ?? [];
     for (const item55 of h.items(keys)) {
       let key = item55[0];
-      this.host.remove(key);
+      hostLib.remove(this.host, key);
     }
-    this.host.remove("files");
+    hostLib.remove(this.host, "files");
     for (const item56 of h.items(h.range(0, h.len(this.written)))) {
       let index = item56;
-      this.host.remove(`logs.${index}`);
+      hostLib.remove(this.host, `logs.${index}`);
     }
-    this.host.remove("logs.n");
+    hostLib.remove(this.host, "logs.n");
     this.written = h.clear(this.written);
     this.save_due = false;
     this.log = [];
@@ -1176,7 +1176,7 @@ export class Logger {
     }
     let key = value70;
     {
-      let file = this.host.get(key);
+      let file = hostLib.get(this.host, key);
       if (file != null) {
         hostLib.post("files.save", { name: file?.["name"], bytes_base64: file?.["bytes_base64"] });
       }
@@ -1301,7 +1301,7 @@ export class Logger {
       return;
     }
 
-    let rows = h.map(h.iter(parts).enumerate(), (arg83) => {
+    let rows = h.map(h.enumerate(h.iter(parts)), (arg83) => {
       let index = arg83[0];
       let count = arg83[1][1];
       return uiLib.row([
@@ -1522,7 +1522,7 @@ export class Logger {
       let rows = [uiLib.row([uiLib.caption(title)]), uiLib.row([uiLib.muted(note)])];
       rows = h.extended(
         rows,
-        h.iter(groups).flat_map((group) => h.clone(h.iter(group))),
+        h.flat_map(h.iter(groups), (group) => h.clone(h.iter(group))),
       );
       return rows;
     };
@@ -1577,7 +1577,7 @@ export class Logger {
         let b1 = value105[1];
         groups103 = [w0, w1, b0, b1];
       }
-      let value106 = h.iter(groups103).max_by_key((group) => h.map(h.iter(group), viewLib.nodes).sum());
+      let value106 = h.max_by_key(h.iter(groups103), (group) => h.sum(h.map(h.iter(group), viewLib.nodes)));
       if (!(value106 != null)) {
         break;
       }
@@ -1818,9 +1818,9 @@ export class Logger {
       if (value124 === "User") {
         listed123 = target_people.$listed(id);
       } else if (value124 === "Server") {
-        listed123 = h.iter(target_scope.scope.servers).any((entry) => h.equal(entry.id, id));
+        listed123 = h.any(h.iter(target_scope.scope.servers), (entry) => h.equal(entry.id, id));
       } else if (value124 === "Channel") {
-        listed123 = h.iter(target_scope.scope.channels).any((entry) => h.equal(entry.id, id));
+        listed123 = h.any(h.iter(target_scope.scope.channels), (entry) => h.equal(entry.id, id));
       }
     }
     let was_other125;
@@ -1829,9 +1829,9 @@ export class Logger {
       if (value126 === "User") {
         was_other125 = other_people.$listed(id);
       } else if (value126 === "Server") {
-        was_other125 = h.iter(other_scope.scope.servers).any((entry) => h.equal(entry.id, id));
+        was_other125 = h.any(h.iter(other_scope.scope.servers), (entry) => h.equal(entry.id, id));
       } else if (value126 === "Channel") {
-        was_other125 = h.iter(other_scope.scope.channels).any((entry) => h.equal(entry.id, id));
+        was_other125 = h.any(h.iter(other_scope.scope.channels), (entry) => h.equal(entry.id, id));
       }
     }
     {
@@ -1859,8 +1859,8 @@ export class Logger {
           h.append(pick(kind, target_scope), named);
         }
 
-        this.host.put(target_scope.$name(), target_scope.scope);
-        this.host.put(other_scope.$name(), other_scope.scope);
+        hostLib.put(this.host, target_scope.$name(), target_scope.scope);
+        hostLib.put(this.host, other_scope.$name(), other_scope.scope);
       }
     }
     let list130;
@@ -2053,7 +2053,7 @@ export class Logger {
         return undefined;
       }
 
-      let shown = h.integer(h.clamp(this.host.integer("max_edits"), 1, 50));
+      let shown = h.integer(h.clamp(hostLib.integer(this.host, "max_edits"), 1, 50));
       let start = h.saturating_sub(h.len(rec.edits), shown);
       let readable = h.collect(
         h.map(h.iter(rec.edits.slice(start, undefined)), (edit) => modelLib.plain_words(edit.body)),
@@ -2074,7 +2074,7 @@ export class Logger {
       let separated = diffs && this.$on("separated_diffs");
       let lines = (versions142) => {
         let rows = [];
-        for (const item143 of h.items(h.iter(versions142).enumerate())) {
+        for (const item143 of h.items(h.enumerate(h.iter(versions142)))) {
           let index = item143[0];
           let body = item143[1];
           let next = h.get(versions142, index + 1) ?? now141;
@@ -2316,7 +2316,7 @@ export class Logger {
                 value158 != null && h.has(value158, "ok") && Array.isArray(value158.ok)) &&
                 ((messages = value158.ok), true)
               ) {
-                for (const item159 of h.items(h.iter(messages).filter_map((message) => h.ok(message)))) {
+                for (const item159 of h.items(h.filter_map(h.iter(messages), (message) => h.ok(message)))) {
                   let message = item159;
                   let id = h.clone(message.id);
                   if (!h.contains_key(this.seen, id)) {

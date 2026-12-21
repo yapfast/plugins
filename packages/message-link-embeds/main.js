@@ -18,14 +18,15 @@ export function links(body) {
     ),
   )) {
     let word = item1;
-    let value2 = h
-      .iter([
+    let value2 = h.find_map(
+      h.iter([
         "https://discord.com/channels/",
         "https://canary.discord.com/channels/",
         "https://ptb.discord.com/channels/",
         "https://discordapp.com/channels/",
-      ])
-      .find_map((prefix) => h.strip_prefix(word, prefix));
+      ]),
+      (prefix) => h.strip_prefix(word, prefix),
+    );
     if (!(value2 != null)) {
       continue;
     }
@@ -87,7 +88,7 @@ export function readable(text, names, time) {
       }
       let close = value6;
       let inside = after.slice(0, close);
-      let digits = (s) => !h.is_empty(s) && h.bytes(s).all((b) => h.is_ascii_digit(b));
+      let digits = (s) => !h.is_empty(s) && /^[0-9]*$/.test(s);
       let replaced7;
       {
         let value8;
@@ -226,8 +227,8 @@ export class Embeds {
       return undefined;
     }
 
-    let most = h.integer(h.clamp(this.host.integer("most"), 1, 5));
-    let length = h.integer(h.clamp(this.host.integer("length"), 40, 2000));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "most"), 1, 5));
+    let length = h.integer(h.clamp(hostLib.integer(this.host, "length"), 40, 2000));
     let automod = !h.equal(this.host.string("automod_embeds"), "never");
     let whitelist = h.equal(this.host.string("list_mode"), "whitelist");
     let poster_listed = this.people.people.$listed(request.author);
@@ -500,7 +501,7 @@ export class Embeds {
   }
   $answered(ctx) {
     let answers = this.host.absorb(ctx);
-    let late = h.iter(answers.replies).any((arg40) => {
+    let late = h.any(h.iter(answers.replies), (arg40) => {
       let tag = arg40[0];
       let answer = arg40[1];
       return (

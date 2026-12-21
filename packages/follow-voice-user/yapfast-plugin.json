@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.follow-voice-user",
   "name": "Follow Voice User",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Follow a friend in voice chat: pick Follow User on a friend, and when they move into another call a bar offers to follow them there, and leaving when they leave is an option. A port of Equicord's FollowVoiceUser.",
   "authors": [
     "6gah"

@@ -253,10 +253,10 @@ export class Strip {
     }
   }
   $count(bytes) {
-    let stats = this.host.get("stats") ?? new Stats();
+    let stats = hostLib.get(this.host, "stats") ?? new Stats();
     stats.pictures += 1;
     stats.bytes += bytes;
-    this.host.put("stats", stats);
+    hostLib.put(this.host, "stats", stats);
   }
   $ask() {
     if (this.asking != null) {
@@ -392,7 +392,7 @@ export class Strip {
   }
   $save() {
     let scope = h.clone(this.picker.scope);
-    this.host.put(this.picker.$name(), scope);
+    hostLib.put(this.host, this.picker.$name(), scope);
   }
   $page() {
     let rows = [
@@ -428,7 +428,7 @@ export class Strip {
       let line = item23;
       rows = h.append(rows, uiLib.row([uiLib.muted(line)]));
     }
-    let stats = this.host.get("stats") ?? new Stats();
+    let stats = hostLib.get(this.host, "stats") ?? new Stats();
     rows = h.append(
       rows,
       uiLib.row([
@@ -619,7 +619,7 @@ export class Strip {
               this.$refresh_all();
             } else {
               if (h.equal(id, "reset_stats")) {
-                this.host.put("stats", new Stats());
+                hostLib.put(this.host, "stats", new Stats());
                 this.$page();
               } else {
                 if (this.picker.$input(this.host, id, value)) {

@@ -71,7 +71,7 @@ export function youtube_thumbnail(url) {
           let value9;
           let embed;
           if (
-            ((value9 = h.iter(["embed/", "live/", "v/"]).find_map((p) => h.strip_prefix(path, p))),
+            ((value9 = h.find_map(h.iter(["embed/", "live/", "v/"]), (p) => h.strip_prefix(path, p))),
             value9 != null) &&
             ((embed = value9), true)
           ) {
@@ -86,7 +86,7 @@ export function youtube_thumbnail(url) {
     }
   }
   let id10 = h.joinText(
-    h.chars(id5).take_while((c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_") || h.equal(c, "-")),
+    h.take_while(h.chars(id5), (c) => h.is_ascii_alphanumeric(c) || h.equal(c, "_") || h.equal(c, "-")),
   );
   if (h.is_empty(id10)) {
     return "";
@@ -563,7 +563,7 @@ export class Music {
     return undefined;
   }
   $interval_ms() {
-    return h.integer(h.clamp(this.host.integer("refresh_seconds"), 15, 300)) * 1000;
+    return h.integer(h.clamp(hostLib.integer(this.host, "refresh_seconds"), 15, 300)) * 1000;
   }
   $restart_timer() {
     h.timers_cancel("poll");
@@ -706,7 +706,7 @@ export class Music {
           return h.error(`Last.fm answered with error ${response.status}.`);
         }
 
-        let recent = h.integer(Math.max(this.host.integer("recent_minutes"), 0));
+        let recent = h.integer(Math.max(hostLib.integer(this.host, "recent_minutes"), 0));
         return h.map(parse_lastfm(body, now, recent), (found) =>
           h.map(found, (track) => [track, new Info()]),
         );
@@ -1023,7 +1023,7 @@ export class Music {
       }
     })();
     this.problem = problem;
-    if (this.failures >= h.integer(h.clamp(this.host.integer("clear_after"), 1, 10))) {
+    if (this.failures >= h.integer(h.clamp(hostLib.integer(this.host, "clear_after"), 1, 10))) {
       this.track = undefined;
       this.playing_key = h.clear(this.playing_key);
       this.$apply();
@@ -1238,18 +1238,18 @@ export class Music {
         }
       }
     }
-    if (h.iter(changed).any((key) => h.contains(ASKING, h.as_str(key)))) {
+    if (h.any(h.iter(changed), (key) => h.contains(ASKING, h.as_str(key)))) {
       this.$refresh();
     } else {
       if (!h.is_empty(changed)) {
-        if (h.iter(changed).any((key) => h.equal(key, "refresh_seconds"))) {
+        if (h.any(h.iter(changed), (key) => h.equal(key, "refresh_seconds"))) {
           this.$restart_timer();
         }
 
         this.$apply();
         this.$page();
         if (
-          h.iter(changed).any((key) => h.starts_with(key, "hide_with")) &&
+          h.any(h.iter(changed), (key) => h.starts_with(key, "hide_with")) &&
           this.$hidden() == null &&
           this.track == null &&
           !this.busy

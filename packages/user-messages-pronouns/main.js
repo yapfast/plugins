@@ -123,7 +123,7 @@ export function read_pronoundb(body, asked) {
   return h.dictionary(
     h.map(h.iter(asked), (id) => {
       let codes = h.collect(
-        h.map(h.iter(h.as_array(answer[h.as_str(id)]?.["sets"]?.["en"])).filter_map(h.as_str), h.to_owned),
+        h.map(h.filter_map(h.iter(h.as_array(answer[h.as_str(id)]?.["sets"]?.["en"])), h.as_str), h.to_owned),
       );
       return [h.clone(id), codes];
     }),
@@ -305,7 +305,7 @@ export class Pronouns {
       return;
     }
 
-    let batch = h.collect(h.range(0, BATCH).map_while((arg20) => h.pop_front(this.pdb_queue)));
+    let batch = h.collect(h.map_while(h.range(0, BATCH), (arg20) => h.pop_front(this.pdb_queue)));
     if (h.is_empty(batch)) {
       this.pdb_waiting = false;
       return;
@@ -565,15 +565,14 @@ export class Pronouns {
     if (answers.touched()) {
       indexLib.redecorate();
       if (
-        h
-          .iter(answers.settings)
-          .any(
-            (key) =>
-              h.equal(key, "source") ||
-              h.equal(key, "format") ||
-              h.equal(key, "profile") ||
-              h.equal(key, "self"),
-          )
+        h.any(
+          h.iter(answers.settings),
+          (key) =>
+            h.equal(key, "source") ||
+            h.equal(key, "format") ||
+            h.equal(key, "profile") ||
+            h.equal(key, "self"),
+        )
       ) {
         indexLib.refresh_identity(undefined);
       }

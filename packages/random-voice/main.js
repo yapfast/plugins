@@ -51,15 +51,15 @@ export function passes(channel, rules) {
     return true;
   }
 
-  let any = h.iter(channel.people).any((who) => state_matches(who, rules));
+  let any = h.any(h.iter(channel.people), (who) => state_matches(who, rules));
   return !(rules.include && !any) && !(rules.avoid && any);
 }
 export function in_scope(server, rules) {
   const value2 = h.as_str(rules.mode);
   if (value2 === "only") {
-    return h.iter(rules.servers).any((s) => h.equal(bare(s), server));
+    return h.any(h.iter(rules.servers), (s) => h.equal(bare(s), server));
   } else if (value2 === "except") {
-    return !h.iter(rules.servers).any((s) => h.equal(bare(s), server));
+    return !h.any(h.iter(rules.servers), (s) => h.equal(bare(s), server));
   } else {
     return true;
   }
@@ -69,7 +69,7 @@ export function candidates(rooms, rules, current) {
     return h.collect(
       h.filter(
         h.filter(
-          h.iter(rooms).filter_map((r) => {
+          h.filter_map(h.iter(rooms), (r) => {
             try {
               let room = h.requireValue(h.otherwise(h.as_str(r?.["room"]), () => h.as_str(r?.["id"])));
               let value3 = h.requireValue(h.discord_room_parts(room));
@@ -84,7 +84,7 @@ export function candidates(rooms, rules, current) {
               }
 
               let people = h.collect(
-                h.iter(h.requireValue(h.as_array(r?.["voice"]))).filter_map((p) => {
+                h.filter_map(h.iter(h.requireValue(h.as_array(r?.["voice"]))), (p) => {
                   try {
                     return Object.assign(new Who(), {
                       id: h.requireValue(h.as_str(p?.["id"])),
@@ -99,7 +99,7 @@ export function candidates(rooms, rules, current) {
                   }
                 }),
               );
-              if (h.is_empty(people) || h.iter(people).any((p) => p.own) || h.equal(current, room)) {
+              if (h.is_empty(people) || h.any(h.iter(people), (p) => p.own) || h.equal(current, room)) {
                 return undefined;
               }
 
@@ -131,7 +131,7 @@ export function pool(found, rules, friends) {
   if (rules.friends_first) {
     let with_ = h.collect(
       h.filter(h.iter(found), (c) =>
-        h.iter(c.people).any((p) => h.iter(friends).any((f) => h.equal(f, h.discord_person_id(p.id)))),
+        h.any(h.iter(c.people), (p) => h.any(h.iter(friends), (f) => h.equal(f, h.discord_person_id(p.id)))),
       ),
     );
     if (!h.is_empty(with_)) {
@@ -191,7 +191,7 @@ export class RandomVoice {
       const value5 = this.host.setting("servers");
       if (value5 != null && Array.isArray(value5)) {
         let list = value5;
-        servers4 = h.collect(h.iter(list).filter_map((v) => h.map(h.as_str(v), h.to_owned)));
+        servers4 = h.collect(h.filter_map(h.iter(list), (v) => h.map(h.as_str(v), h.to_owned)));
       } else {
         servers4 = [];
       }
@@ -200,7 +200,7 @@ export class RandomVoice {
       mode: this.host.string("servers_mode"),
       servers: servers4,
       op: this.host.string("user_amount_operation"),
-      amount: h.integer(Math.max(this.host.number("user_amount"), 0.0)),
+      amount: h.integer(Math.max(hostLib.number(this.host, "user_amount"), 0.0)),
       friends_first: this.host.boolean("prioritize_friends"),
       avoid_afk: this.host.boolean("avoid_afk"),
       video: this.host.boolean("video"),
@@ -210,9 +210,9 @@ export class RandomVoice {
       include: this.host.boolean("include_states"),
       avoid: this.host.boolean("avoid_states"),
       spaces_op: this.host.string("spaces_left_operation"),
-      spaces: h.integer(Math.max(this.host.number("spaces_left"), 0.0)),
+      spaces: h.integer(Math.max(hostLib.number(this.host, "spaces_left"), 0.0)),
       limit_op: this.host.string("vc_limit_operation"),
-      limit: h.integer(Math.max(this.host.number("vc_limit"), 0.0)),
+      limit: h.integer(Math.max(hostLib.number(this.host, "vc_limit"), 0.0)),
       avoid_stages: this.host.boolean("avoid_stages"),
     });
   }
@@ -267,19 +267,21 @@ export class RandomVoice {
     }
     let found = candidates(rooms8, rules, current6);
     if (rules.avoid_afk) {
-      let missing = h
-        .filter(
+      let missing = h.fold(
+        h.filter(
           h.map(h.iter(found), (c) => h.clone(c.server)),
           (s) => !h.contains_key(this.afk, s),
-        )
-        .fold([], (arg10, s) => {
+        ),
+        [],
+        (arg10, s) => {
           let all = arg10;
           if (!h.contains(all, s)) {
             all = h.append(all, s);
           }
 
           return all;
-        });
+        },
+      );
       if (!h.is_empty(missing)) {
         for (const item11 of h.items(missing)) {
           let server = item11;
@@ -290,7 +292,7 @@ export class RandomVoice {
             }
           }
         }
-        if (h.iter(missing).any((s) => !h.contains_key(this.afk, s))) {
+        if (h.any(h.iter(missing), (s) => !h.contains_key(this.afk, s))) {
           this.waiting = [found, missing];
           return;
         }
@@ -320,7 +322,7 @@ export class RandomVoice {
         ((found = value15[0]), true) &&
         ((servers = value15[1]), true)
       ) {
-        if (h.iter(servers).all((s) => h.contains_key(this.afk, s))) {
+        if (h.all(h.iter(servers), (s) => h.contains_key(this.afk, s))) {
           let rules = this.$rules();
           this.$pick(found, rules);
         } else {
@@ -509,7 +511,7 @@ export class RandomVoice {
       for (const item30 of h.items(this.servers)) {
         let id = item30[0];
         let name = item30[1];
-        let on = h.iter(rules.servers).any((s) => h.equal(bare(s), id));
+        let on = h.any(h.iter(rules.servers), (s) => h.equal(bare(s), id));
         rows = h.append(rows, uiLib.row([uiLib.toggle(`srv:${id}`, uiLib.clip(name, 60), on)]));
       }
     }
@@ -719,7 +721,7 @@ export class RandomVoice {
 
           this.friends = h.collect(
             h.map(
-              h.iter(list).filter_map((f) => h.as_str(f?.["id"])),
+              h.filter_map(h.iter(list), (f) => h.as_str(f?.["id"])),
               (id) => h.discord_person_id(id),
             ),
           );
@@ -727,7 +729,7 @@ export class RandomVoice {
           let list = value46[1].ok;
 
           this.servers = h.collect(
-            h.iter(list).filter_map((s) => {
+            h.filter_map(h.iter(list), (s) => {
               try {
                 return [bare(h.requireValue(h.as_str(s?.["id"]))), h.requireValue(h.as_str(s?.["name"]))];
               } catch (error) {

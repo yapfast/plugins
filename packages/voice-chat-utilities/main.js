@@ -58,7 +58,7 @@ export class VoiceChatUtilities {
       let server = h.requireValue(h.as_str(v?.["server"]));
       let me = this.$me();
       let people = h.collect(
-        h.iter(h.requireValue(h.as_array(v?.["voice"]))).filter_map((p) => {
+        h.filter_map(h.iter(h.requireValue(h.as_array(v?.["voice"]))), (p) => {
           try {
             let id = bare(h.requireValue(h.as_str(p?.["id"])));
             return [h.clone(id), h.equal(id, me) || h.equal(h.as_bool(p?.["own"]), true)];
@@ -103,7 +103,7 @@ export class VoiceChatUtilities {
     this.$step();
   }
   $step() {
-    let batch = h.integer(Math.max(Math.round(this.host.number("wait_after")), 1.0));
+    let batch = h.integer(Math.max(Math.round(hostLib.number(this.host, "wait_after")), 1.0));
     let n = 0;
     while (n < batch) {
       let value6 = h.pop_front(this.queue);
@@ -146,7 +146,7 @@ export class VoiceChatUtilities {
       this.$finish_soon();
     } else {
       this.waiting = true;
-      let ms = h.integer(Math.max(Math.round(this.host.number("wait_seconds") * 1000.0), 500.0));
+      let ms = h.integer(Math.max(Math.round(hostLib.number(this.host, "wait_seconds") * 1000.0), 500.0));
       h.timers_after(ms, "next");
     }
   }
@@ -244,21 +244,22 @@ export class VoiceChatUtilities {
       }
       let rooms = value19.ok;
       let choices = h.collect(
-        h
-          .filter(
+        h.filter_map(
+          h.filter(
             h.iter(rooms),
             (r) =>
               h.equal(h.as_str(r?.["server"]), h.as_str(server)) &&
               !h.equal(h.as_str(r?.["id"]), room) &&
               h.is_array(r?.["voice"]),
-          )
-          .filter_map((r) => {
+          ),
+          (r) => {
             try {
               return [h.requireValue(h.as_str(r?.["name"])), h.requireValue(h.as_str(r?.["id"]))];
             } catch (error) {
               return h.propagate(error);
             }
-          }),
+          },
+        ),
       );
       if (h.is_empty(choices)) {
         uiLib.toast_icon("No other voice channel with people in it is listed", "close");

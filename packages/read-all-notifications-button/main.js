@@ -32,7 +32,7 @@ export function server_ids(value) {
     const value3 = value;
     if (value3 != null && Array.isArray(value3)) {
       let items = value3;
-      all2 = h.collect(h.iter(items).filter_map((item) => h.map(h.as_str(item), h.to_owned)));
+      all2 = h.collect(h.filter_map(h.iter(items), (item) => h.map(h.as_str(item), h.to_owned)));
     } else if (
       value3 != null &&
       typeof value3 === "string" &&
@@ -57,7 +57,7 @@ export function servers_of(answer) {
     }
     let servers = value4.ok;
     return h.collect(
-      h.iter(servers).filter_map((server) => {
+      h.filter_map(h.iter(servers), (server) => {
         try {
           return Object.assign(new Server(), {
             id: h.requireValue(h.as_str(server?.["id"])),
@@ -79,9 +79,10 @@ export function direct_messages(answer) {
   }
   let rooms = value5.ok;
   return h.collect(
-    h
-      .filter(h.iter(rooms), (room) => h.equal(room?.["dm"], true))
-      .filter_map((room) => h.map(h.as_str(room?.["id"]), h.to_owned)),
+    h.filter_map(
+      h.filter(h.iter(rooms), (room) => h.equal(room?.["dm"], true)),
+      (room) => h.map(h.as_str(room?.["id"]), h.to_owned),
+    ),
   );
 }
 export function count(n, one, many) {

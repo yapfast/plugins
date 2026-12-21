@@ -8,130 +8,128 @@ class Sequence {
     this.index = 0;
   }
   [Symbol.iterator]() {
-    return this.values.slice(this.index)[Symbol.iterator]();
+    return this.remaining()[Symbol.iterator]();
+  }
+  remaining() {
+    return this.values.slice(this.index);
   }
   next() {
     return this.values[this.index++];
   }
-  peek() {
-    return this.values[this.index];
-  }
-  next_back() {
-    return this.values.pop();
-  }
   count() {
     return Math.max(this.values.length - this.index, 0);
   }
-  nth(n) {
-    this.index += n;
-    return this.next();
-  }
-  enumerate() {
-    return iter([...this].map((x, i) => [i, x]));
-  }
-  position(fn) {
-    return index([...this].findIndex(fn));
-  }
-  rposition(fn) {
-    return index([...this].findLastIndex(fn));
-  }
-  any(fn) {
-    return [...this].some(fn);
-  }
-  all(fn) {
-    return [...this].every(fn);
-  }
-  map_while(fn) {
-    const a = [];
-    for (const x of this) {
-      const value = fn(x);
-      if (value == null) break;
-      a.push(value);
-    }
-    return iter(a);
-  }
-  filter_map(fn) {
-    return iter([...this].map((x) => fn(x)).filter((x) => x != null));
-  }
-  flat_map(fn) {
-    return iter([...this].flatMap((x) => array(fn(x))));
-  }
-  flatten() {
-    return this.flat_map(to_owned);
-  }
-  find_map(fn) {
-    for (const x of this) {
-      const value = fn(x);
-      if (value != null) return value;
-    }
-  }
-  rev() {
-    return iter([...this].reverse());
-  }
-  chain(other) {
-    return iter([...this, ...array(other)]);
-  }
   take(n) {
-    return iter([...this].slice(0, n));
+    return iter(this.values.slice(this.index, n < 0 ? n : this.index + n));
   }
-  skip(n) {
-    return iter([...this].slice(n));
+}
+
+// Keep optional operations outside the class so each bundle only pays for
+// the ones it imports. Callbacks see a snapshot, even if they move the cursor.
+export function peek(seq) {
+  return seq.values[seq.index];
+}
+export function next_back(seq) {
+  return seq.values.pop();
+}
+export function nth(seq, n) {
+  seq.index += n;
+  return seq.next();
+}
+export function enumerate(seq) {
+  return iter(seq.remaining().map((x, i) => [i, x]));
+}
+export function position(seq, fn) {
+  return index(seq.remaining().findIndex(fn));
+}
+export function rposition(seq, fn) {
+  return index(seq.remaining().findLastIndex(fn));
+}
+export function any(seq, fn) {
+  return seq.remaining().some(fn);
+}
+export function all(seq, fn) {
+  return seq.remaining().every(fn);
+}
+export function map_while(seq, fn) {
+  const a = [];
+  for (const x of seq) {
+    const value = fn(x);
+    if (value == null) break;
+    a.push(value);
   }
-  take_while(fn) {
-    return this.take(this.position((x) => !fn(x)) ?? this.count());
+  return iter(a);
+}
+export function filter_map(seq, fn) {
+  return iter(seq.remaining().map((x) => fn(x)).filter((x) => x != null));
+}
+export function flat_map(seq, fn) {
+  return iter(seq.remaining().flatMap((x) => array(fn(x))));
+}
+export function flatten(seq) {
+  return flat_map(seq, to_owned);
+}
+export function find_map(seq, fn) {
+  for (const x of seq) {
+    const value = fn(x);
+    if (value != null) return value;
   }
-  skip_while(fn) {
-    return this.skip(this.position((x) => !fn(x)) ?? this.count());
-  }
-  step_by(n) {
-    return iter([...this].filter((x, i) => i % n === 0));
-  }
-  zip(other) {
-    const a = array(other);
-    return iter([...this].slice(0, a.length).map((x, i) => [x, a[i]]));
-  }
-  sum() {
-    return this.fold(0, (a, b) => a + b);
-  }
-  fold(init, fn) {
-    return [...this].reduce(fn, init);
-  }
-  reduce(fn) {
-    return this.count() ? [...this].reduce(fn) : undefined;
-  }
-  for_each(fn) {
-    for (const x of this) fn(x);
-  }
-  min() {
-    return this.reduce((a, b) => (a < b ? a : b));
-  }
-  max() {
-    return this.reduce((a, b) => (a > b ? a : b));
-  }
-  min_by_key(fn) {
-    return this.reduce((a, b) => (fn(a) <= fn(b) ? a : b));
-  }
-  max_by_key(fn) {
-    return this.reduce((a, b) => (fn(a) > fn(b) ? a : b));
-  }
-  min_by(fn) {
-    return this.reduce((a, b) => (fn(a, b) <= 0 ? a : b));
-  }
-  max_by(fn) {
-    return this.reduce((a, b) => (fn(a, b) > 0 ? a : b));
-  }
-  partition(fn) {
-    const yes = [],
-      no = [];
-    for (const x of this) (fn(x) ? yes : no).push(x);
-    return [yes, no];
-  }
+}
+export function rev(seq) {
+  return iter(seq.remaining().reverse());
+}
+export function chain(seq, other) {
+  return iter([...seq, ...array(other)]);
+}
+export function skip(seq, n) {
+  const start = n < 0 ? Math.max(seq.index, seq.values.length + n) : seq.index + n;
+  return iter(seq.values.slice(start));
+}
+export function take_while(seq, fn) {
+  return seq.take(position(seq, (x) => !fn(x)) ?? seq.count());
+}
+export function skip_while(seq, fn) {
+  return skip(seq, position(seq, (x) => !fn(x)) ?? seq.count());
+}
+function zip_sequence(seq, other) {
+  const a = array(other);
+  return iter(seq.values.slice(seq.index, seq.index + a.length).map((x, i) => [x, a[i]]));
+}
+export function sum(seq) {
+  return fold(seq, 0, (a, b) => a + b);
+}
+export function fold(seq, init, fn) {
+  return seq.remaining().reduce(fn, init);
+}
+function reduce(seq, fn) {
+  return seq.count() ? seq.remaining().reduce(fn) : undefined;
+}
+export function for_each(seq, fn) {
+  for (const x of seq) fn(x);
+}
+export function min(seq) {
+  return reduce(seq, (a, b) => (a < b ? a : b));
+}
+export function max(seq) {
+  return reduce(seq, (a, b) => (a > b ? a : b));
+}
+export function min_by_key(seq, fn) {
+  return reduce(seq, (a, b) => (fn(a) <= fn(b) ? a : b));
+}
+export function max_by_key(seq, fn) {
+  return reduce(seq, (a, b) => (fn(a) > fn(b) ? a : b));
+}
+export function partition(seq, fn) {
+  const yes = [],
+    no = [];
+  for (const x of seq) (fn(x) ? yes : no).push(x);
+  return [yes, no];
 }
 function array(x) {
   return x == null
     ? []
     : x instanceof Sequence
-      ? [...x]
+      ? x.remaining()
       : Array.isArray(x)
         ? x
         : ArrayBuffer.isView(x)
@@ -146,10 +144,10 @@ export function iter(x) {
 }
 export const optional = (x) => iter(x == null ? [] : [x]);
 export const iter_once = (x) => new Sequence([x]),
-  collect = (x) => [...x],
+  collect = (x) => (x instanceof Sequence ? x.remaining() : [...x]),
   dictionary = (x) => Object.fromEntries(x),
   unique = (x) => [...new Set(x)],
-  joinText = (x) => [...x].join("");
+  joinText = (x) => collect(x).join("");
 export function range(start, end) {
   if (end === undefined || end - start > 1000000)
     return {
@@ -228,10 +226,10 @@ export function propagate(x) {
 }
 export const otherwise = (x, fn) => (x == null || failed(x) ? fn(x?.failure) : x);
 export const map = (x, fn) =>
-    x instanceof Sequence ? iter([...x].map((v) => fn(v))) : x == null || failed(x) ? x : fn(x),
+    x instanceof Sequence ? iter(x.remaining().map((v) => fn(v))) : x == null || failed(x) ? x : fn(x),
   and_then = map;
 export const filter = (x, fn) =>
-  x instanceof Sequence ? iter([...x].filter(fn)) : x != null && fn(x) ? x : undefined;
+  x instanceof Sequence ? iter(x.remaining().filter(fn)) : x != null && fn(x) ? x : undefined;
 export const map_or = (x, d, fn) => (x == null || failed(x) ? d : fn(x)),
   map_or_else = (x, d, fn) => (x == null || failed(x) ? d(x?.failure) : fn(x));
 export const is_some_and = (x, fn) => x != null && fn(x),
@@ -301,7 +299,12 @@ export function take(x, replace) {
   return x;
 }
 export function extend(x, more) {
-  for (const v of array(more)) Array.isArray(x) ? x.push(v) : insert(x, ...v);
+  const values = more instanceof Uint8Array ? more : array(more);
+  if (Array.isArray(x)) {
+    for (const v of values) x.push(v);
+  } else {
+    for (const v of values) insert(x, ...v);
+  }
 }
 export const extend_from_slice = extend,
   push_back = append,
@@ -508,7 +511,7 @@ export function split(x, p) {
   out.push(x.slice(start));
   return iter(out);
 }
-export const rsplit = (x, p) => split(x, p).rev(),
+export const rsplit = (x, p) => rev(split(x, p)),
   split_whitespace = (x) => iter(x.trim() ? x.trim().split(/\s+/) : []),
   split_ascii_whitespace = split_whitespace,
   lines = (x) => iter(x ? x.replace(/\r?\n$/, "").split(/\r?\n/) : []);
@@ -708,7 +711,7 @@ export function enumName(name) {
     .toLowerCase();
 }
 export const and = (x, y) => (x == null ? undefined : y),
-  zip = (x, y) => (x instanceof Sequence ? x.zip(y) : x == null || y == null ? undefined : [x, y]),
+  zip = (x, y) => (x instanceof Sequence ? zip_sequence(x, y) : x == null || y == null ? undefined : [x, y]),
   is_ok_and = (x, fn) => !failed(x) && fn(x);
 export function rotate_left(x, n) {
   if (typeof x === "number") return ((x << n) | (x >>> (32 - n))) >>> 0;

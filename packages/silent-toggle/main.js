@@ -42,10 +42,10 @@ export class Silent {
       }
 
       let rooms = h.clone(this.rooms);
-      this.host.put("rooms", rooms);
+      hostLib.put(this.host, "rooms", rooms);
     } else {
       this.on = on;
-      this.host.put("on", on);
+      hostLib.put(this.host, "on", on);
     }
 
     if (this.host.boolean("toast")) {
@@ -87,13 +87,13 @@ export class Silent {
     settingsLib.migrate(this.host, "after_send", "auto_disable", (old) => !h.equal(h.as_str(old), "stay"));
     let kept2;
     if (h.equal(this.host.string("persist"), "restarts")) {
-      kept2 = this.host.get("on");
+      kept2 = hostLib.get(this.host, "on");
     } else {
       kept2 = undefined;
     }
 
     this.on = kept2 ?? this.host.boolean("start_on");
-    this.rooms = this.host.get("rooms") ?? [];
+    this.rooms = hostLib.get(this.host, "rooms") ?? [];
     this.$draw();
     return undefined;
   }
@@ -115,7 +115,7 @@ export class Silent {
           !this.host.boolean("per_channel")
         ) {
           this.on = false;
-          this.host.put("on", false);
+          hostLib.put(this.host, "on", false);
         }
 
         this.room = room;

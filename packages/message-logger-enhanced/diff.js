@@ -54,20 +54,21 @@ export function diff(old, new_) {
   let new_5 = value3[1];
   let parts = [];
   let prefix = h
-    .zip(h.iter(old4), new_5)
-    .take_while((arg6) => {
+    .take_while(h.zip(h.iter(old4), new_5), (arg6) => {
       let a = arg6[0];
       let b = arg6[1];
       return h.equal(a, b);
     })
     .count();
   let suffix = h
-    .zip(h.iter(old4.slice(prefix, undefined)).rev(), h.iter(new_5.slice(prefix, undefined)).rev())
-    .take_while((arg7) => {
-      let a = arg7[0];
-      let b = arg7[1];
-      return h.equal(a, b);
-    })
+    .take_while(
+      h.zip(h.rev(h.iter(old4.slice(prefix, undefined))), h.rev(h.iter(new_5.slice(prefix, undefined)))),
+      (arg7) => {
+        let a = arg7[0];
+        let b = arg7[1];
+        return h.equal(a, b);
+      },
+    )
     .count();
   let value8 = [old4.slice(prefix, h.len(old4) - suffix), new_5.slice(prefix, h.len(new_5) - suffix)];
   let old_mid = value8[0];
@@ -115,7 +116,7 @@ export function diff(old, new_) {
       }
     }
 
-    for (const item13 of h.items(h.iter(back).rev())) {
+    for (const item13 of h.items(h.rev(h.iter(back)))) {
       let kind = item13[0];
       let token = item13[1];
       push(parts, kind, token);

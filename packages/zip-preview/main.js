@@ -54,8 +54,14 @@ export function entries(bytes) {
     let from = h.saturating_sub(h.len(bytes), 22 + 65_535);
     let end = bytes.length - 22;
     while (end >= from) {
-      if (bytes[end] === 0x50 && bytes[end+1] === 0x4b && bytes[end+2] === 5 &&
-          bytes[end+3] === 6 && end + 22 + u16_at(bytes, end + 20) === bytes.length) break;
+      if (
+        bytes[end] === 0x50 &&
+        bytes[end + 1] === 0x4b &&
+        bytes[end + 2] === 5 &&
+        bytes[end + 3] === 6 &&
+        end + 22 + u16_at(bytes, end + 20) === bytes.length
+      )
+        break;
       end--;
     }
     if (end < from) return h.error("that isn't a ZIP file");
@@ -230,22 +236,23 @@ export class Zip {
         }
         let message = value12.ok;
         this.files = h.collect(
-          h
-            .filter(h.iter(h.as_array(message?.["attachments"])), (a) => {
+          h.filter_map(
+            h.filter(h.iter(h.as_array(message?.["attachments"])), (a) => {
               let name = (h.as_str(a?.["name"]) ?? "").toLowerCase();
               let kind = h.as_str(a?.["content_type"]) ?? "";
               return (
                 h.is_some_and(h.rsplit(name, ".").next(), (ext) => h.contains(ZIPPY, ext)) ||
                 h.equal(kind, "application/zip")
               );
-            })
-            .filter_map((a) => {
+            }),
+            (a) => {
               try {
                 return [h.requireValue(h.as_str(a?.["name"])), h.requireValue(h.as_str(a?.["media"]))];
               } catch (error) {
                 return h.propagate(error);
               }
-            }),
+            },
+          ),
         );
         {
           const value13 = h.len(this.files);
@@ -258,7 +265,7 @@ export class Zip {
               uiLib.row([uiLib.title("Which ZIP?")]),
               uiLib.row([uiLib.muted("The message has several. Pick the one to look inside.")]),
             ];
-            for (const item14 of h.items(h.iter(this.files).enumerate())) {
+            for (const item14 of h.items(h.enumerate(h.iter(this.files)))) {
               let i = item14[0];
               let name = item14[1][0];
               rows = h.append(rows, uiLib.row([uiLib.list_choice(`zip${i}`, "", name, "", false, false)]));
@@ -358,7 +365,7 @@ export class Zip {
     if (!h.is_empty(this.path)) {
       crumbs = h.append(crumbs, uiLib.link("crumb.0", "/"));
       let parts = h.collect(h.split(this.path, "/"));
-      for (const item25 of h.items(h.iter(parts).enumerate())) {
+      for (const item25 of h.items(h.enumerate(h.iter(parts)))) {
         let index = item25[0];
         let part = item25[1];
         if (h.equal(index + 1, h.len(parts))) {
@@ -373,7 +380,7 @@ export class Zip {
       tree = h.append(tree, uiLib.row(crumbs));
     }
 
-    let most = h.integer(h.clamp(this.host.integer("rows"), 5, 60));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "rows"), 5, 60));
     let value26 = visible(all, this.path);
     let folders = value26[0];
     let files = value26[1];
@@ -385,7 +392,7 @@ export class Zip {
       tree = h.append(tree, uiLib.row([uiLib.muted("This folder is empty.")]));
     }
 
-    for (const item27 of h.items(h.iter(folders).enumerate().take(most))) {
+    for (const item27 of h.items(h.enumerate(h.iter(folders)).take(most))) {
       let index = item27[0];
       let folder = item27[1];
       tree = h.append(
@@ -396,7 +403,7 @@ export class Zip {
     for (const item28 of h.items(h.iter(files).take(h.saturating_sub(most, h.len(folders))))) {
       let entry = item28;
       let leaf = h.rsplit(entry.name, "/").next() ?? entry.name;
-      let at = h.iter(all).position((each) => h.ptr_eq(each, entry)) ?? "";
+      let at = h.position(h.iter(all), (each) => h.ptr_eq(each, entry)) ?? "";
       tree = h.append(
         tree,
         uiLib.row([

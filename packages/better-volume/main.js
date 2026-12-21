@@ -129,7 +129,7 @@ export class BetterVolume {
     }
 
     h.insert(this.applied, key(person, stream), percent);
-    this.host.put("saved", this.saved);
+    hostLib.put(this.host, "saved", this.saved);
   }
   $dialog_input(id, value) {
     let value7 = h.clone(this.dialog);
@@ -180,18 +180,19 @@ export class BetterVolume {
       }
 
       let people = h.collect(
-        h
-          .filter(h.iter(h.as_array(call?.["people"])), (p) => !(h.as_bool(p?.["own"]) ?? false))
-          .filter_map((p) => {
+        h.filter_map(
+          h.filter(h.iter(h.as_array(call?.["people"])), (p) => !(h.as_bool(p?.["own"]) ?? false)),
+          (p) => {
             try {
               return [bare(h.requireValue(h.as_str(p?.["id"]))), h.as_bool(p?.["streaming"]) ?? false];
             } catch (error) {
               return h.propagate(error);
             }
-          }),
+          },
+        ),
       );
       h.retain(this.applied, (k, arg13) =>
-        h.iter(people).any((arg14) => {
+        h.any(h.iter(people), (arg14) => {
           let id = arg14[0];
           return h.equal(bare(h.split(k, "/").next() ?? k), id);
         }),
@@ -255,12 +256,12 @@ export class BetterVolume {
         }
       }
     }
-    this.host.put("saved", this.saved);
+    hostLib.put(this.host, "saved", this.saved);
   }
   $activate(_ctx, _activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.saved = this.host.get("saved") ?? Object.create(null);
+    this.saved = hostLib.get(this.host, "saved") ?? Object.create(null);
     return undefined;
   }
   $answered(ctx) {

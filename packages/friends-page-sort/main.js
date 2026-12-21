@@ -167,9 +167,9 @@ export class Friends {
     this.host.load(manifest);
     this.host.read_all();
     this.clock.$read();
-    this.mutual = this.host.get("mutual") ?? Object.create(null);
-    this.favorites = this.host.get("favorites") ?? [];
-    this.hidden = this.host.get("hidden") ?? [];
+    this.mutual = hostLib.get(this.host, "mutual") ?? Object.create(null);
+    this.favorites = hostLib.get(this.host, "favorites") ?? [];
+    this.hidden = hostLib.get(this.host, "hidden") ?? [];
     this.$ask_lists();
     this.$page();
   }
@@ -211,7 +211,7 @@ export class Friends {
     let entries = this.$entries();
     let ranked = order(entries, sort, this.host.boolean("sort_reverse"), favorites_first);
     let positions = h.dictionary(
-      h.map(h.iter(ranked).enumerate(), (arg16) => {
+      h.map(h.enumerate(h.iter(ranked)), (arg16) => {
         let at = arg16[0];
         let id = arg16[1];
         return [h.as_str(id), h.integer(at)];
@@ -282,7 +282,7 @@ export class Friends {
             ),
           );
           let names = h.collect(
-            h.iter(mutual.servers).filter_map((id) => h.map(h.get(this.servers, id), h.as_str)),
+            h.filter_map(h.iter(mutual.servers), (id) => h.map(h.get(this.servers, id), h.as_str)),
           );
           if (!h.is_empty(names)) {
             lines = h.append(lines, `Mutual servers: ${names.join(", ")}`);
@@ -429,7 +429,7 @@ export class Friends {
           ((servers = value34.ok), true)
         ) {
           this.servers = h.dictionary(
-            h.iter(servers).filter_map((server) => {
+            h.filter_map(h.iter(servers), (server) => {
               try {
                 return [
                   bare(h.requireValue(h.as_str(server?.["id"]))),
@@ -459,7 +459,7 @@ export class Friends {
             {
               let servers =
                 h.map(h.as_array(profile?.["mutual_servers"]), (list) =>
-                  h.collect(h.iter(list).filter_map((server) => h.map(h.as_str(server?.["id"]), bare))),
+                  h.collect(h.filter_map(h.iter(list), (server) => h.map(h.as_str(server?.["id"]), bare))),
                 ) ?? [];
               h.insert(
                 this.mutual,
@@ -478,7 +478,7 @@ export class Friends {
               this.answers_unsaved += 1;
               if (this.answers_unsaved >= 10 || h.is_empty(this.queue)) {
                 this.answers_unsaved = 0;
-                this.host.put("mutual", this.mutual);
+                hostLib.put(this.host, "mutual", this.mutual);
               }
 
               this.$draw();
@@ -495,7 +495,7 @@ export class Friends {
         }
         if (!h.is_empty(this.queue)) {
           this.resting = true;
-          let gap = h.integer(Math.max(this.host.number("lookup_seconds"), 1.0) * 1000.0);
+          let gap = h.integer(Math.max(hostLib.number(this.host, "lookup_seconds"), 1.0) * 1000.0);
           h.timers_after(gap, "next");
         }
 
@@ -554,8 +554,8 @@ export class Friends {
     this.$page();
   }
   $save() {
-    this.host.put("favorites", this.favorites);
-    this.host.put("hidden", this.hidden);
+    hostLib.put(this.host, "favorites", this.favorites);
+    hostLib.put(this.host, "hidden", this.hidden);
   }
   $page() {
     let form = (keys) => uiLib.row([uiLib.settings_form(keys)]);
@@ -723,7 +723,7 @@ export class Friends {
         } else {
           if (h.equal(id, "relookup")) {
             this.mutual = h.clear(this.mutual);
-            this.host.put("mutual", this.mutual);
+            hostLib.put(this.host, "mutual", this.mutual);
             this.sent = h.clear(this.sent);
             this.$draw();
             this.$fill_queue();

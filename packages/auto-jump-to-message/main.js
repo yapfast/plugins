@@ -93,7 +93,7 @@ export class Muted {
         muted.servers = h.append(muted.servers, id);
       }
 
-      for (const item6 of h.items(h.iter(h.as_array(server?.["muted_channels"])).filter_map(h.as_str))) {
+      for (const item6 of h.items(h.filter_map(h.iter(h.as_array(server?.["muted_channels"])), h.as_str))) {
         let channel = item6;
         muted.channels = h.append(muted.channels, channel);
       }
@@ -108,8 +108,8 @@ export class Muted {
     let server = value7[0];
     let channel = value7[1];
     return (
-      h.iter(this.servers).any((muted) => h.equal(muted, server)) ||
-      h.iter(this.channels).any((muted) => h.equal(muted, channel))
+      h.any(h.iter(this.servers), (muted) => h.equal(muted, server)) ||
+      h.any(h.iter(this.channels), (muted) => h.equal(muted, channel))
     );
   }
 }
@@ -130,7 +130,7 @@ export class AutoJump {
       when_away: this.host.boolean("when_away"),
       skip_muted: this.host.boolean("muted"),
       skip_bots: this.host.boolean("bots"),
-      quiet_secs: h.integer(Math.max(this.host.integer("quiet"), 0)),
+      quiet_secs: h.integer(Math.max(hostLib.integer(this.host, "quiet"), 0)),
     });
   }
   $ask_muted() {
@@ -229,7 +229,7 @@ export class AutoJump {
     }
   }
   $clicked(id) {
-    let value14 = h.iter(this.offers).position((arg13) => {
+    let value14 = h.position(h.iter(this.offers), (arg13) => {
       let offer = arg13[0];
       return h.equal(offer, id);
     });

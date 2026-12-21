@@ -331,7 +331,7 @@ export class Timeouts {
     }
   }
   $arm() {
-    let seconds = h.integer(h.clamp(this.host.integer("every"), 5, 600));
+    let seconds = h.integer(h.clamp(hostLib.integer(this.host, "every"), 5, 600));
     hostLib.post("timers.every", { interval_ms: seconds * 1000, tag: "tick" });
   }
   $profile(person) {
@@ -437,7 +437,7 @@ export class Timeouts {
     let answers = this.host.absorb(ctx);
     if (answers.touched()) {
       this.shown = undefined;
-      if (h.iter(answers.settings).any((key) => h.equal(key, "every"))) {
+      if (h.any(h.iter(answers.settings), (key) => h.equal(key, "every"))) {
         this.$arm();
       }
 

@@ -185,7 +185,7 @@ export class Call {
     try {
       let flag = (p, k) => h.as_bool(p[k]) ?? false;
       let people = h.dictionary(
-        h.iter(h.as_array(value?.["people"])).filter_map((p) => {
+        h.filter_map(h.iter(h.as_array(value?.["people"])), (p) => {
           try {
             let id = h.requireValue(h.as_str(p?.["id"]));
             return [
@@ -241,7 +241,7 @@ export class Log {
       }
     }
 
-    return this.host.integer("offset") * 60;
+    return hostLib.integer(this.host, "offset") * 60;
   }
   $wanted(kind, own) {
     if (own && !this.host.boolean("self")) {
@@ -286,7 +286,7 @@ export class Log {
       ((people = value17[1].ok), true)
     ) {
       this.blocked = h.unique(
-        h.iter(people).filter_map((person) => h.map(h.as_str(person?.["id"]), h.to_owned)),
+        h.filter_map(h.iter(people), (person) => h.map(h.as_str(person?.["id"]), h.to_owned)),
       );
       let call = h.take(this.call, (next) => (this.call = next));
       this.call = this.$seen(call);
@@ -308,11 +308,11 @@ export class Log {
     uiLib.set_slot("settings.page", uiLib.tree(rows));
   }
   $logs() {
-    return this.host.get("logs") ?? Object.create(null);
+    return hostLib.get(this.host, "logs") ?? Object.create(null);
   }
   $show(room) {
     let logs = this.$logs();
-    let room18 = h.otherwise(h.map(room, h.to_owned), () => this.host.get("last"));
+    let room18 = h.otherwise(h.map(room, h.to_owned), () => hostLib.get(this.host, "last"));
     let value20 = h.and_then(room18, (room19) => h.map(h.get(logs, room19), (log) => [room19, log]));
     if (!(value20 != null)) {
       return { notice: { text: "Nothing logged yet: join a voice channel first" } };
@@ -413,7 +413,7 @@ export class Log {
       let log = h.get_mut(logs, room);
       if (log != null) {
         log[1] = h.clear(log[1]);
-        this.host.put("logs", logs);
+        hostLib.put(this.host, "logs", logs);
       }
     }
     this.$show(room);
@@ -430,7 +430,7 @@ export class Log {
       let answer = item32[1];
       this.$reply(tag, answer);
     }
-    if (h.iter(answers.settings).any((key) => h.equal(key, "ignore_blocked"))) {
+    if (h.any(h.iter(answers.settings), (key) => h.equal(key, "ignore_blocked"))) {
       this.$read_blocked();
     }
   }
@@ -477,7 +477,7 @@ export class Log {
     }
 
     let logs = this.$logs();
-    let most = h.integer(Math.max(this.host.integer("most"), 20));
+    let most = h.integer(Math.max(hostLib.integer(this.host, "most"), 20));
     let at = event.at;
     let entry = h.entry(logs, h.clone(room)).$or_insert_with(() => [h.clone(this.call.name), []]);
     entry[0] = h.clone(this.call.name);
@@ -493,7 +493,7 @@ export class Log {
     h.drain(entry[1], h.range(0, over));
     while (h.len(logs) > CHANNELS) {
       let oldest = h.map(
-        h.iter(logs).min_by_key((arg38) => {
+        h.min_by_key(h.iter(logs), (arg38) => {
           let entries = arg38[1][1];
           return h.map_or(h.last(entries), 0, (entry) => entry[0]);
         }),
@@ -520,13 +520,13 @@ export class Log {
       }
     }
 
-    this.host.put("logs", logs);
-    this.host.put("last", room);
+    hostLib.put(this.host, "logs", logs);
+    hostLib.put(this.host, "last", room);
     return undefined;
   }
   $command(_ctx, command) {
     if (h.equal(command.name, "vclog-clear")) {
-      this.host.put("logs", Object.create(null));
+      hostLib.put(this.host, "logs", Object.create(null));
       return { notice: { text: "Voice logs cleared" } };
     }
 

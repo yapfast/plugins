@@ -435,7 +435,7 @@ export function date_at(s, i, prev) {
     let at23 = i;
     let parts = [];
     let ok = true;
-    for (const item24 of h.items(h.iter(groups).enumerate())) {
+    for (const item24 of h.items(h.enumerate(h.iter(groups)))) {
       let index = item24[0];
       let min = item24[1][0];
       let max = item24[1][1];
@@ -525,7 +525,7 @@ export function matches_word(s, i, word_text) {
   return (
     !h.is_empty(w) &&
     h.len(s) >= i + h.len(w) &&
-    h.zip(h.iter(s.slice(i, i + h.len(w))), w).all((arg26) => {
+    h.all(h.zip(h.iter(s.slice(i, i + h.len(w))), w), (arg26) => {
       let a = arg26[0];
       let b = arg26[1];
       return h.equal(a.toLowerCase(), b);

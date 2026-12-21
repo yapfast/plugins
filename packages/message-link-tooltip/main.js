@@ -22,7 +22,7 @@ export function addresses(text) {
       let scheme = h.find(h.iter(["https://", "http://"]), (scheme) =>
         h.starts_with(lower.slice(start, undefined), scheme),
       );
-      let in_word = h.is_some_and(h.chars(text.slice(0, start)).next_back(), h.is_alphanumeric);
+      let in_word = h.is_some_and(h.next_back(h.chars(text.slice(0, start))), h.is_alphanumeric);
       let value3 = h.filter(scheme, (arg2) => !in_word);
       if (!(value3 != null)) {
         from = start + 4;
@@ -50,7 +50,7 @@ export function addresses(text) {
         let value6;
         let last;
         while (
-          ((value6 = h.chars(text.slice(start, end)).next_back()), value6 != null) &&
+          ((value6 = h.next_back(h.chars(text.slice(start, end)))), value6 != null) &&
           ((last = value6), true)
         ) {
           let slice = text.slice(start, end);
@@ -125,7 +125,7 @@ export function links(body) {
       continue;
     }
 
-    if (h.iter(out).any((link) => h.equal(link.url, url))) {
+    if (h.any(h.iter(out), (link) => h.equal(link.url, url))) {
       continue;
     }
 
@@ -147,7 +147,7 @@ export function bare(id) {
 export function one_line(text) {
   let chars = h.collect(h.chars(text));
   let out = "";
-  for (const item11 of h.items(h.iter(chars).enumerate())) {
+  for (const item11 of h.items(h.enumerate(h.iter(chars)))) {
     let at = item11[0];
     let c = item11[1];
     if (
@@ -251,7 +251,7 @@ export function readable(text, names, time) {
       }
       let close = value16;
       let inside = after.slice(0, close);
-      let digits = (s) => !h.is_empty(s) && h.bytes(s).all((b) => h.is_ascii_digit(b));
+      let digits = (s) => !h.is_empty(s) && /^[0-9]*$/.test(s);
       let replaced17;
       {
         let value18;
@@ -600,7 +600,7 @@ export class Tooltips {
     }
 
     let shape = Object.assign(new Shape(), {
-      length: h.integer(h.clamp(this.host.integer("length"), 20, 280)),
+      length: h.integer(h.clamp(hostLib.integer(this.host, "length"), 20, 280)),
       author: this.host.boolean("author"),
       attachments: this.host.boolean("attachments"),
     });

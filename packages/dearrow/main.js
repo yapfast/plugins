@@ -8,11 +8,10 @@ export const KEPT = 400;
 export function is_id(text) {
   return (
     h.equal(h.len(text), 11) &&
-    h
-      .bytes(text)
-      .all(
-        (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "-".charCodeAt(0)) || h.equal(b, "_".charCodeAt(0)),
-      )
+    h.all(
+      h.bytes(text),
+      (b) => h.is_ascii_alphanumeric(b) || h.equal(b, "-".charCodeAt(0)) || h.equal(b, "_".charCodeAt(0)),
+    )
   );
 }
 export function videos(body) {
@@ -53,7 +52,7 @@ export function videos(body) {
           } else {
             if (h.starts_with(tail, "watch")) {
               id4 = h.and_then(
-                h.split(tail, ["?", "&"]).find_map((part) => h.strip_prefix(part, "v=")),
+                h.find_map(h.split(tail, ["?", "&"]), (part) => h.strip_prefix(part, "v=")),
                 (v) => h.get(v, h.range(0, 11)),
               );
             } else {
@@ -71,7 +70,7 @@ export function videos(body) {
       if (
         ((value8 = h.filter(id4, (id9) => is_id(id9))), value8 != null) &&
         ((id10 = value8), true) &&
-        !h.iter(out).any((known) => h.equal(known, id10))
+        !h.any(h.iter(out), (known) => h.equal(known, id10))
       ) {
         out = h.append(out, id10);
       }
@@ -119,7 +118,7 @@ export class Dearrow {
   flipped = [];
   $kept() {
     if (this.kept == null) {
-      this.kept = this.host.get("kept") ?? Object.create(null);
+      this.kept = hostLib.get(this.host, "kept") ?? Object.create(null);
     }
 
     return this.kept;
@@ -151,7 +150,7 @@ export class Dearrow {
     }
 
     let snapshot = h.clone(kept);
-    this.host.put("kept", snapshot);
+    hostLib.put(this.host, "kept", snapshot);
     indexLib.redecorate();
   }
   $decorate(request) {
@@ -170,7 +169,7 @@ export class Dearrow {
     let value19 = [this.host.boolean("dearrow_by_default"), !this.host.boolean("hide_button")];
     let by_default = value19[0];
     let button = value19[1];
-    let most = Math.min(h.integer(Math.max(this.host.integer("most"), 1)), 16);
+    let most = Math.min(h.integer(Math.max(hostLib.integer(this.host, "most"), 1)), 16);
     let rows = [];
     for (const item20 of h.items(h.iter(videos(request.body)).take(most))) {
       let id = item20;

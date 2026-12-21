@@ -69,15 +69,16 @@ export function sharex_template(template, text, value) {
   let out = "";
   let rest = template.trim();
   while (!h.is_empty(rest)) {
-    let next = h
-      .iter([
-        h.find(rest, "$response$"),
-        h.find(rest, "{response}"),
-        h.find(rest, "$json:"),
-        h.find(rest, "{json:"),
-      ])
-      .flatten()
-      .min();
+    let next = h.min(
+      h.flatten(
+        h.iter([
+          h.find(rest, "$response$"),
+          h.find(rest, "{response}"),
+          h.find(rest, "$json:"),
+          h.find(rest, "{json:"),
+        ]),
+      ),
+    );
     let value7 = next;
     if (!(value7 != null)) {
       out += rest;
@@ -143,7 +144,7 @@ export function sharex_config(text) {
     );
     if (
       !h.is_empty(kinds) &&
-      !h.iter(kinds).any((kind) => h.equal(kind, "FileUploader") || h.equal(kind, "ImageUploader"))
+      !h.any(h.iter(kinds), (kind) => h.equal(kind, "FileUploader") || h.equal(kind, "ImageUploader"))
     ) {
       return h.error("ShareX DestinationType must include FileUploader or ImageUploader");
     }
@@ -315,10 +316,7 @@ export function basic(user, password) {
 export function bin_name(now, upload, name) {
   let hash = 0xcbf2_9ce4_8422_2325;
   for (const item22 of h.items(
-    h
-      .iter(h.to_le_bytes(now))
-      .chain(h.iter(h.to_le_bytes(upload)))
-      .chain(h.as_bytes(name)),
+    h.chain(h.chain(h.iter(h.to_le_bytes(now)), h.iter(h.to_le_bytes(upload))), h.as_bytes(name)),
   )) {
     let byte = item22;
     hash ^= Number(byte);
@@ -505,7 +503,7 @@ export class FileUpload {
               );
               let request = h.http_HttpRequest_post(url).$with_body(h.to_string(body));
               if (
-                !h.iter(headers).any((arg32) => {
+                !h.any(h.iter(headers), (arg32) => {
                   let k = arg32[0];
                   return h.eq_ignore_ascii_case(k, "content-type");
                 })
@@ -897,7 +895,7 @@ export class FileUpload {
       return "unchanged";
     }
 
-    let over = h.integer(Math.max(this.host.number("over_mb"), 0.0) * 1024.0 * 1024.0);
+    let over = h.integer(Math.max(hostLib.number(this.host, "over_mb"), 0.0) * 1024.0 * 1024.0);
     if (h.equal(this.host.string("when"), "over") && file.bytes <= over) {
       return "unchanged";
     }

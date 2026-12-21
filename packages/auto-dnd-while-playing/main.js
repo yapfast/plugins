@@ -27,7 +27,7 @@ export function same(a, b) {
   );
 }
 export function on_list(list, name) {
-  return h.iter(list).any((listed) => same(listed, name));
+  return h.any(h.iter(list), (listed) => same(listed, name));
 }
 export function counts(mode, list, name) {
   const value2 = mode;
@@ -57,20 +57,13 @@ export function put_back(current, target, saved, after, keep_manual) {
   return !h.equal(to3, current) ? (() => to3)() : undefined;
 }
 export function hex(name) {
-  return h.joinText(h.map(h.bytes(name), (byte) => `${h.format(byte, "02x")}`));
+  return h.as_bytes(name).toHex();
 }
 export function unhex(text) {
   try {
-    if (!h.equal(h.len(text) % 2, 0) || !h.is_ascii(text)) {
-      return undefined;
-    }
-
-    let bytes = h.collect(
-      h.map(h.range(0, h.len(text)).step_by(2), (at) => h.ok(h.from_str_radix(text.slice(at, at + 2), 16))),
-    );
-    return h.ok(h.from_utf8(h.requireValue(bytes)));
+    return h.ok(h.from_utf8(Uint8Array.fromHex(text)));
   } catch (error) {
-    return h.propagate(error);
+    if (!(error instanceof SyntaxError)) throw error;
   }
 }
 export function tidy(name) {
@@ -94,23 +87,23 @@ export class Dnd {
   changes = 0;
   window = 0;
   $list() {
-    return this.host.get("listed") ?? [];
+    return hostLib.get(this.host, "listed") ?? [];
   }
   $seen() {
-    return this.host.get("seen") ?? [];
+    return hostLib.get(this.host, "seen") ?? [];
   }
   $keep_playing() {
     let playing = h.clone(this.playing);
-    this.host.put("playing", playing);
+    hostLib.put(this.host, "playing", playing);
   }
   $keep_switched() {
     if (this.switched) {
-      this.host.put("switched", true);
+      hostLib.put(this.host, "switched", true);
       let saved = h.clone(this.saved);
-      this.host.put("saved", saved);
+      hostLib.put(this.host, "saved", saved);
     } else {
-      this.host.remove("switched");
-      this.host.remove("saved");
+      hostLib.remove(this.host, "switched");
+      hostLib.remove(this.host, "saved");
     }
   }
   $may_change() {
@@ -120,7 +113,7 @@ export class Dnd {
       this.changes = 0;
     }
 
-    let limit = h.integer(h.clamp(this.host.integer("change_limit"), 0, 1000));
+    let limit = h.integer(h.clamp(hostLib.integer(this.host, "change_limit"), 0, 1000));
     return h.equal(limit, 0) || this.changes < limit;
   }
   $note(words, icon) {
@@ -142,7 +135,7 @@ export class Dnd {
       kept += 1;
       return kept <= SEEN_MOST;
     });
-    this.host.put("seen", seen);
+    hostLib.put(this.host, "seen", seen);
   }
   $ask_status(tag) {
     let answer = this.host.ask("account.me", {}, tag);
@@ -172,7 +165,7 @@ export class Dnd {
       return;
     }
 
-    let wait = h.integer(h.clamp(this.host.integer("start_delay"), 0, 300));
+    let wait = h.integer(h.clamp(hostLib.integer(this.host, "start_delay"), 0, 300));
     if (h.equal(wait, 0)) {
       h.timers_cancel("begin");
       this.$ask_status("me:begin");
@@ -196,7 +189,7 @@ export class Dnd {
       return;
     }
 
-    let wait = h.integer(h.clamp(this.host.integer("stop_delay"), 0, 600));
+    let wait = h.integer(h.clamp(hostLib.integer(this.host, "stop_delay"), 0, 600));
     if (h.equal(wait, 0)) {
       h.timers_cancel("revert");
       this.$ask_status("me:revert");
@@ -351,7 +344,7 @@ export class Dnd {
       list = h.append(list, name);
     }
 
-    this.host.put("listed", list);
+    hostLib.put(this.host, "listed", list);
   }
   $input_widget(id, value) {
     const value18 = id;
@@ -366,7 +359,7 @@ export class Dnd {
         let seen = this.$seen();
         if (!on_list(seen, name)) {
           h.insert(seen, 0, name);
-          this.host.put("seen", seen);
+          hostLib.put(this.host, "seen", seen);
         }
       }
 
@@ -383,9 +376,9 @@ export class Dnd {
   $activate(_ctx, activation) {
     this.host.load(manifest);
     this.host.read_all();
-    this.switched = this.host.get("switched") ?? false;
-    this.saved = this.host.get("saved") ?? "";
-    this.playing = this.host.get("playing") ?? [];
+    this.switched = hostLib.get(this.host, "switched") ?? false;
+    this.saved = hostLib.get(this.host, "saved") ?? "";
+    this.playing = hostLib.get(this.host, "playing") ?? [];
     if (activation.state == null) {
       this.playing = h.clear(this.playing);
       this.$keep_playing();

@@ -97,7 +97,7 @@ export function nodes(value) {
       let own = Number(h.contains_key(map, "kind") || h.contains_key(map, "cells"));
       let items = h.map_or(h.and_then(h.get(map, "items"), h.as_array), 0, h.len);
       let table = h.map_or(h.and_then(h.get(map, "table"), h.as_array), 0, (rows) =>
-        h.map(h.iter(rows), (row) => h.map_or(h.as_array(row), 0, h.len)).sum(),
+        h.sum(h.map(h.iter(rows), (row) => h.map_or(h.as_array(row), 0, h.len))),
       );
       let tabs = h.map_or(h.and_then(h.get(map, "tabs"), h.as_array), 0, h.len);
       return (
@@ -105,17 +105,17 @@ export function nodes(value) {
         items +
         table +
         tabs +
-        h
-          .map(
-            h.iter(["cells", "rows", "tabs"]).filter_map((key) => h.get(map, key)),
+        h.sum(
+          h.map(
+            h.filter_map(h.iter(["cells", "rows", "tabs"]), (key) => h.get(map, key)),
             nodes,
-          )
-          .sum()
+          ),
+        )
       );
     }
   } else if (Array.isArray(value5)) {
     let values = value5;
-    return h.map(h.iter(values), nodes).sum();
+    return h.sum(h.map(h.iter(values), nodes));
   } else {
     return 0;
   }
@@ -123,7 +123,7 @@ export function nodes(value) {
 export function group_rows(repos, shown, room, urls) {
   let rows = [];
   let used = 0;
-  for (const item6 of h.items(h.iter(repos).enumerate())) {
+  for (const item6 of h.items(h.enumerate(h.iter(repos)))) {
     let index = item6[0];
     let repo = item6[1];
     let row = repo_row(repo, shown, `repo.${h.len(urls)}`);
@@ -148,7 +148,7 @@ export function card(repos) {
   {
     let repos8 = repos;
     if (repos8 != null) {
-      for (const item9 of h.items(h.iter(repos8).take(4).enumerate())) {
+      for (const item9 of h.items(h.enumerate(h.iter(repos8).take(4)))) {
         let index = item9[0];
         let repo = item9[1];
         if (h.equal(index, 3) && h.len(repos8) > 4) {
@@ -190,7 +190,7 @@ export function valid_login(login) {
   return (
     !h.is_empty(login) &&
     h.len(login) <= 39 &&
-    h.bytes(login).all((byte) => h.is_ascii_alphanumeric(byte) || h.equal(byte, "-".charCodeAt(0)))
+    h.all(h.bytes(login), (byte) => h.is_ascii_alphanumeric(byte) || h.equal(byte, "-".charCodeAt(0)))
   );
 }
 export class Repo {
@@ -250,7 +250,7 @@ export class GithubRepos {
   $shown() {
     return Object.assign(new Shown(), {
       sort: this.host.string("sort"),
-      count: h.integer(h.clamp(this.host.integer("count"), 1, 100)),
+      count: h.integer(h.clamp(hostLib.integer(this.host, "count"), 1, 100)),
       hide_forks: this.host.boolean("hide_forks"),
       stars: this.host.boolean("show_stars"),
       language: this.host.boolean("show_language"),
@@ -557,7 +557,7 @@ export class GithubRepos {
                   h.map(
                     h
                       .filter(
-                        h.iter(h.as_array(orgs)).filter_map((org40) => h.as_str(org40?.["login"])),
+                        h.filter_map(h.iter(h.as_array(orgs)), (org40) => h.as_str(org40?.["login"])),
                         (org39) => valid_login(org39),
                       )
                       .take(7),
@@ -600,10 +600,10 @@ export class GithubRepos {
     }
   }
   $load(login) {
-    let minutes = h.integer(Math.max(this.host.integer("cache_minutes"), 0));
+    let minutes = h.integer(Math.max(hostLib.integer(this.host, "cache_minutes"), 0));
     let now = hostLib.now_ms();
     let kept = h.otherwise(h.clone(h.get(this.kept, login)), () =>
-      this.host.get(`gh:${login.toLowerCase()}`),
+      hostLib.get(this.host, `gh:${login.toLowerCase()}`),
     );
     let value47 = this.lookup;
     if (!(value47 != null)) {
@@ -673,17 +673,17 @@ export class GithubRepos {
       ),
     });
     let key = `gh:${login.toLowerCase()}`;
-    this.host.put(key, kept);
+    hostLib.put(this.host, key, kept);
     h.insert(this.kept, h.clone(login), kept);
-    let order = this.host.get("order") ?? [];
+    let order = hostLib.get(this.host, "order") ?? [];
     h.retain(order, (old) => !h.equal(old, key));
     order = h.append(order, key);
     while (h.len(order) > 20) {
       let old = h.remove(order, 0);
-      this.host.remove(old);
+      hostLib.remove(this.host, old);
     }
 
-    this.host.put("order", order);
+    hostLib.put(this.host, "order", order);
   }
   $draw() {
     let value58 = this.lookup;

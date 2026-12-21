@@ -203,7 +203,7 @@ export class Playing {
       const value7 = value?.["artists"];
       if (Array.isArray(value7)) {
         let names = value7;
-        artists6 = h.collect(h.map(h.iter(names).filter_map(h.as_str), h.to_owned));
+        artists6 = h.collect(h.map(h.filter_map(h.iter(names), h.as_str), h.to_owned));
       } else if (
         typeof value7 === "string" &&
         (() => {
@@ -362,7 +362,7 @@ export class Controls {
     }
 
     if (this.host.boolean("composer") && !h.is_empty(now.track)) {
-      let buttons = h.collect(h.iter(transport(now.playing)).skip(1));
+      let buttons = h.collect(h.skip(h.iter(transport(now.playing)), 1));
       uiLib.set_slot("composer", uiLib.tree([uiLib.row(buttons)]));
     } else {
       uiLib.clear_slot("composer");
@@ -398,7 +398,7 @@ export class Controls {
     }
   }
   $act(what, value) {
-    let step = h.clamp(this.host.integer("step"), 1, 50);
+    let step = h.clamp(hostLib.integer(this.host, "step"), 1, 50);
     let at = hostLib.now_ms();
     let value21 = (() => {
       const value13 = what;

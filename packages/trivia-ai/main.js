@@ -124,7 +124,7 @@ export class Trivia {
             return;
           }
           let message = value10;
-          let context = h.clamp(this.host.integer("context"), 0, 100);
+          let context = h.clamp(hostLib.integer(this.host, "context"), 0, 100);
           let room = h.clone(message.room);
           let id = h.clone(message.id);
           {
@@ -180,7 +180,7 @@ export class Trivia {
     let names = value16[0];
     let mine = value16[1];
     let turns = [];
-    for (const item17 of h.items(h.iter(found.before).chain(h.iter_once(target)))) {
+    for (const item17 of h.items(h.chain(h.iter(found.before), h.iter_once(target)))) {
       let message = item17;
       if (h.is_empty(message.body.trim())) {
         continue;
@@ -229,7 +229,7 @@ export class Trivia {
     );
     let payload = body(
       this.host.string("model"),
-      Math.max(this.host.integer("max_tokens"), 1),
+      Math.max(hostLib.integer(this.host, "max_tokens"), 1),
       system,
       turns,
     );
@@ -320,7 +320,7 @@ export class Trivia {
     }
   }
   $prompt() {
-    return h.otherwise(this.host.get(PROMPT), () => PROMPT_DEFAULT);
+    return h.otherwise(hostLib.get(this.host, PROMPT), () => PROMPT_DEFAULT);
   }
   $draw_page() {
     let form = (keys) => uiLib.row([uiLib.settings_form(keys)]);
@@ -393,7 +393,7 @@ export class Trivia {
           this.$draw_page();
         } else {
           if (h.equal(id, PROMPT)) {
-            this.host.put(PROMPT, value);
+            hostLib.put(this.host, PROMPT, value);
           }
         }
 

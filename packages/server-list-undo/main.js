@@ -39,7 +39,7 @@ export function same_servers(a, b) {
 export function folder_ids(list) {
   try {
     return h.collect(
-      h.iter(list).filter_map((e) => {
+      h.filter_map(h.iter(list), (e) => {
         try {
           return h.requireValue(e.folder).id;
         } catch (error) {
@@ -57,7 +57,7 @@ export function swatch_of(colour) {
     return 0;
   } else if (value3 != null) {
     let colour4 = value3;
-    return h.iter(COLOURS).position((arg5) => {
+    return h.position(h.iter(COLOURS), (arg5) => {
       let hex = arg5[0];
       return h.eq_ignore_ascii_case(hex, colour4);
     });
@@ -73,7 +73,7 @@ export function with_settings(list, folder, name, colour) {
     let list8 = h.clone(list);
     let found = h.requireValue(
       h.find(
-        h.iter(list8).filter_map((e) => e.folder),
+        h.filter_map(h.iter(list8), (e) => e.folder),
         (f) => h.equal(f.id, folder),
       ),
     );
@@ -96,12 +96,13 @@ export function new_plain_folders(before, after) {
   let old = folder_ids(before);
   return h.collect(
     h.filter(
-      h
-        .filter(
-          h.iter(after).filter_map((e) => e.folder),
+      h.filter_map(
+        h.filter(
+          h.filter_map(h.iter(after), (e) => e.folder),
           (f) => f.colour == null,
-        )
-        .filter_map((f) => h.clone(f.id)),
+        ),
+        (f) => h.clone(f.id),
+      ),
       (id) => !h.contains(old, h.as_str(id)),
     ),
   );
@@ -109,7 +110,7 @@ export function new_plain_folders(before, after) {
 export function dialog(draft) {
   let chosen = h.filter(swatch_of(draft.colour), (arg9) => draft.own == null);
   let tiles = h.collect(
-    h.map(h.iter(COLOURS).enumerate(), (arg10) => {
+    h.map(h.enumerate(h.iter(COLOURS)), (arg10) => {
       let i = arg10[0];
       let name = arg10[1][1];
       let tile = {
@@ -218,7 +219,7 @@ export class ListUndo {
       let value16;
       let at;
       if (
-        ((value16 = h.iter(this.expect).position((w) => h.equal(w, list))), value16 != null) &&
+        ((value16 = h.position(h.iter(this.expect), (w) => h.equal(w, list))), value16 != null) &&
         ((at = value16), true)
       ) {
         h.drain(this.expect, h.range(0, at + 1));
@@ -266,9 +267,10 @@ export class ListUndo {
           let coloured = value19;
           let current = h.clone(coloured);
           for (const item20 of h.items(
-            h
-              .filter(h.iter(coloured), (e) => h.is_some_and(e.folder, (f) => f.colour == null))
-              .filter_map((e) => e.folder),
+            h.filter_map(
+              h.filter(h.iter(coloured), (e) => h.is_some_and(e.folder, (f) => f.colour == null)),
+              (e) => e.folder,
+            ),
           )) {
             let folder = item20;
             if (h.is_some_and(folder.id, (id) => h.contains(fresh, id))) {

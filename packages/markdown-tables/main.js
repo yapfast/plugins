@@ -8,18 +8,11 @@ export function bare(id) {
   return h.strip_prefix(id, "e:") ?? id;
 }
 export function escaped_at(chars, index) {
-  return h.equal(
-    h
-      .iter(chars.slice(0, index))
-      .rev()
-      .take_while((c) => h.equal(c, "\\"))
-      .count() % 2,
-    1,
-  );
+  return h.equal(h.take_while(h.rev(h.iter(chars.slice(0, index))), (c) => h.equal(c, "\\")).count() % 2, 1);
 }
 export function has_unescaped_pipe(line) {
   let chars = h.collect(h.chars(line));
-  return h.range(0, h.len(chars)).any((i) => h.equal(chars[i], "|") && !escaped_at(chars, i));
+  return h.any(h.range(0, h.len(chars)), (i) => h.equal(chars[i], "|") && !escaped_at(chars, i));
 }
 export function has_pipe(line) {
   let chars = h.collect(h.chars(line));
@@ -36,10 +29,7 @@ export function fence_open(line) {
     }
 
     let c = h.requireValue(h.filter(h.chars(rest).next(), (c) => h.equal(c, "`") || h.equal(c, "~")));
-    let n = h
-      .chars(rest)
-      .take_while((x) => h.equal(x, c))
-      .count();
+    let n = h.take_while(h.chars(rest), (x) => h.equal(x, c)).count();
     return n >= 3 ? [c, n] : undefined;
   } catch (error) {
     return h.propagate(error);
@@ -101,7 +91,7 @@ export function alignment(cell) {
   let c = cell.trim();
   let inner = h.strip_prefix(c, ":") ?? c;
   let inner2 = h.strip_suffix(inner, ":") ?? inner;
-  if (h.len(inner2) < 3 || !h.chars(inner2).all((x) => h.equal(x, "-"))) {
+  if (h.len(inner2) < 3 || !h.all(h.chars(inner2), (x) => h.equal(x, "-"))) {
     return undefined;
   }
 
@@ -135,7 +125,7 @@ export function fit(cells4, width) {
   return cells4;
 }
 export function next_content(lines, from, fenced) {
-  for (const item5 of h.items(h.iter(lines).enumerate().skip(from))) {
+  for (const item5 of h.items(h.skip(h.enumerate(h.iter(lines)), from))) {
     let i = item5[0];
     let line = item5[1];
     if (fenced[i]) {
@@ -163,7 +153,7 @@ export function can_continue(lines, at, fenced) {
 export function fence_mask(lines) {
   let mask = Array.from({ length: h.len(lines) }, () => false);
   let open = undefined;
-  for (const item7 of h.items(h.iter(lines).enumerate())) {
+  for (const item7 of h.items(h.enumerate(h.iter(lines)))) {
     let i = item7[0];
     let line = item7[1];
     {
@@ -180,10 +170,7 @@ export function fence_mask(lines) {
         {
           mask[i] = true;
           let t = line.trimStart();
-          let run = h
-            .chars(t)
-            .take_while((x) => h.equal(x, c))
-            .count();
+          let run = h.take_while(h.chars(t), (x) => h.equal(x, c)).count();
           if (run >= n && h.is_empty(t.slice(run * h.len_utf8(c), undefined).trim())) {
             open = undefined;
           }
@@ -406,7 +393,7 @@ export function aligned(table, rows, most) {
   if (h.is_empty(table.header)) {
     all14 = h.collect(h.iter(table.rows));
   } else {
-    all14 = h.collect(h.iter_once(table.header).chain(h.iter(table.rows)));
+    all14 = h.collect(h.chain(h.iter_once(table.header), h.iter(table.rows)));
   }
 
   let width = h.len(table.aligns);
@@ -415,12 +402,12 @@ export function aligned(table, rows, most) {
   let grid = h.collect(h.map(h.iter(all14).take(shown_rows), (r) => text(r)));
   let widths = h.collect(
     h.map(h.range(0, width), (c) =>
-      Math.max(h.map(h.iter(grid), (r) => h.chars(r[c]).count()).max() ?? 0, 3),
+      Math.max(h.max(h.map(h.iter(grid), (r) => h.chars(r[c]).count())) ?? 0, 3),
     ),
   );
   let line = (row) => {
     let cells16 = h.collect(
-      h.map(h.iter(row).enumerate(), (arg15) => {
+      h.map(h.enumerate(h.iter(row)), (arg15) => {
         let c = arg15[0];
         let v = arg15[1];
         return pad(
@@ -439,7 +426,7 @@ export function aligned(table, rows, most) {
     return `| ${cells16.join(" | ")} |`;
   };
   let out = [];
-  for (const item17 of h.items(h.iter(grid).enumerate())) {
+  for (const item17 of h.items(h.enumerate(h.iter(grid)))) {
     let n = item17[0];
     let row = item17[1];
     out = h.append(out, line(row));
@@ -481,12 +468,12 @@ export class Tables {
     }
 
     let lines = h.collect(h.split(raw_text18, "\n"));
-    let most = h.integer(Math.max(this.host.integer("most"), 1));
-    let allowed_rows = h.integer(Math.max(this.host.integer("rows"), 1));
+    let most = h.integer(Math.max(hostLib.integer(this.host, "most"), 1));
+    let allowed_rows = h.integer(Math.max(hostLib.integer(this.host, "rows"), 1));
     let in_place = h.equal(this.host.string("style"), "text");
     let hide_source = !in_place && this.host.boolean("hide_source");
     let plain_cells = !this.host.boolean("markdown");
-    let max_cell = h.integer(Math.max(this.host.integer("max_cell"), 8));
+    let max_cell = h.integer(Math.max(hostLib.integer(this.host, "max_cell"), 8));
     let toggle = !this.host.boolean("hide_toggle");
     let raw = toggle && h.contains(this.raw, bare(row.message));
     let tree_rows = [];
@@ -545,7 +532,7 @@ export class Tables {
           ((value21 = h.filter(replacement20, (arg22) => !h.is_empty(parts))), value21 != null) &&
           ((first = value21), true)
         ) {
-          for (const item23 of h.items(h.iter(parts).enumerate())) {
+          for (const item23 of h.items(h.enumerate(h.iter(parts)))) {
             let n = item23[0];
             let piece = item23[1];
             swaps = h.append(

@@ -29,7 +29,7 @@ export class Servers {
       }
       let servers = value2.ok;
       this.candidates = h.collect(
-        h.iter(servers).filter_map((server) => {
+        h.filter_map(h.iter(servers), (server) => {
           try {
             return Object.assign(new Server(), {
               id: h.requireValue(h.as_str(server?.["id"])),
@@ -81,7 +81,7 @@ export class Servers {
       rows = h.append(rows, uiLib.row([uiLib.muted(empty)]));
     }
 
-    for (const item4 of h.items(h.iter(taken).enumerate())) {
+    for (const item4 of h.items(h.enumerate(h.iter(taken)))) {
       let index = item4[0];
       let id = item4[1];
       let server = this.$named(id);
@@ -125,7 +125,9 @@ export class Servers {
       let options = h.collect(h.map(h.iter(free), (c) => [h.clone(c.name), h.clone(c.icon)]));
       let chosen = h.otherwise(
         h.clone(
-          h.filter(h.get(this.choosing, list), (chosen) => h.iter(free).any((c) => h.equal(c.name, chosen))),
+          h.filter(h.get(this.choosing, list), (chosen) =>
+            h.any(h.iter(free), (c) => h.equal(c.name, chosen)),
+          ),
         ),
         () => h.clone(free[0].name),
       );

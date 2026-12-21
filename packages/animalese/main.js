@@ -98,7 +98,7 @@ export function babble(text, samples, pitch, speed, random) {
     return undefined;
   }
 
-  let rate = h.map(h.iter(samples).flatten(), (sample) => sample.rate).next() ?? 44_100;
+  let rate = h.map(h.flatten(h.iter(samples)), (sample) => sample.rate).next() ?? 44_100;
   let sample_rate = Number(rate);
   let count = h.len(indices);
   let frames = Math.max(h.integer(Math.floor(sample_rate * (count * 0.1))), 1);
@@ -107,7 +107,7 @@ export function babble(text, samples, pitch, speed, random) {
   let letter = h.integer(Math.floor(sample_rate * (0.09 / speed)));
   let question = h.ends_with(text.toLowerCase(), "?");
   let offset = 0;
-  for (const item10 of h.items(h.iter(indices).enumerate())) {
+  for (const item10 of h.items(h.enumerate(h.iter(indices)))) {
     let i = item10[0];
     let index = item10[1];
     if (offset >= frames9) {
@@ -176,8 +176,8 @@ export function wav(rate, samples, pitch, volume) {
   return bytes;
 }
 export function has_link(text) {
-  return h.iter(["http://", "https://"]).any((scheme) =>
-    h.match_indices(text, scheme).any((arg16) => {
+  return h.any(h.iter(["http://", "https://"]), (scheme) =>
+    h.any(h.match_indices(text, scheme), (arg16) => {
       let at = arg16[0];
       return h.is_some_and(
         h.chars(text.slice(at + h.len(scheme), undefined)).next(),
@@ -287,7 +287,7 @@ export class Animalese {
 
     let limit27;
     {
-      const value28 = this.host.integer("max_length");
+      const value28 = hostLib.integer(this.host, "max_length");
       if (value28 === 0) {
         limit27 = 100;
       } else {
@@ -303,7 +303,7 @@ export class Animalese {
       return;
     }
 
-    let value29 = [this.host.number("pitch"), this.host.number("speed")];
+    let value29 = [hostLib.number(this.host, "pitch"), hostLib.number(this.host, "speed")];
     let pitch = value29[0];
     let speed = value29[1];
     let samples = h.take(this.samples, (next) => (this.samples = next));
@@ -315,7 +315,7 @@ export class Animalese {
     }
     let rate = value30[0];
     let babble31 = value30[1];
-    let sound = wav(rate, babble31, pitch, this.host.number("volume"));
+    let sound = wav(rate, babble31, pitch, hostLib.number(this.host, "volume"));
     hostLib.post("audio.play", { sound_base64: h.base64_encode(sound), volume: 100 });
   }
   $activate(_ctx, _activation) {

@@ -42,13 +42,13 @@ export function visible(answer, look, blocked) {
         h.iter(h.as_array(answer?.["reviews"])),
         (review) => look.show_warning || !(is_system(review) && h.equal(review?.["id"], 0)),
       ),
-      (review) => !h.iter(blocked).any((id) => h.equal(h.as_str(review?.["sender"]?.["discordID"]), id)),
+      (review) => !h.any(h.iter(blocked), (id) => h.equal(h.as_str(review?.["sender"]?.["discordID"]), id)),
     ),
   );
-  let value1 = h.iter(reviews).partition((review) => is_system(review));
+  let value1 = h.partition(h.iter(reviews), (review) => is_system(review));
   let system = value1[0];
   let normal = value1[1];
-  return h.collect(h.iter(system).chain(normal));
+  return h.collect(h.chain(h.iter(system), normal));
 }
 export function review_rows(review, look, expanded) {
   let sender = review?.["sender"];
@@ -167,7 +167,7 @@ export function page(answer, name, page_number, look, blocked, expanded, server)
 
   let rows = [uiLib.row([uiLib.title(title12)])];
   let reviews = visible(answer, look, blocked);
-  for (const item13 of h.items(h.iter(reviews).enumerate())) {
+  for (const item13 of h.items(h.enumerate(h.iter(reviews)))) {
     let index = item13[0];
     let review = item13[1];
     let id = h.as_i64(review?.["id"]) ?? 0;
@@ -415,7 +415,7 @@ export class ReviewDb {
           .filter(h.iter(h.as_array(answer?.["reviews"])), (review) => !h.equal(review?.["id"], 0))
           .take(CARD_REVIEWS),
       );
-      for (const item28 of h.items(h.iter(reviews).enumerate())) {
+      for (const item28 of h.items(h.enumerate(h.iter(reviews)))) {
         let index = item28[0];
         let review = item28[1];
         if (h.equal(index, 3) && total > 4) {
@@ -494,10 +494,10 @@ export class ReviewDb {
         ) {
           this.blocked_people = h.collect(
             h.map(
-              h
-                .iter(people)
-                .filter_map((person) => h.as_str(person?.["id"]))
-                .filter_map(textLib.discord_id),
+              h.filter_map(
+                h.filter_map(h.iter(people), (person) => h.as_str(person?.["id"])),
+                textLib.discord_id,
+              ),
               h.to_owned,
             ),
           );

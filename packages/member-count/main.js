@@ -48,7 +48,7 @@ export function number(n, style) {
 
   let digits = h.to_string(n);
   let out = "";
-  for (const item3 of h.items(h.chars(digits).enumerate())) {
+  for (const item3 of h.items(h.enumerate(h.chars(digits)))) {
     let i = item3[0];
     let c = item3[1];
     if (i > 0 && h.equal((h.len(digits) - i) % 3, 0)) {
@@ -104,7 +104,7 @@ export class MemberCount {
     h.timers_after(Number(this.$refresh()) * 1000, REFRESH);
   }
   $refresh() {
-    return h.integer(h.clamp(this.host.integer("refresh_seconds"), 15, 600));
+    return h.integer(h.clamp(hostLib.integer(this.host, "refresh_seconds"), 15, 600));
   }
   $wants_totals() {
     return (
@@ -185,7 +185,7 @@ export class MemberCount {
           let list;
           if (((value13 = value), Array.isArray(value13)) && ((list = value13), true)) {
             this.servers = h.collect(
-              h.iter(list).filter_map((one) => {
+              h.filter_map(h.iter(list), (one) => {
                 try {
                   let id = h.requireValue(h.and_then(h.as_str(one?.["id"]), textLib.discord_id));
                   return [id, h.as_str(one?.["name"]) ?? ""];

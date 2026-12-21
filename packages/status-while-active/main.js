@@ -37,22 +37,22 @@ export class Active {
     }
 
     let in_call = h.is_string(event.payload?.["room"]);
-    let saved = this.host.get("saved");
+    let saved = hostLib.get(this.host, "saved");
     let wanted = this.host.string("status");
     let current = this.$current();
     {
       let status = next(in_call, saved, current, wanted);
       if (status != null) {
         if (in_call) {
-          this.host.put("saved", current);
+          hostLib.put(this.host, "saved", current);
         } else {
-          this.host.remove("saved");
+          hostLib.remove(this.host, "saved");
         }
 
         hostLib.post("discord.set_status", { status: status });
       } else {
         if (!in_call && saved != null) {
-          this.host.remove("saved");
+          hostLib.remove(this.host, "saved");
         }
       }
     }

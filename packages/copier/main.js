@@ -112,7 +112,7 @@ export class Copier {
   }
   $show() {
     let rows = [uiLib.row([uiLib.title(this.title)])];
-    for (const item8 of h.items(h.iter(this.options).enumerate())) {
+    for (const item8 of h.items(h.enumerate(h.iter(this.options)))) {
       let i = item8[0];
       let label = item8[1][0];
       let text = item8[1][1];

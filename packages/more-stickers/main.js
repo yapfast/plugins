@@ -70,8 +70,7 @@ export function search(packs, query) {
 
   return h.collect(
     h
-      .iter(packs)
-      .flat_map((pack) => {
+      .flat_map(h.iter(packs), (pack) => {
         let pack_hit = h.contains(pack.title.toLowerCase(), query5);
         let query6 = h.clone(query5);
         return h.filter(
@@ -141,10 +140,10 @@ export class More {
     }
   }
   $load() {
-    let ids = this.host.get("packs") ?? [];
-    this.packs = h.collect(h.iter(ids).filter_map((id) => this.host.get(pack_key(id))));
-    this.recent = this.host.get("recent") ?? [];
-    this.favourites = this.host.get("favourites") ?? [];
+    let ids = hostLib.get(this.host, "packs") ?? [];
+    this.packs = h.collect(h.filter_map(h.iter(ids), (id) => hostLib.get(this.host, pack_key(id))));
+    this.recent = hostLib.get(this.host, "recent") ?? [];
+    this.favourites = hostLib.get(this.host, "favourites") ?? [];
     this.view = (() => {
       if (h.is_empty(this.recent) && !h.is_empty(this.packs)) {
         return { variant: "Pack", data: 0 };
@@ -155,13 +154,13 @@ export class More {
   }
   $keep_packs() {
     let ids = h.collect(h.map(h.iter(this.packs), (pack) => h.clone(pack.id)));
-    this.host.put("packs", ids);
+    hostLib.put(this.host, "packs", ids);
   }
   $add_pack(pack) {
     let key = pack_key(pack.id);
-    this.host.put(key, pack);
+    hostLib.put(this.host, key, pack);
     {
-      const value8 = h.iter(this.packs).position((known) => h.equal(known.id, pack.id));
+      const value8 = h.position(h.iter(this.packs), (known) => h.equal(known.id, pack.id));
       if (value8 != null) {
         let at = value8;
         this.packs[at] = pack;
@@ -177,10 +176,10 @@ export class More {
     }
 
     let pack = h.remove(this.packs, index);
-    this.host.remove(pack_key(pack.id));
+    hostLib.remove(this.host, pack_key(pack.id));
     h.retain(this.recent, (sticker) => !h.equal(sticker.pack, pack.id));
     let recent = h.clone(this.recent);
-    this.host.put("recent", recent);
+    hostLib.put(this.host, "recent", recent);
     this.$keep_packs();
     this.view = "Recent";
     this.page = 0;
@@ -252,7 +251,7 @@ export class More {
         selected: h.equal(view, "Favourites") && !this.searching,
       },
     ];
-    for (const item11 of h.items(h.iter(this.packs).enumerate().take(MOST_PACKS))) {
+    for (const item11 of h.items(h.enumerate(h.iter(this.packs)).take(MOST_PACKS))) {
       let index = item11[0];
       let pack = item11[1];
       let tile = {
@@ -319,58 +318,52 @@ export class More {
 
     let pages = Math.max(h.div_ceil(h.len(stickers), PER_PAGE), 1);
     let page = Math.min(this.page, pages - 1);
-    let columns = h.integer(h.clamp(this.host.integer("columns"), 2, 8));
+    let columns = h.integer(h.clamp(hostLib.integer(this.host, "columns"), 2, 8));
     let cells = h.collect(
-      h.map(
-        h
-          .iter(stickers)
-          .enumerate()
-          .skip(page * PER_PAGE)
-          .take(PER_PAGE),
-        (arg14) => {
-          let index = arg14[0];
-          let sticker = arg14[1];
-          let starred = h
-            .iter(this.favourites)
-            .any((fav) => h.equal(fav.id, sticker.id) && h.equal(fav.pack, sticker.pack));
-          let named15;
-          if (h.is_empty(sticker.title.trim()) || h.bytes(sticker.title).all((b) => h.is_ascii_digit(b))) {
-            named15 = h.map_or_else(
-              h.find(h.iter(this.packs), (pack) => h.equal(pack.id, sticker.pack)),
-              () => "Sticker",
-              (pack) => h.clone(pack.title),
-            );
-          } else {
-            named15 = h.clone(sticker.title);
-          }
+      h.map(h.skip(h.enumerate(h.iter(stickers)), page * PER_PAGE).take(PER_PAGE), (arg14) => {
+        let index = arg14[0];
+        let sticker = arg14[1];
+        let starred = h.any(
+          h.iter(this.favourites),
+          (fav) => h.equal(fav.id, sticker.id) && h.equal(fav.pack, sticker.pack),
+        );
+        let named15;
+        if (h.is_empty(sticker.title.trim()) || /^[0-9]*$/.test(sticker.title)) {
+          named15 = h.map_or_else(
+            h.find(h.iter(this.packs), (pack) => h.equal(pack.id, sticker.pack)),
+            () => "Sticker",
+            (pack) => h.clone(pack.title),
+          );
+        } else {
+          named15 = h.clone(sticker.title);
+        }
 
-          let tile = {
-            kind: "tile",
-            id: `s.${index}`,
-            text: uiLib.clip(named15, 12),
-            width: 72,
-            tooltip: uiLib.clip(
-              `${(() => {
-                if (starred) {
-                  return "⭐ ";
-                } else {
-                  return "";
-                }
-              })()}${named15}`,
-              200,
-            ),
-          };
-          if (packsLib.reachable(sticker.image)) {
-            tile["src"] = packsLib.small(sticker.image);
-          }
+        let tile = {
+          kind: "tile",
+          id: `s.${index}`,
+          text: uiLib.clip(named15, 12),
+          width: 72,
+          tooltip: uiLib.clip(
+            `${(() => {
+              if (starred) {
+                return "⭐ ";
+              } else {
+                return "";
+              }
+            })()}${named15}`,
+            200,
+          ),
+        };
+        if (packsLib.reachable(sticker.image)) {
+          tile["src"] = packsLib.small(sticker.image);
+        }
 
-          if (this.star_mode && starred) {
-            tile["selected"] = true;
-          }
+        if (this.star_mode && starred) {
+          tile["selected"] = true;
+        }
 
-          return tile;
-        },
-      ),
+        return tile;
+      }),
     );
     if (!h.is_empty(cells)) {
       rows = h.append(rows, uiLib.row([uiLib.grid(columns, cells)]));
@@ -464,7 +457,7 @@ export class More {
       );
     } else {
       let tiles = h.collect(
-        h.map(h.iter(this.packs).enumerate(), (arg16) => {
+        h.map(h.enumerate(h.iter(this.packs)), (arg16) => {
           let index = arg16[0];
           let pack = arg16[1];
           let tile = {
@@ -511,7 +504,7 @@ export class More {
   $added(pack) {
     let title = h.clone(pack.title);
     let count = h.len(pack.stickers);
-    let index = h.iter(this.packs).position((known) => h.equal(known.id, pack.id));
+    let index = h.position(h.iter(this.packs), (known) => h.equal(known.id, pack.id));
     this.$add_pack(pack);
     this.page_status = `Added ${title}, ${count} stickers.`;
     this.link = h.clear(this.link);
@@ -532,9 +525,10 @@ export class More {
     let sticker = value19;
     if (this.star_mode) {
       {
-        const value20 = h
-          .iter(this.favourites)
-          .position((fav) => h.equal(fav.id, sticker.id) && h.equal(fav.pack, sticker.pack));
+        const value20 = h.position(
+          h.iter(this.favourites),
+          (fav) => h.equal(fav.id, sticker.id) && h.equal(fav.pack, sticker.pack),
+        );
         if (value20 != null) {
           let at = value20;
 
@@ -544,16 +538,16 @@ export class More {
         }
       }
       let favourites = h.clone(this.favourites);
-      this.host.put("favourites", favourites);
+      hostLib.put(this.host, "favourites", favourites);
       return this.$draw_tab();
     }
 
-    let most = h.integer(h.clamp(this.host.integer("recent"), 0, 48));
+    let most = h.integer(h.clamp(hostLib.integer(this.host, "recent"), 0, 48));
     h.retain(this.recent, (known) => !(h.equal(known.id, sticker.id) && h.equal(known.pack, sticker.pack)));
     h.insert(this.recent, 0, h.clone(sticker));
     h.truncate(this.recent, most);
     let recent = h.clone(this.recent);
-    this.host.put("recent", recent);
+    hostLib.put(this.host, "recent", recent);
     let url21;
     if (this.host.boolean("animated") && !h.is_empty(sticker.anim)) {
       url21 = h.clone(sticker.anim);

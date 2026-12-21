@@ -22,16 +22,17 @@ export function same(a, b) {
   return h.equal(a, b) || h.equal(bare(a), bare(b));
 }
 export function every_bit() {
-  return h
-    .iter(permsLib.GROUPS)
-    .flat_map((arg2) => {
+  return h.fold(
+    h.flat_map(h.iter(permsLib.GROUPS), (arg2) => {
       let list = arg2[1];
       return h.iter(list);
-    })
-    .fold(0, (all, arg1) => {
+    }),
+    0,
+    (all, arg1) => {
       let bit = arg1[0];
       return h.bitOr(all, 2 ** bit);
-    });
+    },
+  );
 }
 export function bits(text) {
   return h.parse(text.trim()) ?? 0;
@@ -42,7 +43,7 @@ export function hex(colour) {
 export function parse_details(details) {
   try {
     let roles = h.collect(
-      h.iter(h.as_array(details?.["roles"])).filter_map((role) => {
+      h.filter_map(h.iter(h.as_array(details?.["roles"])), (role) => {
         try {
           return Object.assign(new Role(), {
             id: h.requireValue(h.as_str(role?.["id"])),
@@ -73,7 +74,7 @@ export function parse_details(details) {
   }
 }
 export function strings(value) {
-  return h.collect(h.map(h.iter(h.as_array(value)).filter_map(h.as_str), h.to_owned));
+  return h.collect(h.map(h.filter_map(h.iter(h.as_array(value)), h.as_str), h.to_owned));
 }
 export function parse_member(member) {
   return h.map(h.as_str(member?.["id"]), (id) =>
@@ -92,9 +93,9 @@ export function held(roles, server, member) {
       h.filter(h.iter(roles), (role) => !same(role.id, server)),
       (role) => {
         if (h.is_empty(member.role_ids)) {
-          return h.iter(member.role_names).any((name) => h.equal(name, role.name));
+          return h.any(h.iter(member.role_names), (name) => h.equal(name, role.name));
         } else {
-          return h.iter(member.role_ids).any((id) => same(id, role.id));
+          return h.any(h.iter(member.role_ids), (id) => same(id, role.id));
         }
       },
     ),
@@ -109,12 +110,11 @@ export function held(roles, server, member) {
 export function name_clash(roles, server, member) {
   return (
     h.is_empty(member.role_ids) &&
-    h
-      .iter(member.role_names)
-      .any(
-        (name) =>
-          h.filter(h.iter(roles), (role) => !same(role.id, server) && h.equal(role.name, name)).count() > 1,
-      )
+    h.any(
+      h.iter(member.role_names),
+      (name) =>
+        h.filter(h.iter(roles), (role) => !same(role.id, server) && h.equal(role.name, name)).count() > 1,
+    )
   );
 }
 export function effective(base, server, ids, person, overwrites) {
@@ -139,7 +139,7 @@ export function effective(base, server, ids, person, overwrites) {
   for (const item6 of h.items(
     h.filter(
       h.iter(overwrites),
-      (o) => o.$is_role() && !same(o.id, server) && h.iter(ids).any((id) => same(id, o.id)),
+      (o) => o.$is_role() && !same(o.id, server) && h.any(h.iter(ids), (id) => same(id, o.id)),
     ),
   )) {
     let overwrite = item6;
@@ -196,7 +196,7 @@ export function server_entities(details, server) {
 }
 export function user_entities(details, server, member, here, highest_first) {
   let roles = held(details.roles, server, member);
-  let base = h.iter(roles).fold(0, (all, role) => h.bitOr(all, role.permissions));
+  let base = h.fold(h.iter(roles), 0, (all, role) => h.bitOr(all, role.permissions));
   let owner = h.is_some_and(details.owner, (owner) => same(owner, member.id));
   let credit = h.clone(roles);
   if (!highest_first) {
@@ -313,12 +313,11 @@ export function channel_entities(details, server, mine, overwrites, people) {
   return all;
 }
 export function has_overwrites(overwrites, server) {
-  return h
-    .iter(overwrites)
-    .any(
-      (o) =>
-        !(o.$is_role() && same(o.id, server)) || !h.equal(o.$allow_bits(), 0) || !h.equal(o.$deny_bits(), 0),
-    );
+  return h.any(
+    h.iter(overwrites),
+    (o) =>
+      !(o.$is_role() && same(o.id, server)) || !h.equal(o.$allow_bits(), 0) || !h.equal(o.$deny_bits(), 0),
+  );
 }
 export function labels(entities) {
   return h.collect(
@@ -337,11 +336,11 @@ export function count(tree) {
   if (h.object(value20)) {
     let map = value20;
     return (
-      Number(h.contains_key(map, "kind") || h.contains_key(map, "cells")) + h.map(h.values(map), count).sum()
+      Number(h.contains_key(map, "kind") || h.contains_key(map, "cells")) + h.sum(h.map(h.values(map), count))
     );
   } else if (Array.isArray(value20)) {
     let list = value20;
-    return h.map(h.iter(list), count).sum();
+    return h.sum(h.map(h.iter(list), count));
   } else {
     return 0;
   }
@@ -834,7 +833,7 @@ export class PermissionsViewer {
     }
     let chosen56 = value55;
     let names = labels(shown);
-    let picked = h.iter(shown).position((entity) => h.ptr_eq(entity, chosen56)) ?? 0;
+    let picked = h.position(h.iter(shown), (entity) => h.ptr_eq(entity, chosen56)) ?? 0;
     let options = h.collect(
       h.map(h.zip(h.iter(shown), names).take(OPTIONS), (arg57) => {
         let entity = arg57[0];
@@ -904,10 +903,10 @@ export class PermissionsViewer {
     );
     let neutral = this.host.boolean("show_neutral");
     let lines = permission_rows(chosen56, view.pfind, neutral, true);
-    let tree = uiLib.tree(h.clone(h.iter(rows)).chain(h.clone(h.iter(lines))));
+    let tree = uiLib.tree(h.chain(h.clone(h.iter(rows)), h.clone(h.iter(lines))));
     if (count(tree) > MOST) {
       lines = permission_rows(chosen56, view.pfind, neutral, false);
-      tree = uiLib.tree(h.clone(h.iter(rows)).chain(h.clone(h.iter(lines))));
+      tree = uiLib.tree(h.chain(h.clone(h.iter(rows)), h.clone(h.iter(lines))));
     }
 
     if (h.is_empty(lines)) {
@@ -1350,7 +1349,7 @@ export class PermissionsViewer {
       } else if (value96 === "a") {
         let access = serverLib.overwrites_answer(answer);
         let people = h.collect(
-          h.optional(access).flat_map((access110) =>
+          h.flat_map(h.optional(access), (access110) =>
             h.map(
               h.filter(h.iter(access110.overwrites), (o) => !o.$is_role()),
               (o) => h.clone(o.id),
@@ -1564,7 +1563,7 @@ export class PermissionsViewer {
       );
       let names = labels(shown);
       return h.map(
-        h.iter(names).position((name) => h.equal(name, option)),
+        h.position(h.iter(names), (name) => h.equal(name, option)),
         (at) => h.clone(shown[at].id),
       );
     } catch (error) {

@@ -15,7 +15,7 @@ export class KeepCurrentChannel {
       return;
     }
 
-    let saved = this.host.get(KEY);
+    let saved = hostLib.get(this.host, KEY);
     let value1 = h.filter(saved, (r) => !h.is_empty(r));
     if (!(value1 != null)) {
       this.started = true;
@@ -40,7 +40,7 @@ export class KeepCurrentChannel {
       ) {
         let message = value2.error?.message ?? value2.denied?.reason;
 
-        this.host.remove(KEY);
+        hostLib.remove(this.host, KEY);
         this.started = true;
       } else {
       }
@@ -50,7 +50,7 @@ export class KeepCurrentChannel {
     let dm = (h.as_bool(payload?.["dm"]) ?? false) || (h.as_bool(payload?.["group"]) ?? false);
     let thread = (h.as_bool(payload?.["thread"]) ?? false) || h.is_string(payload?.["parent"]);
     if (kept(room, dm, thread, this.host.boolean("include_dms"), this.host.boolean("include_threads"))) {
-      this.host.put(KEY, room);
+      hostLib.put(this.host, KEY, room);
     }
   }
   $activate(_ctx, _activation) {

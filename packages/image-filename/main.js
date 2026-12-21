@@ -15,9 +15,10 @@ export function is_media(name, content_type) {
     }
   }
   let lower = name.toLowerCase();
-  return h
-    .iter(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "apng", "mp4", "webm", "mov"])
-    .any((extension) => h.ends_with(lower, `.${extension}`));
+  return h.any(
+    h.iter(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "apng", "mp4", "webm", "mov"]),
+    (extension) => h.ends_with(lower, `.${extension}`),
+  );
 }
 export function size(bytes) {
   const value2 = bytes;
@@ -159,7 +160,7 @@ export class Names {
     try {
       let files = h.requireValue(h.get(this.files, bare(request.message)));
       let counted = h.filter(h.iter(files), (f) => this.host.boolean("all_files") || f.media).count();
-      if (counted < h.integer(Math.max(this.host.integer("min"), 1))) {
+      if (counted < h.integer(Math.max(hostLib.integer(this.host, "min"), 1))) {
         return undefined;
       }
 

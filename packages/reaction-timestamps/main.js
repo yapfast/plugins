@@ -90,7 +90,7 @@ export class ReactionTimestamps {
   us = false;
   open = undefined;
   $keep() {
-    return h.integer(h.clamp(this.host.integer("keep"), 100, 20_000));
+    return h.integer(h.clamp(hostLib.integer(this.host, "keep"), 100, 20_000));
   }
   $remember(reaction, add) {
     let same = (s) =>
@@ -117,11 +117,11 @@ export class ReactionTimestamps {
 
     if (this.host.boolean("remember_across_restarts")) {
       let stamps = h.clone(this.stamps);
-      this.host.put("stamps", stamps);
+      hostLib.put(this.host, "stamps", stamps);
     }
   }
   $lookup(person) {
-    if (h.contains_key(this.names, person) || h.iter(this.asked).any((one) => h.equal(one, person))) {
+    if (h.contains_key(this.names, person) || h.any(h.iter(this.asked), (one) => h.equal(one, person))) {
       return;
     }
 
@@ -236,7 +236,7 @@ export class ReactionTimestamps {
     this.host.load(manifest);
     this.host.read_all();
     if (this.host.boolean("remember_across_restarts")) {
-      this.stamps = this.host.get("stamps") ?? [];
+      this.stamps = hostLib.get(this.host, "stamps") ?? [];
     }
 
     {

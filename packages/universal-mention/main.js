@@ -26,12 +26,13 @@ export function mentions(body) {
       })();
     if (h.equal(c, "@") && before_ok) {
       let digits = h.joinText(
-        h
-          .map(h.iter(chars.slice(i + 1, undefined)), (arg3) => {
+        h.take_while(
+          h.map(h.iter(chars.slice(i + 1, undefined)), (arg3) => {
             let c4 = arg3[1];
             return c4;
-          })
-          .take_while(h.is_ascii_digit),
+          }),
+          h.is_ascii_digit,
+        ),
       );
       if (textLib.is_snowflake(digits)) {
         let end = at + 1 + h.len(digits);
@@ -63,7 +64,7 @@ export function find(people, query) {
   }
 
   let found = h.collect(
-    h.iter(people).filter_map((arg7) => {
+    h.filter_map(h.iter(people), (arg7) => {
       let id = arg7[0];
       let name = arg7[1];
       let lower = name.toLowerCase();
@@ -100,13 +101,13 @@ export class Universal {
   dirty = 0;
   $people() {
     if (this.people == null) {
-      this.people = this.host.get("people") ?? Object.create(null);
+      this.people = hostLib.get(this.host, "people") ?? Object.create(null);
     }
 
     return this.people;
   }
   $remember(id, name) {
-    let most = h.integer(Math.max(this.host.integer("most"), 100));
+    let most = h.integer(Math.max(hostLib.integer(this.host, "most"), 100));
     let people = this.$people();
     if (h.is_some_and(h.get(people, id), (known) => h.equal(known, name))) {
       return;
@@ -131,7 +132,7 @@ export class Universal {
   $save() {
     this.dirty = 0;
     let people = h.clone(this.$people());
-    this.host.put("people", people);
+    hostLib.put(this.host, "people", people);
   }
   $activate(_ctx, _activation) {
     this.host.load(manifest);

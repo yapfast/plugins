@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.friend-notifications",
   "name": "Friend Notifications",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Tells you when the people you pick come online, go idle, go do-not-disturb or go offline, as a system notification, a toast or both, with your own words. Pick people from their menu or list their IDs in settings. A port of BetterDiscord's FriendNotifications.",
   "authors": [
     "6gah"

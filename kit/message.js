@@ -20,7 +20,7 @@ export function words_of(field) {
 }
 export function embeds_of(payload) {
   return h.collect(
-    h.iter(h.as_array(payload?.["embeds"])).filter_map((embed) => Object.assign(new Embed(), embed)),
+    h.filter_map(h.iter(h.as_array(payload?.["embeds"])), (embed) => Object.assign(new Embed(), embed)),
   );
 }
 export const FLAG_SUPPRESS_EMBEDS = 4;
