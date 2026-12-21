@@ -1,51 +1,31 @@
+import { inRange } from "../../kit/collections";
 import { register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  any as some,
-  as_array as asArray,
-  as_str as asString,
-  chain,
-  chars,
+  asArray,
+  asString,
   clone,
-  cmp,
-  collect,
-  contains,
-  enumerate,
+  compare,
   equal,
-  failed,
-  filter as filterValue,
-  find as findItem,
-  first,
-  get as getField,
-  has as hasField,
+  isFailure,
+  getField,
+  hasField,
   hydrate,
-  is_control as isControl,
-  is_empty as isEmpty,
-  items as kitItems,
-  iter as sequence,
-  len as lengthOf,
-  map as mapValue,
-  map_or as mapOr,
-  map_or_else as mapOrElse,
-  otherwise,
-  parse as parseInteger,
-  range,
-  remove,
-  retain,
-  split_once as splitOnce,
-  split_whitespace as splitWhitespace,
-  starts_with as startsWith,
-  std_collections_HashMap_from as stdCollectionsHashMapFrom,
-  trim_end_matches as trimEndMatches,
+  isControl,
+  isEmpty,
+  parseInteger,
+  filterInPlace,
+  splitOnce,
+  splitWhitespace,
+  trimEndMatches,
   truncate,
 } from "../../kit/helpers";
 import { Host, getStored, putStored, settingField, settingFlag, settingRows } from "../../kit/host";
 import { DecorateRequest, Decoration, Mark, Tooltip, redecorate } from "../../kit/index";
 import { Pattern, links, plainAddresses } from "./matching";
 import * as scopeLib from "../../kit/scope";
-import { room_parts, server_id } from "../../kit/text";
+import { roomParts, serverId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
 /** What one decoration says about the links that matched: `(url, pattern)` for the links, `(words, pattern)` for addresses written as plain words. */
@@ -66,19 +46,13 @@ export function answer(
     });
   }
   const style = bold ? "bold" : "colour";
-  out.marks = collect(
-    mapValue(
-      filterValue(chain(sequence(words), sequence(matched)), (item) => {
-        const word = item[0];
-        return contains(range(1, Mark.MAX_CHARS + 1), chars(word).count());
-      }),
-      (item) => {
-        const [word, pattern] = item;
-        return Mark.create(String(word), style).withColour(pattern.colour).tip(says(pattern));
-      },
-    ),
-  );
-  const all = collect(chain(sequence(matched), sequence(words)));
+  out.marks = [...words, ...matched]
+    .filter(([word]) => inRange(Array.from(word).length, 1, Mark.MAX_CHARS + 1))
+    .map((item) => {
+      const [word, pattern] = item;
+      return Mark.create(String(word), style).withColour(pattern.colour).tip(says(pattern));
+    });
+  const all = [...matched, ...words];
   if (list === "line") {
     const named = all.map((item) => {
       const [url, pattern] = item;
@@ -99,7 +73,7 @@ export function answer(
     });
     out.tree = uiLib.tree(rows);
   }
-  return out.intoAnswer();
+  return out.toAnswer();
 }
 
 /** An address without its scheme, shortened for a line. */
@@ -145,39 +119,37 @@ export function clean(text: string) {
       if (isControl(c) || !!(c === "\u{2028}" || c === "\u{2029}")) return " ";
       return c;
     })
-    .filter((item) => {
-      return !!!(
-        item === "\u{00AD}" ||
-        item === "\u{034F}" ||
-        item === "\u{061C}" ||
-        item === "\u{115F}" ||
-        item === "\u{1160}" ||
-        item === "\u{17B4}" ||
-        item === "\u{17B5}" ||
-        item === "\u{180E}" ||
-        (item >= "\u{200B}" && item <= "\u{200F}") ||
-        (item >= "\u{202A}" && item <= "\u{202E}") ||
-        (item >= "\u{2060}" && item <= "\u{2064}") ||
-        (item >= "\u{2066}" && item <= "\u{206F}") ||
-        item === "\u{3164}" ||
-        item === "\u{FEFF}" ||
-        item === "\u{FFA0}" ||
-        (item >= "\u{FFF9}" && item <= "\u{FFFB}") ||
-        (item >= "\u{E0000}" && item <= "\u{E007F}")
-      );
-    })
+    .filter(
+      (item) =>
+        !!!(
+          item === "\u{00AD}" ||
+          item === "\u{034F}" ||
+          item === "\u{061C}" ||
+          item === "\u{115F}" ||
+          item === "\u{1160}" ||
+          item === "\u{17B4}" ||
+          item === "\u{17B5}" ||
+          item === "\u{180E}" ||
+          (item >= "\u{200B}" && item <= "\u{200F}") ||
+          (item >= "\u{202A}" && item <= "\u{202E}") ||
+          (item >= "\u{2060}" && item <= "\u{2064}") ||
+          (item >= "\u{2066}" && item <= "\u{206F}") ||
+          item === "\u{3164}" ||
+          item === "\u{FEFF}" ||
+          item === "\u{FFA0}" ||
+          (item >= "\u{FFF9}" && item <= "\u{FFFB}") ||
+          (item >= "\u{E0000}" && item <= "\u{E007F}")
+        ),
+    )
     .join("");
-  return collect(splitWhitespace(out)).join(" ");
+  return splitWhitespace(out).join(" ");
 }
 
 /** Keeps the entries whose label holds the search, ignoring case. */
 export function narrow(entries: [string, Named][], find: string | undefined) {
-  const nextFind = mapValue(find, (find13) => find13.trim().toLowerCase()) ?? "";
+  const nextFind = find?.trim().toLowerCase() ?? "";
   if (nextFind.length !== 0) {
-    retain(entries, (item) => {
-      const label = item[0];
-      return label.toLowerCase().includes(nextFind);
-    });
+    filterInPlace(entries, ([label]) => label.toLowerCase().includes(nextFind));
   }
 }
 
@@ -200,16 +172,16 @@ export class Scope {
 
   /** Whether links in `room` are pointed out: in the block mode anywhere nothing listed holds, in the allow mode only where something does. */
   covers(room: string, allow: boolean, dms: boolean) {
-    const parts = room_parts(room);
+    const parts = roomParts(room);
     if (parts == null) return true;
     const server = parts[0];
     if (server === "@me") return dms;
     const listed =
-      this.servers.some((entry) => server_id(entry.id) === server) ||
+      this.servers.some((entry) => serverId(entry.id) === server) ||
       this.channels.some((entry) => entry.id === room);
     return listed === allow;
   }
-  listMut(list: string) {
+  editableList(list: string) {
     if (list === "servers") return this.servers;
     if (list === "channels") return this.channels;
   }
@@ -248,9 +220,9 @@ function rebuild() {
       settingField(row, "colour"),
       case_,
     );
-    if (!failed(nextPattern)) {
+    if (!isFailure(nextPattern)) {
       currentPatterns.push(nextPattern);
-    } else if (failed(nextPattern)) {
+    } else if (isFailure(nextPattern)) {
       const why = nextPattern.failure;
       refused.push([index + 1, pattern, why]);
     }
@@ -277,7 +249,8 @@ function handleReply(tag: string, nextAnswer: Answer) {
       if (entry[0] != null && entry[1] != null) {
         const [id, name] = entry;
         serverNames[id] = name;
-        const icon = filterValue(asString(server?.icon), (icon) => startsWith(icon, "https://"));
+        const matchedIcon = asString(server?.icon);
+        const icon = matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined;
         if (icon != null) {
           serverIcons[id] = icon;
         }
@@ -305,9 +278,9 @@ function saveScope() {
 }
 /** Adds an entry to a list, or takes it away. */
 function scopeEdit(list: string, entry: Named, add: boolean) {
-  const items = selectedScope.listMut(list);
+  const items = selectedScope.editableList(list);
   if (items != null) {
-    retain(items, (item) => item.id !== entry.id);
+    filterInPlace(items, (item) => item.id !== entry.id);
     if (add) {
       items.push(entry);
     }
@@ -320,31 +293,21 @@ function refreshCandidates() {
   for (const room of rooms) {
     if (!room || typeof room !== "object" || Array.isArray(room)) continue;
     if (room?.dm === true) continue;
-    const textValue = asString(room?.server);
-    if (textValue == null) continue;
-    if (
-      !servers.some((nextItem) => {
-        const entry = nextItem[1];
-        return entry.id === textValue;
-      })
-    ) {
-      const name = serverName(textValue);
+    const server = asString(room?.server);
+    if (server == null) continue;
+    if (!servers.some(([, entry]) => entry.id === server)) {
+      const name = serverName(server);
       servers.push([
         clone(name),
         Object.assign(new Named(), {
-          id: textValue,
+          id: server,
           name,
         }),
       ]);
     }
   }
   for (const [id, name] of Object.entries(serverNames)) {
-    if (
-      !servers.some((nextItem) => {
-        const entry = nextItem[1];
-        return entry.id === id;
-      })
-    ) {
+    if (!servers.some(([, entry]) => entry.id === id)) {
       servers.push([
         name,
         Object.assign(new Named(), {
@@ -354,31 +317,17 @@ function refreshCandidates() {
       ]);
     }
   }
-  servers.sort((a, b) => cmp(a[0].toLowerCase(), b[0].toLowerCase()));
+  servers.sort((a, b) => compare(a[0].toLowerCase(), b[0].toLowerCase()));
   uniqueLabels(servers);
   narrow(servers, currentFinding?.servers);
   currentFound["servers"] = servers.length;
   truncate(servers, 64);
-  const chosenServer =
-    mapValue(
-      otherwise(
-        andThen(getField(choosing, "pick.channel_server"), (label) =>
-          servers.find((item) => {
-            const l = item[0];
-            return l === label;
-          }),
-        ),
-        () => servers[0],
-      ),
-      (item) => {
-        const entry = item[1];
-        return clone(entry.id);
-      },
-    ) ?? "";
+  const matchedLabel = getField(choosing, "pick.channel_server");
+  const matchedValue =
+    (matchedLabel == null ? undefined : servers.find(([l]) => l === matchedLabel)) ?? servers[0];
+  const chosenServer = (matchedValue == null ? undefined : matchedValue[1].id) ?? "";
   const channels = rooms
-    .filter(
-      (room) => equal(getField(room, "server"), asString(chosenServer)) && getField(room, "dm") !== true,
-    )
+    .filter((room) => equal(getField(room, "server"), chosenServer) && getField(room, "dm") !== true)
     .map((room): [string, Named] | undefined => {
       const id = asString(getField(room, "id"));
       if (id == null) return;
@@ -397,7 +346,7 @@ function refreshCandidates() {
   narrow(channels, currentFinding?.channels);
   currentFound["channels"] = channels.length;
   truncate(channels, 64);
-  currentCandidates = stdCollectionsHashMapFrom([
+  currentCandidates = Object.fromEntries([
     ["servers", clone(servers)],
     ["channel_server", servers],
     ["channels", channels],
@@ -405,12 +354,12 @@ function refreshCandidates() {
 }
 /** The icon of a server, or of a channel's server, when it has one. */
 function iconOf(list: string, id: string) {
-  const server = list === "servers" ? id : mapValue(room_parts(id), (item) => item[0]);
-  return clone(andThen(server, (nextServer) => getField(serverIcons, nextServer))) ?? "";
+  const server = list === "servers" ? id : roomParts(id)?.[0];
+  return clone(server == null ? undefined : getField(serverIcons, server)) ?? "";
 }
 function drawPage() {
   refreshCandidates();
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = [
     uiLib.row([
       uiLib.muted(
@@ -419,13 +368,10 @@ function drawPage() {
     ]),
   ];
   const patterns = [form(["patterns", "case"])];
-  for (const item of refused) {
-    const row = item[0];
-    const pattern = item[1];
-    const why = item[2];
+  for (const [row, pattern, why] of refused) {
     patterns.push(
       uiLib.row([
-        uiLib.list_row("", `Row ${row}: ${uiLib.clip(pattern, 80)}`, why, false, [
+        uiLib.listRow("", `Row ${row}: ${uiLib.clip(pattern, 80)}`, why, false, [
           uiLib.badge("Never matches", "danger"),
         ]),
       ]),
@@ -465,17 +411,14 @@ function drawPage() {
       uiLib.row([uiLib.switch_("where.dms", "In DMs and group DMs", "", host.boolean("dms"))]),
     ]),
   );
-  for (const item of [
+  for (const [list, title, singular] of [
     ["servers", "Servers", "a server"],
     ["channels", "Channels", "a channel"],
   ]) {
-    const list = item[0];
-    const title = item[1];
-    const singular = item[2];
     const entries = list === "servers" ? clone(selectedScope.servers) : clone(selectedScope.channels);
-    const caption = isEmpty(entries) ? title : `${title} · ${lengthOf(entries)}`;
+    const caption = entries.length === 0 ? title : `${title} · ${entries.length}`;
     rows.push(uiLib.row([uiLib.caption(caption)]));
-    if (isEmpty(entries)) {
+    if (entries.length === 0) {
       rows.push(
         uiLib.row([
           uiLib.muted(
@@ -486,38 +429,32 @@ function drawPage() {
         ]),
       );
     }
-    for (const [index, entry] of kitItems(enumerate(sequence(entries)))) {
+    for (const [index, entry] of entries.entries()) {
       rows.push(
         uiLib.row([
           uiLib.tip(
-            uiLib.list_row(iconOf(list, entry.id), entry.name, "", false, [
+            uiLib.listRow(iconOf(list, entry.id), entry.name, "", false, [
               uiLib.ghost(`remove.${list}.${index}`, "Remove"),
             ]),
-            list === "channels"
-              ? mapOr(room_parts(entry.id), asString(entry.id), (arg49) => arg49[1])
-              : entry.id,
+            list === "channels" ? (roomParts(entry.id)?.[1] ?? entry.id) : entry.id,
           ),
         ]),
       );
     }
     if (list === "channels") {
       const servers =
-        mapValue(currentCandidates?.channel_server, (all) =>
-          all.map((nextItem) => {
-            const [label, entry] = nextItem;
-            return [label, iconOf("servers", entry.id)];
-          }),
-        ) ?? [];
+        currentCandidates?.channel_server?.map((nextItem) => {
+          const [label, entry] = nextItem;
+          return [label, iconOf("servers", entry.id)];
+        }) ?? [];
       if (servers.length !== 0) {
-        const chosen = otherwise(clone(getField(choosing, "pick.channel_server")), () =>
-          clone(servers[0][0]),
-        );
+        const chosen = clone(getField(choosing, "pick.channel_server")) ?? clone(servers[0][0]);
         rows.push(
           uiLib.row([
             uiLib.setting(
               "From the server",
               "",
-              uiLib.picker_with_icons("pick.channel_server", "", servers, chosen),
+              uiLib.pickerWithIcons("pick.channel_server", "", servers, chosen),
             ),
           ]),
         );
@@ -531,36 +468,27 @@ function drawPage() {
     if (found > 64) {
       rows.push(uiLib.row([uiLib.muted(`${found - 64} more: search to find them.`)]));
     }
-    const options =
-      mapValue(getField(currentCandidates, list), (all) =>
-        collect(
-          mapValue(sequence(all), (nextItem) => {
-            const [label, entry] = nextItem;
-            return [clone(label), iconOf(list, entry.id)];
-          }),
-        ),
-      ) ?? [];
-    if (isEmpty(options) && !isEmpty(finding)) {
+    const options = (currentCandidates[list] ?? []).map((nextItem) => {
+      const [label, entry] = nextItem;
+      return [label, iconOf(list, entry.id)];
+    });
+    if (options.length === 0 && !isEmpty(finding)) {
       rows.push(uiLib.row([uiLib.muted("Nothing matches the search.")]));
-    } else if (isEmpty(options)) {
+    } else if (options.length === 0) {
       rows.push(uiLib.row([uiLib.muted("Nothing to add yet: the sidebar hasn't listed any.")]));
     } else {
       const key = `pick.${list}`;
-      const chosen = otherwise(
+      const matchedLabel2 = getField(choosing, key);
+      const chosen =
         clone(
-          filterValue(getField(choosing, key), (label) =>
-            some(sequence(options), (nextItem) => {
-              const option = nextItem[0];
-              return equal(option, label);
-            }),
-          ),
-        ),
-        () => clone(options[0][0]),
-      );
+          matchedLabel2 != null && (options ?? []).some(([option]) => equal(option, matchedLabel2))
+            ? matchedLabel2
+            : undefined,
+        ) ?? clone(options[0][0]);
       rows.push(
         uiLib.row([
-          uiLib.setting_with(`Add ${singular}`, "", [
-            uiLib.picker_with_icons(key, "", options, chosen),
+          uiLib.settingWith(`Add ${singular}`, "", [
+            uiLib.pickerWithIcons(key, "", options, chosen),
             uiLib.small(uiLib.secondary(`add.${list}`, "Add")),
           ]),
         ]),
@@ -572,7 +500,7 @@ function drawPage() {
       uiLib.muted("Right-click a server or a channel for Highlight URLs here or Don't highlight URLs here."),
     ]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function pageInput(id: string, value: string) {
   if (id !== "#opened")
@@ -590,35 +518,24 @@ function pageInput(id: string, value: string) {
       delete choosing["pick.channels"];
     } else if (id.startsWith("add.")) {
       const list = id.slice("add.".length, undefined);
-      const copy = clone(getField(currentCandidates, list));
+      const copy = currentCandidates[list];
       if (copy == null) return;
       const label = clone(getField(choosing, `pick.${list}`));
-      const entry = mapValue(
-        otherwise(
-          findItem(sequence(copy), (item) => {
-            const l = item[0];
-            return equal(l, label);
-          }),
-          () => first(copy),
-        ),
-        (item) => {
-          const entry = item[1];
-          return clone(entry);
-        },
-      );
+      const matchedValue2 = (copy ?? []).find(([l]) => equal(l, label)) ?? copy?.[0];
+      const entry = matchedValue2 == null ? undefined : clone(matchedValue2[1]);
       if (entry != null) {
         scopeEdit(list, entry, true);
       }
     } else if (id.startsWith("remove.")) {
-      const splitOnceResult = splitOnce(id.slice("remove.".length, undefined), ".");
-      if (splitOnceResult == null) return;
-      const [list, index] = splitOnceResult;
-      const parseResult = parseInteger(index);
-      if (parseResult == null) return;
-      const items = selectedScope.listMut(list);
+      const parts = splitOnce(id.slice("remove.".length, undefined), ".");
+      if (parts == null) return;
+      const [list, index] = parts;
+      const parsed = parseInteger(index);
+      if (parsed == null) return;
+      const items = selectedScope.editableList(list);
       if (items != null) {
-        if (parseResult < items.length) {
-          remove(items, parseResult);
+        if (parsed < items.length) {
+          items.splice(parsed, 1);
           saveScope();
         }
       }
@@ -646,18 +563,15 @@ function menu(action: string, target: string) {
       "rooms",
     );
   }
-  const nextTarget = list === "servers" ? server_id(target) : target;
+  const nextTarget = list === "servers" ? serverId(target) : target;
   let nextName;
   if (list === "servers") {
     nextName = serverName(nextTarget);
   } else {
     const room = rooms.find((room) => getField(room, "id") === nextTarget);
-    const channel = mapOrElse(
-      andThen(room, (nextRoom) => asString(getField(nextRoom, "name"))),
-      () => "a channel",
-      (name) => `#${name}`,
-    );
-    const server = andThen(room, (nextRoom) => asString(getField(nextRoom, "server")));
+    const matchedName = room == null ? undefined : asString(getField(room, "name"));
+    const channel = matchedName == null ? "a channel" : `#${matchedName}`;
+    const server = room == null ? undefined : asString(getField(room, "server"));
     if (server != null) {
       nextName = `${channel} in ${serverName(server)}`;
     } else {
@@ -685,12 +599,22 @@ function decorate(request: DecorateRequest) {
   const masked = host.boolean("masked");
   const matched = links(request.body)
     .filter((found) => masked || !found.masked)
-    .map((found) => mapValue(firstMatch(found.url), (pattern) => [found.url, pattern]))
+    .map((found) => {
+      const matchedPattern = firstMatch(found.url);
+      return matchedPattern == null
+        ? undefined
+        : ([found.url, matchedPattern] satisfies [string, typeof matchedPattern]);
+    })
     .filter((item) => item != null)
     .slice(0, 16);
   const words = host.boolean("plain")
     ? plainAddresses(request.body)
-        .map((word) => mapValue(firstMatch(`https://${word}`), (pattern) => [word, pattern]))
+        .map((word) => {
+          const matchedPattern2 = firstMatch(`https://${word}`);
+          return matchedPattern2 == null
+            ? undefined
+            : ([word, matchedPattern2] satisfies [string, typeof matchedPattern2]);
+        })
         .filter((item) => item != null)
         .slice(0, 16)
     : [];
@@ -719,7 +643,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     selectedScope = getStored(host, "scope") ?? new Scope();
     rebuild();
     ask(

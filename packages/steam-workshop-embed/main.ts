@@ -2,45 +2,32 @@ import { register, type Batch, type Json, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  joinText,
-  is_whitespace as isWhitespace,
-  as_str as asString,
-  requireValue,
-  filter as filterValue,
-  get as getField,
-  is_object as isObject,
-  map as mapValue,
-  as_u64 as asUnsigned,
-  format,
-  and_then as andThen,
-  range,
-  is_empty as isEmpty,
-  as_array as asArray,
+  readJson,
+  isWhitespace,
+  asString,
+  getField,
+  isRecord as isObject,
+  asUnsigned,
+  asArray,
   replace as replaceText,
-  propagate,
-  chars as characters,
-  map_or as mapOr,
-  rsplit_once as splitLast,
-  trim_end_matches as trimEndMatches,
-  insert,
-  remove,
+  splitLast,
+  trimEndMatches,
   clamp,
-  http_HttpRequest_get as httpGet,
-  failed,
-  ok as success,
-  json as parseJson,
-  log_warn as logWarn,
+  httpGet,
+  isFailure,
+  logWarn,
   clone,
   equal,
-  strip_prefix as stripPrefix,
-  split as splitText,
+  stripPrefix,
   hydrate,
-  split_once as splitOnce,
+  splitOnce,
+  setField,
+  addUnique,
+  removeValue,
 } from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import * as uiLib from "../../kit/ui";
-
 export const HELD = 300;
 export const IN_FLIGHT = 6;
 export const RETRY_MS = 1_000;
@@ -63,7 +50,6 @@ export function itemOf(url: string, steam: boolean) {
     ?.slice(3);
   return id && /^\d{1,20}$/.test(id) ? id : undefined;
 }
-
 export function items(body: string, steam: boolean) {
   const out: string[] = [];
   let plain = "";
@@ -111,51 +97,46 @@ export function items(body: string, steam: boolean) {
   }
   return out;
 }
-
 export function text(value: Json) {
   return asString(value) ?? "";
 }
-
 export function parse(body: Json) {
-  try {
-    const embed = requireValue(filterValue(getField(body, "embed"), (e) => isObject(e)));
-    const colour =
-      mapValue(
-        filterValue(asUnsigned(embed?.color), (c) => c <= 0xff_ffff),
-        (c) => `#${format(c, "06x")}`,
-      ) ?? 0;
-    let footer = text(embed?.footer?.text);
-    const when = andThen(asString(embed?.timestamp), (t) => getField(t, range(0, 10)));
-    if (when != null) {
-      footer = isEmpty(footer) ? when : `${footer} • ${when}`;
-    }
-    const fields: [string, string, boolean][] = [];
-    for (const field of asArray(embed?.fields) ?? []) {
-      const name = text(field?.name),
-        value = text(field?.value);
-      if (name || value) fields.push([name, value, field?.inline === true]);
-      if (fields.length === 25) break;
-    }
-    const item = Object.assign(new Item(), {
-      title: text(embed?.title),
-      url: text(embed?.url),
-      author: text(embed?.author?.name),
-      colour,
-      description: replaceText(text(embed?.description), "\r", ""),
-      fields,
-      picture: asString(embed?.thumbnail?.url) ?? asString(embed?.thumbnail?.proxy_url),
-      footer,
-    });
-    return !isEmpty(item.title) || !isEmpty(item.description) ? item : undefined;
-  } catch (error) {
-    return propagate(error);
+  const rawEmbed = getField(body, "embed");
+  const embed = rawEmbed != null && isObject(rawEmbed) ? rawEmbed : undefined;
+  if (embed == null) return;
+  const color = asUnsigned(embed?.color);
+  const matchedValue3 = color != null && color <= 0xff_ffff ? color : undefined;
+  const colour =
+    (matchedValue3 == null ? undefined : `#${Number(matchedValue3).toString(16).padStart(6, "0")}`) ?? 0;
+  let footer = text(embed?.footer?.text);
+  const timestamp = asString(embed?.timestamp);
+  const when = timestamp == null ? undefined : timestamp.length >= 10 ? timestamp.slice(0, 10) : undefined;
+  if (when != null) {
+    footer = footer.length === 0 ? when : `${footer} • ${when}`;
   }
+  const fields: [string, string, boolean][] = [];
+  for (const field of asArray(embed?.fields) ?? []) {
+    const name = text(field?.name),
+      value = text(field?.value);
+    if (name || value) fields.push([name, value, field?.inline === true]);
+    if (fields.length === 25) break;
+  }
+  const item = Object.assign(new Item(), {
+    title: text(embed?.title),
+    url: text(embed?.url),
+    author: text(embed?.author?.name),
+    colour,
+    description: text(embed?.description).replaceAll("\r", ""),
+    fields,
+    picture: asString(embed?.thumbnail?.url) ?? asString(embed?.thumbnail?.proxy_url),
+    footer,
+  });
+  return item.title.length !== 0 || item.description.length !== 0 ? item : undefined;
 }
-
 export function clipWords(nextText: string, most: number) {
   if (Array.from(nextText).length <= most) return nextText;
-  const cut = joinText(characters(nextText).take(most));
-  const nextCut = mapOr(splitLast(cut, " "), cut, (item) => item[0]);
+  const cut = Array.from(nextText).slice(0, most).join("");
+  const nextCut = splitLast(cut, " ")?.[0] ?? cut;
   return `${trimEndMatches(nextCut, [",", ";", ":", "-", " "])}…`;
 }
 
@@ -163,7 +144,6 @@ export function clipWords(nextText: string, most: number) {
 export function pageUrl(id: string) {
   return `https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`;
 }
-
 export class Item {
   title = "";
   url = "";
@@ -178,17 +158,15 @@ const currentHost = new Host();
 const currentHeld: Record<string, any> = Object.create(null);
 const order: string[] = [];
 const asked: string[] = [];
-
 function remember(id: string, held: any) {
-  if (insert(currentHeld, id, held) == null) {
+  if (setField(currentHeld, id, held) == null) {
     order.push(id);
     while (order.length > HELD) {
-      const old = remove(order, 0);
-      remove(currentHeld, old);
+      const old = order.shift()!;
+      delete currentHeld[old];
     }
   }
 }
-
 function ttlMs() {
   return Math.trunc(clamp(integerSetting(currentHost, "cache_minutes"), 1, 1440)) * 60_000;
 }
@@ -208,7 +186,7 @@ function ask(id: string) {
     fresh = false;
   }
   if (fresh || asked.includes(id) || asked.length >= IN_FLIGHT) return;
-  insert(asked, id);
+  addUnique(asked, id);
   let address = currentHost.string("url");
   if (!address.includes("%c")) {
     address = SERVICE_URL;
@@ -219,15 +197,15 @@ function ask(id: string) {
     arrived(id, answer);
   }
 }
-
 function arrived(id: string, answer: any) {
-  remove(asked, id);
+  removeValue(asked, id);
   const now = appNowMs();
   let held;
   const response = httpBodyText(answer);
-  if (!failed(response) && response[0] === 200) {
+  if (!isFailure(response) && response[0] === 200) {
     const body = response[1];
-    const item = andThen(success(parseJson(body)), (json) => parse(json));
+    const matchedJson = readJson(body);
+    const item = matchedJson == null ? undefined : parse(matchedJson);
     if (item != null) {
       held = {
         variant: "Item",
@@ -239,14 +217,14 @@ function arrived(id: string, answer: any) {
         data: now,
       };
     }
-  } else if (!failed(response)) {
+  } else if (!isFailure(response)) {
     const status = response[0];
     logWarn(`The service answered ${status} for an item`);
     held = {
       variant: "Failed",
       data: now,
     };
-  } else if (failed(response)) {
+  } else if (isFailure(response)) {
     const why = response.failure;
     logWarn(`Steam Workshop Embed: ${why}`);
     held = {
@@ -271,7 +249,6 @@ function arrived(id: string, answer: any) {
   remember(id, held);
   redecorate();
 }
-
 function card(id: string, item: Item) {
   const settings = currentHost;
   const cells = [];
@@ -287,10 +264,7 @@ function card(id: string, item: Item) {
   }
   if (settings.boolean("show_fields")) {
     const inline: [string, string][] = [];
-    for (const nextItem of item.fields) {
-      const name = nextItem[0];
-      const value = nextItem[1];
-      const flag = nextItem[2];
+    for (const [name, value, flag] of item.fields) {
       if (flag) {
         inline.push([name, value]);
         continue;
@@ -302,12 +276,9 @@ function card(id: string, item: Item) {
     flush(cells, inline);
   }
   const src = settings.boolean("picture")
-    ? filterValue(item.picture, (src) =>
-        equal(
-          andThen(stripPrefix(src, "https://"), (r) => splitText(r, ["/", "?"]).next()),
-          PICTURE_HOST,
-        ),
-      )
+    ? item.picture != null && equal(stripPrefix(item.picture, "https://")?.split(/[/?]/)[0], PICTURE_HOST)
+      ? item.picture
+      : undefined
     : undefined;
   if (src != null) {
     cells.push(uiLib.image(src, item.title));
@@ -316,7 +287,7 @@ function card(id: string, item: Item) {
     cells.push(uiLib.small(uiLib.muted(item.footer)));
   }
   if (settings.boolean("button_steam")) {
-    cells.push(uiLib.end_buttons([uiLib.small(uiLib.secondary(`steam.${id}`, "Open in Steam"))]));
+    cells.push(uiLib.endButtons([uiLib.small(uiLib.secondary(`steam.${id}`, "Open in Steam"))]));
   }
   return uiLib.embed(item.colour, cells);
 }
@@ -330,9 +301,8 @@ function flush(cells: Json[], inline: [string, string][]) {
     cells.push(uiLib.grid(line.length, [...names, ...values]));
   }
 }
-
 function page() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Service", [form(["url", "cache_minutes"])]);
   rows.push(...uiLib.group("Which links", [form(["most", "own", "steam_links", "hide_discord"])]));
   const what = ["picture", "description"];
@@ -341,9 +311,8 @@ function page() {
   }
   what.push("show_author", "show_fields", "show_footer", "button_steam");
   rows.push(...uiLib.group("What a card shows", [form(what)]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function decorate(request: DecorateRequest) {
   if (request.own && !currentHost.boolean("own")) return;
   const nextText = request.body_raw.length === 0 ? request.body : request.body_raw;
@@ -363,9 +332,8 @@ function decorate(request: DecorateRequest) {
   return Object.assign(new Decoration(), {
     tree: uiLib.tree(cards),
     hide_embeds: currentHost.boolean("hide_discord"),
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   if (answers.touched()) {
@@ -379,14 +347,13 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
     page();
   },
   input(input: Input) {
@@ -397,7 +364,7 @@ register({
     const parts = splitOnce(id, ".");
     if (parts == null) return;
     const [what, item] = parts;
-    if (isEmpty(item) || !/^[0-9]*$/.test(item)) return;
+    if (item.length === 0 || !/^[0-9]*$/.test(item)) return;
     if (what === "web") {
       post("open.url", {
         url: pageUrl(item),

@@ -1,4 +1,5 @@
-import { rem_euclid as modulo } from "../../kit/helpers";
+import { civilFromDays } from "../../kit/calendar";
+import { modulo } from "../../kit/helpers";
 
 export const MONTHS = [
   "January",
@@ -43,21 +44,7 @@ export const TOKENS = [
 /** Year, month (1-12), day (1-31), weekday (0 = Sunday) of a count of days since 1970-01-01. */
 export function civil(days: number) {
   const weekday = Math.trunc(modulo(days + 4, 7));
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const dayOfEra = modulo(z, 146_097);
-  const yearOfEra = Math.trunc(
-    (dayOfEra -
-      Math.trunc(dayOfEra / 1460) +
-      Math.trunc(dayOfEra / 36_524) -
-      Math.trunc(dayOfEra / 146_096)) /
-      365,
-  );
-  const dayOfYear = dayOfEra - (365 * yearOfEra + Math.trunc(yearOfEra / 4) - Math.trunc(yearOfEra / 100));
-  const mp = Math.trunc((5 * dayOfYear + 2) / 153);
-  const day = dayOfYear - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yearOfEra + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   return [year, Math.trunc(month), day, weekday];
 }
 

@@ -2,30 +2,28 @@ import { register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  split as splitText,
-  contains,
-  is_ascii_digit as isAsciiDigit,
-  parse as parseInteger,
-  strip_prefix as stripPrefix,
-  split_once as splitOnce,
-  is_empty as isEmpty,
+  isAsciiDigit,
+  parseInteger,
+  stripPrefix,
+  splitOnce,
+  isEmpty,
   equal,
-  and_then as andThen,
-  get as getField,
+  getField,
   clone,
-  insert,
-  remove as removeEntry,
-  retain,
-  failed,
+  filterInPlace,
+  isFailure,
   clamp,
   hydrate,
+  setField,
+  removeValue,
+  removeField,
+  addUnique,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import { Embed, unfurl_answer, words_of as wordsOf } from "../../kit/message";
-import { discord_id as discordId } from "../../kit/text";
+import { Embed, unfurlAnswer, wordsOf } from "../../kit/message";
+import { discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const KEPT = 200;
 export const PICTURE_HOSTS = [
   "cdn.discordapp.com",
@@ -76,7 +74,6 @@ export function startSeconds(value: string) {
   if (number.length === 0) return total;
   return total + (parseInteger(number) ?? 0);
 }
-
 export function queryValue(query: string, name: string) {
   const prefix = name + "=";
   return query
@@ -84,7 +81,6 @@ export function queryValue(query: string, name: string) {
     .find((pair) => pair.startsWith(prefix))
     ?.slice(prefix.length);
 }
-
 export function normalise(url: string) {
   const parts = splitOnce(url, "://");
   if (parts == null) return url;
@@ -106,12 +102,12 @@ export function normalise(url: string) {
     return `https://www.youtube.com/watch?v=${match}${tail}`;
   } else if (bare === "x.com") {
     const tail = hostPath.slice(host.length);
-    const querySuffix = isEmpty(nextQuery) ? "" : `?${nextQuery}`;
+    const querySuffix = nextQuery.length === 0 ? "" : `?${nextQuery}`;
     return `${scheme}://${host.slice(0, host.length - bare.length)}twitter.com${tail}${querySuffix}`;
   } else if (bare === "tiktok.com" && (equal(host, bare) || host === `www.${bare}`)) {
     if (queryValue(nextQuery, "enable_tiktok_webview") != null) return url;
-    const base = splitText(url, "?").next() ?? url;
-    if (isEmpty(nextQuery)) return `${base}?enable_tiktok_webview=true`;
+    const base = url.split("?")[0] ?? url;
+    if (nextQuery.length === 0) return `${base}?enable_tiktok_webview=true`;
     return `${base}?${nextQuery}&enable_tiktok_webview=true`;
   } else {
     return url;
@@ -125,9 +121,8 @@ export function withoutEmbed(body: string, embeds: string[]) {
     return !embeds.some((url) => url === wanted || url === link);
   });
 }
-
 export function hostOf(url: string) {
-  return andThen(stripPrefix(url, "https://"), (rest) => splitText(rest, ["/", "?", "#"]).next()) ?? "";
+  return stripPrefix(url, "https://")?.split(/[/?#]/)[0] ?? "";
 }
 
 /** An embed's picture (or its video's still) as an address Yapfast may draw. */
@@ -145,15 +140,15 @@ export function picture(embed: { image?: unknown; thumbnail?: unknown; video?: u
 export function card(embed: any, pictures: boolean) {
   const cells = [];
   const site = Embed.prototype.providerName.call(embed);
-  if (!isEmpty(site)) {
+  if (site.length !== 0) {
     cells.push(uiLib.row([uiLib.small(uiLib.muted(site))]));
   }
   const author = Embed.prototype.authorName.call(embed);
-  if (!isEmpty(author)) {
+  if (author.length !== 0) {
     cells.push(uiLib.row([uiLib.small(uiLib.text(author))]));
   }
   if (!isEmpty(embed.title)) {
-    cells.push(uiLib.row([uiLib.embed_title(uiLib.clip(embed.title, 256))]));
+    cells.push(uiLib.row([uiLib.embedTitle(uiLib.clip(embed.title, 256))]));
   }
   if (!isEmpty(embed.description)) {
     cells.push(uiLib.row([uiLib.text(uiLib.clip(embed.description, 600))]));
@@ -163,7 +158,7 @@ export function card(embed: any, pictures: boolean) {
     cells.push(uiLib.row([uiLib.image(src, isEmpty(embed.title) ? embed.url : embed.title)]));
   }
   const footer = wordsOf(embed.footer);
-  if (!isEmpty(footer)) {
+  if (footer.length !== 0) {
     cells.push(uiLib.row([uiLib.small(uiLib.muted(footer))]));
   }
   if (cells.length === 0) {
@@ -185,20 +180,18 @@ const currentHidden: string[] = [];
 
 /** The links each unfurl asked about, by message. */
 const asked: Record<string, string[]> = Object.create(null);
-
 function say(words: string) {
   if (currentHost.boolean("failure_toast")) {
     uiLib.toast(words);
   }
 }
-
 function keep(id: string, embeds: any[]) {
-  if (insert(currentShown, id, embeds) == null) {
+  if (setField(currentShown, id, embeds) == null) {
     order.push(id);
     while (order.length > KEPT) {
       const old = order.shift();
       if (old != null) {
-        removeEntry(currentShown, old);
+        delete currentShown[old];
       }
     }
   }
@@ -208,7 +201,7 @@ function keep(id: string, embeds: any[]) {
 function show(target: string, room: string | undefined) {
   if (room == null) return;
   const id = key(target);
-  removeEntry(currentHidden, id);
+  removeValue(currentHidden, id);
   ask(
     "messages.get",
     {
@@ -219,12 +212,11 @@ function show(target: string, room: string | undefined) {
   );
   redecorate();
 }
-
 function remove(target: string, room: string | undefined) {
   const id = key(target);
-  const hadShown = removeEntry(currentShown, id) != null;
-  retain(order, (known) => known !== id);
-  insert(currentHidden, id);
+  const hadShown = removeField(currentShown, id) != null;
+  filterInPlace(order, (known) => known !== id);
+  addUnique(currentHidden, id);
   const nextRoom = !hadShown ? room : undefined;
   if (nextRoom != null) {
     ask(
@@ -238,23 +230,21 @@ function remove(target: string, room: string | undefined) {
   }
   redecorate();
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = currentHost.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const id = stripPrefix(tag, "rm:");
   if (id != null) {
     if (!(answer !== "unsupported" && "ok" in answer)) return;
     const value = answer.ok;
-    if (failed(value)) return;
+    if (isFailure(value)) return;
     const message = value;
     if (isEmpty(getField(message, "embeds"))) {
-      removeEntry(currentHidden, id);
+      removeValue(currentHidden, id);
       say("This message has no embeds");
       redecorate();
     }
@@ -266,7 +256,7 @@ function handleReply(tag: string, answer: Answer) {
         return;
       }
       const value = answer.ok;
-      if (failed(value)) {
+      if (isFailure(value)) {
         say("Failed to get embed");
         return;
       }
@@ -284,7 +274,7 @@ function handleReply(tag: string, answer: Answer) {
         say(links(text).length === 0 ? "No links in this message" : "Every link already has an embed");
         return;
       }
-      insert(asked, id, clone(wanted));
+      setField(asked, id, clone(wanted));
       ask(
         "discord.unfurl",
         {
@@ -295,21 +285,21 @@ function handleReply(tag: string, answer: Answer) {
     } else {
       const id = stripPrefix(tag, "unfurl:");
       if (id != null) {
-        const wanted = removeEntry(asked, id) ?? "";
-        const unfurlAnswer = unfurl_answer(answer);
-        if (unfurlAnswer == null) {
+        const wanted = removeField(asked, id) ?? "";
+        const unfurled = unfurlAnswer(answer);
+        if (unfurled == null) {
           say("Failed to get embed");
           return;
         }
-        const nextLinks = unfurlAnswer.links ?? [];
-        const other = unfurlAnswer.other;
+        const nextLinks = unfurled.links ?? [];
+        const other = unfurled.other;
         const found: Embed[] = [];
         for (const url of wanted) {
           const link = nextLinks.find((link: { url: string }) => link.url === url);
           if (link?.embeds) found.push(...link.embeds);
         }
         if (other != null) found.push(...other);
-        if (isEmpty(found)) {
+        if (found.length === 0) {
           say("No embeds found");
           return;
         }
@@ -319,10 +309,9 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function decorate(request: DecorateRequest) {
   const id = key(request.message);
-  const hidden = contains(currentHidden, id);
+  const hidden = currentHidden.includes(id);
   const shown = getField(currentShown, id);
   if (!hidden && shown == null) return;
   const pictures = currentHost.boolean("pictures");
@@ -332,9 +321,8 @@ function decorate(request: DecorateRequest) {
   if (shown != null) {
     answer.tree = uiLib.tree(shown.map((embed: Embed) => card(embed, pictures)));
   }
-  return answer.intoAnswer();
+  return answer.toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   if (answers.touched()) {
@@ -344,14 +332,13 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
   },
   input(input: Input) {
     if (input.kind !== "menu") return;

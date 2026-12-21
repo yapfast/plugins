@@ -1,6 +1,6 @@
 import { settingsChanges } from "../../kit/replies";
 import { post, register, setting, ui } from "@yapfast/sdk";
-import { icon_button as iconButton, toast } from "../../kit/ui";
+import { iconButton, toast } from "../../kit/ui";
 
 let enabled = false;
 let settingsChanged: ReturnType<typeof settingsChanges>;

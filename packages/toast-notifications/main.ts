@@ -1,27 +1,16 @@
+import { partitionBy } from "../../kit/collections";
 import { register, type Answer, type Batch, type Event, type Json, type MessageView } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bool as asBoolean,
-  as_i64 as asInteger,
-  as_str as asString,
+  asBoolean,
+  asInteger,
+  asString,
   clone,
-  filter as filterValue,
-  filter_map as filterMap,
-  get as getField,
-  has as hasField,
-  is_empty as isEmpty,
-  items,
-  iter as sequence,
-  map as mapValue,
+  getField,
+  hasField,
+  isEmpty,
   message as kitMessage,
-  otherwise,
-  partition,
-  replace as replaceText,
-  rsplit,
-  split as splitText,
-  take,
-  unique,
 } from "../../kit/helpers";
 import * as channelsLib from "./channels";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
@@ -29,23 +18,25 @@ import * as peopleLib from "../../kit/people";
 import { migrate } from "../../kit/settings";
 import { Shown, Stack } from "./stack";
 import { Lookup, nameIn, readable } from "./tags";
-import { discord_id, is_dm, room_parts } from "../../kit/text";
+import { discordId, isDm, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const KEEP_MS = 5500;
 
 /** The ids in a comma separated setting. */
 export function ids(text: string) {
-  return unique(
-    filterValue(
-      mapValue(splitText(text, ","), (id) => id.trim()),
-      (id) => !isEmpty(id),
+  return [
+    ...new Set(
+      text
+        .split(",")
+        .map((id) => id.trim())
+        .filter((id) => id.length !== 0),
     ),
-  );
+  ];
 }
 
 /** The channel id of a room (`discord:<server>:<channel>`). */
 export function channelOf(room: string) {
-  return rsplit(room, ":").next() ?? room;
+  return room.split(":").reverse()[0] ?? room;
 }
 const host = new Host();
 const stack = new Stack();
@@ -59,21 +50,21 @@ const channels = new channelsLib.Channels();
 /** Your friends, for Friend Server Notifications. */
 let friends: string[] = [];
 /** The original's Ignore Users, picked by name with their avatars. */
-const ignored = peopleLib.Picker.named("ignored_users")
-  .withFixed(false)
-  .withLabels(
-    Object.assign(peopleLib.Labels.defaults(), {
-      list: "Ignore Users",
-      empty_except: "Nobody yet.",
-    }),
-  );
+const ignored = new peopleLib.Picker({
+  name: "ignored_users",
+  fixed: false,
+  labels: {
+    list: "Ignore Users",
+    empty_except: "Nobody yet.",
+  },
+});
 /** Names by bare id, from the authors seen and `people.get`, to read a mention. */
 const names: Record<string, string> = Object.create(null);
 /** Minutes the local clock is east of UTC, for a date in a message. */
 let offset = 0;
 /** A person's Discord id, however Yapfast wrote it. */
 function plain(id: string) {
-  return discord_id(id) ?? id;
+  return discordId(id) ?? id;
 }
 function askFriends() {
   if (!host.boolean("friends")) return;
@@ -82,7 +73,7 @@ function askFriends() {
 }
 /** The settings page: the manifest's rows, Notify For as channels picked by name, then the original's Show Example Notification. */
 function page() {
-  const rows = [uiLib.row([uiLib.settings_form(["max", "dms", "mentions", "friends"])])];
+  const rows = [uiLib.row([uiLib.settingsForm(["max", "dms", "mentions", "friends"])])];
   rows.push(...ignored.rows("People to ignore displaying notifications for."));
   rows.push(
     ...channels.rows(
@@ -93,7 +84,7 @@ function page() {
       notifyFor,
     ),
   );
-  rows.push(uiLib.row([uiLib.settings_form(["when_away"])]));
+  rows.push(uiLib.row([uiLib.settingsForm(["when_away"])]));
   rows.push(
     uiLib.row([
       uiLib.setting(
@@ -103,7 +94,7 @@ function page() {
       ),
     ]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 /** The open room: the last one selected, or asked for when this instance never heard one. */
 function getOpenRoom() {}
@@ -111,7 +102,7 @@ function wanted(message: MessageView) {
   if (message.author.own || ignored.listed(message.author.id)) return false;
   if (message.room === openRoom) return false;
   if (!focused && !host.boolean("when_away")) return false;
-  const direct = is_dm(message.room);
+  const direct = isDm(message.room);
   return (
     (host.boolean("dms") && direct) ||
     (host.boolean("mentions") && message.mentions_me) ||
@@ -121,16 +112,17 @@ function wanted(message: MessageView) {
 }
 function show(message: MessageView) {
   const who = message.author.display_name ?? message.author.name;
-  const roomName = filterValue(clone(stack.roomName(message.room)), (item) => !is_dm(message.room));
+  const matchedValue = clone(stack.roomName(message.room));
+  const roomName = matchedValue != null && !isDm(message.room) ? matchedValue : undefined;
   let body;
   if (message.body.length !== 0) {
     const lookup = Object.assign(new Lookup(), {
       host,
       users: names,
-      server: mapValue(room_parts(message.room), (item) => item[0]),
+      server: roomParts(message.room)?.[0],
       offset,
     });
-    body = uiLib.clip(replaceText(readable(message.body, lookup), "\n", " "), 500);
+    body = uiLib.clip(readable(message.body, lookup).replaceAll("\n", " "), 500);
   } else if (!isEmpty(message.attachments)) {
     body = "Sent a file";
   } else {
@@ -158,12 +150,12 @@ function show(message: MessageView) {
   stack.draw(now, KEEP_MS);
 }
 function arrived(message: MessageView) {
-  const name = otherwise(message.author.display_name, () => message.author.name);
+  const name = message.author.display_name ?? message.author.name;
   if (ignored.seen(message.author.id, name, message.author.avatar ?? "")) {
     page();
   }
   if (Object.keys(names).length < 4000 && message.author.id.length !== 0) {
-    names[plain(message.author.id)] = clone(name);
+    names[plain(message.author.id)] = name;
   }
   getOpenRoom();
   if (!wanted(message)) return;
@@ -171,7 +163,7 @@ function arrived(message: MessageView) {
 }
 /** Shows `message` once the names of its server and channel are known, asking for them first. */
 function place(message: MessageView) {
-  if (!is_dm(message.room) && !stack.servers_answered) {
+  if (!isDm(message.room) && !stack.servers_answered) {
     waiting.push(message);
     if (!stack.servers_asked) {
       stack.servers_asked = true;
@@ -182,7 +174,7 @@ function place(message: MessageView) {
     }
     return;
   }
-  if (is_dm(message.room) || stack.roomName(message.room) != null) {
+  if (isDm(message.room) || stack.roomName(message.room) != null) {
     show(message);
     return;
   }
@@ -227,12 +219,14 @@ function handleReply(tag: string, answer: Answer) {
   if (tag === "friends") {
     if (hasField(answer, "ok") && Array.isArray(answer.ok)) {
       const people = answer.ok;
-      friends = unique(
-        mapValue(
-          filterMap(sequence(people), (person) => asString(getField(person, "id"))),
-          plain,
+      friends = [
+        ...new Set(
+          people
+            .map((person) => asString(getField(person, "id")))
+            .filter((value) => value != null)
+            .map(plain),
         ),
-      );
+      ];
     }
     return;
   }
@@ -248,7 +242,7 @@ function handleReply(tag: string, answer: Answer) {
       stack.rememberServers(value);
     }
     stack.servers_answered = true;
-    for (const message of items(take(waiting, (next) => (waiting = next)))) {
+    for (const message of waiting.splice(0)) {
       place(message);
     }
     return;
@@ -262,10 +256,7 @@ function handleReply(tag: string, answer: Answer) {
       stack.rememberRoom(suffix, name);
     }
   }
-  const [ready, rest] = partition(
-    sequence(take(waiting, (next) => (waiting = next))),
-    (m) => m.room === suffix,
-  );
+  const [ready, rest] = partitionBy(waiting.splice(0), (m) => m.room === suffix);
   waiting = rest;
   for (const message of ready) {
     show(message);

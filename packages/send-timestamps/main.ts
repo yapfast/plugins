@@ -1,15 +1,7 @@
 import { register, type Batch, type Event, type Hook, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  has as hasField,
-  as_i64 as asInteger,
-  get as getField,
-  is_some_and as matchesValue,
-  as_str as asString,
-  eq_ignore_ascii_case as equalIgnoreCase,
-  strip_prefix as stripPrefix,
-} from "../../kit/helpers";
+import { hasField, asInteger, getField, asString, stripPrefix } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
@@ -29,7 +21,6 @@ import {
   formatName,
   spelledOut,
 } from "./when";
-
 export const ZONE_FRESH_MS = 30 * 60_000;
 export const SECTIONS = [
   [
@@ -51,7 +42,6 @@ export const SECTIONS = [
     ["show_button", "composer_menu", "start_at", "extra_formats", "default_format", "show_raw", "add_space"],
   ],
 ];
-
 export class Picker {
   room = "";
   date = "";
@@ -78,7 +68,8 @@ function refreshZone(now: number) {
     const locale = reply.ok;
     zoneAt = now;
     offset = asInteger(getField(locale, "utc_offset_minutes")) ?? 0;
-    us = matchesValue(asString(getField(locale, "locale")), (l) => equalIgnoreCase(l, "en-us"));
+    const rawLocale = asString(getField(locale, "locale"));
+    us = rawLocale != null && rawLocale.toLowerCase() === "en-us".toLowerCase();
   }
 }
 
@@ -118,23 +109,20 @@ function rewrite(text: string) {
   }
   return out;
 }
-
 function drawButton() {
   if (host.boolean("show_button")) {
-    uiLib.set_slot(
+    uiLib.setSlot(
       "composer",
-      uiLib.tree([uiLib.row([uiLib.icon_button("open", "calendar", "Insert timestamp")])]),
+      uiLib.tree([uiLib.row([uiLib.iconButton("open", "calendar", "Insert timestamp")])]),
     );
   } else {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
   }
 }
-
 function formats() {
   const extra = host.boolean("extra_formats");
   return FORMATS.filter((f) => extra || !(f === "s" || f === "S"));
 }
-
 function openPicker(room: string) {
   const selectedConfig = withConfig();
   if (selectedConfig == null) {
@@ -193,7 +181,6 @@ function picked(picker: Picker, now: number): [number, string[]] {
   }
   return [at(nextDay[0], nextDay[1], nextDay[2], nextClock[0], nextClock[1], nextClock[2], offset), problems];
 }
-
 function drawPicker() {
   const saved: Picker | undefined = currentPicker;
   if (saved == null) return;
@@ -217,7 +204,7 @@ function drawPicker() {
     ]),
   ];
   for (const problem of problems) {
-    rows.push(uiLib.row([uiLib.toned(uiLib.icon_text("calendar", problem), "warning")]));
+    rows.push(uiLib.row([uiLib.toned(uiLib.iconText("calendar", problem), "warning")]));
   }
   rows.push(uiLib.row([uiLib.caption("Format")]));
   const buttons = formats().map((code) => {
@@ -230,7 +217,7 @@ function drawPicker() {
   if (host.boolean("show_raw")) {
     rows.push(uiLib.row([uiLib.muted("Raw Markdown"), uiLib.code(formatted)]));
   }
-  rows.push(uiLib.end_buttons([uiLib.secondary("copy", "Copy"), uiLib.primary("insert", "Insert")]));
+  rows.push(uiLib.endButtons([uiLib.secondary("copy", "Copy"), uiLib.primary("insert", "Insert")]));
   uiLib.dialog(uiLib.tree(rows));
 }
 
@@ -268,7 +255,7 @@ function pickerInput(id: string, value: string) {
       post("clipboard.write", {
         text,
       });
-      uiLib.toast_icon("Copied", "check");
+      uiLib.toastIcon("Copied", "check");
     } else if (picker.room.length === 0) {
       uiLib.toast("Open a conversation to insert it into");
     } else {
@@ -278,7 +265,7 @@ function pickerInput(id: string, value: string) {
         text: `${text}${space}`,
       });
       currentPicker = undefined;
-      uiLib.clear_slot("dialog");
+      uiLib.clearSlot("dialog");
     }
     return;
   } else {
@@ -295,7 +282,6 @@ function pickerInput(id: string, value: string) {
   currentPicker = picker;
   drawPicker();
 }
-
 function page() {
   const rows = [
     uiLib.row([
@@ -307,7 +293,7 @@ function page() {
   rows.push(...formSections(SECTIONS.slice(0, 1)));
   rows.push(...tryIt());
   rows.push(...formSections(SECTIONS.slice(1)));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 
 /** Vencord's examples, and a field to try anything on. */
@@ -327,7 +313,6 @@ function tryIt() {
   rows.push(uiLib.row([uiLib.table(["You write", "Readers see"], table)]));
   return uiLib.group("Try it", rows);
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -338,13 +323,11 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 function handleHook(hook: Hook) {
   let wanted;
   const nextHook = hook.hook;
@@ -369,7 +352,6 @@ function handleHook(hook: Hook) {
     },
   };
 }
-
 register({
   activate() {
     host.load(manifest);

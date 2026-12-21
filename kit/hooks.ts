@@ -3,18 +3,18 @@ import * as h from "./helpers";
 export function notification(pending: NotificationPending) {
   return new Notify({ ...pending });
 }
-export function activity_type(activity: unknown) {
-  return h.as_u64(h.get(activity, "type")) ?? 0;
+export function activityType(activity: unknown) {
+  return h.asUnsigned(h.getField(activity, "type")) ?? 0;
 }
-export function activity_name(activity: unknown) {
-  return h.as_str(h.get(activity, "name")) ?? "";
+export function activityName(activity: unknown) {
+  return h.asString(h.getField(activity, "name")) ?? "";
 }
-export function is_custom_status(activity: unknown) {
-  return activity_type(activity) === 4;
+export function isCustomStatus(activity: unknown) {
+  return activityType(activity) === 4;
 }
 export const ACTIVITIES = 10;
 
-export function reply_ping(draft: Draft, ping: boolean) {
+export function replyPing(draft: Draft, ping: boolean) {
   if (draft.reply_to == null || draft.reply_ping === ping) {
     return "unchanged";
   }

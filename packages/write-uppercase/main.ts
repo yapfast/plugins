@@ -2,16 +2,11 @@ import { register, type Batch, type Event, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  char_indices as charIndices,
-  chars as kitChars,
+  indexedCharacters as charIndices,
   clone,
-  collect,
-  extended,
-  is_lowercase as isLowercase,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  len_utf8 as lenUtf8,
-  remove,
+  isLowercase,
+  isWhitespace,
+  removeValue,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
@@ -46,7 +41,7 @@ export function inRanges(ranges: [number, number][], at: number) {
 
 /** Where sentences start, as byte offsets. */
 export function starts(text: string, lines: boolean) {
-  const chars = collect(charIndices(text));
+  const chars = charIndices(text);
   const out = [0];
   let i = 0;
   while (i < chars.length) {
@@ -107,14 +102,14 @@ export function capitalise(text: string, options: Options) {
   for (const start of starts(text, options.lines)) {
     if (start < last || inRanges(ranges, start)) continue;
     const rest = text.slice(start);
-    const first = kitChars(rest).next();
+    const first = Array.from(rest)[0];
     if (first == null) continue;
     const lower = rest.toLowerCase();
     if (options.blocked.some((word) => word.length !== 0 && lower.startsWith(word))) continue;
     if (!isLowercase(first)) continue;
     out += text.slice(last, start);
-    out = extended(out, first.toUpperCase());
-    last = start + lenUtf8(first);
+    out = out + first.toUpperCase();
+    last = start + first.length;
   }
   out += text.slice(last);
   return out;
@@ -137,16 +132,16 @@ function getOptions() {
 /** BetterDiscord's quick toggle beside the composer: on or off in this conversation. A composer icon like the others (the "Aa" text-case glyph, as the original's); on, it is selected. */
 function draw() {
   if (!host.boolean("quick_toggle")) {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
     return;
   }
   const on = !currentOff.includes(currentRoom);
   const tip = on ? "Write Uppercase is on here" : "Write Uppercase is off here";
-  const button = uiLib.icon_button("toggle", "text-case", tip);
+  const button = uiLib.iconButton("toggle", "text-case", tip);
   if (on) {
     button.selected = true;
   }
-  uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+  uiLib.setSlot("composer", uiLib.tree([uiLib.row([button])]));
 }
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
@@ -168,7 +163,7 @@ register({
   activate() {
     host.load(manifest);
     showForm(undefined, SECTIONS);
-    host.read_all();
+    host.readAll();
     currentOff = getStored(host, "off") ?? [];
     draw();
   },
@@ -179,7 +174,7 @@ register({
     const subject = input.subject;
     if (slot !== "composer" || id !== "toggle") return;
     const room = subject.length === 0 ? currentRoom : subject;
-    if (!remove(currentOff, room)) {
+    if (!removeValue(currentOff, room)) {
       if (!currentOff.includes(room)) currentOff.push(room);
     }
     const off = clone(currentOff);
@@ -201,7 +196,8 @@ register({
       !(
         host.boolean("quick_toggle") &&
         "draft" in hook.subject &&
-        matchesValue(hook.subject.draft, (draft) => currentOff.includes(draft.room))
+        hook.subject.draft != null &&
+        currentOff.includes(hook.subject.draft.room)
       );
     const filtered = nextWanted && "draft" in hook.subject ? hook.subject.draft : undefined;
     if (filtered == null) return "unchanged";

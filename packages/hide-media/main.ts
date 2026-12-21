@@ -3,7 +3,7 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { Host, getStored, integerSetting, putStored } from "../../kit/host";
 import { redecorate } from "../../kit/index";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** A message id as kept: the digits, whatever prefix the surface gave it. */
@@ -33,23 +33,23 @@ function toggle(message: string) {
 
 function draw() {
   if (host.boolean("button")) {
-    ui.set_slot(
+    ui.setSlot(
       "message.actions",
       ui.tree([
         ui.row([
-          ui.tip(ui.icon_button("toggle", "image", "Hide media / show media"), "Hide media / show media"),
+          ui.tip(ui.iconButton("toggle", "image", "Hide media / show media"), "Hide media / show media"),
         ]),
       ]),
     );
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
 
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     ids = getStored(host, "ids") ?? [];
     draw();
   },

@@ -1,9 +1,9 @@
 import { call, register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { as_bytes as asBytes, rem_euclid as remEuclid } from "../../kit/helpers";
+import { utf8Bytes as asBytes, modulo as remEuclid } from "../../kit/helpers";
 import { Host, numericSetting } from "../../kit/host";
-import { redecorate, refresh_identity as refreshIdentity } from "../../kit/index";
-import { discord_id as discordId } from "../../kit/text";
+import { redecorate, refreshIdentity } from "../../kit/index";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 import { xxh64 } from "./hash";
 
@@ -40,10 +40,10 @@ export function colourOf(id: string, seed: string, saturation: number, lightness
 
 /** The settings page: the manifest's form in two groups. */
 export function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Colors", [form(["lightness", "saturation", "seed"])]);
   rows.push(...ui.group("Who gets one", [form(["only_uncoloured", "only_dms", "own"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 const host = new Host();
@@ -73,7 +73,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     page();
   },
   event(batch) {

@@ -5,9 +5,7 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
-  noneOr,
   ok,
   pending,
   stringify,
@@ -174,10 +172,7 @@ test("the_member_list_gets_an_icon_by_what_they_are_doing", async () => {
   // Ann is in the channel, so the others there are in your channel: green.
   const bo = await badge(fake, "discord:100000000000000011");
   assert.deepEqual([asString(bo.icon), asString(bo.tone), asString(bo.look)], ["mic-off", "success", "plain"], `${bo}`);
-  assert(
-    noneOr(bo.text, (text) => text === ""),
-    `icon alone`,
-  );
+  assert(bo.text == null || bo.text === "", `icon alone`);
   const cy = await badge(fake, "100000000000000012");
   assert.deepEqual(
     [asString(cy.icon), asString(cy.tone)],
@@ -416,7 +411,7 @@ test("the_menu_goes_to_their_channel", async () => {
   fake.clear();
   await fake.menu("goto", "100000000000000099");
   assert(isEmpty(fake.called_with("discord.open_room")));
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "They aren't in a voice channel");
+  assert.deepEqual(fake.toasts.at(-1), "They aren't in a voice channel");
   fake.assert_clean();
 });
 
@@ -501,7 +496,8 @@ test("time_in_voice_is_told_for_arrivals_only", async () => {
   await fake.profile_open(BO, "1");
   assert(!includes(words(must(fake.person_slot("profile.section", BO))), "In voice for"));
   // The member list says nothing of it unless asked.
-  assert(noneOr((await badge(fake, "100000000000000077"))?.text, (t) => t === ""));
+  const matchedValue = (await badge(fake, "100000000000000077"))?.text;
+  assert(matchedValue == null || matchedValue === "");
   fake.assert_clean();
 });
 

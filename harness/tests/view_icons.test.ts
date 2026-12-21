@@ -1,4 +1,4 @@
-import { Builder, asString, includes, isEmpty, ok, someValue, stringify, test, words, type Fake } from "../src/helpers";
+import { Builder, asString, includes, isEmpty, ok, stringify, test, words, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // View icons in the helper: each row asks for its picture, the window shows it,
 // its buttons open and copy the full-size link, and every setting changes it.
@@ -43,10 +43,7 @@ test("avatar_window_and_buttons", async () => {
   // The picture is asked for at 512 px and shown in a 512 px cell, not the 240 x 135 default.
   const picture = window.rows?.[1]?.cells?.[0];
   assert.deepEqual([structuredClone(picture.width), structuredClone(picture.height)], [512, 512], `${window}`);
-  assert(
-    someValue(asString(picture.src), (src) => src.endsWith("abc.webp?size=512")),
-    `${picture}`,
-  );
+  assert(asString(picture.src)?.endsWith("abc.webp?size=512") ?? false, `${picture}`);
   fake.keep_drawings("view-icons-avatar");
   await fake.click("dialog", "open", "");
   assert.deepEqual(fake.last("open.url"), { url: "https://cdn.discordapp.com/avatars/5/abc.webp?size=4096" });

@@ -2,34 +2,25 @@ import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  Pattern,
-  as_str as asString,
-  chars as characters,
+  compileRegex,
   chunks,
   clone,
-  contains,
-  error as failure,
+  failure,
   escapePattern,
-  failed,
+  isFailure,
   hydrate,
-  is_alphanumeric as isAlphanumeric,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  iter as sequence,
-  joinText,
-  last,
+  isAlphanumeric,
+  isWhitespace,
   lines,
-  map_err as mapErr,
-  sort_by_key as sortByKey,
+  sortBy as sortByKey,
   split as splitText,
-  trim_matches as trimMatches,
-  trim_start_matches as trimStartMatches,
+  trimMatches,
+  trimStartMatches,
 } from "../../kit/helpers";
 import { Host, settingField, settingRows } from "../../kit/host";
 import { DecorateRequest, Decoration, Mark, redecorate } from "../../kit/index";
 import { Picker, SERVERS_TAG } from "../../kit/scope";
 import * as ui from "../../kit/ui";
-
 export const MAX_CHARS = Mark.MAX_CHARS;
 export const MARKDOWN = ["*", "_", "~", "|", "`"];
 
@@ -39,34 +30,37 @@ export function compile(word: string, how: Matching) {
   if (nextWord.length === 0) return failure("empty");
   let source = how.regex ? `(?:${nextWord})` : escapePattern(nextWord);
   if (how.whole_word) {
-    const wordy = (c: string) => matchesValue(c, (c3) => isAlphanumeric(c3) || c3 === "_");
-    if (how.regex || wordy(characters(nextWord).next())) {
+    const wordy = (c: string) => c != null && (isAlphanumeric(c) || c === "_");
+    if (how.regex || wordy(Array.from(nextWord)[0])) {
       source = `\\b${source}`;
     }
-    if (how.regex || wordy(last(characters(nextWord)))) {
+    if (how.regex || wordy(Array.from(nextWord).at(-1) ?? "")) {
       source = `${source}\\b`;
     }
   }
-  return mapErr(new Pattern(source).caseInsensitive(!how.case).build(), (why: string) => why);
+  return compileRegex(source, {
+    ignoreCase: !how.case,
+    global: true,
+  });
 }
 
 /** What a match names, as a mark can: one line, without markdown's own characters at its edges, 1 to 200 characters. */
 export function asMark(text: string) {
   const nextText = trimMatches(text, (c: string) => isWhitespace(c) || MARKDOWN.includes(c));
-  return !!nextText?.length && !contains(nextText, "\n") && Array.from(nextText).length <= MAX_CHARS
+  return !!nextText?.length && !nextText.includes("\n") && Array.from(nextText).length <= MAX_CHARS
     ? nextText
     : undefined;
 }
 
 /** Every distinct piece of `body` the triggers match, as marks name them. */
-export function found(body: string, triggers: Pattern[]) {
-  const out = [];
+export function found(body: string, triggers: RegExp[]) {
+  const out: string[] = [];
   for (const line of lines(body)) {
     for (const trigger of triggers) {
-      for (const hit of trigger.findIter(line)) {
-        const text = asMark(asString(hit));
+      for (const hit of line.matchAll(trigger)) {
+        const text = asMark(hit[0]);
         if (text != null) {
-          if (!contains(out, text)) {
+          if (!out.includes(text)) {
             out.push(text);
           }
         }
@@ -98,10 +92,10 @@ export function segments(body: string) {
         nextWords = [];
         const chars = Array.from(joined);
         for (const chunk of chunks(chars, MAX_CHARS)) {
-          const nextChunk = joinText(sequence(chunk));
+          const nextChunk = chunk.join("");
           const text = asMark(nextChunk);
           if (text != null) {
-            if (!contains(nextOut, text)) {
+            if (!nextOut.includes(text)) {
               nextOut.push(text);
             }
           }
@@ -129,9 +123,9 @@ export function answer(covered: string[], named: string[], notice: string, blur:
   if (notice === "warn") {
     line = "Covered: click to show";
   } else if (notice === "words") {
-    const words = [];
+    const words: string[] = [];
     for (const word of named.map((word) => word.toLowerCase())) {
-      if (!contains(words, word)) {
+      if (!words.includes(word)) {
         words.push(word);
       }
     }
@@ -149,22 +143,27 @@ export function answer(covered: string[], named: string[], notice: string, blur:
   return Object.assign(base, {
     marks,
     blur_media: blur,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 export type Matching = {
   regex: boolean;
   whole_word: boolean;
   case: boolean;
 };
-
 const host = new Host();
-const picker = Picker.defaults();
-let currentTriggers: Pattern[] = [];
+const picker = new Picker();
+let currentTriggers: RegExp[] = [];
 /** The words as listed, with what didn't compile and why. */
-let listed: [string, { failure: string } | undefined][] = [];
+let listed: [
+  string,
+  (
+    | {
+        failure: string;
+      }
+    | undefined
+  ),
+][] = [];
 let probe = "";
-
 function matching(): Matching {
   return {
     regex: host.boolean("regex"),
@@ -172,7 +171,6 @@ function matching(): Matching {
     case: host.boolean("case"),
   };
 }
-
 function rebuild() {
   const how = matching();
   currentTriggers = [];
@@ -181,22 +179,21 @@ function rebuild() {
     const word = settingField(row, "word");
     if (word.trim().length === 0) continue;
     const regex = compile(word, how);
-    if (!failed(regex)) {
+    if (!isFailure(regex)) {
       currentTriggers.push(regex);
       listed.push([word, undefined]);
-    } else if (failed(regex)) {
+    } else if (isFailure(regex)) {
       const why = regex.failure;
       listed.push([word, failure(why)]);
     }
   }
 }
-
 function page() {
   const tried = [ui.row([ui.input("probe", "Type a message to see what is covered", probe)])];
   if (listed.length === 0) {
     tried.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "search",
           "No trigger words yet",
           "Add some above, then type here to see what is covered.",
@@ -205,8 +202,8 @@ function page() {
     );
   }
   for (const [word, state] of listed) {
-    const [said, tone] = failed(state) ? [ui.clip(state.failure, 60), "danger"] : ["Works", "success"];
-    tried.push(ui.row([ui.code(word), ui.at_end(ui.badge(said, tone))]));
+    const [said, tone] = isFailure(state) ? [ui.clip(state.failure, 60), "danger"] : ["Works", "success"];
+    tried.push(ui.row([ui.code(word), ui.atEnd(ui.badge(said, tone))]));
   }
   if (probe.trim().length !== 0 && listed.length !== 0) {
     const covered = found(probe, currentTriggers);
@@ -219,21 +216,19 @@ function page() {
       ),
     );
   }
-  const rows = [ui.row([ui.settings_form(["words"])])];
-  rows.push(...ui.group("Matching", [ui.row([ui.settings_form(["regex", "whole_word", "case"])])]));
+  const rows = [ui.row([ui.settingsForm(["words"])])];
+  rows.push(...ui.group("Matching", [ui.row([ui.settingsForm(["regex", "whole_word", "case"])])]));
   rows.push(
-    ...ui.group("What is covered", [ui.row([ui.settings_form(["cover", "notice", "blur_media", "own"])])]),
+    ...ui.group("What is covered", [ui.row([ui.settingsForm(["cover", "notice", "blur_media", "own"])])]),
   );
   rows.push(...picker.rows("Where trigger words are covered."));
   rows.push(...ui.group("Try it", tried));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(host);
   page();
 }
-
 function decorate(request: DecorateRequest) {
   if (request.body.length === 0 || currentTriggers.length === 0) return;
   if (request.own && !host.boolean("own")) return;
@@ -243,7 +238,6 @@ function decorate(request: DecorateRequest) {
   const covered = host.string("cover") === "message" ? segments(request.body) : clone(named);
   return answer(covered, named, host.string("notice"), host.boolean("blur_media"));
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   let redraw = false;
@@ -261,14 +255,13 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     picker.load(host);
     rebuild();
     refreshPage();

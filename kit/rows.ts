@@ -1,6 +1,6 @@
 import type { Fields } from "@yapfast/sdk";
 import type { Input } from "./input";
-import { type MemberBadge, own_colour } from "./look";
+import { type MemberBadge, ownColour } from "./look";
 import { Request } from "./request";
 import * as uiLib from "./ui";
 export const SLOT = "channel.rows";
@@ -57,7 +57,7 @@ export class RowMark {
   }
   badge(badge: MemberBadge) {
     if (this.badges.length < RowMark.BADGES) {
-      const value = badge.intoAnswer();
+      const value = badge.toAnswer();
       if (value) this.badges.push(value);
     }
     return this;
@@ -92,7 +92,7 @@ export class RowMark {
     return this;
   }
   withColour(colour: string) {
-    this.colour = own_colour(colour);
+    this.colour = ownColour(colour);
     return this;
   }
   withMuted(muted: boolean) {
@@ -104,7 +104,7 @@ export class RowMark {
     return this;
   }
   sectionColour(colour: string) {
-    this.section_colour = own_colour(colour);
+    this.section_colour = ownColour(colour);
     return this;
   }
   request() {

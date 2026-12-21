@@ -1,4 +1,4 @@
-import { Builder, asArray, asString, isEmpty, mapValue, noneOr, ok, size, test, type Fake } from "../src/helpers";
+import { Builder, asArray, asString, isEmpty, ok, size, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // Channel Tabs in the helper: the strip opens with the open room as its tab, the plus button and a channel's
 // menu add tabs, a tab's click and close move the open tab, keybinds cycle and close, the sidebar's channel
@@ -25,14 +25,12 @@ function strip(fake: Fake) {
 }
 
 function tab_rooms(fake: Fake) {
-  return mapValue(asArray(strip(fake).tabs), (tabs) => tabs.map((tab) => asString(tab.room) ?? "")) ?? [];
+  return asArray(strip(fake).tabs)?.map((tab) => asString(tab.room) ?? "") ?? [];
 }
 
 function active_room(fake: Fake) {
-  return mapValue(
-    (asArray(strip(fake).tabs) ?? []).find((tab) => tab.active === true),
-    (tab) => asString(tab.room) ?? "",
-  );
+  const matchedTab = (asArray(strip(fake).tabs) ?? []).find((tab) => tab.active === true);
+  return matchedTab == null ? null : (asString(matchedTab.room) ?? "");
 }
 
 async function select_room(fake: Fake, room, name) {
@@ -159,7 +157,8 @@ test("a_tab_is_bookmarked_and_the_bookmark_bar_and_look_follow_the_settings", as
     wider_tabs_and_bookmarks: true,
   });
   set = strip(fake);
-  assert(noneOr(asArray(set.bookmarks), isEmpty));
+  const value = asArray(set.bookmarks);
+  assert(value == null || isEmpty(value));
   assert.deepEqual(set.position, "bottom");
   assert.deepEqual(set.numbers, "right");
   assert.deepEqual(set.width_percent, 133);

@@ -1,33 +1,25 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_i64 as asInteger,
-  as_str as asString,
+  asInteger,
+  asString,
   clamp,
   clone,
-  contains_key as containsKey,
-  div_euclid as divEuclid,
-  drain,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  format,
-  get as getField,
-  has as hasField,
-  insert,
-  is_some_and as matchesValue,
-  range,
-  rem_euclid as remEuclid,
-  retain,
-  strip_prefix as stripPrefix,
+  getField,
+  hasField,
+  modulo as remEuclid,
+  filterInPlace,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
 import { Reaction } from "../../kit/message";
 import * as ui from "../../kit/ui";
-
 export function bare(id: string) {
   return id.split(":").at(-1) ?? id;
 }
-
 export function stamp(
   at: number,
   offsetMinutes: number,
@@ -37,19 +29,9 @@ export function stamp(
   monthFirst: boolean,
 ) {
   const total = Math.trunc(Math.trunc(at / 1000)) + offsetMinutes * 60;
-  const entry = [divEuclid(total, 86_400), remEuclid(total, 86_400)] as const;
+  const entry = [Math.floor(total / 86_400), remEuclid(total, 86_400)] as const;
   const [days, day] = entry;
-  const z = days + 719_468;
-  const era = divEuclid(z, 146_097);
-  const doe = remEuclid(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const d = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, d] = civilFromDays(days);
   const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
     Math.trunc(month - 1)
   ];
@@ -62,20 +44,19 @@ export function stamp(
     const hour = h4 % 12 === 0 ? 12 : h4 % 12;
     const ampm = h4 < 12 ? "AM" : "PM";
     if (seconds) {
-      clock = `${hour}:${format(m, "02")}:${format(s, "02")} ${ampm}`;
+      clock = `${hour}:${twoDigits(m)}:${twoDigits(s)} ${ampm}`;
     } else {
-      clock = `${hour}:${format(m, "02")} ${ampm}`;
+      clock = `${hour}:${twoDigits(m)} ${ampm}`;
     }
   } else if (seconds) {
-    clock = `${format(h4, "02")}:${format(m, "02")}:${format(s, "02")}`;
+    clock = `${twoDigits(h4)}:${twoDigits(m)}:${twoDigits(s)}`;
   } else {
-    clock = `${format(h4, "02")}:${format(m, "02")}`;
+    clock = `${twoDigits(h4)}:${twoDigits(m)}`;
   }
   if (!date) return clock;
   if (monthFirst) return `${name} ${d}, ${year}, ${clock}`;
   return `${d} ${name} ${year}, ${clock}`;
 }
-
 export class Stamp {
   message = "";
   key = "";
@@ -93,17 +74,15 @@ let us = false;
 
 /** The message whose dialog is open. */
 let currentOpen: string | undefined = undefined;
-
 function saveStamps() {
   return Math.trunc(clamp(integerSetting(host, "keep"), 100, 20_000));
 }
-
 function remember(reaction: Reaction, add: boolean) {
   const same = (s: Stamp) =>
     bare(s.message) === bare(reaction.message) &&
     s.key === reaction.key &&
     bare(s.person) === bare(reaction.person);
-  retain(currentStamps, (s) => !same(s));
+  filterInPlace(currentStamps, (s) => !same(s));
   if (add) {
     currentStamps.push(
       Object.assign(new Stamp(), {
@@ -116,7 +95,7 @@ function remember(reaction: Reaction, add: boolean) {
     const keep = saveStamps();
     if (currentStamps.length > keep) {
       const over = currentStamps.length - keep;
-      drain(currentStamps, range(0, over));
+      currentStamps.splice(0, over);
     }
   }
   if (host.boolean("remember_across_restarts")) {
@@ -124,9 +103,8 @@ function remember(reaction: Reaction, add: boolean) {
     putStored(host, "stamps", stamps);
   }
 }
-
 function lookup(person: string) {
-  if (containsKey(names, person) || asked.some((one) => one === person)) return;
+  if (Object.hasOwn(names, person) || asked.some((one) => one === person)) return;
   asked.push(person);
   const answer = host.ask(
     "people.get",
@@ -139,16 +117,14 @@ function lookup(person: string) {
     resolveName(person, answer);
   }
 }
-
 function resolveName(person: string, answer: Answer) {
   if (hasField(answer, "ok")) {
     const value = answer.ok;
     const text = (key: string) => asString(getField(value, key)) ?? "";
     const name = !!text("display_name")?.length ? text("display_name") : text("name");
-    insert(names, person, [name, text("username")]);
+    setField(names, person, [name, text("username")]);
   }
 }
-
 function dialog(message: string) {
   currentOpen = message;
   const mine = currentStamps.filter((s) => bare(s.message) === bare(message));
@@ -179,7 +155,7 @@ function dialog(message: string) {
   if (mine.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "clock",
           "No times for this message",
           "Only reactions added while Yapfast was open have a time; Discord does not say when an older one was added.",
@@ -189,7 +165,7 @@ function dialog(message: string) {
   }
   const keys: string[] = [];
   for (const one of mine) {
-    if (!keys.includes(asString(one.key))) {
+    if (!keys.includes(one.key)) {
       keys.push(one.key);
     }
   }
@@ -201,16 +177,15 @@ function dialog(message: string) {
       const nextName = !name?.length ? "Someone" : name;
       const who = !username?.length ? "" : `${username} at `;
       const sub = `${who}${stamp(one.at, offset, date, seconds, twelve, monthFirst)}`;
-      rows.push(ui.row([ui.list_row("", nextName, sub, true, [])]));
+      rows.push(ui.row([ui.listRow("", nextName, sub, true, [])]));
     }
   }
-  rows.push(ui.dialog_buttons(undefined, ["close", "Close"], "primary"));
+  rows.push(ui.dialogButtons(undefined, ["close", "Close"], "primary"));
   ui.dialog(ui.tree(rows));
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   if (host.boolean("remember_across_restarts")) {
     currentStamps = getStored(host, "stamps") ?? [];
   }
@@ -218,10 +193,10 @@ function activate(): undefined {
   if (reply != null && hasField(reply, "ok")) {
     const value = reply.ok;
     offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
-    us = matchesValue(asString(getField(value, "locale")), (l) => eqIgnoreAsciiCase(l, "en-us"));
+    const locale = asString(getField(value, "locale"));
+    us = locale != null && locale.toLowerCase() === "en-us".toLowerCase();
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let named = false;
@@ -230,7 +205,8 @@ function handleResults(ctx: Batch) {
       if (hasField(answer, "ok")) {
         const value = answer.ok;
         offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
-        us = matchesValue(asString(getField(value, "locale")), (l) => eqIgnoreAsciiCase(l, "en-us"));
+        const locale = asString(getField(value, "locale"));
+        us = locale != null && locale.toLowerCase() === "en-us".toLowerCase();
       }
     } else {
       const person = stripPrefix(tag, "who|");
@@ -257,17 +233,15 @@ function handleEvent(event: Event) {
     remember(reaction, add);
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu" && input.action === "times") {
     const target = input.target;
     dialog(target);
   } else if (input.kind === "widget" && input.slot === "dialog" && input.id === "close") {
     currentOpen = undefined;
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
   }
 }
-
 register({
   activate,
   input: handleInput,

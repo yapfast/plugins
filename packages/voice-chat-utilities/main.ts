@@ -1,7 +1,7 @@
 import { call, post, register, setting, type Moderate } from "@yapfast/sdk";
-import { reason as answerReason } from "../../kit/helpers";
+import { answerReason } from "../../kit/helpers";
 import { replies, value } from "../../kit/replies";
-import { person_id as personId, server_id as serverId } from "../../kit/text";
+import { personId, serverId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
 const actions = new Map([
@@ -37,7 +37,7 @@ function mention(room: string) {
     .map((person) => `<@${person.id}> `)
     .join("");
   if (!text) {
-    uiLib.toast_icon("There is nobody to mention", "close");
+    uiLib.toastIcon("There is nobody to mention", "close");
     return;
   }
   const open = value(call("rooms.selected"))?.id;
@@ -56,8 +56,8 @@ function progress(label: string, count: number) {
     } else done++;
     if (done + failed !== count || !setting("report", true)) return;
     if (failed)
-      uiLib.toast_icon(`${label} ${done}, Discord refused ${failed}: ${uiLib.clip(lastError, 80)}`, "close");
-    else uiLib.toast_icon(`${label} ${done} ${done === 1 ? "person" : "people"}`, "check");
+      uiLib.toastIcon(`${label} ${done}, Discord refused ${failed}: ${uiLib.clip(lastError, 80)}`, "close");
+    else uiLib.toastIcon(`${label} ${done} ${done === 1 ? "person" : "people"}`, "check");
   };
 }
 
@@ -80,13 +80,13 @@ function begin(room: string, action: string, channel?: string) {
   if (!label || (action === "move" && !channel)) return;
   const source = participants(room);
   if (!source) {
-    uiLib.toast_icon("Couldn't read who is in that channel", "close");
+    uiLib.toastIcon("Couldn't read who is in that channel", "close");
     return;
   }
   const includeSelf = action === "move" || setting("include_self", false);
   const targets = source.people.filter((person) => includeSelf || !person.own);
   if (!targets.length) {
-    uiLib.toast_icon("There is nobody to do that to", "close");
+    uiLib.toastIcon("There is nobody to do that to", "close");
     return;
   }
   const start = queue.length === 0;
@@ -112,7 +112,7 @@ function moveDialog(room: string) {
     )
     .map(({ id, name }) => ({ id, name }));
   if (!choices.length) {
-    uiLib.toast_icon("No other voice channel with people in it is listed", "close");
+    uiLib.toastIcon("No other voice channel with people in it is listed", "close");
     return;
   }
   moving = { room, target: choices[0].id, choices };
@@ -122,7 +122,7 @@ function moveDialog(room: string) {
       uiLib.row([uiLib.title("Move all")]),
       uiLib.row([uiLib.muted("Everyone in this channel, you too, is moved to the channel you pick.")]),
       uiLib.row([uiLib.dropdown("target", "Move to", names, names[0])]),
-      uiLib.dialog_buttons(["move_cancel", "Cancel"], ["move_go", "Move all"], "primary"),
+      uiLib.dialogButtons(["move_cancel", "Cancel"], ["move_go", "Move all"], "primary"),
     ]),
   );
 }
@@ -148,7 +148,7 @@ register({
     } else if (kind === "widget" && (id === "move_go" || id === "move_cancel")) {
       const move = moving;
       moving = undefined;
-      uiLib.clear_slot("dialog");
+      uiLib.clearSlot("dialog");
       if (id === "move_go") begin(move.room, "move", move.target.slice(move.target.lastIndexOf(":") + 1));
     }
   },

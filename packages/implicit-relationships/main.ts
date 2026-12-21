@@ -2,20 +2,15 @@ import { post, register, type Answer, type Json, type Reply } from "@yapfast/sdk
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_f64 as asNumber,
-  as_str as asString,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  map_or_else as mapOrElse,
-  parse as parseInteger,
-  partial_cmp as partialCmp,
-  reason as answerReason,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
-  to_owned as toOwned,
+  asArray,
+  asNumber,
+  asString,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  sortBy as sortByKey,
+  stripPrefix,
   truncate,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
@@ -41,7 +36,7 @@ export function ranked(users: Json[], sort: string, friends: boolean, most: numb
       return [person, score] as const;
     })
     .filter((value) => value != null);
-  out.sort((a, b) => partialCmp(b[1], a[1]) ?? "Equal");
+  out.sort((a, b) => b[1] - a[1]);
   truncate(out, most);
   return out;
 }
@@ -58,30 +53,24 @@ export function known(person: string, found: Json) {
     (asString(getField(found, "display_name")) || undefined) ??
     asString(getField(found, "name")) ??
     "Unknown user";
-  const avatar = mapOrElse(
-    filterValue(asString(getField(found, "avatar")), (avatar) => avatar.startsWith("https://")),
-    () => defaultAvatar(person),
-    toOwned,
-  );
+  const matchedAvatar = asString(getField(found, "avatar"));
+  const avatar =
+    (matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined) ??
+    defaultAvatar(person);
+  const matchedUsername = asString(getField(found, "username")) ?? asString(getField(found, "name"));
   return {
     id: person,
     name,
-    username:
-      filterValue(
-        asString(getField(found, "username")) ?? asString(getField(found, "name")),
-        (username) => username !== name,
-      ) ?? "",
+    username: (matchedUsername != null && matchedUsername !== name ? matchedUsername : undefined) ?? "",
     avatar,
   };
 }
-
 export type Person = {
   id: string;
   name: string;
   username: string;
   avatar: string;
 };
-
 const host = new Host();
 /** Everyone on the list, in its order. */
 let people: Person[] = [];
@@ -89,7 +78,6 @@ let people: Person[] = [];
 let search = "";
 /** The ids of the rows drawn, by their place. */
 let shown: string[] = [];
-
 function open() {
   search = "";
   ui.dialog(ui.tree([ui.row([ui.spinner("Asking Discord")])]));
@@ -126,7 +114,6 @@ function withPerson(person: string) {
     };
   }
 }
-
 function show(answer: Answer) {
   let users;
   if (answer !== "unsupported" && "ok" in answer) {
@@ -134,7 +121,7 @@ function show(answer: Answer) {
     users = asArray(getField(value, "users")) ?? [];
   } else if (hasField(answer, "error") || hasField(answer, "denied")) {
     const message = answerReason(answer);
-    ui.dialog(ui.tree([ui.row([ui.empty_state("users", "Couldn't ask Discord", message)])]));
+    ui.dialog(ui.tree([ui.row([ui.emptyState("users", "Couldn't ask Discord", message)])]));
     return;
   } else {
     return;
@@ -145,10 +132,7 @@ function show(answer: Answer) {
     host.boolean("friends"),
     Math.trunc(Math.min(100, Math.max(5, integerSetting(host, "most")))),
   );
-  people = nextRanked.map((item) => {
-    const person = item[0];
-    return withPerson(person);
-  });
+  people = nextRanked.map(([person]) => withPerson(person));
   if (!host.boolean("sort_by_affinity")) {
     sortByKey(people, (person) => person.name.toLowerCase());
   }
@@ -163,10 +147,10 @@ function draw() {
   );
   const rows = [ui.row([ui.title("Implicit Relationships")]), ui.row([ui.input("search", "Search", search)])];
   if (people.length === 0) {
-    rows.push(ui.row([ui.empty_state("users", "No one's around to play with Wumpus.", "")]));
+    rows.push(ui.row([ui.emptyState("users", "No one's around to play with Wumpus.", "")]));
   } else if (matching.length === 0) {
     rows.push(
-      ui.row([ui.empty_state("search", "Wumpus looked, but couldn't find anyone with that name.", "")]),
+      ui.row([ui.emptyState("search", "Wumpus looked, but couldn't find anyone with that name.", "")]),
     );
   } else {
     rows.push(ui.row([ui.caption(`Implicit: ${matching.length}`)]));
@@ -177,16 +161,15 @@ function draw() {
       rows.push(ui.row([ui.divider()]));
     }
     shown.push(person.id);
-    const item = ui.list_row(person.avatar, person.name, person.username, true, [
-      ui.icon_button(`profile.${index}`, "user", "Profile"),
-      ui.icon_button(`copy.${index}`, "copy", "Copy user ID"),
+    const item = ui.listRow(person.avatar, person.name, person.username, true, [
+      ui.iconButton(`profile.${index}`, "user", "Profile"),
+      ui.iconButton(`copy.${index}`, "copy", "Copy user ID"),
     ]);
     item.width = 32;
     rows.push(ui.row([item]));
   }
   ui.dialog(ui.tree(rows));
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -206,17 +189,19 @@ register({
         draw();
         return;
       }
-      const match = andThen(parseInteger(stripPrefix(id, "profile.")), (index) => shown[index]);
+      const matchedIndex = parseInteger(stripPrefix(id, "profile."));
+      const match = matchedIndex == null ? undefined : shown[matchedIndex];
       if (match != null) {
         const person = match;
-        const openProfile = ui.open_profile(person, undefined);
+        const openProfile = ui.openProfile(person, undefined);
         if (hasField(openProfile, "denied")) {
           const reason = answerReason(openProfile);
           ui.toast(`Couldn't open the profile: ${reason}`);
         }
         return;
       }
-      const selection = andThen(parseInteger(stripPrefix(id, "copy.")), (index) => shown[index]);
+      const matchedIndex2 = parseInteger(stripPrefix(id, "copy."));
+      const selection = matchedIndex2 == null ? undefined : shown[matchedIndex2];
       if (selection != null) {
         const person = selection;
         post("clipboard.write", {

@@ -4,7 +4,6 @@ import {
   asString,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   stringify,
@@ -84,7 +83,7 @@ function makeMarks(fake: Fake) {
 }
 
 function words(mark) {
-  return mapValue(asArray(mark?.badges), (list) => list.map((b) => asString(b.text) ?? "")) ?? [];
+  return asArray(mark?.badges)?.map((b) => asString(b.text) ?? "") ?? [];
 }
 
 test("the_open_servers_channels_wear_their_badges", async () => {
@@ -145,7 +144,7 @@ test("a_badge_turned_off_everywhere_takes_the_mark_away", async () => {
   await fake.change({ show_text: false, show_voice: false, show_nsfw: false, show_rules: false });
   const cleared = fake
     .called_with("ui.clear_rows")
-    .map((c) => mapValue(asString(c.room), String))
+    .map((c) => asString(c.room))
     .filter((x) => x != null);
   for (const room of [GENERAL, RULES, LOUNGE, SPICY]) {
     assert(includes(cleared, room), `${room} cleared: ${inspect(cleared)}`);
@@ -163,7 +162,7 @@ test("another_server_opening_marks_its_channels", async () => {
   assert.deepEqual(words(makeMarks(fake)[OTHER]), ["Text"]);
   const cleared = fake
     .called_with("ui.clear_rows")
-    .map((c) => mapValue(asString(c.room), String))
+    .map((c) => asString(c.room))
     .filter((x) => x != null);
   assert(includes(cleared, GENERAL), `the old server's marks go: ${inspect(cleared)}`);
 });

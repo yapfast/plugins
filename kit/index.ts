@@ -2,7 +2,7 @@ import { type Tree, type Event, type Fields } from "@yapfast/sdk";
 import type { Annotation } from "./look";
 import * as h from "./helpers";
 import { post } from "./host";
-import { own_colour } from "./look";
+import { ownColour } from "./look";
 import * as uiLib from "./ui";
 // The worker serializes drawing objects with JSON.stringify, including their
 // toJSON methods. Leave serialization to the worker instead of copying each frame.
@@ -10,21 +10,23 @@ export function drawingFields(value: { toJSON(): object }): Fields {
   return value as unknown as Fields;
 }
 export const TONES = ["normal", "muted", "accent", "success", "warning"];
-export function tone_or(tone: string, fallback: string) {
+export function toneOr(tone: string, fallback: string) {
   return TONES.includes(tone) ? tone : fallback;
 }
-export function none_if_blank(text: string, most: number) {
+export function noneIfBlank(text: string, most: number) {
   const trimmed = text.trim();
   return trimmed ? uiLib.clip(trimmed, most) : undefined;
 }
 export function redecorate() {
   post("ui.redecorate");
 }
-export function redecorate_members() {
+export function redecorateMembers() {
   post("ui.redecorate_members");
 }
-export function refresh_identity(person?: string) {
-  post("identity.refresh", { person });
+export function refreshIdentity(person?: string) {
+  post("identity.refresh", {
+    person,
+  });
 }
 export class DecorateRequest {
   room = "";
@@ -43,7 +45,6 @@ export class DecorateRequest {
     return this.first_of_group || !!this.previous_message.length;
   }
 }
-
 export class MemberRequest {
   server = "";
   room = "";
@@ -57,8 +58,8 @@ export class MemberRequest {
   permissions?: number | string;
   permissionBits() {
     return typeof this.permissions === "string"
-      ? (h.parse(this.permissions) ?? 0)
-      : (h.as_u64(this.permissions) ?? 0);
+      ? (h.parseInteger(this.permissions) ?? 0)
+      : (h.asUnsigned(this.permissions) ?? 0);
   }
 }
 export class Mark {
@@ -71,24 +72,29 @@ export class Mark {
   static MAX = 16;
   static MAX_CHARS = 200;
   static create(text: string, style: string) {
-    return Object.assign(new Mark(), { text, style });
+    return Object.assign(new Mark(), {
+      text,
+      style,
+    });
   }
   static link(text: string, url: string) {
-    return Object.assign(Mark.create(text, "link"), { url });
+    return Object.assign(Mark.create(text, "link"), {
+      url,
+    });
   }
   tip(tooltip: string) {
-    this.tooltip = none_if_blank(tooltip, 280);
+    this.tooltip = noneIfBlank(tooltip, 280);
     return this;
   }
   static coloured(text: string, colour: string) {
     return Mark.create(text, "colour").withColour(colour);
   }
   withColour(colour: string) {
-    this.colour = own_colour(colour);
+    this.colour = ownColour(colour);
     return this;
   }
   withBackground(colour: string) {
-    this.background = own_colour(colour);
+    this.background = ownColour(colour);
     return this;
   }
   usable() {
@@ -97,7 +103,9 @@ export class Mark {
 }
 export class AuthorBadge {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.look.length) delete result.look;
     if (!this.icon.length) delete result.icon;
     if (!this.images.length) delete result.images;
@@ -122,34 +130,33 @@ export class AuthorBadge {
   static create(text: string, tone: string) {
     return Object.assign(new AuthorBadge(), {
       text: uiLib.clip(text.trim(), AuthorBadge.MAX_CHARS),
-      tone: tone === "danger" ? tone : tone_or(tone, "accent"),
+      tone: tone === "danger" ? tone : toneOr(tone, "accent"),
     });
   }
   tip(tooltip: string) {
-    this.tooltip = none_if_blank(tooltip, 280);
+    this.tooltip = noneIfBlank(tooltip, 280);
     return this;
   }
   withColour(colour: string) {
-    this.colour = own_colour(colour);
+    this.colour = ownColour(colour);
     return this;
   }
   textColour(colour: string) {
-    this.text_colour = own_colour(colour);
+    this.text_colour = ownColour(colour);
     return this;
   }
   withLook(look: string) {
-    this.look = h.enumName(look);
+    this.look = h.wireName(look);
     return this;
   }
   withIcon(icon: string) {
-    if (uiLib.is_icon(icon)) {
+    if (uiLib.isIcon(icon)) {
       this.icon = icon;
     }
-
     return this;
   }
-  static icon_only(icon: string, tooltip: string, tone: string) {
-    if (uiLib.is_icon(icon)) return AuthorBadge.create("", tone).withIcon(icon).tip(tooltip);
+  static iconOnly(icon: string, tooltip: string, tone: string) {
+    if (uiLib.isIcon(icon)) return AuthorBadge.create("", tone).withIcon(icon).tip(tooltip);
   }
   usable() {
     return !!this.text.length || !!this.icon.length || !!this.images.length;
@@ -157,7 +164,9 @@ export class AuthorBadge {
 }
 export class BadgeImage {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.tooltip.length) delete result.tooltip;
     return result;
   }
@@ -165,12 +174,17 @@ export class BadgeImage {
   tooltip = "";
   static MAX = 24;
   static create(src: string, tooltip: string) {
-    return Object.assign(new BadgeImage(), { src, tooltip: uiLib.clip(tooltip.trim(), 120) });
+    return Object.assign(new BadgeImage(), {
+      src,
+      tooltip: uiLib.clip(tooltip.trim(), 120),
+    });
   }
 }
 export class Picture {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.text.length) delete result.text;
     if (!this.mention.length) delete result.mention;
     if (!this.after) delete result.after;
@@ -186,10 +200,16 @@ export class Picture {
   tooltip = "";
   static MAX = 16;
   static at_text(src: string, words: string) {
-    return Object.assign(new Picture(), { src, text: words });
+    return Object.assign(new Picture(), {
+      src,
+      text: words,
+    });
   }
   static at_mention(src: string, person: string) {
-    return Object.assign(new Picture(), { src, mention: person });
+    return Object.assign(new Picture(), {
+      src,
+      mention: person,
+    });
   }
   withAfter(after: boolean) {
     this.after = after;
@@ -200,13 +220,15 @@ export class Picture {
     return this;
   }
   tip(tooltip: string) {
-    this.tooltip = none_if_blank(tooltip, 280) ?? "";
+    this.tooltip = noneIfBlank(tooltip, 280) ?? "";
     return this;
   }
 }
 export class Tooltip {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.link.length) delete result.link;
     if (!this.mention.length) delete result.mention;
     return result;
@@ -216,10 +238,16 @@ export class Tooltip {
   text = "";
   static MAX = 16;
   static link(link: string, text: string) {
-    return Object.assign(new Tooltip(), { link, text: uiLib.clip(text.trim(), 280) });
+    return Object.assign(new Tooltip(), {
+      link,
+      text: uiLib.clip(text.trim(), 280),
+    });
   }
   static mention(person: string, text: string) {
-    return Object.assign(new Tooltip(), { mention: person, text: uiLib.clip(text.trim(), 280) });
+    return Object.assign(new Tooltip(), {
+      mention: person,
+      text: uiLib.clip(text.trim(), 280),
+    });
   }
 }
 export class EmojiSwap {
@@ -228,7 +256,9 @@ export class EmojiSwap {
   with_emoji?: string;
   static MAX = 64;
   static hide(emoji: string) {
-    return Object.assign(new EmojiSwap(), { emoji });
+    return Object.assign(new EmojiSwap(), {
+      emoji,
+    });
   }
   static text(emoji: string, with_: string) {
     return Object.assign(new EmojiSwap(), {
@@ -238,12 +268,18 @@ export class EmojiSwap {
     });
   }
   static picture(emoji: string, with_emoji: string) {
-    return Object.assign(new EmojiSwap(), { emoji, with: undefined, with_emoji });
+    return Object.assign(new EmojiSwap(), {
+      emoji,
+      with: undefined,
+      with_emoji,
+    });
   }
 }
 export class Decoration {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.marks.length) delete result.marks;
     if (!this.author.length) delete result.author;
     if (!this.pictures.length) delete result.pictures;
@@ -259,10 +295,12 @@ export class Decoration {
     if (!this.reactions.length) delete result.reactions;
     return result;
   }
-
   tree?: Tree;
-
-  annotation?: { text: string; tone: string; colour?: string };
+  annotation?: {
+    text: string;
+    tone: string;
+    colour?: string;
+  };
   marks: Mark[] = [];
   author: AuthorBadge[] = [];
   pictures: Picture[] = [];
@@ -278,27 +316,44 @@ export class Decoration {
   reactions: ReactionChip[] = [];
   static BLUR_LABEL_CHARS = 24;
   static blurred(label: string) {
-    return Object.assign(new Decoration(), { blur_media: true, blur_label: label });
+    return Object.assign(new Decoration(), {
+      blur_media: true,
+      blur_label: label,
+    });
   }
   static hidden_with_placeholder() {
-    return Object.assign(new Decoration(), { hide: true, collapse: true });
+    return Object.assign(new Decoration(), {
+      hide: true,
+      collapse: true,
+    });
   }
   static annotation(text: string, tone: string) {
-    return Object.assign(new Decoration(), { annotation: { text: uiLib.clip(text, 280), tone } });
+    return Object.assign(new Decoration(), {
+      annotation: {
+        text: uiLib.clip(text, 280),
+        tone,
+      },
+    });
   }
   static annotated(annotation: Annotation) {
-    return Object.assign(new Decoration(), { annotation: annotation.intoValue() });
+    return Object.assign(new Decoration(), {
+      annotation: annotation.toValue(),
+    });
   }
   annotationColour(colour: string) {
-    const code = own_colour(colour);
+    const code = ownColour(colour);
     if (this.annotation && code) this.annotation.colour = code;
     return this;
   }
   static card(tree: Tree) {
-    return Object.assign(new Decoration(), { tree });
+    return Object.assign(new Decoration(), {
+      tree,
+    });
   }
   static author(badges: Iterable<AuthorBadge>) {
-    return Object.assign(new Decoration(), { author: [...badges] });
+    return Object.assign(new Decoration(), {
+      author: [...badges],
+    });
   }
   isEmpty() {
     return (
@@ -318,20 +373,20 @@ export class Decoration {
       !this.reactions.length
     );
   }
-  intoAnswer() {
-    h.retain(this.marks, (item) => item.usable());
+  toAnswer() {
+    h.filterInPlace(this.marks, (item) => item.usable());
     h.truncate(this.marks, Mark.MAX);
-    h.retain(this.author, (item) => item.usable());
+    h.filterInPlace(this.author, (item) => item.usable());
     h.truncate(this.author, AuthorBadge.MAX);
     h.truncate(this.pictures, Picture.MAX);
     h.truncate(this.tooltips, Tooltip.MAX);
     h.truncate(this.emoji, EmojiSwap.MAX);
     this.blur_label = this.blur_media ? uiLib.clip(this.blur_label.trim(), Decoration.BLUR_LABEL_CHARS) : "";
     this.collapse &&= this.hide;
-    h.retain(this.replace, (item) => item.usable());
+    h.filterInPlace(this.replace, (item) => item.usable());
     h.truncate(this.replace, TextSwap.MAX);
     for (const swap of this.replace) swap.to = uiLib.clip(swap.to, TextSwap.TO_CHARS);
-    h.retain(this.reactions, (item) => item.usable());
+    h.filterInPlace(this.reactions, (item) => item.usable());
     h.truncate(this.reactions, ReactionChip.MAX);
     if (this.isEmpty()) {
       return undefined;
@@ -342,7 +397,9 @@ export class Decoration {
 }
 export class ReactionChip {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.avatars.length) delete result.avatars;
     if (!this.text.length) delete result.text;
     if (!this.tooltip.length) delete result.tooltip;
@@ -356,19 +413,20 @@ export class ReactionChip {
   static AVATARS = 8;
   static TEXT_CHARS = 24;
   static create(key: string) {
-    return Object.assign(new ReactionChip(), { key });
+    return Object.assign(new ReactionChip(), {
+      key,
+    });
   }
   withAvatar(address: string) {
     const url = address.trim();
     if (
-      h.len(this.avatars) < ReactionChip.AVATARS &&
-      (h.starts_with(url, "https://cdn.discordapp.com/") ||
-        h.starts_with(url, "https://media.discordapp.net/") ||
-        h.starts_with(url, "emoji:"))
+      this.avatars.length < ReactionChip.AVATARS &&
+      (url.startsWith("https://cdn.discordapp.com/") ||
+        url.startsWith("https://media.discordapp.net/") ||
+        url.startsWith("emoji:"))
     ) {
       this.avatars.push(url);
     }
-
     return this;
   }
   withText(text: string) {
@@ -376,7 +434,7 @@ export class ReactionChip {
     return this;
   }
   withTooltip(tooltip: string) {
-    this.tooltip = (h.lines(tooltip).next() ?? "").trim();
+    this.tooltip = (h.lines(tooltip)[0] ?? "").trim();
     return this;
   }
   usable() {
@@ -390,10 +448,13 @@ export class TextSwap {
   static FROM_CHARS = 500;
   static TO_CHARS = 4_000;
   static create(from: string, to: string) {
-    return Object.assign(new TextSwap(), { from, to });
+    return Object.assign(new TextSwap(), {
+      from,
+      to,
+    });
   }
   usable() {
-    return !!this.from.length && h.chars(this.from).count() <= TextSwap.FROM_CHARS;
+    return !!this.from.length && Array.from(this.from).length <= TextSwap.FROM_CHARS;
   }
 }
 export class ProfileOpen {

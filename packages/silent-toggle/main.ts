@@ -51,20 +51,20 @@ function set(room: string, on: boolean) {
 
 function draw() {
   if (!host.boolean("show_button")) {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
     return;
   }
   const on = isOn(currentRoom);
   let button;
   if (on) {
-    button = uiLib.icon_button("toggle", "bell", "Disable Silent Message");
+    button = uiLib.iconButton("toggle", "bell", "Disable Silent Message");
   } else {
-    const off = uiLib.icon_button("toggle", "bell-off", "Enable Silent Message");
+    const off = uiLib.iconButton("toggle", "bell-off", "Enable Silent Message");
     off.tone = "danger";
     off.selected = true;
     button = off;
   }
-  uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+  uiLib.setSlot("composer", uiLib.tree([uiLib.row([button])]));
 }
 
 function handleResults(ctx: Batch) {

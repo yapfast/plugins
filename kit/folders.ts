@@ -1,8 +1,8 @@
 import type { RailEntry } from "@yapfast/sdk";
-import { own_colour } from "./look";
+import { ownColour } from "./look";
 import { Request } from "./request";
 import { clip } from "./ui";
-import { clone, get } from "./helpers";
+import { clone, getField } from "./helpers";
 import { answer } from "./request";
 import type { Answer } from "@yapfast/sdk";
 export function read(reply: Answer) {
@@ -14,7 +14,7 @@ export function folders() {
   return Request.create("servers.folders", {});
 }
 export function changed(payload: unknown): RailEntry[] | undefined {
-  const entries = get(payload, "entries");
+  const entries = getField(payload, "entries");
   if (Array.isArray(entries)) return clone(entries);
 }
 export function arrange(entries: RailEntry[]) {
@@ -29,7 +29,7 @@ export function clean(entry: RailEntry) {
     folder: {
       ...folder,
       name: name || undefined,
-      colour: folder.colour == null ? undefined : own_colour(folder.colour),
+      colour: folder.colour == null ? undefined : ownColour(folder.colour),
     },
   };
 }
@@ -39,7 +39,7 @@ export function servers(list: RailEntry[]) {
 export function find(list: RailEntry[], id: string) {
   return list.find((entry) => entry.folder?.id === id);
 }
-export function folder_of_target(target: string) {
+export function folderOfTarget(target: string) {
   const prefix = "discord-folder:";
   const text = target.trim();
   if (text.startsWith(prefix)) return text.slice(prefix.length) || undefined;

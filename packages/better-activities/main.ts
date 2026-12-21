@@ -1,30 +1,24 @@
+import { validIndex } from "../../kit/collections";
 import { post, register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import { MemberRequest } from "../../kit/index";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  equal,
-  get as getField,
-  has as hasField,
+  asString,
+  getField,
+  hasField,
   hydrate,
-  insert,
-  iter as sequence,
-  parse as parseInteger,
-  position as findPosition,
-  remove,
-  retain,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
+  parseInteger,
+  filterInPlace,
+  sortBy as sortByKey,
+  stripPrefix,
   truncate,
+  addUnique,
 } from "../../kit/helpers";
 import { Host, getStored, putStored } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const FRESH_MS = 3000;
 
 /** The member list's line, `Playing Factorio` or `Listening to Spotify`, as what it is and its name; a custom status is no activity. */
@@ -48,10 +42,7 @@ export function readLine(line: string) {
 export function badge(activities: [string, string][], specialFirst: boolean, names: boolean) {
   const sorted = [...activities];
   if (specialFirst) {
-    sortByKey(sorted, (item) => {
-      const kind = item[0];
-      return !Kind.special(kind);
-    });
+    sortByKey(sorted, ([kind]) => !Kind.special(kind));
   }
   const first = sorted?.[0];
   if (first == null) return;
@@ -64,10 +55,7 @@ export function badge(activities: [string, string][], specialFirst: boolean, nam
 export function badgeParts(activities: [string, string][], specialFirst: boolean, names: boolean) {
   const sorted = [...activities];
   if (specialFirst) {
-    sortByKey(sorted, (item) => {
-      const kind = item[0];
-      return !Kind.special(kind);
-    });
+    sortByKey(sorted, ([kind]) => !Kind.special(kind));
   }
   const first = sorted?.[0];
   if (first == null) return;
@@ -88,7 +76,6 @@ export function badgeParts(activities: [string, string][], specialFirst: boolean
   }
   return [Kind.withIcon(first[0]) ?? "", text] as const;
 }
-
 export class Person {
   toJSON() {
     const result: Partial<this> = {
@@ -103,9 +90,7 @@ export class Person {
   /** Their avatar's address, for the pickers' pictures; empty for none. */
   avatar = "";
 }
-
 const host = new Host();
-
 let started = false;
 /** The member list's lines by person. */
 let lines: Record<string, string> = Object.create(null);
@@ -121,17 +106,15 @@ let ignoredActivities: string[] = [];
 let currentFriends: Person[] = [];
 let pickPerson = "";
 let pickActivity = "";
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   ignoredPeople = getStored(host, "ignored_people") ?? [];
   ignoredActivities = getStored(host, "ignored_activities") ?? [];
   drawPage();
 }
-
 function readMembers() {
   if (unsupported || fresh) return;
   fresh = true;
@@ -163,7 +146,7 @@ function readMembers() {
         if (activity != null) {
           const name = activity[1];
           if (currentSeen.length < 64) {
-            insert(currentSeen, name);
+            addUnique(currentSeen, name);
           }
         }
         lines[nextId] = line;
@@ -173,18 +156,15 @@ function readMembers() {
     unsupported = true;
   }
 }
-
 function isIgnored(person: string) {
   return ignoredPeople.some((ignored) => (discordId(ignored.id) ?? ignored.id) === person);
 }
-
 function wanted(kind: string, name: string) {
   return (
     host.boolean(Kind.setting(kind) ?? "") &&
-    !ignoredActivities.some((ignored) => eqIgnoreAsciiCase(ignored, name))
+    !ignoredActivities.some((ignored) => ignored.toLowerCase() === name.toLowerCase())
   );
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "friends" && answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
     currentFriends = answer.ok
@@ -205,7 +185,7 @@ function handleReply(tag: string, answer: Answer) {
 }
 /** The plugin's page: its settings in two cards (the member list, which activities get a mark), then who and what is left out, as list rows with Remove, each with a picker to add to it. */
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Member list", [form(["member_list", "names", "special_first", "bots"])]);
   rows.push(
     ...ui.group("Which activities get an icon", [
@@ -214,14 +194,14 @@ function drawPage() {
   );
   const people = ignoredPeople.map((person, index) =>
     ui.row([
-      ui.list_row(person.avatar, person.name, "", true, [ui.ghost(`remove.people.${index}`, "Remove")]),
+      ui.listRow(person.avatar, person.name, "", true, [ui.ghost(`remove.people.${index}`, "Remove")]),
     ]),
   );
   if (people.length === 0) {
     rows.push(
       ...ui.group("People left out", [
         ui.row([
-          ui.empty_state(
+          ui.emptyState(
             "users",
             "Nobody is left out",
             "Everyone's activities show. Pick someone below, or right-click them: Hide their activity icons.",
@@ -237,26 +217,24 @@ function drawPage() {
     rows.push(ui.row([ui.muted("Your friends and the open member list appear here to pick from.")]));
   } else {
     const options = candidates.map((person) => [person.name, person.avatar]);
-    const chosen = candidates.some((person) => person.name === pickPerson)
-      ? pickPerson
-      : asString(options[0][0]);
+    const chosen = candidates.some((person) => person.name === pickPerson) ? pickPerson : options[0][0];
     rows.push(
       ui.row([
-        ui.setting_with("Leave someone out", "", [
-          ui.picker_with_icons("pick.people", "", options, chosen),
+        ui.settingWith("Leave someone out", "", [
+          ui.pickerWithIcons("pick.people", "", options, chosen),
           ui.small(ui.secondary("add.people", "Add")),
         ]),
       ]),
     );
   }
   const activities = ignoredActivities.map((name, index) =>
-    ui.row([ui.list_row("", name, "", false, [ui.ghost(`remove.activities.${index}`, "Remove")])]),
+    ui.row([ui.listRow("", name, "", false, [ui.ghost(`remove.activities.${index}`, "Remove")])]),
   );
   if (activities.length === 0) {
     rows.push(
       ...ui.group("Activities left out", [
         ui.row([
-          ui.empty_state(
+          ui.emptyState(
             "inbox",
             "No activities are left out",
             "Every activity shows. Pick one below to hide it everywhere.",
@@ -276,20 +254,19 @@ function drawPage() {
     const chosen = seen.includes(pickActivity) ? pickActivity : seen[0];
     rows.push(
       ui.row([
-        ui.setting_with("Leave an activity out", "", [
+        ui.settingWith("Leave an activity out", "", [
           ui.dropdown("pick.activities", "", seen, chosen),
           ui.small(ui.secondary("add.activities", "Add")),
         ]),
       ]),
     );
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function personCandidates() {
   const all = [...currentFriends];
   for (const [id, name] of Object.entries(currentNames)) {
-    if (!all.some((person) => equal(discordId(person.id) ?? person.id, id))) {
+    if (!all.some((person) => (discordId(person.id) ?? person.id) === id)) {
       all.push(
         Object.assign(new Person(), {
           id: `discord:${id}`,
@@ -299,18 +276,16 @@ function personCandidates() {
       );
     }
   }
-  retain(all, (person) => !isIgnored(discordId(person.id) ?? person.id));
+  filterInPlace(all, (person) => !isIgnored(discordId(person.id) ?? person.id));
   sortByKey(all, (person) => person.name.toLowerCase());
   truncate(all, 64);
   return all;
 }
-
 function saveLists() {
   putStored(host, "ignored_people", ignoredPeople);
   putStored(host, "ignored_activities", ignoredActivities);
   drawPage();
 }
-
 function pageInput(id: string, value: string) {
   if (id === "#opened") {
     readMembers();
@@ -338,26 +313,27 @@ function pageInput(id: string, value: string) {
       saveLists();
     }
   } else {
-    const match = andThen(stripPrefix(id, "remove.people."), (index) => parseInteger(index));
+    const matchedIndex = stripPrefix(id, "remove.people.");
+    const match = matchedIndex == null ? undefined : parseInteger(matchedIndex);
     if (match != null) {
       const index = match;
       if (index < ignoredPeople.length) {
-        remove(ignoredPeople, index);
+        ignoredPeople.splice(index, 1);
         saveLists();
       }
     } else {
-      const candidate = andThen(stripPrefix(id, "remove.activities."), (index) => parseInteger(index));
+      const matchedIndex2 = stripPrefix(id, "remove.activities.");
+      const candidate = matchedIndex2 == null ? undefined : parseInteger(matchedIndex2);
       if (candidate != null) {
         const index = candidate;
         if (index < ignoredActivities.length) {
-          remove(ignoredActivities, index);
+          ignoredActivities.splice(index, 1);
           saveLists();
         }
       }
     }
   }
 }
-
 function onMember(request: MemberRequest) {
   start();
   if (!host.boolean("member_list") || (request.bot && host.boolean("bots"))) return;
@@ -371,15 +347,13 @@ function onMember(request: MemberRequest) {
   const badge = badgeParts([[kind, name]], host.boolean("special_first"), host.boolean("names"));
   if (!badge) return;
   const [icon, text] = badge;
-  return MemberBadge.create(text, "success").withIcon(icon).withLook("Plain").intoAnswer();
+  return MemberBadge.create(text, "success").withIcon(icon).withLook("Plain").toAnswer();
 }
-
 function handleTimer(tag: string) {
   if (tag === "stale") {
     fresh = false;
   }
 }
-
 function handleResults(batch: Batch) {
   start();
   const answers = host.absorb(batch);
@@ -390,7 +364,6 @@ function handleResults(batch: Batch) {
     handleReply(tag, answer);
   }
 }
-
 export class Kind {
   static of(kind: string, name: string) {
     if (kind === "listening" && name === "Spotify") return "Spotify";
@@ -436,7 +409,6 @@ export class Kind {
     return kind === "Spotify" || kind === "Streaming";
   }
 }
-
 register({
   member_decorate(request) {
     return onMember(hydrate(new MemberRequest(), request));
@@ -449,8 +421,8 @@ register({
     if (input.kind === "menu" && input.action === "hide") {
       const target = input.target;
       const id = discordId(target) ?? target;
-      const index = findPosition(sequence(ignoredPeople), (person) =>
-        equal(discordId(person.id) ?? person.id, id),
+      const index = validIndex(
+        ignoredPeople.findIndex((person) => (discordId(person.id) ?? person.id) === id),
       );
       if (index != null) {
         ignoredPeople.splice(index, 1);

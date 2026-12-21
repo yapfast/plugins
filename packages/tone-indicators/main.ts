@@ -110,7 +110,7 @@ function decorate(request: DecorateRequest) {
     });
     answer.annotation = Decoration.annotation(line.join(" · "), "muted").annotation;
   }
-  return answer.intoAnswer();
+  return answer.toAnswer();
 }
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
@@ -123,7 +123,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     if (batch.results.length) handleResults(batch);

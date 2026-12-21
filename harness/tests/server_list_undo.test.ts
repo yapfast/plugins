@@ -7,7 +7,6 @@ import {
   occurrences,
   ok,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -48,7 +47,7 @@ async function start(settings) {
 }
 
 function undo_offered(fake: Fake) {
-  return someValue(fake.slots.banner, (toast) => includes(words(toast), "Your server list changed."));
+  return fake.slots.banner != null && includes(words(fake.slots.banner), "Your server list changed.");
 }
 
 test("a_drop_offers_undo_which_sends_the_old_list_back_once", async () => {
@@ -98,8 +97,9 @@ test("a_refused_undo_says_so", async () => {
   await fake.folders_change([lone("3"), lone("1"), folder("7", "Games", null, ["2"])]);
   await fake.click("banner", "undo", "");
   await fake.finish("servers.arrange", denied("refused"));
+  const matchedValue = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "Couldn't put your server list back")),
+    matchedValue != null && includes(matchedValue, "Couldn't put your server list back"),
     `${inspect(fake.toasts)}`,
   );
 });
@@ -210,10 +210,8 @@ test("undo_refuses_when_another_client_changed_the_list", async () => {
   fake.api.rail = [lone("1"), folder("7", "Renamed", null, ["2", "3"])];
   await fake.click("banner", "undo", "");
   assert(isEmpty(fake.called_with("servers.arrange")), `nothing sent over the other change`);
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "Couldn't undo")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue2 = fake.toasts.at(-1);
+  assert(matchedValue2 != null && includes(matchedValue2, "Couldn't undo"), `${inspect(fake.toasts)}`);
 });
 
 test("undo_says_so_when_a_server_was_joined", async () => {
@@ -222,10 +220,8 @@ test("undo_says_so_when_a_server_was_joined", async () => {
   fake.api.rail = [lone("1"), lone("9"), folder("7", "Games", null, ["2", "3"])];
   await fake.click("banner", "undo", "");
   assert(isEmpty(fake.called_with("servers.arrange")));
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "joined or left")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue3 = fake.toasts.at(-1);
+  assert(matchedValue3 != null && includes(matchedValue3, "joined or left"), `${inspect(fake.toasts)}`);
 });
 
 test("the_colour_goes_on_the_list_as_it_is_now", async () => {

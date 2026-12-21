@@ -4,7 +4,6 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   stringify,
@@ -41,7 +40,7 @@ async function makeFake() {
 
 async function sent(fake: Fake, body) {
   const outcome = await fake.send(ROOM, body);
-  return mapValue(asString(outcome?.changed?.draft?.body), String) ?? (() => "unchanged")();
+  return asString(outcome?.changed?.draft?.body) ?? (() => "unchanged")();
 }
 
 function local(hours, minutes) {

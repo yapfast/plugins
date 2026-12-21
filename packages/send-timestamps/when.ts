@@ -1,50 +1,16 @@
+import { civilFromDays, daysFromCivil } from "../../kit/calendar";
 import {
-  div_euclid as floorDiv,
-  rem_euclid as modulo,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_digit as isAsciiDigit,
-  parse as parseInteger,
-  requireValue,
-  is_some_and as matchesValue,
-  is_ascii_uppercase as isAsciiUppercase,
-  propagate,
+  modulo,
+  isAsciiAlphanumeric,
+  isAsciiDigit,
+  parseInteger,
+  isAsciiUppercase,
   clone,
-  get as getField,
-  contains,
-  range,
-  ok as success,
-  map as mapValue,
-  is_whitespace as isWhitespace,
+  isWhitespace,
   find as findItem,
-  split_once as splitOnce,
-  failed,
-  len as lengthOf,
-  format as formatNumber,
+  splitOnce,
+  isFailure,
 } from "../../kit/helpers";
-
-export function daysFromCivil(year: number, month: number, day: number) {
-  const nextYear = month <= 2 ? year - 1 : year;
-  const era = floorDiv(nextYear, 400);
-  const yoe = nextYear - era * 400;
-  const doy = Math.trunc((153 * ((month + 9) % 12) + 2) / 5) + day - 1;
-  const doe = yoe * 365 + Math.trunc(yoe / 4) - Math.trunc(yoe / 100) + doy;
-  return era * 146_097 + doe - 719_468;
-}
-
-export function civilFromDays(days: number) {
-  const z = days + 719_468;
-  const era = floorDiv(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  return [yoe + era * 400 + Number(month <= 2), Math.trunc(month), Math.trunc(day)];
-}
-
 export function daysInMonth(year: number, month: number) {
   if (month === 1 || month === 3 || month === 5 || month === 7 || month === 8 || month === 10 || month === 12)
     return 31;
@@ -52,7 +18,6 @@ export function daysInMonth(year: number, month: number) {
   if ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) return 29;
   return 28;
 }
-
 export function validDate(year: number, month: number, day: number) {
   return (
     month >= 1 &&
@@ -67,7 +32,7 @@ export function validDate(year: number, month: number, day: number) {
 /** The calendar at `unix` seconds, `offset` minutes east of UTC. */
 export function civil(unix: number, offset: number) {
   const local = unix + offset * 60;
-  const days = floorDiv(local, 86_400);
+  const days = Math.floor(local / 86_400);
   const secs = modulo(local, 86_400);
   const [year, month, day] = civilFromDays(days);
   return Object.assign(new Civil(), {
@@ -109,7 +74,6 @@ export const MONTHS = [
 ];
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const FORMATS = ["R", "t", "T", "d", "s", "S", "D", "f", "F"];
-
 export function markdown(unix: number, format: string) {
   if (format.length === 0) return `<t:${unix}>`;
   return `<t:${unix}:${format}>`;
@@ -177,19 +141,12 @@ export function relative(seconds: number) {
   if (future) return `in ${words}`;
   return `${words} ago`;
 }
-
 export function ws(c: string) {
   return c === " " || c === "\t";
 }
-
 export function word(c: string) {
   return isAsciiAlphanumeric(c) || c === "_";
 }
-
-export function atChar(s: string[], i: number) {
-  return s[i];
-}
-
 export function digit(c: string | undefined) {
   return c != null && isAsciiDigit(c);
 }
@@ -197,78 +154,70 @@ export function digit(c: string | undefined) {
 /** Up to `max` digits from `i`, at least `min`: how many. */
 export function digits(s: string[], i: number, min: number, max: number) {
   let n = 0;
-  while (n < max && digit(atChar(s, i + n))) {
+  while (n < max && digit(s[i + n])) {
     n += 1;
   }
   return n >= min ? n : undefined;
 }
-
 export function number(s: string[], i: number, n: number) {
   return parseInteger(s.slice(i, i + n).join("")) ?? 0;
 }
 
 /** BetterDiscord's time: `5:30`, `5 pm`, `5:30pm`; not `17` alone, not inside a word. */
 export function timeAt(s: string[], i: number, prev: string | undefined) {
-  try {
-    if (prev != null && (word(prev) || prev === "." || prev === ":")) return;
-    const hourDigits = requireValue(digits(s, i, 1, 2));
-    const hours = number(s, i, hourDigits);
-    let k = i + hourDigits;
-    let minutes = undefined;
-    if (atChar(s, k) === ":" && digits(s, k + 1, 2, 2) != null) {
-      const after = atChar(s, k + 3);
-      const secondsFollow = after === ":" && digit(atChar(s, k + 4));
-      if (!digit(after) && !secondsFollow) {
-        minutes = number(s, k + 1, 2);
-        k += 3;
-      }
+  if (prev != null && (word(prev) || prev === "." || prev === ":")) return;
+  const hourDigits = digits(s, i, 1, 2);
+  if (hourDigits == null) return;
+  const hours = number(s, i, hourDigits);
+  let k = i + hourDigits;
+  let minutes = undefined;
+  if (s[k] === ":" && digits(s, k + 1, 2, 2) != null) {
+    const after = s[k + 3];
+    const secondsFollow = after === ":" && digit(s[k + 4]);
+    if (!digit(after) && !secondsFollow) {
+      minutes = number(s, k + 1, 2);
+      k += 3;
     }
-    let meridiem = undefined;
-    let end = k;
-    let q = k;
-    const spaced = matchesValue(atChar(s, q), ws);
-    if (spaced) {
-      q += 1;
-    }
-    const entry = [atChar(s, q), atChar(s, q + 1)] as const;
-    if (entry[0] != null && entry[1] != null) {
-      const [a, m] = entry;
-      if (
-        !!(["a", "A", "p"].includes(a) || a === "P") &&
-        !!(m === "m" || m === "M") &&
-        !matchesValue(atChar(s, q + 2), word)
-      ) {
-        let r = q + 2;
-        let greeting = false;
-        if (spaced && a === "a" && m === "m" && matchesValue(atChar(s, r), ws)) {
-          while (matchesValue(atChar(s, r), ws)) {
-            r += 1;
-          }
-          greeting = matchesValue(
-            atChar(s, r),
-            (c) => isAsciiUppercase(c) || !!["\u{c4}", "\u{d6}", "\u{dc}"].includes(c),
-          );
-        }
-        if (!greeting) {
-          meridiem = !!(a === "p" || a === "P");
-          end = q + 2;
-        }
-      }
-    }
-    if (minutes == null && meridiem == null) return;
-    return [
-      end,
-      Object.assign(new Clock(), {
-        hours,
-        minutes: minutes ?? 0,
-        meridiem,
-      }),
-    ] as const;
-  } catch (error) {
-    return propagate(error);
   }
+  let meridiem = undefined;
+  let end = k;
+  let q = k;
+  const value = s[q];
+  const spaced = value != null && ws(value);
+  if (spaced) {
+    q += 1;
+  }
+  const entry = [s[q], s[q + 1]] as const;
+  if (entry[0] != null && entry[1] != null) {
+    const [a, m] = entry;
+    if (!!(["a", "A", "p"].includes(a) || a === "P") && !!(m === "m" || m === "M") && !word(s[q + 2])) {
+      let r = q + 2;
+      let greeting = false;
+      if (spaced && a === "a" && m === "m" && ws(s[r])) {
+        while (ws(s[r])) {
+          r += 1;
+        }
+        const matchedValue = s[r];
+        greeting =
+          matchedValue != null &&
+          (isAsciiUppercase(matchedValue) || !!["\u{c4}", "\u{d6}", "\u{dc}"].includes(matchedValue));
+      }
+      if (!greeting) {
+        meridiem = !!(a === "p" || a === "P");
+        end = q + 2;
+      }
+    }
+  }
+  if (minutes == null && meridiem == null) return;
+  return [
+    end,
+    Object.assign(new Clock(), {
+      hours,
+      minutes: minutes ?? 0,
+      meridiem,
+    }),
+  ] as const;
 }
-
 export function sep(c: string | undefined) {
   return !!((c != null && c === ".") || (c != null && c === "/") || (c != null && c === "-"));
 }
@@ -318,7 +267,7 @@ export function dateAt(s: string[], i: number, prev: string | undefined) {
       const min = nextItem[1][0];
       const max = nextItem[1][1];
       if (index > 0) {
-        const c = atChar(s, nextAt);
+        const c = s[nextAt];
         if (!(trailingDot ? c === "." : sep(c))) {
           ok = false;
           break;
@@ -336,17 +285,17 @@ export function dateAt(s: string[], i: number, prev: string | undefined) {
     }
     if (!ok) continue;
     if (trailingDot) {
-      if (atChar(s, nextAt) !== ".") continue;
+      if (s[nextAt] !== ".") continue;
       nextAt += 1;
     }
-    const next = atChar(s, nextAt);
-    if (matchesValue(next, word) || (sep(next) && next !== "-" && digit(atChar(s, nextAt + 1)))) continue;
-    const third = clone(getField(parts, 2));
+    const next = s[nextAt];
+    if ((next != null && word(next)) || (sep(next) && next !== "-" && digit(s[nextAt + 1]))) continue;
+    const third = clone(parts[2]);
     return [
       nextAt,
       Object.assign(new Written(), {
-        first: clone(parts[0]),
-        second: clone(parts[1]),
+        first: parts[0],
+        second: parts[1],
         third,
       }),
     ] as const;
@@ -380,7 +329,6 @@ export const WORDS = [
   ["yrs", "Year"],
   ["yr", "Year"],
 ];
-
 export function matchesWord(s: string[], i: number, wordText: string) {
   const w = Array.from(wordText);
   return (
@@ -391,61 +339,58 @@ export function matchesWord(s: string[], i: number, wordText: string) {
 }
 
 /** One part of a length of time: `5 min`, `2h`, `3 days`. */
-export function partAt(s: string[], i: number) {
-  try {
-    const n = requireValue(digits(s, i, 1, 12));
-    const amount = number(s, i, n);
-    let k = i + n;
-    let spaces = k;
-    while (matchesValue(atChar(s, spaces), ws)) {
-      spaces += 1;
-    }
-    for (const [w, unit] of WORDS) {
-      if (matchesWord(s, spaces, w) && !matchesValue(atChar(s, spaces + w.length), word))
-        return [spaces + w.length, amount, unit];
-    }
-    let nextUnit;
-    const selectedAtChar = atChar(s, k);
-    if (selectedAtChar != null && selectedAtChar === "s") {
-      nextUnit = "Second";
-    } else if (selectedAtChar != null && selectedAtChar === "m") {
-      nextUnit = "Minute";
-    } else if (selectedAtChar != null && selectedAtChar === "h") {
-      nextUnit = "Hour";
-    } else if (selectedAtChar != null && selectedAtChar === "d") {
-      nextUnit = "Day";
-    } else if (selectedAtChar != null && selectedAtChar === "w") {
-      nextUnit = "Week";
-    } else if (selectedAtChar != null && selectedAtChar === "y") {
-      nextUnit = "Year";
-    } else {
-      return;
-    }
-    k += 1;
-    return !matchesValue(atChar(s, k), word) ? [k, amount, nextUnit] : undefined;
-  } catch (error) {
-    return propagate(error);
+export function partAt(s: string[], i: number): [number, number, string] | undefined {
+  const n = digits(s, i, 1, 12);
+  if (n == null) return;
+  const amount = number(s, i, n);
+  let k = i + n;
+  let spaces = k;
+  while (ws(s[spaces])) {
+    spaces += 1;
   }
+  for (const [w, unit] of WORDS) {
+    if (matchesWord(s, spaces, w) && !word(s[spaces + w.length])) return [spaces + w.length, amount, unit];
+  }
+  let nextUnit;
+  const selectedAtChar = s[k];
+  if (selectedAtChar != null && selectedAtChar === "s") {
+    nextUnit = "Second";
+  } else if (selectedAtChar != null && selectedAtChar === "m") {
+    nextUnit = "Minute";
+  } else if (selectedAtChar != null && selectedAtChar === "h") {
+    nextUnit = "Hour";
+  } else if (selectedAtChar != null && selectedAtChar === "d") {
+    nextUnit = "Day";
+  } else if (selectedAtChar != null && selectedAtChar === "w") {
+    nextUnit = "Week";
+  } else if (selectedAtChar != null && selectedAtChar === "y") {
+    nextUnit = "Year";
+  } else {
+    return;
+  }
+  k += 1;
+  const matchedValue2 = s[k];
+  return !(matchedValue2 != null && word(matchedValue2)) ? [k, amount, nextUnit] : undefined;
 }
 
 /** What may sit between two parts: a comma, "and", or spaces. */
 export function between(s: string[], i: number) {
   let k = i;
-  while (matchesValue(atChar(s, k), ws)) {
+  while (ws(s[k])) {
     k += 1;
   }
-  if (atChar(s, k) === ",") {
+  if (s[k] === ",") {
     k += 1;
-    while (matchesValue(atChar(s, k), ws)) {
+    while (ws(s[k])) {
       k += 1;
     }
     return k;
   }
   if (k > i) {
     let a = k;
-    if (matchesWord(s, a, "and") && matchesValue(atChar(s, a + 3), ws)) {
+    if (matchesWord(s, a, "and") && ws(s[a + 3])) {
       a += 3;
-      while (matchesValue(atChar(s, a), ws)) {
+      while (ws(s[a])) {
         a += 1;
       }
       return a;
@@ -453,7 +398,6 @@ export function between(s: string[], i: number) {
     return k;
   }
 }
-
 export function durationAt(s: string[], i: number) {
   const first = partAt(s, i);
   if (!first) return;
@@ -469,16 +413,15 @@ export function durationAt(s: string[], i: number) {
   }
   return [end, parts] as const;
 }
-
 export function agoAt(s: string[], i: number) {
   let k = i;
-  if (!matchesValue(atChar(s, k), ws)) return;
-  while (matchesValue(atChar(s, k), ws)) {
+  const matchedValue3 = s[k];
+  if (!(matchedValue3 != null && ws(matchedValue3))) return;
+  while (ws(s[k])) {
     k += 1;
   }
-  return matchesWord(s, k, "ago") && !matchesValue(atChar(s, k + 3), word) ? k + 3 : undefined;
+  return matchesWord(s, k, "ago") && !word(s[k + 3]) ? k + 3 : undefined;
 }
-
 export function addParts(now: number, offset: number, parts: [number, string][], sign: number) {
   let unix = now;
   for (const [amount, unit] of parts) {
@@ -496,14 +439,13 @@ export function addParts(now: number, offset: number, parts: [number, string][],
     } else if (unit === "Month" || unit === "Year") {
       const c = civil(unix, offset);
       const months = c.year * 12 + Number(c.month) - 1 + nextAmount * (unit === "Year" ? 12 : 1);
-      const [year, month] = [floorDiv(months, 12), Math.trunc(modulo(months, 12)) + 1] as const;
+      const [year, month] = [Math.floor(months / 12), Math.trunc(modulo(months, 12)) + 1] as const;
       const day = Math.min(c.day, daysInMonth(year, month));
       unix = at(year, Number(month), Number(day), Number(c.hour), Number(c.minute), Number(c.second), offset);
     }
   }
   return unix;
 }
-
 export function code(config: Config, kind: string) {
   const entry = [config.style, kind] as const;
   if (entry[0] === "Short" && entry[1] === "Time") return "t";
@@ -525,7 +467,7 @@ export function timeUnix(
   let hours = clock.hours;
   const pm = clock.meridiem;
   if (pm != null) {
-    if (!contains(range(1, 12 + 1), hours)) return;
+    if (!(hours >= 1 && hours < 12 + 1)) return;
     hours = (hours % 12) + (pm ? 12 : 0);
   } else if (hours > 24 || (hours === 24 && clock.minutes > 0)) return;
   if (clock.minutes > 59) return;
@@ -539,27 +481,25 @@ export function timeUnix(
 }
 
 /** The day a written date names, or None when it isn't a real one or the person turned yearless dates off. */
-export function dateYmd(written: Written, config: Config) {
-  try {
-    const thisYear = civil(config.now, config.offset).year;
-    const [a, b] = [
-      requireValue(success(parseInteger(written.first))),
-      requireValue(success(parseInteger(written.second))),
-    ] as const;
-    const nextThird = written.third;
-    if (nextThird == null) {
-      if (!config.yearless) return;
-      const [day, month] = config.month_first ? [b, a] : [a, b];
-      return validDate(thisYear, month, day) ? [thisYear, month, day] : undefined;
-    }
-    const c = requireValue(success(parseInteger(nextThird)));
-    const fullYear = nextThird.length === 2 ? c + (c + 2000 > thisYear + 20 ? 1900 : 2000) : c;
-    const [year, month, day] =
-      written.first.length === 4 ? [a, b, c] : config.month_first ? [fullYear, a, b] : [fullYear, b, a];
-    return validDate(year, month, day) ? [year, month, day] : undefined;
-  } catch (error) {
-    return propagate(error);
+export function dateYmd(written: Written, config: Config): [number, number, number] | undefined {
+  const thisYear = civil(config.now, config.offset).year;
+  const parsed = parseInteger(written.first);
+  if (parsed == null) return;
+  const rawParsed = parseInteger(written.second);
+  if (rawParsed == null) return;
+  const [a, b] = [parsed, rawParsed] as const;
+  const nextThird = written.third;
+  if (nextThird == null) {
+    if (!config.yearless) return;
+    const [day, month] = config.month_first ? [b, a] : [a, b];
+    return validDate(thisYear, month, day) ? [thisYear, month, day] : undefined;
   }
+  const c = parseInteger(nextThird);
+  if (c == null) return;
+  const fullYear = nextThird.length === 2 ? c + (c + 2000 > thisYear + 20 ? 1900 : 2000) : c;
+  const [year, month, day] =
+    written.first.length === 4 ? [a, b, c] : config.month_first ? [fullYear, a, b] : [fullYear, b, a];
+  return validDate(year, month, day) ? [year, month, day] : undefined;
 }
 
 /** Vencord's: a time in backticks, `18:30` or `6:30 pm`, becomes a timestamp. */
@@ -580,111 +520,109 @@ export function backticked(text: string, config: Config) {
   }
   return out;
 }
-
-export function backtickAt(s: string[], i: number, config: Config) {
-  try {
-    const hourDigits = requireValue(digits(s, i + 1, 1, 2));
-    let k = i + 1 + hourDigits;
-    if (atChar(s, k) !== ":" || digits(s, k + 1, 2, 2) == null) return;
-    const hours = number(s, i + 1, hourDigits);
-    const minutes = number(s, k + 1, 2);
-    k += 3;
-    if (atChar(s, k) === " ") {
-      k += 1;
-    }
-    let meridiem = undefined;
-    const entry = [atChar(s, k), atChar(s, k + 1)] as const;
-    if (entry[0] != null && entry[1] != null && (entry[1] === "m" || entry[1] === "M")) {
-      const a = entry[0];
-      if (!!(["a", "A", "p"].includes(a) || a === "P")) {
-        meridiem = !!(a === "p" || a === "P");
-        k += 2;
-      }
-    }
-    if (atChar(s, k) !== "`") return;
-    const end = k + 1;
-    const clock = Object.assign(new Clock(), {
-      hours,
-      minutes,
-      meridiem,
-    });
-    const unix = requireValue(timeUnix(clock, config, undefined, config.roll));
-    return [end, markdown(unix, code(config, "Time"))];
-  } catch (error) {
-    return propagate(error);
+export function backtickAt(s: string[], i: number, config: Config): [number, string] | undefined {
+  const hourDigits = digits(s, i + 1, 1, 2);
+  if (hourDigits == null) return;
+  let k = i + 1 + hourDigits;
+  if (s[k] !== ":" || digits(s, k + 1, 2, 2) == null) return;
+  const hours = number(s, i + 1, hourDigits);
+  const minutes = number(s, k + 1, 2);
+  k += 3;
+  if (s[k] === " ") {
+    k += 1;
   }
+  let meridiem = undefined;
+  const entry = [s[k], s[k + 1]] as const;
+  if (entry[0] != null && entry[1] != null && (entry[1] === "m" || entry[1] === "M")) {
+    const a = entry[0];
+    if (!!(["a", "A", "p"].includes(a) || a === "P")) {
+      meridiem = !!(a === "p" || a === "P");
+      k += 2;
+    }
+  }
+  if (s[k] !== "`") return;
+  const end = k + 1;
+  const clock = Object.assign(new Clock(), {
+    hours,
+    minutes,
+    meridiem,
+  });
+  const unix = timeUnix(clock, config, undefined, config.roll);
+  if (unix == null) return;
+  return [end, markdown(unix, code(config, "Time"))];
 }
 
 /** A piece of the text that is left as typed: code, a link, a URL, a mention. */
 export function skipped(s: string[], i: number) {
-  try {
-    const c = s[i];
-    const find = (from: number, stop: (c: string) => boolean, want: string) => {
-      let k = from;
-      while (k < s.length) {
-        if (s[k] === want) return k;
-        if (stop(s[k])) return;
+  const c = s[i];
+  const find = (from: number, stop: (c: string) => boolean, want: string) => {
+    let k = from;
+    while (k < s.length) {
+      if (s[k] === want) return k;
+      if (stop(s[k])) return;
+      k += 1;
+    }
+  };
+  if (c === "`") {
+    if (s[i + 1] === "`" && s[i + 2] === "`") {
+      let k = i + 3;
+      while (k + 2 < s.length) {
+        if (s[k] === "`" && s[k + 1] === "`" && s[k + 2] === "`") return k + 3;
         k += 1;
       }
-    };
-    if (c === "`") {
-      if (s[i + 1] === "`" && s[i + 2] === "`") {
-        let k = i + 3;
-        while (k + 2 < s.length) {
-          if (s[k] === "`" && s[k + 1] === "`" && s[k + 2] === "`") return k + 3;
-          k += 1;
-        }
-      }
-      return mapValue(
-        find(i + 1, (char: string) => char === "\n", "`"),
-        (k) => k + 1,
-      );
-    } else if (c === "[") {
-      const close = requireValue(find(i + 1, (char: string) => char === "\n", "]"));
-      if (s[close + 1] !== "(") return;
-      let k = close + 2;
-      while (k < s.length && s[k] !== ")" && !isWhitespace(s[k])) {
+    }
+    const matchedValue4 = find(i + 1, (char: string) => char === "\n", "`");
+    return matchedValue4 == null ? undefined : matchedValue4 + 1;
+  } else if (c === "[") {
+    const close = find(i + 1, (char: string) => char === "\n", "]");
+    if (close == null) return;
+    if (s[close + 1] !== "(") return;
+    let k = close + 2;
+    while (k < s.length && s[k] !== ")" && !isWhitespace(s[k])) {
+      k += 1;
+    }
+    return s[k] === ")" ? k + 1 : undefined;
+  } else if (c === "<") {
+    let k = i + 1;
+    while (k < s.length && !isWhitespace(s[k]) && s[k] !== "<" && s[k] !== ">") {
+      k += 1;
+    }
+    return k > i + 1 && s[k] === ">" ? k + 1 : undefined;
+  } else if (c === "h" || c === "H") {
+    const rest = s
+      .slice(i, Math.min(s.length, i + 8))
+      .join("")
+      .toLowerCase();
+    if (rest.startsWith("http://") || rest.startsWith("https://")) {
+      let k = i;
+      while (k < s.length && !isWhitespace(s[k])) {
         k += 1;
       }
-      return s[k] === ")" ? k + 1 : undefined;
-    } else if (c === "<") {
-      let k = i + 1;
-      while (k < s.length && !isWhitespace(s[k]) && s[k] !== "<" && s[k] !== ">") {
-        k += 1;
-      }
-      return k > i + 1 && s[k] === ">" ? k + 1 : undefined;
-    } else if (c === "h" || c === "H") {
-      const rest = s
-        .slice(i, Math.min(s.length, i + 8))
-        .join("")
-        .toLowerCase();
-      if (rest.startsWith("http://") || rest.startsWith("https://")) {
-        let k = i;
-        while (k < s.length && !isWhitespace(s[k])) {
-          k += 1;
-        }
-        return k;
-      } else {
-        return;
-      }
+      return k;
     } else {
       return;
     }
-  } catch (error) {
-    return propagate(error);
+  } else {
+    return;
   }
 }
 
 /** The shorthand that starts at `i`, as the length it takes and what it becomes. `undefined` leaves the text alone. */
-export function shorthandAt(s: string[], i: number, prev: string | undefined, config: Config) {
+export function shorthandAt(
+  s: string[],
+  i: number,
+  prev: string | undefined,
+  config: Config,
+): [number, string] | undefined {
   const combos = config.times && config.dates;
   if (combos) {
     const selectedTimeAt = timeAt(s, i, prev);
     if (selectedTimeAt != null) {
       const [tEnd, clock] = selectedTimeAt;
-      if (matchesValue(atChar(s, tEnd), ws)) {
+      const rawTEnd = s[tEnd];
+      if (rawTEnd != null && ws(rawTEnd)) {
         let d = tEnd;
-        while (matchesValue(atChar(s, d), ws)) {
+        while (ws(s[d])) {
           d += 1;
         }
         const nextDateAt = dateAt(s, d, " ");
@@ -697,9 +635,10 @@ export function shorthandAt(s: string[], i: number, prev: string | undefined, co
     const selectedDateAt = dateAt(s, i, prev);
     if (selectedDateAt != null) {
       const [dEnd, written] = selectedDateAt;
-      if (matchesValue(atChar(s, dEnd), ws)) {
+      const rawDEnd = s[dEnd];
+      if (rawDEnd != null && ws(rawDEnd)) {
         let t = dEnd;
-        while (matchesValue(atChar(s, t), ws)) {
+        while (ws(s[t])) {
           t += 1;
         }
         const nextTimeAt = timeAt(s, t, " ");
@@ -715,10 +654,9 @@ export function shorthandAt(s: string[], i: number, prev: string | undefined, co
     if (match) {
       const [end, clock] = match;
       const text = s.slice(i, end).join("");
+      const matchedUnix = timeUnix(clock, config, undefined, config.roll);
       const replaced =
-        mapValue(timeUnix(clock, config, undefined, config.roll), (unix) =>
-          markdown(unix, code(config, "Time")),
-        ) ?? text;
+        (matchedUnix == null ? undefined : markdown(matchedUnix, code(config, "Time"))) ?? text;
       return [end - i, replaced];
     }
   }
@@ -727,20 +665,21 @@ export function shorthandAt(s: string[], i: number, prev: string | undefined, co
     if (match) {
       const [end, written] = match;
       const text = s.slice(i, end).join("");
+      const matchedValue7 = dateYmd(written, config);
       const replaced =
-        mapValue(dateYmd(written, config), (item) => {
-          const y = item[0];
-          const m = item[1];
-          const d = item[2];
-          return markdown(at(y, m, d, 0, 0, 0, config.offset), code(config, "Date"));
-        }) ?? text;
+        (matchedValue7 == null
+          ? undefined
+          : markdown(
+              at(matchedValue7[0], matchedValue7[1], matchedValue7[2], 0, 0, 0, config.offset),
+              code(config, "Date"),
+            )) ?? text;
       return [end - i, replaced];
     }
   }
-  if (config.relative && !matchesValue(prev, word)) {
-    if (matchesWord(s, i, "in") && matchesValue(atChar(s, i + 2), ws)) {
+  if (config.relative && !(prev != null && word(prev))) {
+    if (matchesWord(s, i, "in") && ws(s[i + 2])) {
       let k = i + 2;
-      while (matchesValue(atChar(s, k), ws)) {
+      while (ws(s[k])) {
         k += 1;
       }
       const selectedDurationAt = durationAt(s, k);
@@ -754,7 +693,7 @@ export function shorthandAt(s: string[], i: number, prev: string | undefined, co
         return [end - i, markdown(unix, "R")];
       }
     } else {
-      const duration = digit(atChar(s, i)) ? durationAt(s, i) : undefined;
+      const duration = digit(s[i]) ? durationAt(s, i) : undefined;
       if (!duration) return;
       const [end, parts] = duration;
       const stop = agoAt(s, end);
@@ -765,7 +704,6 @@ export function shorthandAt(s: string[], i: number, prev: string | undefined, co
     }
   }
 }
-
 export function convertBoth(
   clock: Clock,
   written: Written,
@@ -837,7 +775,7 @@ export function spelledOut(text: string, offset: number, now: number, us: boolea
     const unix = parseInteger(nextNumber);
     if (unix != null) {
       out += example(unix, format, offset, now, us);
-    } else if (failed(unix)) {
+    } else if (isFailure(unix)) {
       out += rest.slice(start, start + 3 + close + 1);
     }
     rest = after.slice(close + 1);
@@ -847,83 +785,77 @@ export function spelledOut(text: string, offset: number, now: number, us: boolea
 }
 
 /** A time as the picker's field takes it: `18:30`, `18:30:15`, `6:30 pm`, `6pm`. */
-export function parseClock(text: string) {
-  try {
-    const s = Array.from(text.trim());
-    const hourDigits = requireValue(digits(s, 0, 1, 2));
-    const hours = number(s, 0, hourDigits);
-    let k = hourDigits;
-    let [minutes, seconds] = [0, 0];
-    const hasMinutes = atChar(s, k) === ":";
-    if (hasMinutes) {
-      requireValue(digits(s, k + 1, 2, 2));
-      minutes = number(s, k + 1, 2);
+export function parseClock(text: string): [number, number, number] | undefined {
+  const s = Array.from(text.trim());
+  const hourDigits = digits(s, 0, 1, 2);
+  if (hourDigits == null) return;
+  const hours = number(s, 0, hourDigits);
+  let k = hourDigits;
+  let [minutes, seconds] = [0, 0];
+  const hasMinutes = s[k] === ":";
+  if (hasMinutes) {
+    const result = digits(s, k + 1, 2, 2);
+    if (result == null) return;
+    minutes = number(s, k + 1, 2);
+    k += 3;
+    if (s[k] === ":") {
+      const result2 = digits(s, k + 1, 2, 2);
+      if (result2 == null) return;
+      seconds = number(s, k + 1, 2);
       k += 3;
-      if (atChar(s, k) === ":") {
-        requireValue(digits(s, k + 1, 2, 2));
-        seconds = number(s, k + 1, 2);
-        k += 3;
-      }
     }
-    while (matchesValue(atChar(s, k), ws)) {
-      k += 1;
-    }
-    const rest = s.slice(k).join("").toLowerCase();
-    let pm;
-    if (rest === "") {
-      pm = undefined;
-    } else if (rest === "am") {
-      pm = false;
-    } else if (rest === "pm") {
-      pm = true;
-    } else {
-      return;
-    }
-    if (minutes > 59 || seconds > 59) return;
-    let nextHours;
-    const nextPm = pm;
-    if (nextPm != null) {
-      if (!contains(range(1, 12 + 1), hours)) return;
-      nextHours = (hours % 12) + (nextPm ? 12 : 0);
-    } else if (nextPm == null && (!hasMinutes || hours > 23)) {
-      return;
-    } else if (nextPm == null) {
-      nextHours = hours;
-    }
-    return [nextHours, minutes, seconds];
-  } catch (error) {
-    return propagate(error);
   }
+  while (ws(s[k])) {
+    k += 1;
+  }
+  const rest = s.slice(k).join("").toLowerCase();
+  let pm;
+  if (rest === "") {
+    pm = undefined;
+  } else if (rest === "am") {
+    pm = false;
+  } else if (rest === "pm") {
+    pm = true;
+  } else {
+    return;
+  }
+  if (minutes > 59 || seconds > 59) return;
+  let nextHours;
+  const nextPm = pm;
+  if (nextPm != null) {
+    if (!(hours >= 1 && hours < 12 + 1)) return;
+    nextHours = (hours % 12) + (nextPm ? 12 : 0);
+  } else if (!hasMinutes || hours > 23) {
+    return;
+  } else {
+    nextHours = hours;
+  }
+  return [nextHours, minutes, seconds];
 }
 
 /** A date as the picker's field takes it: `2026-12-24`, or day first / month first by the setting. */
-export function parseDay(text: string, monthFirst: boolean) {
-  try {
-    const s = Array.from(text.trim());
-    const [end, written] = requireValue(dateAt(s, 0, undefined));
-    if (end !== s.length) return;
-    const third = requireValue(written.third);
-    const [a, b, c] = [
-      requireValue(success(parseInteger(written.first))),
-      requireValue(success(parseInteger(written.second))),
-      requireValue(success(parseInteger(third))),
-    ] as const;
-    const [year, month, day] = written.first.length === 4 ? [a, b, c] : monthFirst ? [c, a, b] : [c, b, a];
-    const nextYear = lengthOf(third) === 2 && lengthOf(written.first) !== 4 ? year + 2000 : year;
-    return validDate(nextYear, month, day) ? [nextYear, month, day] : undefined;
-  } catch (error) {
-    return propagate(error);
-  }
+export function parseDay(text: string, monthFirst: boolean): [number, number, number] | undefined {
+  const s = Array.from(text.trim());
+  const pair = dateAt(s, 0, undefined);
+  if (pair == null) return;
+  const [end, written] = pair;
+  if (end !== s.length) return;
+  const third = written.third;
+  if (third == null) return;
+  const a = parseInteger(written.first);
+  const b = parseInteger(written.second);
+  const c = parseInteger(third);
+  if (a == null || b == null || c == null) return;
+  const [year, month, day] = written.first.length === 4 ? [a, b, c] : monthFirst ? [c, a, b] : [c, b, a];
+  const nextYear = third.length === 2 && written.first.length !== 4 ? year + 2000 : year;
+  return validDate(nextYear, month, day) ? [nextYear, month, day] : undefined;
 }
-
 export function dayText(c: Civil) {
-  return `${formatNumber(c.year, "04")}-${String(c.month).padStart(2, "0")}-${String(c.day).padStart(2, "0")}`;
+  return `${String(c.year).padStart(4, "0")}-${String(c.month).padStart(2, "0")}-${String(c.day).padStart(2, "0")}`;
 }
-
 export function clockText(c: Civil) {
   return `${String(c.hour).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`;
 }
-
 export class Config {
   offset = 0;
 
@@ -952,7 +884,6 @@ export class Config {
     });
   }
 }
-
 export class Civil {
   year = 0;
   month = 0;
@@ -962,19 +893,16 @@ export class Civil {
   second = 0;
   weekday = 0;
 }
-
 export class Clock {
   hours = 0;
   minutes = 0;
   meridiem: boolean | undefined = undefined;
 }
-
 export class Written {
   first = "";
   second = "";
   third: string | undefined = undefined;
 }
-
 export class Style {
   static parse(text: string) {
     if (text === "long") return "Long";
@@ -982,7 +910,6 @@ export class Style {
     return "Short";
   }
 }
-
 function relativeUnit(s: number): [number, string] {
   if (s < 90) return [1, "minute"];
   if (s < 45 * 60) return [Math.trunc((s + 30) / 60), "minute"];

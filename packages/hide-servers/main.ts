@@ -1,21 +1,9 @@
 import { type RailEntry, register, type Answer } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
+import { asString, clone, getField, hasField, isEmpty, stripPrefix } from "../../kit/helpers";
 import {
-  as_str as asString,
-  clone,
-  contains,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  len as lengthOf,
-  strip_prefix as stripPrefix,
-  to_string as toString,
-} from "../../kit/helpers";
-import {
-  folder_of_target as folderOfTarget,
+  folderOfTarget,
   servers as foldersServers,
   read,
   folders as foldersFolders,
@@ -24,7 +12,7 @@ import { formSections } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { clear, PlaceMark } from "../../kit/rail";
-import { server_id as serverId } from "../../kit/text";
+import { serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const SERVERS = "servers";
 export const BUTTON = "hidden";
@@ -52,9 +40,7 @@ export function setIn(list: string[], id: string, on: boolean) {
 /** The servers the rail loses: hidden themselves, or in a hidden folder. Servers the account left are not counted. */
 export function hiddenCount(servers: Server[], hidden: string[], hiddenFolders: string[], rail: RailEntry[]) {
   const inHiddenFolder = (id: string) =>
-    rail.some(
-      (e) => e.servers?.includes(id) && matchesValue(e.folder?.id, (f) => contains(hiddenFolders, f)),
-    );
+    rail.some((e) => e.servers?.includes(id) && e.folder?.id != null && hiddenFolders.includes(e.folder?.id));
   return servers.filter((s) => hidden.includes(s.id) || inHiddenFolder(s.id)).length;
 }
 
@@ -64,7 +50,7 @@ export function rows(servers: Server[], hidden: string[], hiddenFolders: string[
   for (const entry of rail) {
     const nextFolder = entry.folder;
     if (nextFolder == null) continue;
-    const id = filterValue(nextFolder.id, (id) => contains(hiddenFolders, id));
+    const id = nextFolder.id != null && hiddenFolders.includes(nextFolder.id) ? nextFolder.id : undefined;
     if (id == null) continue;
     const name = (nextFolder.name || undefined) ?? "Folder";
     out.push({
@@ -72,7 +58,7 @@ export function rows(servers: Server[], hidden: string[], hiddenFolders: string[
       ...{
         id,
         name,
-        servers: lengthOf(entry.servers),
+        servers: entry.servers.length,
       },
     });
   }
@@ -93,7 +79,6 @@ export function rows(servers: Server[], hidden: string[], hiddenFolders: string[
   }
   return out;
 }
-
 export function serversOf(answer: Answer) {
   if (answer === "unsupported" || !("ok" in answer) || !Array.isArray(answer.ok)) return;
   const servers: Server[] = [];
@@ -114,13 +99,11 @@ export function count(n: number) {
   if (n === 1) return "1 server";
   return `${n} servers`;
 }
-
 type Server = {
   id: string;
   name: string;
   icon: string;
 };
-
 const host = new Host();
 let currentServers: Server[] = [];
 let hiddenServers: string[] = [];
@@ -129,29 +112,24 @@ let currentHiddenFolders: string[] = [];
 let marked: [string, string][] = [];
 let pageOpen = false;
 let dialogOpen = false;
-
 function serverRail() {
   return read(foldersFolders().call()) ?? [];
 }
-
 function load() {
   hiddenServers = getStored(host, "hidden_servers") ?? [];
   currentHiddenFolders = getStored(host, "hidden_folders") ?? [];
 }
-
 function save() {
   const [servers, folders] = [clone(hiddenServers), clone(currentHiddenFolders)];
   putStored(host, "hidden_servers", servers);
   putStored(host, "hidden_folders", folders);
 }
-
 function askServers() {
   const answer = host.ask("servers.list", {}, SERVERS);
   if (answer != null) {
     listedPeople(answer);
   }
 }
-
 function listedPeople(answer: Answer) {
   const list = serversOf(answer);
   if (list != null) {
@@ -181,14 +159,13 @@ function apply() {
   const n = hiddenCount(currentServers, hiddenServers, currentHiddenFolders, serverRail());
   if (n > 0 && host.boolean("show_indicator")) {
     PlaceMark.rail_item(BUTTON)
-      .badge(MemberBadge.create(toString(n), "accent"))
+      .badge(MemberBadge.create(String(n), "accent"))
       .withTooltip(`${count(n)} hidden`)
       .send();
   } else {
     PlaceMark.rail_item(BUTTON).withHidden(true).send();
   }
 }
-
 function nameOf(id: string) {
   return (currentServers.find((s) => s.id === id)?.name || undefined) ?? "The server";
 }
@@ -197,18 +174,17 @@ function isOpen(id: string) {
   const reply = host.ask("rooms.selected", {}, "selected");
   if (reply != null && hasField(reply, "ok")) {
     const room = reply.ok;
-    return matchesValue(asString(getField(room, "server")), (server) => serverId(server) === id);
+    const matchedServer = asString(getField(room, "server"));
+    return matchedServer != null && serverId(matchedServer) === id;
   } else {
     return false;
   }
 }
-
 function say(words: string) {
   if (host.boolean("tell_me")) {
-    ui.toast_icon(words, "eye-off");
+    ui.toastIcon(words, "eye-off");
   }
 }
-
 function hideServer(target: string) {
   const id = serverOf(target);
   if (id.length === 0 || !setIn(hiddenServers, id, true)) return;
@@ -221,16 +197,14 @@ function hideServer(target: string) {
     : `${name} is hidden. Hidden servers, at the foot of the rail, brings it back.`;
   say(words);
 }
-
 function hideFolder(target: string) {
   const id = folderOf(target);
-  if (isEmpty(id) || !setIn(currentHiddenFolders, id, true)) return;
+  if (id.length === 0 || !setIn(currentHiddenFolders, id, true)) return;
   save();
   apply();
   redraw();
   say("The folder and its servers are hidden. Hidden servers, at the foot of the rail, brings them back.");
 }
-
 function show(id: string, folder: boolean) {
   const changed = folder ? setIn(currentHiddenFolders, id, false) : setIn(hiddenServers, id, false);
   if (changed) {
@@ -239,7 +213,6 @@ function show(id: string, folder: boolean) {
     redraw();
   }
 }
-
 function showAll() {
   if (hiddenServers.length === 0 && currentHiddenFolders.length === 0) return;
   hiddenServers = [];
@@ -255,7 +228,7 @@ function hiddenRows() {
   if (isEmpty(shown))
     return [
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "eye",
           "Nothing is hidden",
           "Right-click a server or folder on the rail and choose Hide.",
@@ -268,19 +241,16 @@ function hiddenRows() {
       const name = item.name;
       const servers = item.servers;
       return ui.row([
-        ui.list_row("", name, `Folder, ${count(servers)}`, false, [
-          ui.small(ui.secondary(`f.${id}`, "Show")),
-        ]),
+        ui.listRow("", name, `Folder, ${count(servers)}`, false, [ui.small(ui.secondary(`f.${id}`, "Show"))]),
       ]);
     } else {
       const id = item.id;
       const name = item.name;
       const icon = item.icon;
-      return ui.row([ui.list_row(icon, name, "", false, [ui.small(ui.secondary(`s.${id}`, "Show"))])]);
+      return ui.row([ui.listRow(icon, name, "", false, [ui.small(ui.secondary(`s.${id}`, "Show"))])]);
     }
   });
 }
-
 function page() {
   const nextRows = [
     ui.row([
@@ -293,22 +263,20 @@ function page() {
   nextRows.push(...hiddenRows());
   nextRows.push(
     ui.row([
-      ui.setting_with("Show everything again", "Takes every server and folder off the hidden list.", [
+      ui.settingWith("Show everything again", "Takes every server and folder off the hidden list.", [
         ui.danger("show_all", "Show all"),
       ]),
     ]),
   );
   nextRows.push(...formSections(SECTIONS));
-  ui.set_slot("settings.page", ui.tree(nextRows));
+  ui.setSlot("settings.page", ui.tree(nextRows));
 }
-
 function dialog() {
   const nextRows = [ui.row([ui.title("Hidden servers")])];
   nextRows.push(...hiddenRows());
-  nextRows.push(ui.dialog_buttons(["show_all", "Show all"], ["close", "Done"], "primary"));
+  nextRows.push(ui.dialogButtons(["show_all", "Show all"], ["close", "Done"], "primary"));
   return ui.tree(nextRows);
 }
-
 function redraw() {
   if (pageOpen) {
     page();
@@ -331,11 +299,10 @@ function pressed(id: string) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     load();
     apply();
     page();
@@ -367,7 +334,7 @@ register({
       const id = input.id;
       if (id === "close") {
         dialogOpen = false;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
       } else {
         pressed(id);
       }

@@ -1,4 +1,4 @@
-import { is_ascii_whitespace as isAsciiWhitespace } from "../../kit/helpers";
+import { isAsciiWhitespace } from "../../kit/helpers";
 
 export class Splitter {
   root: number | undefined = undefined;

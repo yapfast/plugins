@@ -1,7 +1,7 @@
 import { call, post, register, type Answer } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { discord_person_id as personId } from "../../kit/helpers";
+import { discordPersonId as personId } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { refusal } from "../../kit/request";
 import * as ui from "../../kit/ui";
@@ -45,7 +45,7 @@ function toggle(person: string) {
   const id = bare(person);
   if (following?.id === id) {
     following = undefined;
-    ui.toast_icon("Stopped following", "users");
+    ui.toastIcon("Stopped following", "users");
     return;
   }
   if (!friends) {
@@ -55,7 +55,7 @@ function toggle(person: string) {
   }
   const name = friends.get(id);
   if (name == null) {
-    ui.toast_icon("Only a friend can be followed", "users");
+    ui.toastIcon("Only a friend can be followed", "users");
     return;
   }
   following = {
@@ -63,7 +63,7 @@ function toggle(person: string) {
     name,
     room: "",
   };
-  ui.toast_icon(`Following ${name} in voice`, "users");
+  ui.toastIcon(`Following ${name} in voice`, "users");
 }
 
 function joined(room: string, name: string) {
@@ -80,13 +80,13 @@ function joined(room: string, name: string) {
   const title = (result !== "unsupported" && "ok" in result ? result.ok?.name : undefined) ?? "a call";
   const join = ui.small(ui.primary("join:" + room, "Join"));
   const text = ui.clip(`${following.name} moved to ${title}`, 80);
-  ui.set_slot("toast", ui.tree([ui.row([ui.list_row("", text, "Follow them there", false, [join])])]));
+  ui.setSlot("toast", ui.tree([ui.row([ui.listRow("", text, "Follow them there", false, [join])])]));
 }
 
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     askFriends();
   },
   event(batch) {
@@ -104,7 +104,7 @@ register({
     if (input.kind === "menu" && input.action === "fvu-follow-user") toggle(input.target);
     if (input.kind !== "widget" || input.slot !== "toast" || !input.id.startsWith("join:")) return;
     const room = input.id.slice(5);
-    ui.clear_slot("toast");
+    ui.clearSlot("toast");
     if (following) following.room = room;
     const message = refusal(
       call("voice.join", {
@@ -112,6 +112,6 @@ register({
         video: false,
       }),
     );
-    if (message != null) ui.toast_icon("Couldn't join: " + message, "close");
+    if (message != null) ui.toastIcon("Couldn't join: " + message, "close");
   },
 });

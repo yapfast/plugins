@@ -35,14 +35,9 @@ export function asArray(v: any): any[] | null {
 export function asObject(v: any) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : null;
 }
-export function someValue(v: any, f: (v: any) => boolean) {
-  return v != null && f(v);
-}
-export function noneOr(v: any, f: (v: any) => boolean) {
-  return v == null || f(v);
-}
-export function mapValue(v: any, f: (v: any) => any) {
-  return v == null ? null : f(v);
+/** No decoration beyond the original body. */
+export function unchangedBody(answer: unknown) {
+  return answer == null || (asObject(answer) != null && Object.keys(answer).every((key) => key === "body"));
 }
 export function stringify(v: any) {
   return typeof v === "string" ? v : JSON.stringify(v);
@@ -64,17 +59,13 @@ export function indexOf(v: string, q: string) {
   const at = v.indexOf(q);
   return at < 0 ? null : at;
 }
-export function position(v: any[], f: (v: any) => boolean) {
-  const at = v.findIndex(f);
-  return at < 0 ? null : at;
-}
 export function occurrences(s: string, sub: string) {
   return s.split(sub).slice(1);
 }
 export function range(start: number, end: number) {
   return Array.from({ length: end - start }, (_, i) => start + i);
 }
-export function chunksExact(bytes: any, n: number) {
+export function completeChunks(bytes: any, n: number) {
   return range(0, Math.floor(bytes.length / n)).map((i) => bytes.slice(i * n, i * n + n));
 }
 export function append(a: any, b: any) {

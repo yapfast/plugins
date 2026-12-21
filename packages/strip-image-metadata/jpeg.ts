@@ -9,32 +9,25 @@ import {
   Adobe,
 } from "../../kit/markers";
 import {
-  to_be_bytes as toBeBytes,
-  extend_from_slice as appendBytes,
-  starts_with as startsWith,
-  otherwise,
-  filter as filterValue,
-  contains,
-  range,
+  toBigEndian as toBeBytes,
+  appendBytes,
+  startsWith,
   clone,
-  failed,
+  isFailure,
   equal,
-  error as failure,
-  integer,
-  from_be_bytes as fromBeBytes,
-  is_ascii_whitespace as isAsciiWhitespace,
+  failure,
+  fromBigEndian as fromBeBytes,
+  isAsciiWhitespace,
 } from "../../kit/helpers";
 import { inspect, unreadable, rotationOnly, removeGps } from "./exif";
 import { Options, Found } from "./filter";
 import { blankPart, blank, isLocation, blankIptcPlaces } from "./xmp";
-
 export const EXIF = EXIF_PREFIX;
 export const XMP = XMP_NAMESPACE;
 export const XMP_EXTENSION = fileBytesXMP_EXTENSION;
 export const ICC = ICC_PROFILE;
 export const PHOTOSHOP = fileBytesPHOTOSHOP;
 export const TRAILING_WORTH = 16;
-
 export function build(segments: [number, number[]][], scan: number[], trailing: number[]) {
   const out = [0xff, 0xd8];
   for (const [code, body] of segments) {
@@ -48,7 +41,6 @@ export function build(segments: [number, number[]][], scan: number[], trailing: 
   appendBytes(out, trailing);
   return out;
 }
-
 export class Jpeg {
   options = new Options();
   state = "Start";
@@ -128,14 +120,18 @@ export class Jpeg {
   exif(out: number[], body: number[]) {
     const tiff = body.slice(EXIF.length, undefined);
     if (this.all()) {
-      const report = otherwise(inspect(tiff), (item: unknown) => unreadable());
+      const metadata = inspect(tiff);
+      const report = isFailure(metadata) ? unreadable() : metadata;
       this.found.location ||= report.gps;
       this.found.camera ||= report.camera;
       this.found.thumbnail ||= report.thumbnail;
-      const turn = filterValue(
-        report.orientation,
-        (turn) => this.options.keep_orientation && contains(range(2, 8 + 1), turn),
-      );
+      const turn =
+        report.orientation != null &&
+        this.options.keep_orientation &&
+        report.orientation >= 2 &&
+        report.orientation < 8 + 1
+          ? report.orientation
+          : undefined;
       if (turn != null) {
         const kept = clone(EXIF);
         appendBytes(kept, rotationOnly(turn));
@@ -146,11 +142,11 @@ export class Jpeg {
     {
       const tiff = body.slice(EXIF.length);
       const had = removeGps(tiff);
-      if (!failed(had)) {
+      if (!isFailure(had)) {
         if (had) for (let i = 0; i < tiff.length; ++i) body[EXIF.length + i] = tiff[i];
         this.found.location ||= had;
         this.put(out, body);
-      } else if (failed(had)) {
+      } else if (isFailure(had)) {
         this.found.location = true;
         this.found.camera = true;
       }
@@ -194,7 +190,7 @@ export class Jpeg {
         this.head.push(input[at]);
         at += 1;
         if (this.head.length === 2) {
-          const length = integer(fromBeBytes([this.head[0], this.head[1]]));
+          const length = Math.trunc(fromBeBytes([this.head[0], this.head[1]]));
           if (length < 2) return failure("a JPEG segment is shorter than its length");
           this.head = [];
           this.need = length - 2;

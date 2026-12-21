@@ -1,26 +1,8 @@
+import { validIndex } from "../../kit/collections";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  clone,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  extended,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  iter as sequence,
-  map as mapValue,
-  ok as success,
-  otherwise,
-  parse as parseInteger,
-  position,
-  reason as answerReason,
-  starts_with as startsWith,
-  take,
-} from "../../kit/helpers";
+import { asArray, asString, clone, getField, hasField, parseInteger, answerReason } from "../../kit/helpers";
 import { Host, integerSetting, post } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
 export function people(call: Json) {
@@ -39,25 +21,18 @@ export function people(call: Json) {
 
 /** How a person is named: `both`, `global` or `username`. */
 export function shownName(person: Person, known: Known | undefined, style: string) {
-  const name =
-    person.name.trim().length === 0
-      ? otherwise(
-          mapValue(known, (nextKnown) => nextKnown.name),
-          () => "Someone",
-        )
-      : person.name.trim();
-  const username = mapValue(
-    filterValue(
-      andThen(known, (nextKnown) => nextKnown.username),
-      (u) => u.length !== 0,
-    ),
-    (u) => `@${u}`,
-  );
+  const name = person.name.trim().length === 0 ? (known?.name ?? "Someone") : person.name.trim();
+  const value = known?.username != null && (known?.username).length !== 0 ? known?.username : undefined;
+  const username = value == null ? undefined : `@${value}`;
   const entry = [style, username] as const;
   if (entry[0] === "username" && entry[1] != null) {
     return entry[1];
   }
-  if (entry[0] === "both" && entry[1] != null && !eqIgnoreAsciiCase(String(entry[1]).slice(1), name)) {
+  if (
+    entry[0] === "both" &&
+    entry[1] != null &&
+    !(String(entry[1]).slice(1).toLowerCase() === name.toLowerCase())
+  ) {
     const nextUsername = entry[1];
     return `${name} / ${nextUsername}`;
   }
@@ -108,14 +83,14 @@ function row(person: Person, index: number) {
   const known = getField(knownFriends, person.id);
   const name = shownName(person, known, getStyle());
   const shown = shownName(person, known, "global");
-  const avatar = mapValue(known, (nextKnown) => asString(nextKnown.avatar)) ?? "";
+  const avatar = (known == null ? undefined : asString(known.avatar)) ?? "";
   const actions = [];
   if (!person.own && host.boolean("show_chat_button")) {
-    const chat = uiLib.icon_button(`dm.${index}`, "message", `Open DMs with ${name}`);
+    const chat = uiLib.iconButton(`dm.${index}`, "message", `Open DMs with ${name}`);
     chat.variant = "secondary";
     actions.push(uiLib.small(chat));
   }
-  const item = uiLib.list_row(avatar, shown, "", true, actions);
+  const item = uiLib.listRow(avatar, shown, "", true, actions);
   item.width = 20;
   item.small = true;
   return uiLib.row([item]);
@@ -126,27 +101,27 @@ function draw() {
   if (inCall && host.boolean("list") && shown.length !== 0) {
     const most = Math.trunc(Math.min(14, Math.max(1, integerSetting(host, "most"))));
     const rows = shown.slice(0, most).map((person) => {
-      const index = position(sequence(currentCall), (p) => p.id === person.id) ?? 0;
+      const index = validIndex(currentCall.findIndex((p) => p.id === person.id)) ?? 0;
       return row(person, index);
     });
     if (shown.length > most) {
-      rows.push(uiLib.row([uiLib.small(uiLib.link_button("more", `${shown.length - most} more…`))]));
+      rows.push(uiLib.row([uiLib.small(uiLib.linkButton("more", `${shown.length - most} more…`))]));
     }
-    uiLib.set_slot("account.panel", uiLib.tree(rows));
+    uiLib.setSlot("account.panel", uiLib.tree(rows));
   } else {
-    uiLib.clear_slot("account.panel");
+    uiLib.clearSlot("account.panel");
   }
-  const button = uiLib.tree([uiLib.row([uiLib.icon_button("people", "users", "People in this call")])]);
+  const button = uiLib.tree([uiLib.row([uiLib.iconButton("people", "users", "People in this call")])]);
   const textValue = host.string("button");
   if (textValue === "panel") {
-    uiLib.set_slot("voice.panel", button);
-    uiLib.clear_slot("call.actions");
+    uiLib.setSlot("voice.panel", button);
+    uiLib.clearSlot("call.actions");
   } else if (textValue === "call") {
-    uiLib.set_slot("call.actions", button);
-    uiLib.clear_slot("voice.panel");
+    uiLib.setSlot("call.actions", button);
+    uiLib.clearSlot("voice.panel");
   } else {
-    uiLib.clear_slot("voice.panel");
-    uiLib.clear_slot("call.actions");
+    uiLib.clearSlot("voice.panel");
+    uiLib.clearSlot("call.actions");
   }
   if (dialog) {
     drawDialog();
@@ -157,7 +132,7 @@ function drawDialog() {
   if (currentRoom == null) {
     rows.push(
       uiLib.row([
-        uiLib.empty_state("users", "You're not in a call", "Join a voice channel to see who's in it."),
+        uiLib.emptyState("users", "You're not in a call", "Join a voice channel to see who's in it."),
       ]),
     );
   } else {
@@ -171,18 +146,18 @@ function drawDialog() {
     );
   }
   for (const person of visible().slice(0, 40)) {
-    const index = position(sequence(currentCall), (p) => p.id === person.id) ?? 0;
+    const index = validIndex(currentCall.findIndex((p) => p.id === person.id)) ?? 0;
     rows.push(row(person, index));
   }
   uiLib.dialog(uiLib.tree(rows));
 }
 /** The settings page: the original's settings under Buttons, then the port's own in two groups. */
 function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Buttons", [form(["show_chat_button", "self", "names"])]);
   rows.push(...uiLib.group("Over your account", [form(["list", "most"])]));
   rows.push(...uiLib.group("People dialog", [form(["button", "close"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function takeCall(call: Json) {
   currentRoom = asString(getField(call, "room"));
@@ -224,25 +199,27 @@ function handleReply(tag: string, answer: Answer) {
       if (!friend || typeof friend !== "object" || Array.isArray(friend)) continue;
       const id = asString(friend?.id);
       if (id != null) {
+        const avatar = asString(friend?.avatar);
         knownFriends[id] = Object.assign(Object.create(null), {
           name: asString(friend?.name) ?? "",
           username: asString(friend?.username),
-          avatar: filterValue(asString(friend?.avatar), (a) => startsWith(a, "https://")) ?? "",
+          avatar: (avatar != null && avatar.startsWith("https://") ? avatar : undefined) ?? "",
         });
       }
     }
     draw();
   } else if (entry[0] === "rooms" && hasField(entry[1], "ok") && Array.isArray(entry[1].ok)) {
     const rooms = entry[1].ok;
-    const pending = take(currentWanted, (v) => (currentWanted = undefined));
+    const pending = currentWanted;
+    currentWanted = undefined;
     if (pending == null) return;
     const cloneResult = clone(currentCall.find((p) => p.id === pending));
     if (cloneResult == null) return;
-    let names = [clone(cloneResult.name)];
+    let names = [cloneResult.name];
     const known = getField(knownFriends, pending);
     if (known != null) {
       names.push(clone(known.name));
-      names = extended(names, clone(known.username));
+      names = names.concat(clone(known.username));
     }
     const shown = shownName(cloneResult, getField(knownFriends, pending), "global");
     const room = dmFor(rooms, names);
@@ -252,7 +229,7 @@ function handleReply(tag: string, answer: Answer) {
       });
       if (dialog && host.boolean("close")) {
         dialog = false;
-        uiLib.clear_slot("dialog");
+        uiLib.clearSlot("dialog");
       }
     } else {
       uiLib.toast(
@@ -270,9 +247,8 @@ function widget(id: string) {
     dialog = true;
     drawDialog();
   } else {
-    const index = andThen(id.startsWith("dm.") ? id.slice("dm.".length) : undefined, (n) =>
-      success(parseInteger(n)),
-    );
+    const matchedValue2 = id.startsWith("dm.") ? id.slice("dm.".length) : undefined;
+    const index = matchedValue2 == null ? undefined : parseInteger(matchedValue2);
     if (index != null) {
       withMessage(index);
     }
@@ -301,7 +277,7 @@ function handleEvent(event: Event) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     readFriends();
     const answer = host.ask("voice.state", {}, "call");
     if (answer != null) {

@@ -1,7 +1,7 @@
 import { register, type Answer, type Batch, type Event, type Reply } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { format, has as hasField, log_warn as logWarn } from "../../kit/helpers";
+import { hasField, logWarn } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
 
@@ -10,7 +10,7 @@ export function preview(draft: string, counts: boolean, limit: number, raw: bool
   const rows = [ui.row([ui.title("Preview Message")])];
   if (draft.trim().length === 0) {
     rows.push(
-      ui.row([ui.empty_state("search", "The draft is empty", "Write something to see how it will look.")]),
+      ui.row([ui.emptyState("search", "The draft is empty", "Write something to see how it will look.")]),
     );
   } else {
     rows.push(ui.card([ui.text(draft)]));
@@ -36,7 +36,13 @@ const host = new Host();
 let currentRoom = "";
 function askDraft(room = currentRoom) {
   if (room) currentRoom = room;
-  const answer = host.ask("composer.get_draft", { room: currentRoom }, "draft");
+  const answer = host.ask(
+    "composer.get_draft",
+    {
+      room: currentRoom,
+    },
+    "draft",
+  );
   if (answer) handleReply("draft", answer);
 }
 function show(draft: string) {
@@ -51,40 +57,35 @@ function show(draft: string) {
     host.boolean("raw"),
   );
   if (host.string("where") === "banner") {
-    ui.set_slot("banner", tree);
+    ui.setSlot("banner", tree);
   } else {
     ui.dialog(tree);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "draft" && hasField(answer, "ok")) show(typeof answer.ok === "string" ? answer.ok : "");
-  else logWarn(`the draft: ${format(answer, "?")}`);
+  else logWarn(`the draft: ${JSON.stringify(answer)}`);
 }
 function activate(): undefined {
   host.load(manifest);
-  ui.set_slot("composer", ui.tree([ui.row([ui.icon_button("preview", "eye", "Preview Message")])]));
+  ui.setSlot("composer", ui.tree([ui.row([ui.iconButton("preview", "eye", "Preview Message")])]));
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 function handleCommand(): Reply {
   const room = currentRoom;
   askDraft(room);
   return "none";
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget" && input.slot === "composer" && input.id === "preview") {
     const subject = input.subject;
@@ -94,7 +95,6 @@ function handleInput(input: Input): undefined {
     askDraft(room);
   }
 }
-
 register({
   activate,
   command: handleCommand,

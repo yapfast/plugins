@@ -1,3 +1,4 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import {
   register,
   type Answer,
@@ -10,16 +11,12 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  discord_message_id as discordMessageId,
-  discord_person_id as personId,
-  format as formatNumber,
-  get as getField,
-  is_empty as isEmpty,
-  json_to_string_pretty as jsonToStringPretty,
-  log_warn as logWarn,
-  reason as answerReason,
-  rem_euclid as remEuclid,
+  asString,
+  discordMessageId,
+  discordPersonId as personId,
+  getField,
+  logWarn,
+  answerReason,
 } from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
 import * as ui from "../../kit/ui";
@@ -28,20 +25,9 @@ import * as ui from "../../kit/ui";
 export function stamp(ms: number) {
   const secs = Math.trunc(ms / 1000);
   const [days, rest] = [Math.trunc(secs / 86_400), secs % 86_400];
-  const z = Math.trunc(days) + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = remEuclid(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
-  return `${formatNumber(year, "04")}-${formatNumber(month, "02")}-${formatNumber(day, "02")} ${formatNumber(Math.trunc(rest / 3600), "02")}:${formatNumber(Math.trunc((rest % 3600) / 60), "02")}:${formatNumber(rest % 60, "02")}`;
+  const [year, month, day] = civilFromDays(days);
+  return `${String(year).padStart(4, "0")}-${twoDigits(month)}-${twoDigits(day)} ${twoDigits(Math.trunc(rest / 3600))}:${twoDigits(Math.trunc((rest % 3600) / 60))}:${twoDigits(rest % 60)}`;
 }
-
 export function author(message: MessageView) {
   return message.author.display_name ?? message.author.name;
 }
@@ -81,7 +67,7 @@ export function render(messages: MessageView[], format: string, ids: boolean, at
       }
       return item;
     });
-    return jsonToStringPretty(items) ?? "";
+    return JSON.stringify(items, null, 2) ?? "";
   }
   let out = "";
   for (const m of messages) {
@@ -104,7 +90,6 @@ export function render(messages: MessageView[], format: string, ids: boolean, at
   }
   return out;
 }
-
 export function extension(format: string) {
   if (format === "markdown") return "md";
   if (format === "json") return "json";
@@ -121,15 +106,18 @@ export function usernames(answer: Answer) {
 /** The original's contact list, as JSON. */
 export function contactsJson(friends: string[], blocked: string[]) {
   return (
-    jsonToStringPretty({
-      friendsAdded: friends,
-      blockedUsers: blocked,
-      incomingFriendRequests: [],
-      outgoingFriendRequests: [],
-    }) ?? ""
+    JSON.stringify(
+      {
+        friendsAdded: friends,
+        blockedUsers: blocked,
+        incomingFriendRequests: [],
+        outgoingFriendRequests: [],
+      },
+      null,
+      2,
+    ) ?? ""
   );
 }
-
 const host = new Host();
 let currentRoom = "";
 /** The message the menu was opened on, as the menu named it. */
@@ -140,7 +128,7 @@ let currentSaving: [string, number] = ["", 0];
 let currentContacts: [string[]?, string[]?] = [];
 /** The settings page: the manifest's rows, then Export Contacts' button while it is on. */
 function page() {
-  const rows = [ui.row([ui.settings_form([])])];
+  const rows = [ui.row([ui.settingsForm([])])];
   if (host.boolean("export_contacts")) {
     rows.push(
       ui.row([
@@ -152,9 +140,8 @@ function page() {
       ]),
     );
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function exportContacts() {
   currentContacts = [undefined, undefined];
   for (const [method, tag] of [
@@ -167,12 +154,11 @@ function exportContacts() {
     }
   }
 }
-
 function contactsReady() {
   const contacts = currentContacts;
   if (!(contacts[0] != null && contacts[1] != null)) return;
   const [friends, blocked] = contacts;
-  if (isEmpty(friends) && isEmpty(blocked)) {
+  if (friends.length === 0 && blocked.length === 0) {
     currentContacts = [undefined, undefined];
     return ui.toast("Couldn't export contacts: Yapfast hasn't loaded your friends list");
   }
@@ -190,7 +176,6 @@ function contactsReady() {
     handleReply("contacts.saved", answer);
   }
 }
-
 function save(messages: MessageView[], name: string) {
   if (messages.length === 0) {
     ui.toast("Failed to export message");
@@ -212,7 +197,6 @@ function save(messages: MessageView[], name: string) {
     handleReply("saved", answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "selected") return;
   if (tag === "contacts.friends" || tag === "contacts.blocked") {
@@ -248,7 +232,6 @@ function handleReply(tag: string, answer: Answer) {
     save(messages, "messages");
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   const touched = answers.touched();
@@ -259,13 +242,11 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -305,7 +286,7 @@ register({
   },
   command(command: Command) {
     const room = command.room ?? currentRoom;
-    if (isEmpty(room))
+    if (room.length === 0)
       return {
         failed: {
           message: "Open a conversation first.",

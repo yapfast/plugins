@@ -1,6 +1,6 @@
 import { call, decodeUtf8, register, setting, type AttachmentView } from "@yapfast/sdk";
 import { inflateSync } from "fflate";
-import { base64_decode as decodeBase64, reason as answerReason } from "../../kit/helpers";
+import { decodeBase64, answerReason } from "../../kit/helpers";
 import { replies, value } from "../../kit/replies";
 import * as uiLib from "../../kit/ui";
 
@@ -143,7 +143,7 @@ function choose(message: string) {
       uiLib.row([uiLib.muted("The message has several. Pick the one to look inside.")]),
     ];
     for (const [i, { name }] of attachments.entries()) {
-      rows.push(uiLib.row([uiLib.list_choice("zip" + i, "", name, "", false, false)]));
+      rows.push(uiLib.row([uiLib.listChoice("zip" + i, "", name, "", false, false)]));
     }
     uiLib.dialog(uiLib.tree(rows));
   });
@@ -225,7 +225,7 @@ function showFile(current: Archive, index: number, copy: boolean) {
   } else {
     rows.push(uiLib.row([uiLib.muted(stateLine(result.error))]));
   }
-  rows.push(uiLib.end_buttons(buttons));
+  rows.push(uiLib.endButtons(buttons));
   uiLib.dialog(uiLib.tree(rows));
 }
 

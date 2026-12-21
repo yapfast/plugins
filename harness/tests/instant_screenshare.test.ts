@@ -3,7 +3,6 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   ok,
   pending,
   size,
@@ -179,7 +178,7 @@ test("a_refused_share_says_why_once", async () => {
 test("the_settings_page_draws_every_setting_and_the_scope", async () => {
   const fake = await makeFake();
   await fake.set_widget("settings.page", "#opened", "", "");
-  const page = mapValue(fake.slots["settings.page"], (v) => stringify(v)) ?? "";
+  const page = (fake.slots["settings.page"] == null ? null : stringify(fake.slots["settings.page"])) ?? "";
   for (const word of ["instant_screenshare", "resolution", "fps", "keybind_screenshare", "Where a share starts"]) {
     assert(includes(page, word), `${word} missing`);
   }

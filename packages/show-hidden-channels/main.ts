@@ -2,32 +2,25 @@ import { register, type Answer, type Batch, type Event, type Json, call } from "
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  discord_server_id as serverId,
-  requireValue,
-  discord_room_parts as roomParts,
-  propagate,
-  as_u64 as asUnsigned,
-  as_i64 as asInteger,
-  split_once as splitOnce,
-  as_array as asArray,
-  get as getField,
-  as_str as asString,
-  parse as parseInteger,
-  insert,
-  clear,
-  contains_key as hasKey,
+  discordServerId as serverId,
+  discordRoomParts as roomParts,
+  asUnsigned,
+  asInteger,
+  splitOnce,
+  asArray,
+  getField,
+  asString,
+  parseInteger,
   clone,
-  sort_by_key as sortByKey,
-  items,
+  sortBy as sortByKey,
   equal,
-  contains,
-  strip_prefix as stripPrefix,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { RowMark, clear as clearValue, SLOT } from "../../kit/rows";
 import * as uiLib from "../../kit/ui";
-
 export const VIEW_CHANNEL = 1 << 10;
 
 /** What a channel type number is called. */
@@ -38,7 +31,6 @@ export function kindName(kind: number) {
   if (kind === 15) return "forum";
   return "text";
 }
-
 export function kindIcon(kind: number) {
   if (kind === 2 || kind === 13) return "volume";
   if (kind === 5) return "bell";
@@ -50,10 +42,7 @@ export function kindIcon(kind: number) {
 export function whoCanSee(overwrites: [string, boolean, number, number][]) {
   const roles = [];
   let members = 0;
-  for (const item of overwrites) {
-    const id = item[0];
-    const member = item[1];
-    const allow = item[2];
+  for (const [id, member, allow] of overwrites) {
     if ((allow & VIEW_CHANNEL) === 0) continue;
     if (member) {
       members += 1;
@@ -63,21 +52,15 @@ export function whoCanSee(overwrites: [string, boolean, number, number][]) {
   }
   return [roles, members] as const;
 }
-
 export function guildOf(server: string) {
   return serverId(server);
 }
-
 export function serverOfRoom(room: string) {
-  try {
-    const data = requireValue(roomParts(room));
-    const server = data[0];
-    return server !== "@me" ? `discord:${server}` : undefined;
-  } catch (error) {
-    return propagate(error);
-  }
+  const data = roomParts(room);
+  if (data == null) return;
+  const server = data[0];
+  return server !== "@me" ? `discord:${server}` : undefined;
 }
-
 type Hidden = {
   room: string;
   name: string;
@@ -86,7 +69,6 @@ type Hidden = {
   position: number;
   voice: boolean;
 };
-
 export function read(list: Json[]) {
   const channels: Hidden[] = [];
   for (const item of list) {
@@ -120,7 +102,6 @@ let currentAccess: Record<string, [string, boolean, number, number][]> = Object.
 
 /** Role names by role id, for the server the list is about. */
 let currentRoles: Record<string, string> = Object.create(null);
-
 function marking() {
   return (
     host.string("show_mode") !== "lock_icon" ||
@@ -128,7 +109,6 @@ function marking() {
     host.string("channel_style") === "muted"
   );
 }
-
 function getMark(hidden: Hidden[]) {
   const mode = host.string("show_mode");
   const muted = host.string("channel_style") === "muted";
@@ -145,7 +125,6 @@ function getMark(hidden: Hidden[]) {
     mark.send();
   }
 }
-
 function askHidden(server: string, tag: string) {
   const nextTag = `${tag}:${server}`;
   const answer = host.ask(
@@ -159,7 +138,6 @@ function askHidden(server: string, tag: string) {
     handleReply(nextTag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (answer === "unsupported" || !("ok" in answer)) return;
   const [what, rest] = splitOnce(tag, ":") ?? [tag, ""];
@@ -194,7 +172,7 @@ function handleReply(tag: string, answer: Answer) {
         parseInteger(asString(rule.deny) ?? "") ?? 0,
       ]);
     }
-    insert(currentAccess, rest, list);
+    setField(currentAccess, rest, list);
     dialog();
   } else if (what === "roles") {
     currentRoles = Object.create(null);
@@ -209,7 +187,7 @@ function handleReply(tag: string, answer: Answer) {
 function show(server: string) {
   const nextServer = `discord:${guildOf(server)}`;
   currentOpen = [];
-  currentAccess = clear(currentAccess);
+  currentAccess = Object.create(null);
   currentListed = [];
   listedServer = nextServer;
   askHidden(nextServer, "list");
@@ -235,14 +213,13 @@ function showRoom(room: string) {
   show(server);
   toggle(room);
 }
-
 function toggle(room: string) {
   const at = currentOpen.indexOf(room);
   if (at >= 0) {
     currentOpen.splice(at, 1);
   } else {
     currentOpen.push(room);
-    if (host.boolean("show_access") && !hasKey(currentAccess, room)) {
+    if (host.boolean("show_access") && !Object.hasOwn(currentAccess, room)) {
       const tag = `overwrites:${room}`;
       const answer = host.ask(
         "rooms.overwrites",
@@ -258,7 +235,6 @@ function toggle(room: string) {
   }
   dialog();
 }
-
 function categoryName(hidden: Hidden) {
   const nextParent = hidden.parent;
   if (nextParent == null) return "No category";
@@ -268,7 +244,6 @@ function categoryName(hidden: Hidden) {
   });
   return (reply !== "unsupported" && "ok" in reply && reply.ok?.name) || "Category";
 }
-
 function connected(room: string) {
   const reply = call("rooms.get", {
     room,
@@ -276,7 +251,6 @@ function connected(room: string) {
   if (reply === "unsupported" || !("ok" in reply)) return [];
   return reply.ok?.voice?.map((person) => person.name).filter((name) => name != null) ?? [];
 }
-
 function getDetails(channel: Hidden) {
   const kind = kindName(channel.kind);
   const rows = [uiLib.row([uiLib.muted(`This is a hidden ${kind} channel.`)])];
@@ -321,7 +295,6 @@ function getDetails(channel: Hidden) {
   }
   return rows;
 }
-
 function dialog() {
   const name = clone(getField(servers, guildOf(listedServer))) ?? "this server";
   const rows = [uiLib.row([uiLib.title("Hidden channels")])];
@@ -345,27 +318,26 @@ function dialog() {
   const listed = clone(currentListed);
   sortByKey(listed, (channel) => [channel.parent, channel.voice, channel.position]);
   let last = undefined;
-  for (const channel of items(listed)) {
+  for (const channel of listed) {
     if (host.boolean("group_by_category") && !equal(last, channel.parent)) {
       rows.push(uiLib.row([uiLib.caption(categoryName(channel))]));
     }
     last = channel.parent;
-    const open = contains(currentOpen, channel.room);
+    const open = currentOpen.includes(channel.room);
     const shown = !channel.name.trim() ? "No Access" : channel.name;
     rows.push(
       uiLib.row([
         uiLib.glyph(kindIcon(channel.kind), "muted"),
         uiLib.text(uiLib.clip(shown, 80)),
-        uiLib.at_end(uiLib.small(uiLib.ghost(`toggle:${channel.room}`, open ? "Hide details" : "Details"))),
+        uiLib.atEnd(uiLib.small(uiLib.ghost(`toggle:${channel.room}`, open ? "Hide details" : "Details"))),
       ]),
     );
     if (open) {
       rows.push(...getDetails(channel));
     }
   }
-  uiLib.set_slot("dialog", uiLib.tree(rows));
+  uiLib.setSlot("dialog", uiLib.tree(rows));
 }
-
 function roomSelected(room: string) {
   const server = serverOfRoom(room);
   if (server == null) return;
@@ -375,7 +347,6 @@ function roomSelected(room: string) {
     askHidden(server, "mark");
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   const touched = answers.touched();
@@ -390,7 +361,6 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleEvent(event: Event) {
   const room = event.kind === "room_selected" ? event.room : undefined;
   if (room != null) {
@@ -398,11 +368,10 @@ function handleEvent(event: Event) {
     roomSelected(nextRoom);
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     const answer = host.ask("servers.list", {}, "servers:");
     if (answer != null) {
       handleReply("servers:", answer);

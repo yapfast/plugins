@@ -1,38 +1,30 @@
+import { civilFromDays } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Cell, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  div_ceil as divCeil,
-  div_euclid as divEuclid,
-  failed,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  insert,
-  integer,
-  is_object as isObject,
-  json,
-  map as mapValue,
-  map_or as mapOr,
-  otherwise as valueOr,
-  parse as parseInteger,
-  range,
-  remove,
-  strip_prefix as stripPrefix,
+  asArray,
+  asInteger,
+  asString,
+  asUnsigned,
+  isFailure,
+  getField,
+  hasField,
+  httpGet,
+  isRecord as isObject,
+  parseJson as json,
+  parseInteger,
+  stripPrefix,
+  setField,
+  removeField,
+  addUnique,
 } from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
-import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
-import { ids_in, migrate } from "../../kit/settings";
-import { discord_id } from "../../kit/text";
+import { Picker as PeoplePicker } from "../../kit/people";
+import { idsIn, migrate } from "../../kit/settings";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const API = "https://manti.vendicated.dev/api/reviewdb";
 export const REVIEWS_PER_PAGE = 50;
 export const CARD_REVIEWS = 4;
@@ -55,10 +47,10 @@ export function avatarSrc(sender: Json) {
     const bare = photo.split(/[?#]/, 1)[0] ?? photo;
     return `${bare}?size=32`;
   }
-  const id = andThen(asString(getField(sender, "discordID")), (id) => parseInteger(id)) ?? 0;
+  const discordID = asString(getField(sender, "discordID"));
+  const id = (discordID == null ? undefined : parseInteger(discordID)) ?? 0;
   return `https://cdn.discordapp.com/embed/avatars/${Math.floor(id / 4194304) % 6}.png`;
 }
-
 export function isSystem(review: Json) {
   return getField(review, "type") === 3;
 }
@@ -70,14 +62,11 @@ export function visible(answer: Json, look: Look, blocked: string[]) {
     .filter((review) => !blocked.some((id) => asString(review?.sender?.discordID) === id));
   return reviews.sort((a, b) => Number(isSystem(b)) - Number(isSystem(a)));
 }
-
 export function reviewRows(review: Json, look: Look, expanded: boolean) {
   const sender = getField(review, "sender");
   const name = asString(sender?.username) ?? "someone";
-  const when =
-    look.hide_timestamps || isSystem(review)
-      ? ""
-      : (mapValue(asInteger(getField(review, "timestamp")), date) ?? "");
+  const timestamp = asInteger(getField(review, "timestamp"));
+  const when = look.hide_timestamps || isSystem(review) || timestamp == null ? "" : date(timestamp);
   const marks = [];
   if (isSystem(review)) {
     marks.push(ui.badge("System", "accent"));
@@ -96,7 +85,7 @@ export function reviewRows(review: Json, look: Look, expanded: boolean) {
     }
   }
   const comment = asString(getField(review, "comment")) ?? "";
-  const header = ui.list_row(avatarSrc(sender), name, when, true, marks);
+  const header = ui.listRow(avatarSrc(sender), name, when, true, marks);
   header.width = 36;
   const under = (cell: Cell) => {
     const row = ui.row([cell]);
@@ -117,30 +106,20 @@ export function reviewRows(review: Json, look: Look, expanded: boolean) {
 
 /** `M/D/YYYY` for seconds since the Unix epoch. */
 export function date(seconds: number) {
-  const days = divEuclid(seconds, 86_400);
-  const z = days + 719_468;
-  const era = divEuclid(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const days = Math.floor(seconds / 86_400);
+  const [year, month, day] = civilFromDays(days);
   return `${month}/${day}/${year}`;
 }
 
 /** The paginator under the reviews, as Discord's: Back, at most five page numbers around this one (this one marked), Next. */
 export function paginator(nextPage: number, total: number) {
-  const pages = Math.max(divCeil(total, REVIEWS_PER_PAGE), 1);
+  const pages = Math.max(Math.ceil(total / REVIEWS_PER_PAGE), 1);
   const first = Math.min(Math.max(Math.max(0, nextPage - 2), 1), Math.max(Math.max(0, pages - 4), 1));
   const last = Math.min(first + 4, pages);
   const cells = [ui.enabled(ui.secondary("newer", "Back"), nextPage > 1)];
-  for (const number of range(first, last + 1)) {
+  for (let number = first; number <= last; number++) {
     const kind = number === nextPage ? "primary" : "secondary";
-    cells.push(ui.button_kind(`page.${number}`, String(number), kind));
+    cells.push(ui.buttonKind(`page.${number}`, String(number), kind));
   }
   cells.push(ui.enabled(ui.secondary("older", "Next"), nextPage < pages));
   const row = ui.row(cells);
@@ -158,7 +137,7 @@ export function page(
   expanded: number[],
   server: boolean,
 ) {
-  const total = integer(asUnsigned(getField(answer, "reviewCount")) ?? 0);
+  const total = Math.trunc(asUnsigned(getField(answer, "reviewCount")) ?? 0);
   const title = total > 0 ? `${name}'s Reviews (${total} Reviews)` : `${name}'s Reviews`;
   const rows = [ui.row([ui.title(title)])];
   const reviews = visible(answer, look, blocked);
@@ -209,12 +188,13 @@ export function failure(message: string) {
 /** What ReviewDB's answer says, or the original's words for a failure. */
 export function readAnswer(answer: Answer) {
   const bodyTextValue = httpBodyText(answer);
-  if (!failed(bodyTextValue) && bodyTextValue[0] === 200) {
+  if (!isFailure(bodyTextValue) && bodyTextValue[0] === 200) {
     const body = bodyTextValue[1];
-    return valueOr(json(body), (item: unknown) =>
-      failure("An Error occured while fetching reviews. Please try again later."),
-    );
-  } else if (!failed(bodyTextValue) && bodyTextValue[0] === 429) {
+    const parsed = json(body);
+    return isFailure(parsed)
+      ? failure("An Error occured while fetching reviews. Please try again later.")
+      : parsed;
+  } else if (!isFailure(bodyTextValue) && bodyTextValue[0] === 429) {
     return failure("You are sending requests too fast. Wait a few seconds and try again.");
   } else {
     return failure("An Error occured while fetching reviews. Please try again later.");
@@ -244,18 +224,17 @@ let seen: Record<string, [number, Json]> = Object.create(null);
 let blockedPeople: string[] = [];
 
 /** Reviewers to hide, picked by name (their reviews' authors are offered). */
-const hidden = PeoplePicker.named("hidden")
-  .withLabels(
-    Object.assign(PeopleLabels.defaults(), {
-      list: "Reviewers to hide",
-      add: "Hide a reviewer",
-      empty_except: "Nobody yet: every reviewer's reviews show.",
-      nobody:
-        "Your friends, the people in the open conversation and the reviewers of the reviews you open show up here.",
-    }),
-  )
-  .withFixed(false);
-
+const hidden = new PeoplePicker({
+  name: "hidden",
+  labels: {
+    list: "Reviewers to hide",
+    add: "Hide a reviewer",
+    empty_except: "Nobody yet: every reviewer's reviews show.",
+    nobody:
+      "Your friends, the people in the open conversation and the reviewers of the reviews you open show up here.",
+  },
+  fixed: false,
+});
 function withLook() {
   return Object.assign(new Look(), {
     show_warning: host.boolean("notices"),
@@ -288,9 +267,8 @@ function nameOf(person: string) {
     return "Someone";
   }
 }
-
 function open(person: string) {
-  const discordIdValue = discord_id(person);
+  const discordIdValue = discordId(person);
   if (discordIdValue == null) {
     ui.toast("ReviewDB only has reviews of Discord accounts");
     return;
@@ -304,18 +282,15 @@ function open(person: string) {
 
 /** A server's reviews, from its menu, under its name. */
 function openServer(target: string) {
-  const match = (discord_id(target) ?? target.split(":").at(-1)) || undefined;
+  const match = (discordId(target) ?? target.split(":").at(-1)) || undefined;
   if (match == null) return;
   const id = match;
   let name;
   const reply = host.ask("servers.list", {}, "servers");
   if (reply != null && hasField(reply, "ok") && Array.isArray(reply.ok)) {
     const servers = reply.ok;
-    name =
-      andThen(
-        servers.find((server) => asString(getField(server, "id")) === asString(id)),
-        (server) => asString(getField(server, "name")),
-      ) ?? "This server";
+    const matchedServer = servers.find((server) => asString(getField(server, "id")) === id);
+    name = (matchedServer == null ? undefined : asString(getField(matchedServer, "name"))) ?? "This server";
   } else {
     name = "This server";
   }
@@ -323,7 +298,6 @@ function openServer(target: string) {
   currentExpanded = [];
   fetch(id, name, 1);
 }
-
 function fetch(id: string, name: string, nextPage: number) {
   const offset = (nextPage - 1) * REVIEWS_PER_PAGE;
   const url =
@@ -334,25 +308,18 @@ function fetch(id: string, name: string, nextPage: number) {
   showing = [id, name, nextPage];
   ask("http.fetch", httpGet(url), "reviews");
 }
-
 function drawDialog() {
-  const entry = [showing, currentAnswer] as const;
-  if (!(entry[0] != null && entry[1] != null)) return;
-  const name = getField(entry, 0)[1];
-  const pageNumber = getField(entry, 0)[2];
-  const answer = entry[1];
-  const blocked = blockedIds();
-  const nextBlocked = blocked;
-  ui.dialog(page(answer, name, pageNumber, withLook(), nextBlocked, currentExpanded, currentServer));
+  if (!showing || !currentAnswer) return;
+  const [, name, pageNumber] = showing;
+  ui.dialog(page(currentAnswer, name, pageNumber, withLook(), blockedIds(), currentExpanded, currentServer));
 }
 
 /** A profile opened: its card, from what was read lately or a request to ReviewDB (which answers later). */
 function profile(person: string) {
-  const discordIdValue = discord_id(person);
-  if (discordIdValue == null) return;
-  const id = discordIdValue;
+  const id = discordId(person);
+  if (id == null) return;
   if (!host.boolean("section")) {
-    ui.clear_slot_for("profile.section", person);
+    ui.clearSlotFor("profile.section", person);
     return;
   }
   const now = appNowMs();
@@ -364,7 +331,7 @@ function profile(person: string) {
       return;
     }
   }
-  insert(waiting, id, person);
+  setField(waiting, id, person);
   const url = `${API}/users/${id}/reviews?limit=${CARD_REVIEWS}`;
   ask("http.fetch", httpGet(url), `section:${id}`);
 }
@@ -399,21 +366,21 @@ function drawCard(person: string, answer: Json) {
   } else {
     under = "No reviews yet";
   }
-  const card = ui.list_row("", "User Reviews", under, false, avatars);
+  const card = ui.listRow("", "User Reviews", under, false, avatars);
   if (!optedOut) {
     card.id = "open";
   }
-  ui.set_slot_for("profile.section", person, ui.tree([ui.row([card])]));
+  ui.setSlotFor("profile.section", person, ui.tree([ui.row([card])]));
 }
 
 /** The settings page: the original's settings and buttons, then the port's own. */
 function drawPage() {
   const rows = [
-    ui.row([ui.settings_form(["notices", "hide_timestamps", "hide_blocked", "section"])]),
-    ui.end_buttons([
-      ui.link_button("website", "ReviewDB website"),
-      ui.link_button("server", "ReviewDB support server"),
-      ui.button_kind("support", "Support ReviewDB development", "success"),
+    ui.row([ui.settingsForm(["notices", "hide_timestamps", "hide_blocked", "section"])]),
+    ui.endButtons([
+      ui.linkButton("website", "ReviewDB website"),
+      ui.linkButton("server", "ReviewDB support server"),
+      ui.buttonKind("support", "Support ReviewDB development", "success"),
     ]),
     ui.row([
       ui.muted(
@@ -424,16 +391,14 @@ function drawPage() {
   rows.push(
     ...hidden.rows("Their reviews are left out, as Hide Blocked Users leaves out the people you blocked."),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (hidden.handleResults(tag, answer)) {
     drawPage();
@@ -445,7 +410,7 @@ function handleReply(tag: string, answer: Answer) {
       blockedPeople = people
         .map((person) => asString(getField(person, "id")))
         .filter((value) => value != null)
-        .map(discord_id)
+        .map(discordId)
         .filter((value) => value != null);
     }
     return;
@@ -453,16 +418,14 @@ function handleReply(tag: string, answer: Answer) {
   {
     const id = stripPrefix(tag, "section:");
     if (id != null) {
-      const removeValue = remove(waiting, id);
-      if (removeValue == null) return;
-      const person = removeValue;
+      const person = removeField(waiting, id);
+      if (person == null) return;
       const bodyTextValue = httpBodyText(answer);
-
-      if (!failed(bodyTextValue) && bodyTextValue[0] === 200) {
+      if (!isFailure(bodyTextValue) && bodyTextValue[0] === 200) {
         const body = bodyTextValue[1];
         const response = json(body);
-        if (!failed(response)) {
-          insert(seen, id, [appNowMs(), response]);
+        if (!isFailure(response)) {
+          setField(seen, id, [appNowMs(), response]);
           drawCard(person, response);
         }
       }
@@ -485,7 +448,8 @@ function handleReply(tag: string, answer: Answer) {
   }
   for (const review of asArray(nextAnswer?.reviews) ?? []) {
     const sender = review?.sender;
-    const id = filterValue(asString(sender?.discordID), (id) => id !== "1134864775000629298");
+    const discordID = asString(sender?.discordID);
+    const id = discordID != null && discordID !== "1134864775000629298" ? discordID : undefined;
     if (id != null) {
       hidden.seen(id, asString(sender?.username) ?? "", avatarSrc(sender));
     }
@@ -493,13 +457,12 @@ function handleReply(tag: string, answer: Answer) {
   currentAnswer = nextAnswer;
   drawDialog();
 }
-
 function activate(): undefined {
   host.load(manifest);
   migrate(host, "blocked", "hidden", (old: Json) => {
     const saved = asString(old);
     if (saved == null) return;
-    const people = ids_in(saved).map((id) => ({
+    const people = idsIn(saved).map((id) => ({
       id,
       name: `User ${id}`,
     }));
@@ -511,12 +474,11 @@ function activate(): undefined {
       : undefined;
   });
   hidden.load(host);
-  ui.clear_slot("profile.section");
+  ui.clearSlot("profile.section");
   ask("people.blocked", {}, "blocked");
   drawPage();
   return;
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -527,14 +489,12 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   const opened = ProfileOpen.of(event);
   if (opened != null) {
     profile(opened.person);
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu" && input.action === "reviews") {
     const target = input.target;
@@ -552,23 +512,29 @@ function handleInput(input: Input): undefined {
     const person = saved[0];
     const name = saved[1];
     const nextPage = saved[2];
-    const pages = mapOr(currentAnswer, 1, (answer) =>
-      Math.max(divCeil(integer(asUnsigned(getField(answer, "reviewCount")) ?? 0), REVIEWS_PER_PAGE), 1),
-    );
+    const pages =
+      currentAnswer == null
+        ? 1
+        : Math.max(
+            Math.ceil(Math.trunc(asUnsigned(getField(currentAnswer, "reviewCount")) ?? 0) / REVIEWS_PER_PAGE),
+            1,
+          );
     if (id === "older" && nextPage < pages) {
       fetch(person, name, nextPage + 1);
     } else if (id === "newer" && nextPage > 1) {
       fetch(person, name, nextPage - 1);
     } else {
-      const number = andThen(stripPrefix(id, "page."), (number) => parseInteger(number));
+      const matchedNumber = stripPrefix(id, "page.");
+      const number = matchedNumber == null ? undefined : parseInteger(matchedNumber);
       if (number != null) {
         if (number !== nextPage && number >= 1 && number < pages + 1) {
           fetch(person, name, number);
         }
       } else {
-        const review = andThen(stripPrefix(id, "more."), (review) => parseInteger(review));
+        const matchedReview = stripPrefix(id, "more.");
+        const review = matchedReview == null ? undefined : parseInteger(matchedReview);
         if (review != null) {
-          insert(currentExpanded, review);
+          addUnique(currentExpanded, review);
           drawDialog();
         }
       }
@@ -580,10 +546,7 @@ function handleInput(input: Input): undefined {
       hidden.refresh(host);
       drawPage();
     } else {
-      const match = LINKS.find((item) => {
-        const link = item[0];
-        return link === id;
-      });
+      const match = LINKS.find(([link]) => link === id);
       if (match != null) {
         const url = match[1];
         host.ask(
@@ -606,12 +569,10 @@ function handleInput(input: Input): undefined {
     currentAnswer = undefined;
   }
 }
-
 export class Look {
   show_warning = false;
   hide_timestamps = false;
 }
-
 register({
   activate,
   input: handleInput,

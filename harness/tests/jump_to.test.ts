@@ -1,4 +1,4 @@
-import { Builder, includes, noneOr, ok, size, stringify, test } from "../src/helpers";
+import { Builder, includes, ok, size, stringify, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 import { ALICE, CHANNEL, DM_CHANNEL, GUILD } from "../src/real";
@@ -32,7 +32,8 @@ test("the_first_message_is_asked_from_zero_and_shown", async () => {
 test("the_last_message_is_the_newest_page_end", async () => {
   const fake = await builder().start();
   await fake.menu_with("last", server(), server(), null);
-  assert(noneOr(fake.last("messages.history").after, (after) => after == null));
+  const matchedAfter = fake.last("messages.history").after;
+  assert(matchedAfter == null || matchedAfter == null);
   assert.deepEqual(fake.last("messages.jump_to"), { room: server(), message: "d:9000" });
   fake.assert_clean();
 });

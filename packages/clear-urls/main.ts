@@ -2,32 +2,29 @@ import { register, type Answer, type Batch, type Command, type Hook } from "@yap
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  get as getField,
-  error as failure,
-  failed as isFailure,
-  from_utf8 as fromUtf8,
-  http_HttpRequest_get as httpGet,
-  http_HttpResponse_is_success as successful,
-  http_body as httpBody,
-  log_warn as logWarn,
-  reason as answerReason,
+  getField,
+  failure,
+  isFailure,
+  decodeText as fromUtf8,
+  httpGet,
+  isSuccessful as successful,
+  httpBody,
+  logWarn,
+  answerReason,
 } from "../../kit/helpers";
 import { Cleaner, cleanText } from "./clean";
 import { formSections } from "../../kit/form";
 import { Host, settingField, settingFlag, settingRows } from "../../kit/host";
 import { EXCEPT, ONLY, Picker } from "../../kit/scope";
 import * as ui from "../../kit/ui";
-
 export const CLEAR_URLS_JSON_URL = "https://raw.githubusercontent.com/ClearURLs/Rules/master/data.min.json";
 export const CLEANING = [
   ["Cleaning", ["edits", "skip_code", "notify", "whole_name"]],
   ["What counts as tracking", ["repair", "referral", "redirects"]],
 ];
-
 export const LISTS = [["Sites and parameters", ["skip_sites", "keep", "custom"]]];
-
 const host = new Host();
-let picker = Picker.defaults();
+let picker = new Picker();
 let currentCleaner = new Cleaner();
 /** What the page's Try a link field holds. */
 let currentTest = "";
@@ -35,7 +32,6 @@ let currentTest = "";
 let rules = "";
 /** Why the rule list isn't in, when it isn't. */
 let failed: string | undefined;
-
 function params(key: string) {
   return settingRows(host, key)
     .filter((row) => settingFlag(row, "on", true))
@@ -46,7 +42,6 @@ function params(key: string) {
     }))
     .filter((param) => param.name.trim().length !== 0);
 }
-
 function options() {
   return {
     referral: host.boolean("referral"),
@@ -60,7 +55,6 @@ function options() {
     custom: params("custom"),
   };
 }
-
 function labels() {
   return {
     mode: "Clean links",
@@ -72,7 +66,6 @@ function labels() {
     empty_only: "None yet, so links are cleaned nowhere.",
   };
 }
-
 function page() {
   let state;
   const entry = [failed, rules.length === 0] as const;
@@ -107,16 +100,19 @@ function page() {
     }
   }
   rows.push(...ui.group("Try a link", test));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(host);
   page();
 }
 /** Builds the cleaner from the rule list that came, or says why it didn't. */
 function arrived(answer: Answer) {
-  let text: string | { failure: string };
+  let text:
+    | string
+    | {
+        failure: string;
+      };
   if (answer !== "unsupported" && "ok" in answer) {
     const response = answer.ok;
     const bytes = httpBody(response);
@@ -148,7 +144,6 @@ function rebuild() {
   currentCleaner = rebuilt;
   currentCleaner.warm();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   let redraw = answers.touched();
@@ -167,11 +162,10 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     currentCleaner = new Cleaner();
     rules = "";
     failed = undefined;
@@ -179,7 +173,9 @@ register({
     if (answer != null) {
       arrived(answer);
     }
-    picker = Picker.defaults().withLabels(labels());
+    picker = new Picker({
+      labels: labels(),
+    });
     picker.load(host);
     refreshPage();
   },
@@ -213,7 +209,7 @@ register({
     const [body, changed] = cleanText(currentCleaner, draft.body, options(), host.boolean("skip_code"));
     if (changed === 0 || body === draft.body) return "unchanged";
     if (host.boolean("notify")) {
-      ui.toast_icon(changed === 1 ? "Cleaned a link" : `Cleaned ${changed} links`, "chain");
+      ui.toastIcon(changed === 1 ? "Cleaned a link" : `Cleaned ${changed} links`, "chain");
     }
     return {
       changed: {

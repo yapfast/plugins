@@ -2,26 +2,20 @@ import { register, type Batch, type Command, type Event, type Hook } from "@yapf
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  saturating_add as saturatingAdd,
-  get as getField,
+  getField,
   clone,
-  timers_after as after,
-  split as splitText,
-  retain,
-  as_str as asString,
-  to_string as toString,
-  contains_key as hasKey,
-  insert,
-  items,
-  take,
+  after,
+  filterInPlace,
+  asString,
+  stringify as toString,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Clock, Host, integerSetting, putStored } from "../../kit/host";
 import { redecorate } from "../../kit/index";
 import { Named, Scope, Picker, EXCEPT, ONLY } from "../../kit/scope";
-import { is_dm as isDm, room_parts as roomParts } from "../../kit/text";
+import { isDm, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const BEFORE = [["Hiding my typing", ["hide"]]];
 export const AFTER = [
   ["Exceptions", ["after_servers", "after_dms", "in_voice"]],
@@ -39,7 +33,10 @@ function listed(scope: Scope, room: string) {
   if (server != null && scope.servers.some((item) => item.id === server)) return "Server";
   return "No";
 }
-type Verdict = { hidden: boolean; why: "Off" | "Voice" | "Recent" | "Channel" | "Server" | "No" };
+type Verdict = {
+  hidden: boolean;
+  why: "Off" | "Voice" | "Recent" | "Channel" | "Server" | "No";
+};
 function tooltip({ hidden, why }: Verdict) {
   if (why === "Off") return "Typing visible (hiding is off)";
   if (why === "Voice") return "Typing visible: you are in this call";
@@ -55,7 +52,7 @@ function tooltip({ hidden, why }: Verdict) {
   return `Typing ${hidden ? "hidden" : "visible"} (${place})`;
 }
 const host = new Host();
-let picker = Picker.defaults();
+let picker = new Picker();
 
 /** The open conversation, and its name as the sidebar shows it. */
 let currentRoom = "";
@@ -72,21 +69,34 @@ let unstamped: string[] = [];
 
 /** The time as last read. The two hooks take it from here and ask the app nothing: a late answer from the typing hook lets "is typing..." out. */
 const clock = new Clock();
-
 function getVerdict(room: string, now: number): Verdict {
-  if (!host.boolean("hide")) return { hidden: false, why: "Off" };
-  if (host.boolean("in_voice") && room === voiceRoom) return { hidden: false, why: "Voice" };
+  if (!host.boolean("hide"))
+    return {
+      hidden: false,
+      why: "Off",
+    };
+  if (host.boolean("in_voice") && room === voiceRoom)
+    return {
+      hidden: false,
+      why: "Voice",
+    };
   const sent = currentSent[room];
   if (sent != null) {
     const duration = windowMs(room);
-    if (duration > 0 && now < sent + duration) return { hidden: false, why: "Recent" };
+    if (duration > 0 && now < sent + duration)
+      return {
+        hidden: false,
+        why: "Recent",
+      };
   }
-  return { hidden: picker.scope.covers(room), why: listed(picker.scope, room) };
+  return {
+    hidden: picker.scope.covers(room),
+    why: listed(picker.scope, room),
+  };
 }
-
 function save() {
   const scope = clone(picker.scope);
-  putStored(host, picker.withName(), scope);
+  putStored(host, picker.name, scope);
 }
 
 /** How long typing shows after a send in a conversation, in ms. */
@@ -94,7 +104,6 @@ function windowMs(room: string) {
   const seconds = isDm(room) ? integerSetting(host, "after_dms") : integerSetting(host, "after_servers");
   return Math.trunc(Math.max(seconds, 0)) * 1000;
 }
-
 function armWindow(now: number) {
   let next = Infinity;
   for (const [room, sent] of Object.entries(currentSent)) {
@@ -107,25 +116,24 @@ function armWindow(now: number) {
 /** The button beside the composer for the open conversation. */
 function draw() {
   if (!host.boolean("show_button") || currentRoom.length === 0) {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
     return;
   }
   const verdict = getVerdict(currentRoom, clock.read());
   let button;
   if (verdict.hidden) {
-    const struck = uiLib.icon_button("toggle", "pencil-off", tooltip(verdict));
+    const struck = uiLib.iconButton("toggle", "pencil-off", tooltip(verdict));
     struck.tone = "danger";
     struck.selected = true;
     button = struck;
   } else {
-    button = uiLib.icon_button("toggle", "pencil", tooltip(verdict));
+    button = uiLib.iconButton("toggle", "pencil", tooltip(verdict));
   }
-  uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+  uiLib.setSlot("composer", uiLib.tree([uiLib.row([button])]));
 }
-
 function say(words: string, icon: string) {
   if (host.boolean("toast")) {
-    uiLib.toast_icon(words, icon);
+    uiLib.toastIcon(words, icon);
   }
 }
 
@@ -137,7 +145,7 @@ function called(room: string) {
   } else {
     const named = picker.candidate("channels", room);
     if (named != null) {
-      name = splitText(named.name, " \u{b7} ").next() ?? "";
+      name = named.name.split(" \u{b7} ")[0] ?? "";
     } else return "this conversation";
   }
   if (isDm(room) || name.startsWith("#")) return name;
@@ -158,7 +166,7 @@ function flipChannel(room: string) {
   const listedPlace = listed(picker.scope, room);
   if (listedPlace === "Server") return "Its server is on the list: change it from the server instead.";
   if (listedPlace === "Channel") {
-    retain(picker.scope.channels, (channel) => channel.id !== room);
+    filterInPlace(picker.scope.channels, (channel) => channel.id !== room);
   } else if (listedPlace === "No") {
     picker.scope.channels.push(picker.candidate("channels", room) ?? new Named(room, here));
   }
@@ -173,7 +181,7 @@ function flipServer(room: string) {
   const entry = picker.server(server);
   const name = entry?.name ?? "this server";
   if (picker.scope.servers.some((nextListed) => nextListed.id === server)) {
-    retain(picker.scope.servers, (nextListed) => nextListed.id !== server);
+    filterInPlace(picker.scope.servers, (nextListed) => nextListed.id !== server);
   } else {
     picker.scope.servers.push(entry ?? new Named(server, name));
   }
@@ -196,7 +204,6 @@ function flip(kind: string, room: string) {
   if (kind === "server") return flipServer(room);
   return flipChannel(room);
 }
-
 function act(kind: string, room: string) {
   const words = flip(kind, room);
   say(words, kind === "global" ? "pencil-off" : "pencil");
@@ -204,7 +211,6 @@ function act(kind: string, room: string) {
   page();
   draw();
 }
-
 function page() {
   const rows = [
     uiLib.row([
@@ -218,20 +224,18 @@ function page() {
   rows.push(...picker.rows("Hidden everywhere except what you list, or only in what you list."));
   rows.push(
     uiLib.row([
-      uiLib.setting_with("Start over", "Takes every server, channel and DM off the list.", [
+      uiLib.settingWith("Start over", "Takes every server, channel and DM off the list.", [
         uiLib.secondary("reset", "Clear the list"),
       ]),
     ]),
   );
   rows.push(...formSections(AFTER));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(host);
   page();
 }
-
 function labels() {
   return {
     mode: "Hide my typing",
@@ -294,7 +298,6 @@ function run(command: Command) {
     },
   };
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   clock.read();
@@ -312,7 +315,6 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   clock.see(event.at);
   if (event?.kind === "room_selected") {
@@ -328,13 +330,12 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleHook(hook: Hook) {
   const nextHook = hook.hook;
   if (nextHook === "typing_pre_send") {
     const nextTyping = hook.subject.typing;
     if (nextTyping == null) return "unchanged";
-    const now = hasKey(currentSent, nextTyping.room) ? clock.last() : 0;
+    const now = Object.hasOwn(currentSent, nextTyping.room) ? clock.last() : 0;
     if (getVerdict(nextTyping.room, now).hidden)
       return {
         block: {
@@ -349,7 +350,7 @@ function handleHook(hook: Hook) {
         ? integerSetting(host, "after_dms")
         : integerSetting(host, "after_servers");
       if (window > 0) {
-        insert(currentSent, nextDraft.room, clock.last());
+        setField(currentSent, nextDraft.room, clock.last());
         unstamped.push(nextDraft.room);
         after(50, "stamp");
       }
@@ -359,11 +360,10 @@ function handleHook(hook: Hook) {
     return "unchanged";
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "stamp") {
     const now = clock.read();
-    for (const room of items(take(unstamped, (next) => (unstamped = next)))) {
+    for (const room of unstamped.splice(0)) {
       const at = getField(currentSent, room);
       if (at != null) {
         currentSent[room] = now;
@@ -373,12 +373,11 @@ function handleTimer(tag: string) {
     draw();
   } else if (tag === "window") {
     const now = clock.read();
-    retain(currentSent, (item, at) => now < saturatingAdd(at, 3_600_000));
+    filterInPlace(currentSent, (item, at) => now < Math.min(Number.MAX_SAFE_INTEGER, at + 3_600_000));
     armWindow(now);
     draw();
   }
 }
-
 function handleCommand(command: Command) {
   return run(command);
 }
@@ -387,12 +386,13 @@ function handleCommand(command: Command) {
 function actServerId(server: string) {
   act("server", `discord:${server}:0`);
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
-    picker = Picker.defaults().withLabels(labels());
+    host.readAll();
+    picker = new Picker({
+      labels: labels(),
+    });
     picker.load(host);
     refreshPage();
     draw();

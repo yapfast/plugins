@@ -1,8 +1,18 @@
-import { person_id } from "./text";
+import { personId } from "./text";
 import type { Answer } from "@yapfast/sdk";
-import { getStored, putStored, type Host } from "./host";
+import { putStored, type Host } from "./host";
 import { value } from "./replies";
-import { addChoice, byName, icon, isRecord, listHeader, modeRows, removeAt } from "./choices";
+import {
+  ListPicker,
+  type PickerOptions,
+  addChoice,
+  byName,
+  icon,
+  isRecord,
+  listHeader,
+  modeRows,
+  removeAt,
+} from "./choices";
 import * as ui from "./ui";
 export const EXCEPT = "Everyone except these";
 export const ONLY = "Only these";
@@ -19,12 +29,7 @@ export class Labels {
   empty_only = "Nobody yet. It counts nobody until you add someone.";
   nobody =
     "Your friends, the people in the open conversation and the people who write while it runs show up here.";
-
-  static defaults() {
-    return new Labels();
-  }
 }
-
 export class Person {
   id = "";
   name = "";
@@ -49,14 +54,17 @@ export class People {
     return this.listed(person) === this.allow;
   }
 }
-type Candidate = { person: Person; source: "Me" | "Friend" | "Member" | "Seen"; label: string };
-
+type Candidate = {
+  person: Person;
+  source: "Me" | "Friend" | "Member" | "Seen";
+  label: string;
+};
 function readPerson(data: unknown) {
   if (!isRecord(data) || typeof data.id !== "string" || !data.id) return;
   const name = typeof data.name === "string" ? data.name : data.id;
   const display = typeof data.display_name === "string" ? data.display_name : undefined;
   return Object.assign(new Person(), {
-    id: person_id(data.id),
+    id: personId(data.id),
     name: display ?? name,
     avatar: icon(data.avatar),
     username:
@@ -67,38 +75,14 @@ function readPerson(data: unknown) {
           : "",
   });
 }
-
-export class Picker {
-  labels = Labels.defaults();
-  fixed?: boolean;
+export class Picker extends ListPicker<Labels> {
   people = new People();
   known: Candidate[] = [];
   choosing = "";
   finding = "";
-  loaded = false;
-  redraw = false;
-  constructor(public name = "people") {}
-  static defaults() {
-    return new Picker();
-  }
-  static named(name: string) {
-    return new Picker(name);
-  }
-  withLabels(labels: Labels) {
-    this.labels = labels;
-    return this;
-  }
-  withFixed(allow: boolean) {
-    this.fixed = allow;
-    this.people.allow = allow;
-    return this;
-  }
-  onlyAtFirst() {
-    this.people.allow = true;
-    return this;
-  }
-  withName() {
-    return this.name;
+  constructor(options: PickerOptions<Labels> = {}) {
+    super("people", new Labels(), options);
+    this.people.allow = options.fixed ?? options.initialAllow ?? false;
   }
   covers(person: string) {
     return this.people.covers(person);
@@ -107,16 +91,10 @@ export class Picker {
     return this.people.listed(person);
   }
   load(host: Host) {
-    if (this.loaded) return;
-    this.loaded = true;
-    const saved = getStored(host, this.name);
-    if (isRecord(saved)) {
-      if (typeof saved.allow === "boolean") this.people.allow = saved.allow;
+    this.loadList(host, this.people, (saved) => {
       if (Array.isArray(saved.people)) this.people.people = saved.people;
-    }
-    if (this.fixed != null) this.people.allow = this.fixed;
+    });
   }
-
   refresh(host: Host) {
     for (const [method, source] of [
       ["account.me", "me"],
@@ -146,9 +124,8 @@ export class Picker {
     this.sort();
     return true;
   }
-
   seen(id: string, name: string, avatar: string) {
-    const key = person_id(id);
+    const key = personId(id);
     const known = this.known.find((c) => c.person.id === key)?.person;
     const picture = icon(avatar);
     if (known && known.name === name && (!picture || known.avatar === picture)) return false;
@@ -158,18 +135,28 @@ export class Picker {
       // Seen entries sort together at the end of the list.
       if (first >= 0 && this.known.length - first >= SEEN) this.known.splice(first, 1);
     }
-    this.offer(Object.assign(new Person(), { id: key, name, avatar: picture }), "Seen");
+    this.offer(
+      Object.assign(new Person(), {
+        id: key,
+        name,
+        avatar: picture,
+      }),
+      "Seen",
+    );
     this.sort();
     return fresh;
   }
-
   private offer(person: Person, source: Candidate["source"], byId?: Map<string, Candidate>) {
     if (!person.id) return;
     if (!person.name.trim()) person.name = "User " + person.id;
     if (person.username === person.name) person.username = "";
     const known = byId ? byId.get(person.id) : this.known.find((c) => c.person.id === person.id);
     if (!known) {
-      const entry = { person, source, label: person.name };
+      const entry = {
+        person,
+        source,
+        label: person.name,
+      };
       this.known.push(entry);
       byId?.set(person.id, entry);
       return;
@@ -179,7 +166,6 @@ export class Picker {
     if (person.avatar) known.person.avatar = person.avatar;
     if (person.username) known.person.username = person.username;
   }
-
   private sort() {
     this.known.sort((a, b) =>
       a.source === b.source ? byName(a.person, b.person) : a.source < b.source ? -1 : 1,
@@ -201,7 +187,6 @@ export class Picker {
       }
     }
   }
-
   private offered() {
     const search = this.finding.trim().toLowerCase();
     const taken = new Set(this.people.people.map((person) => person.id));
@@ -213,11 +198,6 @@ export class Picker {
           person.username.toLowerCase().includes(search)),
     );
     return [matches.slice(0, OPTIONS), Math.max(0, matches.length - OPTIONS)] as const;
-  }
-  takeRedraw() {
-    const pending = this.redraw;
-    this.redraw = false;
-    return pending;
   }
   rows(what: string) {
     const {
@@ -235,7 +215,7 @@ export class Picker {
       const title = person.name?.trim() ? person.name : known?.name || "User " + person.id;
       rows.push(
         ui.row([
-          ui.list_row(known?.avatar || person.avatar, title, username ? "@" + username : "", true, [
+          ui.listRow(known?.avatar || person.avatar, title, username ? "@" + username : "", true, [
             ui.ghost(`${name}.remove.${index}`, "Remove"),
           ]),
         ]),
@@ -266,7 +246,6 @@ export class Picker {
       );
     return rows;
   }
-
   handleInput(host: Host, id: string, value: string) {
     if (!id.startsWith(this.name + ".")) return false;
     const action = id.slice(this.name.length + 1);
@@ -291,14 +270,21 @@ export class Picker {
     putStored(host, this.name, this.people);
     return true;
   }
-
   addFromMenu(host: Host, id: string, name: string) {
     if (!id || this.listed(id)) return false;
     const known = this.known.find((c) => c.person.id === id);
-    const person = Object.assign(new Person(), known?.person, { id });
+    const person = Object.assign(new Person(), known?.person, {
+      id,
+    });
     if (name.trim()) person.name = name.trim();
     if (!person.name) {
-      const reply = host.ask("people.get", { person: id }, this.name + ".person");
+      const reply = host.ask(
+        "people.get",
+        {
+          person: id,
+        },
+        this.name + ".person",
+      );
       const found = reply && value(reply);
       if (isRecord(found)) {
         if (typeof found.display_name === "string") person.name = found.display_name;

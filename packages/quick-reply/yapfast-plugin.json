@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.quick-reply",
   "name": "Quick Reply",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Step through the open conversation's messages with keys to reply to them or edit your own, one keypress at a time, without the mouse. Bind the four keys in Settings > Keybinds. A port of Vencord's and Equicord's QuickReply.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

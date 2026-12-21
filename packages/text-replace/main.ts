@@ -2,31 +2,20 @@ import { register, type Batch, type Command, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  Pattern,
+  compileRegex,
   clone,
-  collect,
   contains,
   equal,
   escapePattern,
-  filter as filterValue,
-  filter_map as filterMap,
   find as findItem,
-  flatten,
-  get as getField,
-  has as hasField,
-  is_alphabetic as isAlphabetic,
-  is_alphanumeric as isAlphanumeric,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  iter as sequence,
-  json_to_string_pretty as jsonToStringPretty,
-  map as mapValue,
-  map_or as mapOr,
-  min,
-  ok as success,
+  getField,
+  hasField,
+  isAlphabetic,
+  isAlphanumeric,
+  isWhitespace,
 } from "../../kit/helpers";
 import { Host, settingField, settingFlag, settingRows } from "../../kit/host";
-import { is_dm } from "../../kit/text";
+import { isDm } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export function token(text: string, loose: Loose) {
   const code = text.charCodeAt(0);
@@ -68,7 +57,13 @@ export function pieces(text: string, options: Options, loose: Loose) {
     const fence = options.skip_code ? findItem(rest, "```") : undefined;
     const tick = options.skip_code ? findItem(rest, "`") : undefined;
     const link = options.skip_links
-      ? min(filterMap(sequence(["https://", "http://"]), (scheme) => findItem(rest, scheme)))
+      ? ["https://", "http://"]
+          .map((scheme) => findItem(rest, scheme))
+          .filter((value) => value != null)
+          .reduce<number | undefined>(
+            (best, value) => (best == null || value < best ? value : best),
+            undefined,
+          )
       : undefined;
     let tag;
     const stop = Math.min(fence ?? rest.length, tick ?? rest.length, link ?? rest.length);
@@ -80,7 +75,10 @@ export function pieces(text: string, options: Options, loose: Loose) {
         break;
       }
     }
-    const next = min(flatten(sequence([fence, tick, link, mapValue(tag, (item) => item[0])])));
+    const next = [fence, tick, link, tag?.[0]]
+      .flat()
+      .filter((value) => value != null)
+      .reduce<number | undefined>((best, value) => (best == null || value < best ? value : best), undefined);
     if (next == null) {
       out.push([true, rest]);
       break;
@@ -90,20 +88,14 @@ export function pieces(text: string, options: Options, loose: Loose) {
     }
     const from = rest.slice(next);
     let nextLength;
-    if (
-      !equal(next, fence) &&
-      !equal(next, tick) &&
-      !equal(next, link) &&
-      matchesValue(tag, (item) => {
-        const t = item[0];
-        return equal(t, next);
-      })
-    ) {
-      nextLength = mapOr(tag, 1, (item) => item[1]);
+    if (!equal(next, fence) && !equal(next, tick) && !equal(next, link) && tag != null && tag[0] === next) {
+      nextLength = tag?.[1] ?? 1;
     } else if (equal(next, fence)) {
-      nextLength = mapOr(findItem(from.slice(3), "```"), from.length, (end) => end + 6);
+      const matchedEnd = findItem(from.slice(3), "```");
+      nextLength = matchedEnd == null ? from.length : matchedEnd + 6;
     } else if (equal(next, tick)) {
-      nextLength = mapOr(findItem(from.slice(1), "`"), from.length, (end) => end + 2);
+      const matchedEnd2 = findItem(from.slice(1), "`");
+      nextLength = matchedEnd2 == null ? from.length : matchedEnd2 + 2;
     } else {
       nextLength = findItem(from, isWhitespace) ?? from.length;
     }
@@ -127,7 +119,10 @@ export function apply(text: string, rules: Rule[], options: Options) {
     });
     for (const [open, piece] of pieces(current, options, loose)) {
       if (open) {
-        next += pattern.replaceAll(piece, rule.replace);
+        next += piece.replace(
+          pattern,
+          rule.replace.replace(/\x24\{(\d+)\}/g, (_, n) => "$" + n),
+        );
       } else {
         next += piece;
       }
@@ -136,7 +131,7 @@ export function apply(text: string, rules: Rule[], options: Options) {
   }
   return current;
 }
-export function export_(rules: any) {
+export function exportRules(rules: Rule[]) {
   const one = (rule: Rule) => ({
     name: rule.name,
     find: rule.find,
@@ -146,23 +141,17 @@ export function export_(rules: any) {
     wholeWords: rule.word,
     enabled: rule.on,
   });
-  const plain = collect(
-    mapValue(
-      filterValue(sequence(rules), (rule) => !rule.regex),
-      one,
-    ),
-  );
-  const regex = collect(
-    mapValue(
-      filterValue(sequence(rules), (rule) => rule.regex),
-      one,
-    ),
-  );
+  const plain = rules.filter((rule) => !rule.regex).map(one);
+  const regex = rules.filter((rule) => rule.regex).map(one);
   return (
-    jsonToStringPretty({
-      stringRules: plain,
-      regexRules: regex,
-    }) ?? ""
+    JSON.stringify(
+      {
+        stringRules: plain,
+        regexRules: regex,
+      },
+      null,
+      2,
+    ) ?? ""
   );
 }
 const host = new Host();
@@ -190,7 +179,7 @@ function getOptions() {
 }
 /** The page: the manifest's form, Vencord's Test Rules, and Equicord's Export. */
 function page() {
-  const rows = [uiLib.row([uiLib.settings_form([])])];
+  const rows = [uiLib.row([uiLib.settingsForm([])])];
   const result = testInput.length === 0 ? "" : apply(testInput, activeRules(), getOptions());
   const test = [uiLib.row([uiLib.input("test", "Type a message to test rules on", testInput)])];
   if (result.length !== 0) {
@@ -207,7 +196,7 @@ function page() {
       ),
     ]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
@@ -240,7 +229,11 @@ export class Rule {
     if (this.word) {
       source = `\\b(?:${source})\\b`;
     }
-    return success(new Pattern(source).caseInsensitive(!this.case).build());
+    const regex = compileRegex(source, {
+      ignoreCase: !this.case,
+      global: true,
+    });
+    return regex instanceof RegExp ? regex : undefined;
   }
   appliesTo(whole: string) {
     if (this.only_if.length === 0) return true;
@@ -273,7 +266,7 @@ register({
       testInput = value;
       page();
     } else if (id === "export") {
-      const text = export_(activeRules());
+      const text = exportRules(activeRules());
       const reply = host.ask(
         "files.save",
         {
@@ -302,7 +295,7 @@ register({
     }
     const filtered = wanted && "draft" in hook.subject ? hook.subject.draft : undefined;
     if (filtered == null) return "unchanged";
-    if (host.boolean("skip_dms") && is_dm(filtered.room)) return "unchanged";
+    if (host.boolean("skip_dms") && isDm(filtered.room)) return "unchanged";
     const replaced = apply(filtered.body, activeRules(), getOptions());
     if (replaced === filtered.body) return "unchanged";
     return {

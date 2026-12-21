@@ -1,4 +1,4 @@
-import { Builder, asArray, asString, includes, isEmpty, mapValue, must, size, test, type Fake } from "../src/helpers";
+import { Builder, asArray, asString, includes, isEmpty, must, size, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -83,6 +83,6 @@ test("rows_follow_the_settings_and_who_may", async () => {
   for (const r of rows) {
     const who = r.when;
     assert(Bun.deepEquals(who.own, true) || Bun.deepEquals(who.permission, "manage_messages"));
-    assert(mapValue(asString(who.setting?.setting), (k) => k.startsWith("show_")) ?? false);
+    assert(asString(who.setting?.setting)?.startsWith("show_") ?? false);
   }
 });

@@ -1,36 +1,28 @@
 import { post, register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import {
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
   clamp,
   decimal,
   equal,
-  error as failure,
-  extend_from_slice as extendFromSlice,
-  failed,
-  filter as filterValue,
-  format,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  integer as integerValue,
-  is_some_and as matchesValue,
-  json,
-  json_to_string_pretty as jsonToStringPretty,
-  log_info as logInfo,
-  map as mapValue,
-  map_or as mapOr,
-  parse as parseInteger,
-  reason as answerReason,
-  retain,
-  strip_prefix as stripPrefix,
+  failure,
+  appendBytes as extendFromSlice,
+  isFailure,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  parseJson as json,
+  logInfo,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, getStored, putStored, removeStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const SOUNDS = [
   ["deafen", "Deafen", "deafen"],
   ["mention", "Mention", "mention1"],
@@ -46,10 +38,8 @@ export const SOUNDS = [
   ["leave", "User Leave", "user_leave"],
 ];
 export const MOST_BYTES = 761_856;
-
 export const CHUNK = 384 * 1024;
 export const PIECE = 512 * 1024;
-
 export function replacement(event: string, over: Override, file: string | undefined) {
   if (!over.enabled) return;
   if (over.selected !== "custom")
@@ -72,17 +62,15 @@ export function matches(query: string, name: string, id: string) {
     nextQuery.length === 0 || name.toLowerCase().includes(nextQuery) || id.toLowerCase().includes(nextQuery)
   );
 }
-
 export function imported(text: string) {
   const file = json(text);
-  if (file == null || failed(file)) return file;
+  if (file == null || isFailure(file)) return file;
   if (!Array.isArray(file.overrides)) return failure("it has no overrides");
   const entries: [string, Override][] = [];
   for (const setting of file.overrides)
     if (typeof setting?.id === "string") entries.push([setting.id, Override.read(setting)]);
   return entries;
 }
-
 export class Override {
   enabled = false;
   selected = "";
@@ -97,12 +85,11 @@ export class Override {
     });
   }
   static read(value: Json) {
+    const matchedVolume = asUnsigned(getField(value, "volume"));
     return Object.assign(new Override(), {
       enabled: getField(value, "enabled") === true,
       selected: getField(value, "selectedSound") === "custom" ? "custom" : "default",
-      volume: mapOr(asUnsigned(getField(value, "volume")), 100, (volume) =>
-        Math.trunc(Math.min(volume, 100)),
-      ),
+      volume: matchedVolume == null ? 100 : Math.trunc(Math.min(matchedVolume, 100)),
       file: asString(getField(value, "selectedFileId")) || undefined,
     });
   }
@@ -115,24 +102,21 @@ export class Override {
     };
   }
 }
-
 export type Reading = {
   body: number;
   name: string /** Discord's id of the sound it was uploaded for, or `import` for settings. */;
   target: string;
   bytes: number[];
 };
-
 const host = new Host();
 let search = "";
 let currentReading: Reading | undefined;
 /** Whether a refusal from Yapfast was said. */
 let said = false;
-
 function getOverride(id: string) {
-  return mapValue(getStored(host, `o.${id}`), (value) => Override.read(value)) ?? Override.defaults();
+  const matchedValue = getStored(host, `o.${id}`);
+  return (matchedValue == null ? undefined : Override.read(matchedValue)) ?? Override.defaults();
 }
-
 function saveOverride(id: string, over: Override) {
   putStored(host, `o.${id}`, over.write());
 }
@@ -180,11 +164,8 @@ function apply(event: string, id: string) {
     handleReply("replace", nextAnswer);
   }
 }
-
 function applyAll() {
-  for (const item of SOUNDS) {
-    const event = item[0];
-    const id = item[2];
+  for (const [event, , id] of SOUNDS) {
     apply(event, id);
   }
 }
@@ -207,11 +188,10 @@ function preview(event: string, id: string) {
     sound: event,
   });
 }
-
 function draw() {
   const rows = [
     ui.row([
-      ui.end_buttons([
+      ui.endButtons([
         ui.small(ui.primary("import", "Import")),
         ui.small(ui.secondary("export", "Export")),
         ui.small(ui.danger("reset", "Reset all")),
@@ -222,14 +202,12 @@ function draw() {
     ui.row([ui.input("search", "Search by name or ID", search)]),
   ];
   const files = uploadedFiles();
-  for (const item of SOUNDS) {
-    const name = item[1];
-    const id = item[2];
+  for (const [, name, id] of SOUNDS) {
     if (!matches(search, name, id)) continue;
     const over = getOverride(id);
     rows.push(ui.row([ui.switch_(`on.${id}`, name, "", over.enabled)]));
     if (!over.enabled) continue;
-    rows.push(ui.end_buttons([ui.small(ui.primary(`preview.${id}`, "Preview"))]));
+    rows.push(ui.endButtons([ui.small(ui.primary(`preview.${id}`, "Preview"))]));
     rows.push(ui.row([ui.slider(`volume.${id}`, "Volume", Number(over.volume), 0.0, 100.0)]));
     const source = over.selected === "custom" ? "Custom" : "Default";
     rows.push(
@@ -243,27 +221,15 @@ function draw() {
     const chosen = files.find(([id]) => id === over.file)?.[1] ?? "Select a file...";
     rows.push(ui.row([ui.setting("Custom file", "", ui.dropdown(`file.${id}`, "", names, chosen))]));
     const buttons = [ui.small(ui.secondary(`upload.${id}`, "Upload new"))];
-    if (
-      matchesValue(over.file, (file) =>
-        files.some((nextItem) => {
-          const known = nextItem[0];
-          return equal(known, file);
-        }),
-      )
-    ) {
+    if (over.file != null && files.some(([known]) => equal(known, over.file))) {
       buttons.push(ui.small(ui.danger(`delete.${id}`, "Delete selected file")));
     }
-    rows.push(ui.end_buttons(buttons));
+    rows.push(ui.endButtons(buttons));
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function pageInput(id: string, value: string) {
-  const sound = (rest: string) =>
-    SOUNDS.find((item) => {
-      const known = item[2];
-      return known === rest;
-    });
+  const sound = (rest: string) => SOUNDS.find(([, , known]) => known === rest);
   if (id === "#opened") {
     draw();
     return;
@@ -326,7 +292,6 @@ function pageInput(id: string, value: string) {
   }
   draw();
 }
-
 function open(target: string, title: string, extensions: string[]) {
   if (currentReading != null) return;
   const answer = host.ask(
@@ -341,18 +306,10 @@ function open(target: string, title: string, extensions: string[]) {
     handleReply(`open.${target}`, answer);
   }
 }
-
 function dropFile(id: string) {
   const files = asArray(getStored(host, "files")) ?? [];
-  const chunks = mapOr(
-    uploadedFiles().find((item) => {
-      const known = item[0];
-      return known === id;
-    }),
-    0,
-    (item) => item[2],
-  );
-  retain(files, (file) => asString(file?.id) !== id);
+  const chunks = uploadedFiles().find(([known]) => known === id)?.[2] ?? 0;
+  filterInPlace(files, (file) => asString(file?.id) !== id);
   putStored(host, "files", files);
   for (let at = 0; at < chunks; at++) {
     removeStored(host, `file.${id}.${at}`);
@@ -377,7 +334,6 @@ function keepFile(name: string, bytes: number[]) {
   putStored(host, "files", files);
   return id;
 }
-
 function exportOverrides() {
   const overrides = SOUNDS.map((item) => {
     const id = item[2];
@@ -397,7 +353,7 @@ function exportOverrides() {
     overrides,
     __note: "Audio files are not included in exports and will need to be re-uploaded after import",
   };
-  const text = jsonToStringPretty(payload) ?? "";
+  const text = JSON.stringify(payload, null, 2) ?? "";
   const answer = host.ask(
     "files.save",
     {
@@ -410,24 +366,18 @@ function exportOverrides() {
     handleReply(`export.${count}`, answer);
   }
 }
-
 function debug() {
   const files = uploadedFiles();
   logInfo(`[CustomSounds] Stored files: ${files.length}`);
-  for (const item of files) {
-    const id = item[0];
-    const name = item[1];
-    const chunks = item[2];
+  for (const [id, name, chunks] of files) {
     logInfo(`[CustomSounds] File ${id}: ${name}, ${chunks} chunk(s)`);
   }
   let enabled = 0;
-  for (const item of SOUNDS) {
-    const name = item[1];
-    const id = item[2];
+  for (const [, name, id] of SOUNDS) {
     const over = getOverride(id);
     enabled += Number(over.enabled);
     logInfo(
-      `[CustomSounds] ${id} (${name}): enabled ${over.enabled}, selectedSound ${over.selected}, selectedFileId ${format(over.file, "?")}, volume ${over.volume}`,
+      `[CustomSounds] ${id} (${name}): enabled ${over.enabled}, selectedSound ${over.selected}, selectedFileId ${JSON.stringify(over.file)}, volume ${over.volume}`,
     );
   }
   logInfo(`[CustomSounds] Total enabled overrides: ${enabled}`);
@@ -446,40 +396,31 @@ function readOn() {
     handleReply("read", answer);
   }
 }
-
 function readWhole(reading: Reading) {
   post("http.release", {
     body: reading.body,
   });
   if (reading.target === "import") {
     const overrides = imported(fromUtf8Lossy(reading.bytes));
-    if (!failed(overrides)) {
+    if (!isFailure(overrides)) {
       for (const item of SOUNDS) {
         const id = item[2];
         saveOverride(id, Override.defaults());
       }
       for (const [id, over] of overrides) {
-        if (
-          SOUNDS.some((nextItem) => {
-            const known = nextItem[2];
-            return known === id;
-          })
-        ) {
+        if (SOUNDS.some(([, , known]) => known === id)) {
           saveOverride(id, over);
         }
       }
       applyAll();
       ui.toast("Settings imported successfully!");
-    } else if (failed(overrides)) {
+    } else if (isFailure(overrides)) {
       ui.toast("Error importing settings. Check console for details.");
     }
     draw();
     return;
   }
-  const match = SOUNDS.find((item) => {
-    const id = item[2];
-    return id === reading.target;
-  });
+  const match = SOUNDS.find(([, , id]) => id === reading.target);
   if (match == null) return;
   const event = match[0];
   const sound = match[2];
@@ -492,7 +433,6 @@ function readWhole(reading: Reading) {
   ui.toast(`File uploaded successfully: ${reading.name}`);
   draw();
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "replace") {
     if ((answer !== "unsupported" && "denied" in answer) || (answer !== "unsupported" && "error" in answer)) {
@@ -533,10 +473,8 @@ function handleReply(tag: string, answer: Answer) {
     } else {
       return;
     }
-    const match = filterValue(
-      asUnsigned(getField(nextOpened, "body")),
-      (item) => getField(nextOpened, "opened") === true,
-    );
+    const rawBody = asUnsigned(getField(nextOpened, "body"));
+    const match = rawBody != null && getField(nextOpened, "opened") === true ? rawBody : undefined;
     if (match == null) return;
     const body = match;
     const name = asString(getField(nextOpened, "name")) ?? "sound";
@@ -584,13 +522,14 @@ function handleReply(tag: string, answer: Answer) {
     } else {
       return;
     }
-    const data = mapValue(asString(getField(nextPiece, "data_base64")), base64Decode);
+    const dataBase64 = asString(getField(nextPiece, "data_base64"));
+    const data = dataBase64 == null ? undefined : base64Decode(dataBase64);
     if (data != null) {
       extendFromSlice(reading.bytes, data);
     }
     if (
       getField(nextPiece, "eof") === true ||
-      integerValue(reading.bytes.length) >= Math.max(MOST_BYTES, 1 << 20)
+      Math.trunc(reading.bytes.length) >= Math.max(MOST_BYTES, 1 << 20)
     ) {
       readWhole(reading);
     } else {
@@ -599,19 +538,15 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, answer] of answers.replies) {
     handleReply(tag, answer);
   }
 }
-
 register({
   activate() {
-    for (const item of SOUNDS) {
-      const event = item[0];
-      const id = item[2];
+    for (const [event, , id] of SOUNDS) {
       if (getOverride(id).enabled) {
         apply(event, id);
       }

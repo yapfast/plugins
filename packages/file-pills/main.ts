@@ -1,22 +1,16 @@
 import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bytes as asBytes,
-  chars,
+  readUtf8,
+  utf8Bytes as asBytes,
   contains,
-  entry as mapEntry,
   find as findItem,
-  from_utf8 as fromUtf8,
   hydrate,
-  is_whitespace as isWhitespace,
-  items,
-  len as lengthOf,
-  match_indices as matchIndices,
-  matches,
-  next_back as nextBack,
-  otherwise,
-  to_digit as toDigit,
-  trim_end_matches as trimEndMatches,
+  isWhitespace,
+  findOccurrences as matchIndices,
+  findMatches as matches,
+  trimEndMatches,
+  parseRadix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { DecorateRequest, Decoration, TextSwap, redecorate } from "../../kit/index";
@@ -38,7 +32,7 @@ export function percentDecode(name: string) {
   const out = [];
   let at = 0;
   while (at < bytes.length) {
-    const hex = (b: number) => toDigit(String.fromCodePoint(b), 16);
+    const hex = (b: number) => parseRadix(String.fromCodePoint(b), 16);
     if (bytes[at] === 37 && at + 2 < bytes.length) {
       const high = hex(bytes[at + 1]);
       const low = hex(bytes[at + 2]);
@@ -50,7 +44,7 @@ export function percentDecode(name: string) {
     }
     out.push(bytes[at++]);
   }
-  return otherwise(fromUtf8(out), (item: unknown) => name);
+  return readUtf8(out) ?? name;
 }
 
 /** Markdown characters in a name, backslashed so the name shows as it is. */
@@ -67,9 +61,9 @@ export function escaped(name: string) {
 
 /** How each address in `text` stands: how many times it is bare (after whitespace or at the start, before whitespace, the end or a sentence's punctuation) and how many times in `<...>`. */
 export function addresses(text: string) {
-  const found = Object.create(null);
+  const found: Record<string, [number, number]> = Object.create(null);
   for (const start of STARTS) {
-    for (const nextItem of items(matchIndices(text, start))) {
+    for (const nextItem of matchIndices(text, start)) {
       const at = nextItem[0];
       const tail = text.slice(at);
       const end = findItem(tail, (c) => isWhitespace(c) || c === "<" || c === ">") ?? tail.length;
@@ -91,12 +85,12 @@ export function addresses(text: string) {
         "|",
       ]);
       if (attachmentName(address) == null) continue;
-      const before = nextBack(chars(text.slice(0, at)));
-      const after = chars(text.slice(at + lengthOf(address), undefined)).next();
-      const entry = mapEntry(found, address).orInsertWith(() => [0, 0]);
+      const before = Array.from(text.slice(0, at)).at(-1);
+      const after = Array.from(text.slice(at + address.length, undefined))[0];
+      const entry = (found[address] ??= [0, 0]);
       const tailClean =
-        lengthOf(address) === raw.length ||
-        !contains(raw.slice(lengthOf(address), undefined), ["*", "_", "~", "|", "]"]);
+        address.length === raw.length ||
+        !contains(raw.slice(address.length, undefined), ["*", "_", "~", "|", "]"]);
       const nextEntry = [before, after] as const;
       if (
         (nextEntry[0] == null ||
@@ -121,17 +115,15 @@ export function addresses(text: string) {
   }
   return found;
 }
-
 export function swaps(text: string, decode: boolean) {
   if (!text.includes("/attachments/")) return [];
   const out = [];
-  for (const item of items(addresses(text))) {
+  for (const item of Object.entries(addresses(text))) {
     const address = item[0];
     const bare = item[1][0];
     const bracketed = item[1][1];
-    const total = matches(text, String(address)).count();
+    const total = matches(text, String(address)).length;
     let from;
-
     if (bracketed === 0 && bare === total) {
       from = address;
     } else if (bare === 0 && bracketed === total) {
@@ -147,23 +139,20 @@ export function swaps(text: string, decode: boolean) {
   }
   return out;
 }
-
 const host = new Host();
-
 function decorate(request: DecorateRequest) {
   const replace = swaps(request.body, host.boolean("decode"));
   return Object.assign(new Decoration(), {
     replace,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     if (!batch.results.length) return;

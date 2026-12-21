@@ -1,48 +1,43 @@
 import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  as_u64 as asUnsigned,
-  chars,
+  asString,
+  asUnsigned,
   clone,
-  collect,
-  get as getField,
-  has as hasField,
+  getField,
+  hasField,
   hydrate,
-  integer,
-  is_empty as isEmpty,
-  joinText,
-  remove,
-  retain,
-  rsplit,
-  split_once as splitOnce,
-  splitn,
-  starts_with as startsWith,
-  timers_after as timersAfter,
+  isEmpty,
+  filterInPlace,
+  splitOnce,
+  splitLimit,
+  startsWith,
+  after as timersAfter,
+  removeField,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, ReactionChip, redecorate } from "../../kit/index";
-import { Reaction, reaction_users, reactors_answer } from "../../kit/message";
+import { Reaction, reactionUsers, reactorsAnswer } from "../../kit/message";
 import * as uiLib from "../../kit/ui";
 export const PUMP = "pump";
 export const GAP_MS = 250;
 export const KEEP = 400;
 export const FACE = 16;
 export function bare(id: string) {
-  return rsplit(id, ":").next() ?? id;
+  return id.split(":").reverse()[0] ?? id;
 }
 
 /** The words for a reaction's emoji: the character, or Discord's markup for a custom one (`<:name:id>`), which a plugin's text draws as its picture (host-r20). */
 export function labelOf(key: string, emoji: string) {
-  const splitOnceResult = splitOnce(emoji, ":");
+  const parts = splitOnce(emoji, ":");
   if (
-    splitOnceResult != null &&
+    parts != null &&
     (() => {
-      const [, id] = splitOnceResult;
-      return !isEmpty(id) && /^[0-9]*$/.test(id);
+      const [, id] = parts;
+      return id.length !== 0 && /^[0-9]*$/.test(id);
     })()
   ) {
-    const [name, id] = splitOnceResult;
+    const [name, id] = parts;
     return `<:${name}:${id}>`;
   }
   if (key.length !== 0) {
@@ -63,7 +58,7 @@ export function names(people: any[], shown: number, count: number) {
     if (isEmpty(one.name)) return asString(one.username) ?? "";
     return asString(one.name) ?? "";
   });
-  const more = Math.max(0, count - integer(drawn.length));
+  const more = Math.max(0, count - Math.trunc(drawn.length));
   const entry = [drawn.length, more] as const;
   if (entry[0] === 0) return "";
   if (entry[1] === 0 && drawn.length === 1) return drawn[0];
@@ -114,7 +109,7 @@ function startPump() {
 function remember(entry: Entry) {
   const key = bare(entry.message);
   if (!Object.hasOwn(held, key)) {
-    order.push(clone(key));
+    order.push(key);
     while (order.length > KEEP) {
       const old = order.shift();
       if (old != null) {
@@ -146,14 +141,14 @@ function run(job: any) {
     const emoji = job.emoji;
     const tag = `us|${room}|${message}|${emoji}`;
     const limit = Math.trunc(avatars() + 8);
-    const answer = reaction_users(room, message, emoji).withLimit(limit).ask(host, tag);
+    const answer = reactionUsers(room, message, emoji).withLimit(limit).ask(host, tag);
     if (answer != null) {
       handleReply(tag, answer);
     }
   }
 }
 function handleReply(tag: string, answer: Answer) {
-  const parts = collect(splitn(tag, 4, "|"));
+  const parts = splitLimit(tag, 4, "|");
   if (parts.length === 3 && parts[0] === "rx") {
     const room = parts[1];
     const message = parts[2];
@@ -170,11 +165,11 @@ function handleReply(tag: string, answer: Answer) {
       for (const one of list) {
         if (!one || typeof one !== "object" || Array.isArray(one)) continue;
         const emoji = asString(one?.emoji) ?? "";
-        if (isEmpty(emoji)) continue;
+        if (emoji.length === 0) continue;
         const label = labelOf(asString(one?.key) ?? "", emoji);
         entry.chips.push(
           Object.assign(new Chip(), {
-            emoji: clone(emoji),
+            emoji: emoji,
             label,
             count: asUnsigned(one?.count) ?? 0,
             users: [],
@@ -193,7 +188,7 @@ function handleReply(tag: string, answer: Answer) {
   } else if (parts.length === 4 && parts[0] === "us") {
     const message = parts[2];
     const emoji = parts[3];
-    const users = reactors_answer(answer);
+    const users = reactorsAnswer(answer);
     const chip = held[bare(message)]?.chips.find((item) => item.emoji === emoji);
     if (users != null && chip) {
       chip.users = users;
@@ -203,8 +198,8 @@ function handleReply(tag: string, answer: Answer) {
   startPump();
 }
 function forget(message: string) {
-  if (remove(held, bare(message)) != null) {
-    retain(order, (one) => one !== bare(message));
+  if (removeField(held, bare(message)) != null) {
+    filterInPlace(order, (one) => one !== bare(message));
     dirty = true;
     startPump();
   }
@@ -227,7 +222,7 @@ function decorate(request: DecorateRequest) {
     startPump();
     return;
   }
-  if (cached.skipped || isEmpty(cached.chips)) return;
+  if (cached.skipped || cached.chips.length === 0) return;
   const shown = avatars();
   const hideBlocked = host.boolean("hide_blocked");
   const showOwn = host.boolean("show_own");
@@ -266,7 +261,7 @@ function decorate(request: DecorateRequest) {
         face = uiLib.tip(face, name);
         cells.push(face);
       } else {
-        cells.push(uiLib.tip(uiLib.muted(joinText(chars(name).take(1))), name));
+        cells.push(uiLib.tip(uiLib.muted(Array.from(name).slice(0, 1).join("")), name));
       }
     }
     if (more != null) cells.push(uiLib.muted(more));
@@ -275,9 +270,9 @@ function decorate(request: DecorateRequest) {
   if (onChip)
     return Object.assign(new Decoration(), {
       reactions: chips,
-    }).intoAnswer();
+    }).toAnswer();
   if (rows.length === 0) return;
-  return Decoration.card(uiLib.tree(rows)).intoAnswer();
+  return Decoration.card(uiLib.tree(rows)).toAnswer();
 }
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
@@ -336,7 +331,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     {
       const answer = host.ask("account.me", {}, "me");
       if (answer != null) {

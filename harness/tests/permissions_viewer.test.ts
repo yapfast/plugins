@@ -8,7 +8,6 @@ import {
   must,
   ok,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -329,8 +328,9 @@ test("a_channel_with_nothing_overwritten_says_so", async () => {
     .room_overwrites([{ id: GUILD, kind: "role", allow: "0", deny: "0" }], "0", false)
     .start();
   await fake.menu("channel", room);
+  const matchedToast = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "#general has no permission overrides")),
+    matchedToast != null && includes(matchedToast, "#general has no permission overrides"),
     `${inspect(fake.toasts)}`,
   );
   assert(!Object.hasOwn(fake.slots, "dialog"));
@@ -345,10 +345,8 @@ test("a_failed_read_says_why_quietly", async () => {
   assert(includes(stringify(fake.slots.dialog), "not your server"), `${fake.slots.dialog}`);
   // A member's menu with no conversation open asks to open one.
   await fake.menu("user", real.menu_person(ADA));
-  assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "Open a server")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedToast2 = fake.toasts.at(-1);
+  assert(matchedToast2 != null && includes(matchedToast2, "Open a server"), `${inspect(fake.toasts)}`);
   fake.assert_clean();
 });
 

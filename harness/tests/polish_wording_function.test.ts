@@ -1,4 +1,4 @@
-import { Builder, asString, mapValue, test, type Fake } from "../src/helpers";
+import { Builder, asString, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Polish Wording, function pass: the pre_send draft is what was typed (`@Name`, `:emoji:`),
@@ -10,7 +10,7 @@ function room() {
 
 async function polished(fake: Fake, typed) {
   const out = await fake.hook("message_pre_send", real.pre_send(room(), typed, null));
-  return mapValue(asString(out?.changed?.draft?.body), String) ?? (() => typed)();
+  return asString(out?.changed?.draft?.body) ?? typed;
 }
 
 test("text_is_polished_but_a_typed_mention_and_emoji_are_not", async () => {

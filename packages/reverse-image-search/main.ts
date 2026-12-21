@@ -3,26 +3,23 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  discord_Emoji_parse as parseEmoji,
-  discord_emoji_url as discordEmojiUrl,
+  asArray,
+  asString,
+  parseEmoji,
+  discordEmojiUrl,
   emojiMarkup,
-  get as getField,
-  has as hasField,
-  map_or as mapOr,
-  parse as parseInteger,
-  reason as answerReason,
-  rsplit_once as rsplitOnce,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  strip_suffix as stripSuffix,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  splitLast as rsplitOnce,
+  splitOnce,
+  stripPrefix,
+  stripSuffix,
 } from "../../kit/helpers";
 import { Host, settingField, settingFlag, settingRows } from "../../kit/host";
-import { discord_id, fill, is_snowflake, url_encode } from "../../kit/text";
+import { discordId, fill, isSnowflake, urlEncode } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const ENGINES = [
   ["google_lens", "Google", "https://lens.google.com/uploadbyurl?url={url}"],
   ["yandex", "Yandex", "https://yandex.com/images/search?rpt=imageview&url={url}"],
@@ -38,11 +35,10 @@ export const ENGINES = [
   ["tracemoe", "trace.moe (anime scenes)", "https://trace.moe/?url={url}"],
   ["ascii2d", "ascii2d", "https://ascii2d.net/search/url/{url}"],
 ];
-
 export function searchAddress(template: string, picture: string) {
   const nextTemplate = template.trim();
   if (!(nextTemplate.startsWith("https://") || nextTemplate.startsWith("http://"))) return;
-  const encoded = url_encode(picture);
+  const encoded = urlEncode(picture);
   return nextTemplate.includes("{url}") || nextTemplate.includes("{raw}")
     ? fill(nextTemplate, [
         ["url", encoded],
@@ -93,10 +89,9 @@ export function avatarAddress(avatar: string) {
 
 /** A sticker's picture, as Discord's media proxy serves it. */
 export function stickerAddress(id: string) {
-  const nextId = discord_id(id) ?? id;
-  return is_snowflake(nextId) ? `https://media.discordapp.net/stickers/${nextId}.png?size=320` : undefined;
+  const nextId = discordId(id) ?? id;
+  return isSnowflake(nextId) ? `https://media.discordapp.net/stickers/${nextId}.png?size=320` : undefined;
 }
-
 export class Engine {
   name = "";
   address = "";
@@ -110,17 +105,12 @@ let offered: Engine[] = [];
 
 /** The engines that are on: the built-in ones in order, then your own. */
 function enabledEngines() {
-  const out = ENGINES.filter((item) => {
-    const key = item[0];
-    return host.boolean(key);
-  }).map((item) => {
-    const name = item[1];
-    const address = item[2];
-    return Object.assign(new Engine(), {
+  const out = ENGINES.filter(([key]) => host.boolean(key)).map(([, name, address]) =>
+    Object.assign(new Engine(), {
       name,
       address,
-    });
-  });
+    }),
+  );
   for (const row of settingRows(host, "custom")) {
     const name = settingField(row, "name");
     const address = settingField(row, "url");
@@ -141,10 +131,17 @@ function enabledEngines() {
 function openRoom() {
   return currentRoom;
 }
-
 type SearchTarget =
-  | { variant: "Attachment"; message: string; index: number; id: string }
-  | { variant: "Emoji" | "Sticker" | "Avatar" | "Server"; data: string };
+  | {
+      variant: "Attachment";
+      message: string;
+      index: number;
+      id: string;
+    }
+  | {
+      variant: "Emoji" | "Sticker" | "Avatar" | "Server";
+      data: string;
+    };
 function start(wanted: SearchTarget) {
   if (wanted?.variant === "Attachment") {
     const message = wanted.message;
@@ -201,7 +198,6 @@ function start(wanted: SearchTarget) {
     }
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   let entry;
   if (hasField(answer, "ok")) {
@@ -220,14 +216,10 @@ function handleReply(tag: string, answer: Answer) {
     const [index, id] = nextEntry;
     const nextIndex = parseInteger(index) ?? MAX;
     const files = asArray(getField(entry, "attachments")) ?? [];
-    const file = files.find((file) => asString(file?.id) === id) ?? getField(files, nextIndex);
-    const match = andThen(file, (nextFile) => {
-      const media = asString(nextFile?.media);
-      if (media == null) return;
-      return [media, asString(nextFile?.name) ?? "this picture"];
-    });
-    if (match?.[0]?.startsWith("https://")) {
-      const [address, name] = match;
+    const file = files.find((file) => asString(file?.id) === id) ?? files[nextIndex];
+    const address = asString(file?.media);
+    if (address?.startsWith("https://")) {
+      const name = asString(file?.name) ?? "this picture";
       withFound(address, name);
     } else {
       ui.toast("That picture has no address a search engine could open");
@@ -235,7 +227,8 @@ function handleReply(tag: string, answer: Answer) {
   } else if (tag.startsWith("avatar:")) {
     const name =
       asString(getField(entry, "display_name")) ?? asString(getField(entry, "name")) ?? "this person";
-    const address = andThen(asString(getField(entry, "avatar")), avatarAddress);
+    const avatar = asString(getField(entry, "avatar"));
+    const address = avatar == null ? undefined : avatarAddress(avatar);
     if (address != null) {
       withFound(address, `${name}'s avatar`);
     } else {
@@ -244,10 +237,10 @@ function handleReply(tag: string, answer: Answer) {
   } else {
     const server = stripPrefix(tag, "servers:");
     if (server != null) {
-      const bare = discord_id(server) ?? server;
+      const bare = discordId(server) ?? server;
       const match = asArray(entry)?.find((one) => {
         const id = asString(one?.id);
-        return id != null && (discord_id(id) ?? id) === bare;
+        return id != null && (discordId(id) ?? id) === bare;
       });
       const address = asString(match?.icon);
       if (!match) ui.toast("Yapfast doesn't know that server");
@@ -273,10 +266,7 @@ function withFound(picture: string, what: string) {
   } else if (row === "pick") {
     offer(picture, what, engines);
   } else {
-    const match = ENGINES.find((item) => {
-      const k = item[0];
-      return k === row;
-    });
+    const match = ENGINES.find(([k]) => k === row);
     if (match != null) {
       const name = match[1];
       const address = match[2];
@@ -304,7 +294,7 @@ function offer(picture: string, what: string, engines: Engine[]) {
     ...engines.map((engine, index) =>
       ui.row([
         ui.glyph("search", "muted"),
-        ui.list_choice(`engine.${index}`, "", engine.name, "", false, false),
+        ui.listChoice(`engine.${index}`, "", engine.name, "", false, false),
       ]),
     ),
   );
@@ -313,7 +303,7 @@ function offer(picture: string, what: string, engines: Engine[]) {
       ui.row([
         ui.glyph("globe", "muted"),
         ui.tip(
-          ui.list_choice("engine.all", "", "All", "", false, false),
+          ui.listChoice("engine.all", "", "All", "", false, false),
           "Open every engine that is on, each in its own tab",
         ),
       ]),
@@ -341,13 +331,11 @@ function open(picture: string, engine: Engine) {
     return true;
   }
 }
-
 function openAll(picture: string, what: string, engines: Engine[]) {
   for (const engine of engines) {
     if (!open(picture, engine)) return offer(picture, what, engines);
   }
 }
-
 function page() {
   const builtin = ENGINES.map((item) => item[0]);
   const rows = [
@@ -357,29 +345,25 @@ function page() {
       ),
     ]),
   ];
-  rows.push(...ui.group("The menu row", [ui.row([ui.settings_form(["row", "all_row"])])]));
-  rows.push(...ui.group("Reverse Image Search Engines", [ui.row([ui.settings_form(builtin)])]));
-  rows.push(...ui.group("Your own engines", [ui.row([ui.settings_form(["custom"])])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(...ui.group("The menu row", [ui.row([ui.settingsForm(["row", "all_row"])])]));
+  rows.push(...ui.group("Reverse Image Search Engines", [ui.row([ui.settingsForm(builtin)])]));
+  rows.push(...ui.group("Your own engines", [ui.row([ui.settingsForm(["custom"])])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function activate(): undefined {
   host.load(manifest);
   page();
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of host.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu") {
     const action = input.action;
@@ -405,7 +389,7 @@ function handleInput(input: Input): undefined {
     } else if (action === "emoji") {
       wanted = {
         variant: "Emoji",
-        data: mapOr(input.emoji, target, (emoji) => emojiMarkup(emoji)),
+        data: input.emoji == null ? target : emojiMarkup(input.emoji),
       };
     } else {
       wanted = undefined;
@@ -425,17 +409,15 @@ function handleInput(input: Input): undefined {
       const engines = offered;
       openAll(picture, "This picture", engines);
     } else {
-      const engine = andThen(
-        andThen(stripPrefix(id, "engine."), (n) => parseInteger(n)),
-        (n) => getField(offered, n),
-      );
+      const matchedValue2 = stripPrefix(id, "engine.");
+      const matchedValue3 = matchedValue2 == null ? undefined : parseInteger(matchedValue2);
+      const engine = matchedValue3 == null ? undefined : offered[matchedValue3];
       if (engine != null) {
         open(picture, engine);
       }
     }
   }
 }
-
 register({
   activate,
   input: handleInput,

@@ -2,21 +2,18 @@ import { register, type Answer, type Batch, type Command, type Json, type Reply 
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bool as asBoolean,
-  as_str as asString,
-  call_send as callHost,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  err,
-  error as failure,
-  failed as kitFailed,
-  get as getField,
-  has as hasField,
-  reason as answerReason,
+  asBoolean,
+  asString,
+  send as callHost,
+  failure,
+  isFailure as kitFailed,
+  getField,
+  hasField,
+  answerReason,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { server_id } from "../../kit/text";
+import { serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const SERVERS = "read.servers";
 export const ROOMS = "read.rooms";
 
@@ -43,9 +40,8 @@ export function serverIds(value: Json | undefined) {
   } else {
     all = [];
   }
-  return all.map((id) => server_id(id));
+  return all.map((id) => serverId(id));
 }
-
 export function serversOf(answer: Answer) {
   if (!(hasField(answer, "ok") && Array.isArray(answer.ok))) return;
   const servers = answer.ok;
@@ -96,12 +92,10 @@ export function mark(rooms: string[]) {
   }
   return done;
 }
-
 export class Server {
   id = "";
   muted = false;
 }
-
 export class Plan {
   servers = false;
   muted = false;
@@ -111,7 +105,6 @@ export class Plan {
   only: string[] = [];
   report = false;
 }
-
 export class Run {
   plan = new Plan();
   servers: Server[] | undefined = undefined;
@@ -122,7 +115,6 @@ let currentRun: Run | undefined = undefined;
 
 /** A plan held back while the confirmation dialog is open. */
 let asking: Plan | undefined = undefined;
-
 function makePlan(what: string) {
   const text = what.trim().toLowerCase();
   const all = text === "all" || text === "both";
@@ -133,7 +125,7 @@ function makePlan(what: string) {
   return Object.assign(new Plan(), {
     servers,
     dms,
-    muted: host.boolean("muted") || eqIgnoreAsciiCase(what.trim(), "all"),
+    muted: host.boolean("muted") || what.trim().toLowerCase() === "all".toLowerCase(),
     mode: host.string("scope_mode"),
     off: serverIds(host.setting("servers_off")),
     only: serverIds(host.setting("servers_only")),
@@ -150,7 +142,7 @@ function press(what: string) {
       ui.tree([
         ui.row([ui.title("Mark everything read?")]),
         ui.row([ui.text("Servers and conversations with unread messages lose their unread marks.")]),
-        ui.dialog_buttons(["ask.cancel", "Cancel"], ["ask.ok", "Mark read"], "primary"),
+        ui.dialogButtons(["ask.cancel", "Cancel"], ["ask.ok", "Mark read"], "primary"),
       ]),
     );
   } else {
@@ -162,7 +154,7 @@ function press(what: string) {
 function start(plan: Plan) {
   if (!plan.servers && !plan.dms) {
     if (plan.report) {
-      ui.toast_icon("Nothing to mark: turn on Servers or Direct messages", "bell-off");
+      ui.toastIcon("Nothing to mark: turn on Servers or Direct messages", "bell-off");
     }
     return;
   }
@@ -207,16 +199,15 @@ function listed(tag: string, answer: Answer) {
   const chats = mark(rooms);
   if (!plan.report) return;
   if (typeof servers !== "number" || typeof chats !== "number") {
-    const reason = kitFailed(servers) ? servers.failure : err(chats);
-    ui.toast_icon("Couldn't mark everything read: " + reason, "bell-off");
+    const reason = kitFailed(servers) ? servers.failure : kitFailed(chats) ? chats.failure : "";
+    ui.toastIcon("Couldn't mark everything read: " + reason, "bell-off");
     return;
   }
   const marked = [];
   if (servers) marked.push(count(servers, "server", "servers"));
   if (chats) marked.push(count(chats, "conversation", "conversations"));
-  ui.toast_icon(marked.length ? "Marked " + marked.join(" and ") + " read" : "Nothing to mark", "check");
+  ui.toastIcon(marked.length ? "Marked " + marked.join(" and ") + " read" : "Nothing to mark", "check");
 }
-
 function failed(answer: Answer) {
   let reason;
   if (hasField(answer, "error") || hasField(answer, "denied")) {
@@ -229,15 +220,13 @@ function failed(answer: Answer) {
   currentRun = undefined;
   if (run != null) {
     if (run.plan.report) {
-      ui.toast_icon(`Couldn't mark everything read: ${reason}`, "bell-off");
+      ui.toastIcon(`Couldn't mark everything read: ${reason}`, "bell-off");
     }
   }
 }
-
 function activate(): undefined {
   host.load(manifest);
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -246,32 +235,29 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleCommand(command: Command): Reply {
   const what = asString(command.options.what) ?? "";
   press(what);
   return "none";
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu" && input.action === "read_all") {
     press("");
   } else if (input.kind === "widget" && input.slot === "dialog") {
     const id = input.id;
     if (id === "ask.ok") {
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       const plan = asking;
       asking = undefined;
       if (plan != null) {
         start(plan);
       }
     } else if (id === "ask.cancel") {
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       asking = undefined;
     }
   }
 }
-
 register({
   activate,
   command: handleCommand,

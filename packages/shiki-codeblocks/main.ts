@@ -1,12 +1,12 @@
 import { register, type Batch, type CodeBlock, type Span } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  is_alphanumeric as isAlphanumeric,
-  is_whitespace as isWhitespace,
-  is_ascii_digit as isAsciiDigit,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_alphabetic as isAlphabetic,
-  is_uppercase as isUppercase,
+  isAlphanumeric,
+  isWhitespace,
+  isAsciiDigit,
+  isAsciiAlphanumeric,
+  isAlphabetic,
+  isUppercase,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 

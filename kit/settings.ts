@@ -20,7 +20,7 @@ export function migrate(
   host: Host,
   oldKey: string,
   newKey: string,
-  convert: (old: Json) => Json | object | undefined,
+  convert: (old: Json) => Json | object | undefined = (value) => value,
 ): Outcome {
   const mark = marker(oldKey, newKey);
   const done = read("storage.get", mark);
@@ -30,16 +30,16 @@ export function migrate(
   const fromSetting = host.declares(oldKey);
   const old = read(fromSetting ? "settings.get" : "storage.get", oldKey);
   if (old === pending) return "Later";
-  const unchanged = fromSetting && equal(old, host.default_of(oldKey));
+  const unchanged = fromSetting && equal(old, host.defaultFor(oldKey));
   const next = old == null || unchanged ? undefined : convert(old);
   let outcome: Outcome = "Nothing";
   if (next != null) {
     // Lists and custom widgets store their data separately from simple settings.
-    const kind = host.kind_of(newKey);
+    const kind = host.kindOf(newKey);
     const setting = host.declares(newKey) && kind !== "list" && kind !== "widget";
     const current = read(setting ? "settings.get" : "storage.get", newKey);
     if (current === pending) return "Later";
-    if (current != null && (!setting || !equal(current, host.default_of(newKey)))) {
+    if (current != null && (!setting || !equal(current, host.defaultFor(newKey)))) {
       outcome = "Kept";
     } else {
       if (setting) host.set(newKey, next as Json);
@@ -51,6 +51,6 @@ export function migrate(
   return outcome;
 }
 
-export function ids_in(text: string) {
+export function idsIn(text: string) {
   return text.split(/[,;\s]+/u).filter(Boolean);
 }

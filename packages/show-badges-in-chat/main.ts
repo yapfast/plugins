@@ -3,40 +3,27 @@ import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   clone,
   equal,
-  get as getField,
-  as_str as asString,
-  sort_by_key as sortByKey,
-  insert,
-  is_empty as isEmpty,
-  parse as parseInteger,
-  is_ok as isOk,
-  binary_search as binarySearch,
-  is_some_and as matchesValue,
-  is_none_or as missingOrMatches,
-  front as frontItem,
-  retain,
-  remove,
+  getField,
+  asString,
+  sortBy as sortByKey,
+  parseInteger,
+  filterInPlace,
   clamp,
-  timers_after as after,
-  requireValue,
-  propagate,
-  len as lengthOf,
-  http_HttpRequest_get as httpGet,
-  call_value as callValue,
-  failed,
-  http_HttpResponse_is_success as isHttpSuccess,
-  http_body as httpBody,
-  json_from_slice as jsonFromSlice,
-  take,
-  as_bool as asBoolean,
-  and_then as andThen,
-  as_array as asArray,
+  after,
+  httpGet,
+  answerValue as callValue,
+  isFailure,
+  isSuccessful as isHttpSuccess,
+  httpBody,
+  parseJsonBytes as jsonFromSlice,
+  asBoolean,
+  asArray,
   truncate,
-  items as entriesOf,
-  contains_key as hasKey,
-  clear as clearValue,
-  strip_prefix as stripPrefix,
+  stripPrefix,
   hydrate,
+  setField,
+  addUnique,
+  removeValue,
 } from "../../kit/helpers";
 import { Clock, Host, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import { EQUICORD_DEVS, VENCORD_DEVS } from "./ids";
@@ -47,12 +34,11 @@ import {
   Decoration,
   MemberRequest,
   redecorate,
-  redecorate_members as redecorateMembers,
+  redecorateMembers,
 } from "../../kit/index";
 import { MemberBadge } from "../../kit/look";
 import { clear, RowMark } from "../../kit/rows";
-import { person_id as personId } from "../../kit/text";
-
+import { personId } from "../../kit/text";
 export const KEEP_MS = 30 * 24 * 3600 * 1000;
 export const RETRY_MS = 3600 * 1000;
 export const LISTS_MS = 6 * 3600 * 1000;
@@ -74,7 +60,6 @@ export function allows(choice: string, place: string) {
   if (choice === "members_dms") return place !== "Chat";
   return true;
 }
-
 export function family(id: string) {
   if (id === "staff") return ["staff", false];
   if (id === "partner") return ["partner", false];
@@ -188,18 +173,15 @@ export function layout(
   sortByKey(groups, ([position, slot]) => [position, slot]);
   return groups.flatMap((item) => item[2]);
 }
-
 export class Item {
   src = "";
   tip = "";
 }
-
 export class Discord {
   id = "";
   description = "";
   icon = "";
 }
-
 export class Cached {
   at = 0;
 
@@ -207,12 +189,10 @@ export class Cached {
   ok = false;
   badges: Discord[] = [];
 }
-
 export class Donor {
   tooltip = "";
   badge = "";
 }
-
 export class Rules {
   places: boolean[] = [];
 
@@ -233,7 +213,7 @@ export class Rules {
       ];
     }
     for (const key of FAMILIES) {
-      insert(rules.wheres, key, host.string(`where_${key}`));
+      setField(rules.wheres, key, host.string(`where_${key}`));
     }
     return rules;
   }
@@ -266,17 +246,14 @@ let dirty = false;
 /** The DM rows marked, room -> the pictures they carry, so only a change is sent again. */
 let marked: Record<string, Item[]> = Object.create(null);
 const clock = new Clock();
-
 function getNow() {
   return clock.last();
 }
-
 function load() {
-  currentHost.read_all();
+  currentHost.readAll();
   currentRules = Rules.read(currentHost);
-  const kept: Record<string, Cached> | undefined = isEmpty(currentDiscord)
-    ? getStored(currentHost, "badges")
-    : undefined;
+  const kept: Record<string, Cached> | undefined =
+    Object.keys(currentDiscord).length === 0 ? getStored(currentHost, "badges") : undefined;
   if (kept != null) {
     const now = getNow();
     currentDiscord = Object.fromEntries(
@@ -284,17 +261,12 @@ function load() {
     );
   }
 }
-
 function donorsOf(map: Record<string, any[]>, person: string) {
   return clone(getField(map, person)) ?? [];
 }
-
 function getItems(person: string, place: string) {
   const id = parseInteger(person) ?? 0;
-  const contributor: [boolean, boolean] = [
-    isOk(binarySearch(EQUICORD_DEVS, id)),
-    isOk(binarySearch(VENCORD_DEVS, id)),
-  ];
+  const contributor: [boolean, boolean] = [EQUICORD_DEVS.includes(id), VENCORD_DEVS.includes(id)];
   const discord = getField(currentDiscord, person)?.badges ?? [];
   return layout(
     currentRules,
@@ -309,27 +281,20 @@ function getItems(person: string, place: string) {
 /** Asks Discord for a person's badges when they aren't kept (or the keeping is over). Someone on screen in chat or the member list (`first`) goes to the front of the queue, ahead of the DM list's people. */
 function need(person: string, first: boolean) {
   if (person.length === 0 || !currentRules.wantsDiscord()) return;
-  if (
-    matchesValue(asking, (item) => {
-      const asked = item[0];
-      return asked === person;
-    })
-  )
-    return;
+  if (asking != null && asking[0] === person) return;
   const now = getNow();
-  const fresh = matchesValue(
-    getField(currentDiscord, person),
-    (cached) => Math.max(0, now - cached.at) < (cached.ok ? KEEP_MS : RETRY_MS),
-  );
+  const matchedCached = getField(currentDiscord, person);
+  const fresh =
+    matchedCached != null && Math.max(0, now - matchedCached.at) < (matchedCached.ok ? KEEP_MS : RETRY_MS);
   if (fresh) return;
   if (currentQueued.includes(person)) {
-    if (first && missingOrMatches(frontItem(queue), (front) => front !== person)) {
-      retain(queue, (queued) => queued !== person);
+    if (first && (queue?.[0] == null || queue?.[0] !== person)) {
+      filterInPlace(queue, (queued) => queued !== person);
       queue.unshift(person);
     }
     return;
   }
-  insert(currentQueued, person);
+  addUnique(currentQueued, person);
   if (first) {
     queue.unshift(person);
   } else {
@@ -337,7 +302,6 @@ function need(person: string, first: boolean) {
   }
   pump();
 }
-
 function pump() {
   const now = getNow();
   const saved = clone(asking);
@@ -345,7 +309,7 @@ function pump() {
     const [person, at] = saved;
     if (Math.max(0, now - at) >= GIVE_UP_MS) {
       asking = undefined;
-      remove(currentQueued, person);
+      removeValue(currentQueued, person);
       nextAt = now;
     }
   }
@@ -367,65 +331,51 @@ function pump() {
   }
   if ((queue.length !== 0 || asking != null || dirty) && !timerSet) {
     const wait = asking != null ? GAP_MS : clamp(Math.max(0, nextAt - getNow()), 50, GAP_MS);
-    if (isOk(after(wait, "pump"))) {
-      timerSet = true;
-    }
+    const reply = after(wait, "pump");
+    timerSet = reply !== "unsupported" && "ok" in reply;
   }
 }
-
 function keep(person: string, answer: Answer) {
-  try {
-    if (
-      matchesValue(asking, (item) => {
-        const asked = item[0];
-        return asked === person;
-      })
-    ) {
-      asking = undefined;
-      nextAt = getNow() + GAP_MS;
-    }
-    remove(currentQueued, person);
-    let cached;
-    if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
-      const list = answer.ok;
-      cached = Object.assign(new Cached(), {
-        at: getNow(),
-        ok: true,
-        badges: list
-          .map((badge) => {
-            try {
-              return Object.assign(new Discord(), {
-                id: requireValue(asString(getField(badge, "id"))),
-                description: asString(getField(badge, "description")) ?? "",
-                icon: asString(getField(badge, "icon")) ?? "",
-              });
-            } catch (error) {
-              return propagate(error);
-            }
-          })
-          .filter((value) => value != null),
-      });
-    } else {
-      cached = Object.assign(new Cached(), {
-        at: getNow(),
-        ok: false,
-        badges: [],
-      });
-    }
-    insert(currentDiscord, person, cached);
-    if (lengthOf(currentDiscord) > KEPT) {
-      const byAge = Object.entries(currentDiscord).map(([id, nextCached]) => [nextCached.at, id]);
-      byAge.sort();
-      for (let i = 0; i < byAge.length - KEPT; i++) {
-        delete currentDiscord[byAge[i][1]];
-      }
-    }
-    dirty = true;
-  } catch (error) {
-    return propagate(error);
+  if (asking != null && asking[0] === person) {
+    asking = undefined;
+    nextAt = getNow() + GAP_MS;
   }
+  removeValue(currentQueued, person);
+  let cached;
+  if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
+    const list = answer.ok;
+    cached = Object.assign(new Cached(), {
+      at: getNow(),
+      ok: true,
+      badges: list
+        .map((badge) => {
+          const id = asString(getField(badge, "id"));
+          if (id == null) return;
+          return Object.assign(new Discord(), {
+            id: id,
+            description: asString(getField(badge, "description")) ?? "",
+            icon: asString(getField(badge, "icon")) ?? "",
+          });
+        })
+        .filter((value) => value != null),
+    });
+  } else {
+    cached = Object.assign(new Cached(), {
+      at: getNow(),
+      ok: false,
+      badges: [],
+    });
+  }
+  setField(currentDiscord, person, cached);
+  if (Object.keys(currentDiscord).length > KEPT) {
+    const byAge = Object.entries(currentDiscord).map(([id, nextCached]) => [nextCached.at, id]);
+    byAge.sort();
+    for (let i = 0; i < byAge.length - KEPT; i++) {
+      delete currentDiscord[byAge[i][1]];
+    }
+  }
+  dirty = true;
 }
-
 function fetchLists() {
   const now = getNow();
   if (listsAt !== 0 && Math.max(0, now - listsAt) < LISTS_MS) return;
@@ -440,14 +390,13 @@ function fetchLists() {
     }
   }
 }
-
 function takeList(tag: string, answer: Answer) {
   const response = callValue(answer);
-  if (failed(response) || !isHttpSuccess(response)) return;
+  if (isFailure(response) || !isHttpSuccess(response)) return;
   const body = httpBody(response);
-  if (failed(body)) return;
+  if (isFailure(body)) return;
   const parsed = jsonFromSlice(body);
-  if (!parsed || failed(parsed) || typeof parsed !== "object") return;
+  if (!parsed || isFailure(parsed) || typeof parsed !== "object") return;
   const map: Record<string, [string, string][]> = Object.create(null);
   for (const [person, donors] of Object.entries(parsed)) {
     if (!Array.isArray(donors)) continue;
@@ -465,14 +414,15 @@ function takeList(tag: string, answer: Answer) {
 
 /** What changed shows: chat asks again, the member list too, and the DM rows are marked. */
 function redraw() {
-  if (take(dirty, (next) => (dirty = next))) {
+  const previousDirty = dirty;
+  dirty = false;
+  if (previousDirty) {
     save();
   }
   redecorate();
   redecorateMembers();
   markDms();
 }
-
 function save() {
   putStored(currentHost, "badges", currentDiscord);
 }
@@ -480,16 +430,16 @@ function save() {
 /** The DM list: one-to-one DMs get their person's badges. */
 function markDms() {
   const want = currentRules.place("Dms");
-  const now = Object.create(null);
+  const now: Record<string, string> = Object.create(null);
   const listOrder = [];
   const reply = want ? call("rooms.list", {}) : undefined;
   if (reply && reply !== "unsupported" && "ok" in reply && Array.isArray(reply.ok)) {
     for (const room of reply.ok) {
       if (!(asBoolean(room?.dm) ?? false) || (asBoolean(room?.group) ?? false)) continue;
-      const nextEntry = [asString(room?.id), andThen(asArray(room?.members)?.[0], asString)] as const;
+      const nextEntry = [room?.id, asString(asArray(room?.members)?.[0])] as const;
       if (!(nextEntry[0] != null && nextEntry[1] != null)) continue;
       const [id, person] = nextEntry;
-      insert(now, id, personId(person));
+      setField(now, id, personId(person));
       listOrder.push(id);
     }
   }
@@ -499,10 +449,10 @@ function markDms() {
     need(person, false);
   }
   const shown = Object.create(null);
-  for (const [room, person] of entriesOf(now)) {
+  for (const [room, person] of Object.entries(now)) {
     const items = getItems(person, "Dms");
     if (items.length === 0) {
-      if (hasKey(marked, room)) {
+      if (Object.hasOwn(marked, room)) {
         clear(room).done();
       }
       continue;
@@ -511,34 +461,31 @@ function markDms() {
       const images = items.map((item) => BadgeImage.create(item.src, item.tip));
       RowMark.room(room).badge(MemberBadge.pictures(images)).send();
     }
-    insert(shown, room, items);
+    setField(shown, room, items);
   }
   for (const room of Object.keys(marked)) {
-    if (!hasKey(now, room)) {
+    if (!Object.hasOwn(now, room)) {
       clear(room).done();
     }
   }
   marked = shown;
 }
-
 function member(request: MemberRequest) {
   if (!currentRules.place("Members")) return;
   const person = personId(request.member);
   need(person, true);
   const images = getItems(person, "Members").map((item) => BadgeImage.create(item.src, item.tip));
   if (images.length === 0) return;
-  return MemberBadge.pictures(images).intoAnswer();
+  return MemberBadge.pictures(images).toAnswer();
 }
-
 function decorate(request: DecorateRequest) {
   if (!currentRules.place("Chat")) return;
   const author = personId(request.author);
   need(author, true);
   const images = getItems(author, "Chat").map((item) => BadgeImage.create(item.src, item.tip));
   if (images.length === 0) return;
-  return Decoration.author([AuthorBadge.pictures(images)]).intoAnswer();
+  return Decoration.author([AuthorBadge.pictures(images)]).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   clock.read();
@@ -546,7 +493,7 @@ function handleResults(ctx: Batch) {
   if (answers.touched()) {
     currentRules = Rules.read(currentHost);
     if (answers.settings.some((key) => key === "reset_cache") && currentHost.boolean("reset_cache")) {
-      currentDiscord = clearValue(currentDiscord);
+      currentDiscord = Object.create(null);
       queue = [];
       currentQueued = [];
       asking = undefined;
@@ -570,7 +517,6 @@ function handleResults(ctx: Batch) {
   }
   pump();
 }
-
 function handleTimer(tag: string) {
   if (tag === "pump") {
     clock.read();
@@ -581,7 +527,6 @@ function handleTimer(tag: string) {
     }
   }
 }
-
 export class Kind {
   static ALL = [
     "EquicordDonor",
@@ -600,7 +545,6 @@ export class Kind {
     if (kind === "DiscordNitro") return "discord_nitro";
   }
 }
-
 export class Place {
   static setting(kind: string) {
     if (kind === "Chat") return "in_chat";
@@ -608,7 +552,6 @@ export class Place {
     if (kind === "Dms") return "in_dms";
   }
 }
-
 register({
   member_decorate(request) {
     return member(hydrate(new MemberRequest(), request));

@@ -2,43 +2,30 @@ import { register, post, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  any as some,
-  as_bytes as asBytes,
-  as_str as asString,
+  readUtf8,
+  utf8Bytes as asBytes,
   chunks,
   clamp,
   find as findItem,
-  format,
-  from_str_radix as fromStrRadix,
-  from_utf8 as fromUtf8,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
+  parseRadix as fromStrRadix,
+  decodeLossy as fromUtf8Lossy,
+  getField,
   hydrate,
-  insert,
-  is_alphanumeric as isAlphanumeric,
-  is_control as isControl,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  len_utf8 as lenUtf8,
-  map_or as mapOr,
-  match_indices as matchIndices,
-  matches,
-  ok as success,
-  parse as parseInteger,
-  pop_front as popFront,
-  push_back as pushBack,
-  remove,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  isAlphanumeric,
+  isControl,
+  isWhitespace,
+  findOccurrences as matchIndices,
+  findMatches as matches,
+  parseInteger,
+  splitOnce,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, Mark, TextSwap, Tooltip, redecorate } from "../../kit/index";
 import * as ui from "../../kit/ui";
-
 export const HELD = 400;
 export const BUDGET = 60;
-
 export function plural(count: number, word: string) {
   if (count === 1) return `1 ${word}`;
   return `${count} ${word}s`;
@@ -54,8 +41,8 @@ export function humanSize(bytes: number) {
     value /= 1024.0;
     unit += 1;
   }
-  if (value >= 100.0) return `${format(value, ".0")} ${UNITS[unit]}`;
-  return `${format(value, ".1")} ${UNITS[unit]}`;
+  if (value >= 100.0) return `${Number(value).toFixed(0)} ${UNITS[unit]}`;
+  return `${Number(value).toFixed(1)} ${UNITS[unit]}`;
 }
 
 /** `%XX` decoded, and `+` as a space when `plus` says so; bytes that aren't UTF-8 become U+FFFD rather than failing. */
@@ -65,8 +52,7 @@ export function decode(text: string, plus: boolean) {
   let at = 0;
   while (at < bytes.length) {
     const byte = bytes[at];
-    const hex =
-      byte === 37 && at + 2 < bytes.length ? success(fromUtf8(bytes.slice(at + 1, at + 3))) : undefined;
+    const hex = byte === 37 && at + 2 < bytes.length ? readUtf8(bytes.slice(at + 1, at + 3)) : undefined;
     const value = typeof hex === "string" ? fromStrRadix(hex, 16) : undefined;
     if (value != null) {
       out.push(value);
@@ -104,13 +90,13 @@ export function parse(link: string) {
   const magnet = Object.assign(new Magnet(), {
     link,
   });
-  const query = mapOr(splitOnce(link, "?"), "", (item) => item[1]);
+  const query = splitOnce(link, "?")?.[1] ?? "";
   for (const pair of query.split("&")) {
     const entry = splitOnce(pair, "=") ?? [pair, ""];
     const [key, value] = entry;
     const decodeValue = decode(value, true) ?? value;
     const nextKey = (key.split(".")[0] ?? key).toLowerCase();
-    const field = asString(nextKey);
+    const field = nextKey;
     if (field === "dn" && magnet.name == null) {
       const name = clean(decodeValue);
       if (name.length !== 0) {
@@ -120,11 +106,10 @@ export function parse(link: string) {
       magnet.size = parseInteger(decodeValue.trim()) ?? magnet.size;
     } else if (field === "xt" && magnet.hash == null) {
       const lower = decodeValue.toLowerCase();
-      const hash = mapOr(
-        ["urn:btih:", "urn:btmh:", "urn:sha1:", "urn:md5:"].find((prefix) => lower.startsWith(prefix)),
-        decodeValue,
-        (prefix) => decodeValue.slice(prefix.length),
+      const matchedPrefix = ["urn:btih:", "urn:btmh:", "urn:sha1:", "urn:md5:"].find((prefix) =>
+        lower.startsWith(prefix),
       );
+      const hash = matchedPrefix == null ? decodeValue : decodeValue.slice(matchedPrefix.length);
       const nextHash = clean(hash);
       if (nextHash.length !== 0) {
         magnet.hash = nextHash;
@@ -150,7 +135,8 @@ export function magnets(body: string) {
   const found: string[] = [];
   for (const item of matchIndices(lower, "magnet:?")) {
     const start = item[0];
-    if (matchesValue([...body.slice(0, start)].at(-1), isAlphanumeric)) continue;
+    const matchedValue = [...body.slice(0, start)].at(-1);
+    if (matchedValue != null && isAlphanumeric(matchedValue)) continue;
     const rest = body.slice(start);
     const length =
       findItem(
@@ -161,7 +147,7 @@ export function magnets(body: string) {
     while (link.length) {
       const last = link[link.length - 1];
       const unbalanced = (open: string, close: string) =>
-        last === close && matches(link, open).count() < matches(link, close).count();
+        last === close && matches(link, open).length < matches(link, close).length;
       if (
         last === "." ||
         last === "," ||
@@ -175,7 +161,7 @@ export function magnets(body: string) {
         unbalanced("(", ")") ||
         unbalanced("[", "]")
       ) {
-        link = link.slice(0, link.length - lenUtf8(last));
+        link = link.slice(0, link.length - last.length);
       } else {
         break;
       }
@@ -189,10 +175,7 @@ export function magnets(body: string) {
 
 /** Whether the link also stands between backticks (an odd number of them before it), where a swap would show its asterisks. */
 export function inCode(body: string, link: string) {
-  return some(matchIndices(body, link), (item) => {
-    const at = item[0];
-    return matches(body.slice(0, at), "`").count() % 2 === 1;
-  });
+  return matchIndices(body, link).some(([at]) => matches(body.slice(0, at), "`").length % 2 === 1);
 }
 
 /** Escapes what Markdown would read as formatting, for a name in a text cell. */
@@ -220,7 +203,6 @@ export function escape(text: string) {
   }
   return out;
 }
-
 export class Magnet {
   /** The link as the message says it. */
   link = "";
@@ -261,19 +243,17 @@ const host = new Host();
 /** Each decorated message's links, for its buttons. */
 const currentLinks: Record<string, string[]> = Object.create(null);
 const order: string[] = [];
-
 function remember(message: string, links: string[]) {
-  if (insert(currentLinks, message, links) == null) {
-    pushBack(order, message);
+  if (setField(currentLinks, message, links) == null) {
+    order.push(message);
     while (order.length > HELD) {
-      const old = popFront(order);
+      const old = order.shift();
       if (old != null) {
-        remove(currentLinks, old);
+        delete currentLinks[old];
       }
     }
   }
 }
-
 function card(found: Magnet[], replaced: boolean[]) {
   const hash = host.boolean("hash");
   const trackers = host.boolean("trackers");
@@ -332,7 +312,7 @@ function card(found: Magnet[], replaced: boolean[]) {
       }
     }
     if (buttons.length !== 0) {
-      part.push(ui.end_buttons(buttons));
+      part.push(ui.endButtons(buttons));
       cost += buttonCost;
     }
     if (used + cost > BUDGET) break;
@@ -342,7 +322,6 @@ function card(found: Magnet[], replaced: boolean[]) {
   }
   return !!rows?.length ? ui.tree(rows) : undefined;
 }
-
 function decorate(request: DecorateRequest) {
   if (request.own && !host.boolean("own")) return;
   if (!request.body.toLowerCase().includes("magnet:?")) return;
@@ -367,7 +346,7 @@ function decorate(request: DecorateRequest) {
     if (request.body.includes(bracketed)) {
       swaps.push(TextSwap.create(bracketed, to));
     }
-    swaps.push(TextSwap.create(asString(magnet.link), to));
+    swaps.push(TextSwap.create(magnet.link, to));
     replaced[index] = true;
   }
   const unchanged = found.filter((_, i) => !replaced[i]);
@@ -398,32 +377,29 @@ function decorate(request: DecorateRequest) {
       found.map((m) => m.link),
     );
   }
-  return answer.intoAnswer();
+  return answer.toAnswer();
 }
 
 /** The settings page: the manifest's form in groups; the card's own switches only while the card is chosen. */
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("How links show", [form(["show", "replace", "highlight", "most", "own"])]);
   if (host.string("show") === "card") {
     rows.push(...ui.group("The card", [form(["hash", "trackers", "open", "copy"])]));
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   page();
 }
-
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
     redecorate();
     page();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind !== "widget") return;
   const slot = input.slot;
@@ -436,9 +412,8 @@ function handleInput(input: Input): undefined {
   const parsed = parseInteger(index);
   if (parsed == null) return;
   const message = stripPrefix(subject, "e:") ?? subject;
-  const saved = andThen(getField(currentLinks, message) ?? getField(currentLinks, subject), (links) =>
-    getField(links, parsed),
-  );
+  const matchedLinks = getField(currentLinks, message) ?? getField(currentLinks, subject);
+  const saved = matchedLinks == null ? undefined : getField(matchedLinks, parsed);
   if (saved == null) return;
   const link = saved;
   if (what === "open") {
@@ -452,7 +427,6 @@ function handleInput(input: Input): undefined {
     ui.toast("Copied the magnet link");
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));

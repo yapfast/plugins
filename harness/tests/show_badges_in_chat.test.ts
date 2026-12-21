@@ -5,13 +5,10 @@ import {
   http_text,
   includes,
   isEmpty,
-  mapValue,
-  noneOr,
   ok,
   pending,
   range,
   size,
-  someValue,
   stringify,
   test,
   type Fake,
@@ -49,7 +46,7 @@ test("profile_badges_beside_the_name", async () => {
   assert.deepEqual(images[0], { src: ICON, tooltip: "HypeSquad Bravery" }, `${row}`);
   // Nitro stands after the profile badges (positions 6 and 7).
   assert.deepEqual(images[1]?.tooltip, "Subscriber since Jan 1");
-  assert(noneOr(row?.author?.[0]?.text, (text) => text === ""));
+  assert(row?.author?.[0]?.text == null || row?.author?.[0]?.text === "");
   assert.deepEqual(size(fake.called_with("people.badges")), 1, `kept, not asked again`);
   fake.keep_drawings("show-badges-in-chat");
   fake.assert_clean();
@@ -72,7 +69,8 @@ test("the_member_list_and_the_places", async () => {
   await fake.change({ show_discord_nitro: false });
   await fake.change({ where_hypesquad_bravery: "members" });
   assert((await fake.decorate("discord:1:2", "d:5", ADA, "x", false))?.author == null);
-  assert.deepEqual(mapValue(asArray((await fake.member_with(ADA, "ada", false, [], [], false, "0"))?.images), size), 1);
+  const value = asArray((await fake.member_with(ADA, "ada", false, [], [], false, "0"))?.images);
+  assert.deepEqual(value == null ? null : size(value), 1);
   fake.assert_clean();
 });
 
@@ -82,11 +80,12 @@ test("contributors_and_donors", async () => {
   });
   const fake = await new Builder("show-badges-in-chat")
     .answer("people.badges", () => ok([]))
-    .answer("http.fetch", (payload) =>
-      someValue(asString(payload?.url), (url) => includes(url, "vencord"))
+    .answer("http.fetch", (payload) => {
+      const matchedUrl = asString(payload?.url);
+      return matchedUrl != null && includes(matchedUrl, "vencord")
         ? http_text(200, vencord)
-        : http_text(404, "{}"),
-    )
+        : http_text(404, "{}");
+    })
     .start();
   await fake.decorate("discord:1:2", "d:1", ADA, "hi", false);
   const row = await fake.decorate("discord:1:2", "d:2", ADA, "hi", false);

@@ -1,9 +1,9 @@
 import { register, log, type Answer } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { failed, json } from "../../kit/helpers";
+import { isFailure, parseJson as json } from "../../kit/helpers";
 import { Host, appNowMs, getStored, httpBodyText, integerSetting, putStored } from "../../kit/host";
-import { refresh_identity as refreshIdentity } from "../../kit/index";
-import { discord_id as discordId, url_encode as urlEncode } from "../../kit/text";
+import { refreshIdentity } from "../../kit/index";
+import { discordId, urlEncode } from "../../kit/text";
 
 const API = "https://decor.fieryflames.dev/api/users?ids=";
 const CDN = "https://ugc.decor.fieryflames.dev/";
@@ -21,7 +21,7 @@ function readCache(): Cache {
 function receive(id: string, answer: Answer, known: Cache) {
   pending.delete(id);
   const response = httpBodyText(answer);
-  if (failed(response)) {
+  if (isFailure(response)) {
     log(`Decor: ${response.failure}`, "warn");
     return false;
   }

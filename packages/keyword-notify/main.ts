@@ -10,24 +10,19 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  Pattern,
-  and_then as andThen,
-  as_str as asString,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  map_or as mapOr,
-  ok as success,
+  compileRegex,
+  asString,
+  getField,
+  hasField,
   replace as replaceText,
-  strip_prefix as stripPrefix,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Editor, fromRows, plain } from "./editor";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
 import { migrate } from "../../kit/settings";
 import { ToastStack } from "../../kit/toast-stack";
-import { discord_id, is_dm } from "../../kit/text";
+import { discordId, isDm } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KEEP_MS = 5500;
 
 /** A message's text as a person reads it: `<@id>` as `@Name` (or `@user`), `<@&id>` as `@role`, `<#id>` as `#channel`, `<:name:id>` as `:name:`, `<t:unix:style>` as a UTC date. */
@@ -43,7 +38,6 @@ export function readable(text: string, names: Record<string, string>) {
     return original;
   });
 }
-
 const host = new Host();
 const stack = new ToastStack();
 let currentOpen = "";
@@ -51,7 +45,7 @@ const waiting: [MessageView, string][] = [];
 
 /** The keywords with their patterns, until the list changes. */
 
-type Matcher = { isMatch(text: string): boolean };
+type Matcher = RegExp;
 let currentCompiled: [Keyword, Matcher][] | undefined;
 const editor = new Editor();
 
@@ -62,7 +56,6 @@ const currentNames: Record<string, string> = Object.create(null);
 function openRoom() {
   return currentOpen;
 }
-
 function keywords() {
   const ids = (
     list: {
@@ -83,16 +76,15 @@ function keywords() {
 
 /** The settings page: Amount To Keep, the Keywords editor, then the port's own rows. */
 function page() {
-  const rows = [ui.row([ui.settings_form(["log_size"])])];
+  const rows = [ui.row([ui.settingsForm(["log_size"])])];
   rows.push(...editor.rows());
-  rows.push(ui.row([ui.settings_form(["skip_open", "also_system"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(ui.row([ui.settingsForm(["skip_open", "also_system"])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function arrived(message: MessageView) {
   const name = message.author.display_name ?? message.author.name;
   editor.seen(message.author.id, name, message.author.avatar ?? "");
-  const authorId = discord_id(message.author.id);
+  const authorId = discordId(message.author.id);
   if (authorId != null) {
     const id = authorId;
     if (Object.keys(currentNames).length < 2000) {
@@ -115,7 +107,7 @@ function arrived(message: MessageView) {
   );
   if (!match) return;
   const [hit] = match;
-  if (is_dm(message.room) || stack.roomName(message.room) != null) {
+  if (isDm(message.room) || stack.roomName(message.room) != null) {
     show(message, hit.find);
     return;
   }
@@ -132,16 +124,15 @@ function arrived(message: MessageView) {
     handleReply(`room:${room}`, answer);
   }
 }
-
 function show(message: MessageView, keyword: string) {
   const who = message.author.display_name ?? message.author.name;
   const roomName = stack.roomName(message.room);
-  const place = is_dm(message.room) ? "a DM" : mapOr(roomName, "a channel", (name) => `#${name}`);
+  const place = isDm(message.room) ? "a DM" : roomName == null ? "a channel" : `#${roomName}`;
   const said = readable(message.body, currentNames);
-  const body = ui.clip(replaceText(said, "\n", " "), 140);
+  const body = ui.clip(said.replaceAll("\n", " "), 140);
   const text = `**${who}** in ${place} said \`${keyword}\`: ${body}`;
   let title;
-  const name = filterValue(roomName, (item) => !is_dm(message.room));
+  const name = roomName != null && !isDm(message.room) ? roomName : undefined;
   if (name != null) {
     title = `${who} (#${name})`;
   } else {
@@ -169,7 +160,6 @@ function show(message: MessageView, keyword: string) {
   stack.push(now, shown, message.room, message.id, 3);
   stack.draw(now, KEEP_MS);
 }
-
 function handleReply(tag: string, answer: Answer) {
   const roomId = stripPrefix(tag, "room:");
   if (roomId == null) return;
@@ -186,7 +176,6 @@ function handleReply(tag: string, answer: Answer) {
     else waiting.push([message, keyword]);
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
@@ -201,7 +190,6 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentOpen = event.room ?? "";
@@ -212,7 +200,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleInput(input: Input) {
   if (input.kind === "widget" && input.slot === "settings.page") {
     const id = input.id;
@@ -240,7 +227,6 @@ function handleInput(input: Input) {
     stack.clear();
   }
 }
-
 export class Keyword {
   /** A regular expression, as the original takes every keyword. */
   find = "";
@@ -256,7 +242,10 @@ export class Keyword {
 
   /** The keyword as a pattern, built once per change of the list; none when it isn't one, which then matches nothing, as the original's. */
   pattern() {
-    return success(new Pattern(this.find).caseInsensitive(this.ignore_case).build());
+    const regex = compileRegex(this.find, {
+      ignoreCase: this.ignore_case,
+    });
+    return regex instanceof RegExp ? regex : undefined;
   }
 
   /** Whether `pattern`, this keyword's, matches `body` said in `room` by `author`, by the original's rules for its two lists. */
@@ -276,16 +265,16 @@ export class Keyword {
       (this.whitelist.length === 0 || !this.whitelist.some((id) => id === nextAuthor))
     )
       return false;
-    return pattern.isMatch(body);
+    return pattern.test(body);
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    migrate(host, "keywords", "entries", (old: Json) =>
-      andThen(fromRows(old), (entries) => success(entries)),
-    );
+    migrate(host, "keywords", "entries", (old: Json) => {
+      const matchedEntries = fromRows(old);
+      return Array.isArray(matchedEntries) ? matchedEntries : undefined;
+    });
     editor.load(host);
     page();
   },

@@ -1,14 +1,6 @@
 import { register, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  as_str as asString,
-  equal,
-  is_empty as isEmpty,
-  retain,
-  starts_with as startsWith,
-  timers_after as timersAfter,
-  to_string as toString,
-} from "../../kit/helpers";
+import { asString, equal, isEmpty, filterInPlace, startsWith, after as timersAfter } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { PlaceMark, clear } from "../../kit/rail";
@@ -30,7 +22,6 @@ export function sentence(names: string[]) {
     return `${a}, ${b} and ${rest.length} other${rest.length === 1 ? "" : "s"} are typing`;
   }
 }
-
 export type Typist = {
   room: string;
   person: string;
@@ -38,16 +29,13 @@ export type Typist = {
   /** Seconds left before Yapfast stops counting this person. */
   left: number;
 };
-
 const host = new Host();
 const typing: Typist[] = [];
 /** What the home mark last said, so an unchanged state sends nothing. */
 let shown: PlaceMark | undefined;
-
 function hold() {
   return Math.trunc(Math.min(30, Math.max(3, integerSetting(host, "hold_seconds"))));
 }
-
 function ignored(person: string) {
   const configured = host.setting("ignored_people");
   if (configured != null && Array.isArray(configured)) {
@@ -73,7 +61,6 @@ function withPeople() {
   }
   return seen;
 }
-
 function draw() {
   const people = withPeople();
   let nextMark;
@@ -86,7 +73,7 @@ function draw() {
       mark = mark.withIcon(icon);
     }
     if (host.boolean("badge")) {
-      mark = mark.badge(MemberBadge.create(toString(people.length), "accent"));
+      mark = mark.badge(MemberBadge.create(String(people.length), "accent"));
     }
     if (host.boolean("tooltip")) {
       const names = people.map((one) => one.name);
@@ -102,7 +89,6 @@ function draw() {
   else clear("Home", "").done();
   shown = nextMark;
 }
-
 function typed(room: string, person: string, name: string) {
   if (!startsWith(room, DM_PREFIX) || person.length === 0 || ignored(person)) return;
   const left = hold();
@@ -124,22 +110,19 @@ function typed(room: string, person: string, name: string) {
   timersAfter(1000, SWEEP);
   draw();
 }
-
 function sent(room: string, person: string) {
   const before = typing.length;
-  retain(typing, (one) => !(one.room === room && one.person === person));
+  filterInPlace(typing, (one) => !(one.room === room && one.person === person));
   if (typing.length !== before) {
     draw();
   }
 }
-
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
     shown = undefined;
     draw();
   }
 }
-
 function handleEvent({ room = "", author = "", own, kind, payload }: Event) {
   if (own) return;
   if (kind === "message_create") sent(room, author);
@@ -148,23 +131,21 @@ function handleEvent({ room = "", author = "", own, kind, payload }: Event) {
     typed(room, person, "name" in payload ? payload.name : "");
   }
 }
-
 function handleTimer(tag: string) {
   if (tag !== SWEEP) return;
   for (const one of typing) {
     one.left = Math.max(0, one.left - 1);
   }
-  retain(typing, (one) => one.left > 0);
+  filterInPlace(typing, (one) => one.left > 0);
   draw();
   if (typing.length !== 0) {
     timersAfter(1000, SWEEP);
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     if (batch.results.length) handleResults(batch);

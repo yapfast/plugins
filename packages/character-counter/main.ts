@@ -2,14 +2,14 @@ import { register, type Answer, type Batch, type Event, type Tone } from "@yapfa
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_bytes as utf8Bytes,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  utf8Bytes,
+  asString,
+  asUnsigned,
   clamp,
-  from_utf8 as fromUtf8,
-  get as getField,
-  strip_prefix as stripPrefix,
+  decodeText as fromUtf8,
+  getField,
+  stripPrefix,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting, numericSetting } from "../../kit/host";
@@ -87,7 +87,7 @@ export function view(count: Counted, look: Look): View | undefined {
 export function composerTree(nextView: View) {
   const cells = [];
   if (nextView.tone === "warning" || nextView.tone === "danger") {
-    const glyph = ui.icon_button("level", "text-case", nextView.detail);
+    const glyph = ui.iconButton("level", "text-case", nextView.detail);
     glyph.tone = nextView.tone;
     glyph.selected = true;
     cells.push(glyph);
@@ -100,7 +100,7 @@ export function composerTree(nextView: View) {
 export function bannerTree(nextView: View) {
   return ui.tree([
     ui.row([
-      ui.with_icon(ui.toned(ui.text(nextView.words), nextView.tone), "text-case"),
+      ui.withIcon(ui.toned(ui.text(nextView.words), nextView.tone), "text-case"),
       ui.muted(nextView.detail),
     ]),
   ]);
@@ -161,7 +161,7 @@ function clear() {
   const slot = drawn;
   drawn = undefined;
   if (slot != null) {
-    ui.clear_slot(slot);
+    ui.clearSlot(slot);
   }
 }
 /** Draws the open conversation's count where the person chose. */
@@ -178,7 +178,7 @@ function draw() {
   if (drawn != null && drawn !== slot) {
     clear();
   }
-  ui.set_slot(slot, tree);
+  ui.setSlot(slot, tree);
   drawn = slot;
 }
 
@@ -265,7 +265,7 @@ function handleEvent(event: Event) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     showForm(
       "Counts what you type in the message box against Discord's limit, and warns you before a message gets too long.",
       SECTIONS,

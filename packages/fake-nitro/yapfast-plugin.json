@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.fake-nitro",
   "name": "Fake Nitro",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Shows fake emoji and sticker links as real emoji and stickers (the receiving side; sending them waits on the host). A port of Vencord's FakeNitro.",
   "authors": [
     "6gah"

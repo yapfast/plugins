@@ -8,7 +8,7 @@ export function formSections(sections: Sections) {
   for (const [title, keys] of sections) {
     if (typeof keys === "string" || !keys?.length) continue;
     if (typeof title === "string" && title.trim()) rows.push(ui.row([ui.caption(title)]));
-    rows.push(ui.row([ui.settings_form(keys)]));
+    rows.push(ui.row([ui.settingsForm(keys)]));
   }
   return rows;
 }
@@ -18,5 +18,5 @@ export function page(intro: string | null | undefined, parts: Sections) {
   return ui.tree(rows);
 }
 export function showForm(intro: string | null | undefined, parts: Sections) {
-  ui.set_slot("settings.page", page(intro, parts));
+  ui.setSlot("settings.page", page(intro, parts));
 }

@@ -1,4 +1,4 @@
-import { Builder, includes, ok, someValue, test, words } from "../src/helpers";
+import { Builder, includes, ok, test, words } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // Client Side Block in the helper: chosen people's rows are hidden.
@@ -36,16 +36,10 @@ test("the_one_menu_row_flips_a_person", async () => {
   const fake = await new Builder("client-side-block").start();
   await fake.menu("toggle", `discord:${BOB}`);
   assert.deepEqual(fake.storage.blocked?.people?.[0]?.id, BOB);
-  assert(
-    someValue(fake.toasts.at(-1), (t) => t.endsWith("is hidden now")),
-    `${inspect(fake.toasts)}`,
-  );
+  assert(fake.toasts.at(-1)?.endsWith("is hidden now") ?? false, `${inspect(fake.toasts)}`);
   await fake.menu("toggle", `discord:${BOB}`);
   assert(plain(await fake.decorate("discord:1:2", "d:1", `discord:${BOB}`, "x", false)));
-  assert(
-    someValue(fake.toasts.at(-1), (t) => t.endsWith("shows again")),
-    `${inspect(fake.toasts)}`,
-  );
+  assert(fake.toasts.at(-1)?.endsWith("shows again") ?? false, `${inspect(fake.toasts)}`);
 });
 
 test("guild_lists_are_picked_by_name", async () => {

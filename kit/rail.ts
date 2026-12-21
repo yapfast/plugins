@@ -1,18 +1,24 @@
 import type { Fields } from "@yapfast/sdk";
 import * as h from "./helpers";
-import { type MemberBadge, own_colour } from "./look";
+import { type MemberBadge, ownColour } from "./look";
 import { Request } from "./request";
 import * as uiLib from "./ui";
 export function clear(spot: string, id: string) {
-  return Request.create("ui.clear_places", { place: h.enumName(spot), id: spot === "Home" ? undefined : id });
+  return Request.create("ui.clear_places", {
+    place: h.wireName(spot),
+    id: spot === "Home" ? undefined : id,
+  });
 }
-export function clear_list(spot: string) {
-  return Request.create("ui.clear_places", { place: h.enumName(spot) });
+export function clearList(spot: string) {
+  return Request.create("ui.clear_places", {
+    place: h.wireName(spot),
+  });
 }
-
 export class PlaceMark {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.id.length) delete result.id;
     if (!this.badges.length) delete result.badges;
     if (!this.hidden) delete result.hidden;
@@ -34,7 +40,7 @@ export class PlaceMark {
   static NAME_CHARS = 100;
   static on(spot: string, id: string) {
     return Object.assign(new PlaceMark(), {
-      place: h.enumName(spot),
+      place: h.wireName(spot),
       id: spot === "Home" ? "" : id.trim(),
     });
   }
@@ -55,7 +61,7 @@ export class PlaceMark {
   }
   badge(badge: MemberBadge) {
     if (this.badges.length < PlaceMark.BADGES) {
-      const value = badge.intoAnswer();
+      const value = badge.toAnswer();
       if (value) this.badges.push(value);
     }
     return this;
@@ -75,10 +81,9 @@ export class PlaceMark {
   }
   withIcon(icon: string) {
     const trimmed = icon.trim();
-    if ((h.starts_with(trimmed, "https://") && h.len(trimmed) <= 512) || uiLib.is_icon(trimmed)) {
+    if ((trimmed.startsWith("https://") && trimmed.length <= 512) || uiLib.isIcon(trimmed)) {
       this.icon = trimmed;
     }
-
     return this;
   }
   withUnread(unread: boolean) {
@@ -86,7 +91,7 @@ export class PlaceMark {
     return this;
   }
   withColour(colour: string) {
-    this.colour = own_colour(colour);
+    this.colour = ownColour(colour);
     return this;
   }
   withOrder(order: number) {

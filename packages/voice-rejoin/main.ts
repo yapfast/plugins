@@ -1,7 +1,7 @@
 import { call, post, register, setting, ui } from "@yapfast/sdk";
 import { value } from "../../kit/replies";
-import { reason as answerReason } from "../../kit/helpers";
-import { person_id as personId } from "../../kit/text";
+import { answerReason } from "../../kit/helpers";
+import { personId } from "../../kit/text";
 import { clip } from "../../kit/ui";
 
 let inCall = false;

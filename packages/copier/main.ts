@@ -1,49 +1,42 @@
+import { civilFromDays } from "../../kit/calendar";
 import { post, register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  collect,
-  discord_snowflake_ms as discordSnowflakeMs,
+  asArray,
+  asInteger,
+  asString,
+  asUnsigned,
+  discordSnowflakeMs,
   equal,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  integer as integerValue,
+  getField,
+  hasField,
   lines,
-  map as mapValue,
-  parse as parseInteger,
-  rem_euclid as modulo,
+  parseInteger,
+  modulo,
   replace as replaceText,
-  replacen,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
-  to_string as stringify,
+  replaceFirst,
+  sortBy as sortByKey,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import {
-  channel_link as channelLink,
-  channel_mention as channelMention,
+  channelLink,
+  channelMention,
   colour as textColour,
-  discord_id as discordId,
-  message_link as messageLink,
-  role_target as roleTarget,
-  room_parts as roomParts,
-  user_mention as userMention,
+  discordId,
+  messageLink,
+  roleTarget,
+  roomParts,
+  userMention,
 } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** Copier's replacements in a Custom Format, longest name first so `$authorId` isn't read as `$author` + `Id`. */
 export function format(template: string, vars: [string, string][]) {
   const sorted = [...vars];
-  sortByKey(sorted, (item) => {
-    const name = item[0];
-    return -name.length;
-  });
-  let out = replaceText(template, "\\n", "\n");
+  sortByKey(sorted, ([name]) => -name.length);
+  let out = template.replaceAll("\\n", "\n");
   for (const [name, value] of sorted) {
     out = replaceText(out, `\$${name}`, value);
   }
@@ -52,24 +45,16 @@ export function format(template: string, vars: [string, string][]) {
 
 /** A message's text with `> ` before each line. */
 export function quote(text: string) {
-  return collect(mapValue(lines(text), (line) => `> ${line}`)).join("\n");
+  return lines(text)
+    .map((line) => `> ${line}`)
+    .join("\n");
 }
 
 /** A date as Copier's `Intl.DateTimeFormat` with `dateStyle: "full"`, `timeStyle: "short"` in English: "Friday, 28 November 2026 at 21:05". */
 export function fullDate(ms: number, offsetMinutes: number) {
   const local = Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60;
   const [days, seconds] = [Math.floor(local / 86_400), modulo(local, 86_400)] as const;
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   const MONTHS = [
     "January",
     "February",
@@ -92,13 +77,10 @@ export function fullDate(ms: number, offsetMinutes: number) {
 export function snowflakeMs(id: string) {
   return discordSnowflakeMs(id);
 }
-
 export function bare(id: string) {
   return discordId(id) ?? id;
 }
-
 const host = new Host();
-
 let currentRoom = "";
 /** What the open list offers: (label, what it copies). */
 let options: [string, string][] = [];
@@ -126,23 +108,17 @@ function customOptions() {
     ? format(template, currentVars)
     : undefined;
 }
-
 function setVariable(name: string, value: string) {
-  const slot = currentVars.find((item) => {
-    const n = item[0];
-    return n === name;
-  });
+  const slot = currentVars.find(([n]) => n === name);
   if (slot != null) {
     slot[1] = value;
   } else {
     currentVars.push([name, value]);
   }
 }
-
 function formatDate(ms: number) {
   return fullDate(ms, currentOffsetMinutes);
 }
-
 function show() {
   const rows = [ui.row([ui.title(title)])];
   for (const item of options.entries()) {
@@ -150,18 +126,18 @@ function show() {
     const label = item[1][0];
     const text = item[1][1];
     rows.push(
-      ui.row([ui.list_choice(`c${i}`, "", label, ui.clip(replaceText(text, "\n", " "), 100), false, false)]),
+      ui.row([ui.listChoice(`c${i}`, "", label, ui.clip(text.replaceAll("\n", " "), 100), false, false)]),
     );
   }
   const custom = customOptions();
   if (custom != null) {
     rows.push(
       ui.row([
-        ui.list_choice(
+        ui.listChoice(
           "custom",
           "",
           "Custom Format",
-          ui.clip(replaceText(custom, "\n", " "), 100),
+          ui.clip(custom.replaceAll("\n", " "), 100),
           false,
           false,
         ),
@@ -173,24 +149,23 @@ function show() {
 /** The hover bar's Copy button (Copier's Toolbar Button). */
 function drawButton() {
   if (host.boolean("show_button")) {
-    ui.set_slot(
+    ui.setSlot(
       "message.actions",
-      ui.tree([ui.row([ui.tip(ui.icon_button("raw", "copy", "Copy raw message"), "Copy raw message")])]),
+      ui.tree([ui.row([ui.tip(ui.iconButton("raw", "copy", "Copy raw message"), "Copy raw message")])]),
     );
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
 /** The page: the switch, then each Custom Format with its replacements. */
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Custom formats", [
     form(["user_custom", "message_custom", "guild_custom", "channel_custom", "voice_custom", "role_custom"]),
   ]);
   rows.push(...ui.group("Links and text", [form(["show_button", "site"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function open(kind: string, target: string) {
   options = [];
   currentVars = [];
@@ -210,7 +185,7 @@ function open(kind: string, target: string) {
       const channel = parts[1];
       const link = otherSite() ? messageLink(currentRoom, target) : undefined;
       if (link != null) {
-        options.push(["Message link", replacen(link, "https://discord.com/", `https://${site}/`, 1)]);
+        options.push(["Message link", replaceFirst(link, "https://discord.com/", `https://${site}/`, 1)]);
       }
       const [nextChannel, mention] = [channel, channelMention(currentRoom) ?? ""] as const;
       setVariable("channelId", nextChannel);
@@ -264,7 +239,7 @@ function open(kind: string, target: string) {
       options.push(["Mention", channelMention(target) ?? ""]);
       const link = otherSite() ? channelLink(target) : undefined;
       if (link != null) {
-        options.push(["Channel link", replacen(link, "https://discord.com/", `https://${site}/`, 1)]);
+        options.push(["Channel link", replaceFirst(link, "https://discord.com/", `https://${site}/`, 1)]);
       }
     }
     ask(
@@ -274,10 +249,8 @@ function open(kind: string, target: string) {
       },
       `room:${target}`,
     );
-    const match = filterValue(roomParts(target), (item) => {
-      const server = item[0];
-      return server !== "@me";
-    });
+    const matchedValue = roomParts(target);
+    const match = matchedValue != null && matchedValue[0] !== "@me" ? matchedValue : undefined;
     if (match != null) {
       const server = match[0];
       ask("servers.list", {}, `servers:${server}`);
@@ -315,14 +288,12 @@ function open(kind: string, target: string) {
   }
   show();
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer)) return;
   const value = answer.ok;
@@ -374,7 +345,7 @@ function handleReply(tag: string, answer: Answer) {
   } else {
     const server = stripPrefix(tag, "servers:") ?? stripPrefix(tag, "server:");
     if (server != null) {
-      const found = mapValue(asArray(value), (all) => all.find((s) => equal(asString(s?.id), server)));
+      const found = asArray(value)?.find((s) => equal(asString(s?.id), server));
       if (found == null) return;
       const name = asString(found?.name) ?? "";
       if (tag.startsWith("servers:")) {
@@ -390,19 +361,17 @@ function handleReply(tag: string, answer: Answer) {
     } else {
       const role = stripPrefix(tag, "roles:");
       if (role != null) {
-        const found = mapValue(asArray(getField(value, "roles")), (all) =>
-          all.find((r) => equal(asString(r?.id), role)),
-        );
+        const found = asArray(getField(value, "roles"))?.find((r) => equal(asString(r?.id), role));
         if (found == null) return;
         setVariable("name", asString(found?.name) ?? "");
-        setVariable("position", stringify(asInteger(found?.position) ?? 0));
+        setVariable("position", String(asInteger(found?.position) ?? 0));
+        const rawColour = asString(found?.colour);
         const colour =
-          mapValue(asString(found?.colour), textColour) ??
-          mapValue(asUnsigned(found?.colour), (c) => integerValue(c)) ??
-          0;
+          (rawColour == null ? undefined : textColour(rawColour)) ??
+          Math.trunc(asUnsigned(found?.colour) ?? 0);
         setVariable("colorHEX", `#${colour.toString(16).padStart(6, "0")}`);
         setVariable("colorRGB", `rgb(${(colour >> 16) & 0xff}, ${(colour >> 8) & 0xff}, ${colour & 0xff})`);
-        setVariable("colorINT", stringify(colour));
+        setVariable("colorINT", String(colour));
       } else if (tag.startsWith("message:")) {
         const match =
           (asString(getField(value, "body_raw")) ?? asString(getField(value, "body"))) || undefined;
@@ -423,7 +392,8 @@ function handleReply(tag: string, answer: Answer) {
         const shown = (asString(getField(value, "author")?.display_name) || undefined) ?? name;
         setVariable("authorTag", name);
         setVariable("author", shown);
-        const candidate = filterValue(asUnsigned(getField(value, "at")), (at) => at > 0);
+        const matchedAt = asUnsigned(getField(value, "at"));
+        const candidate = matchedAt != null && matchedAt > 0 ? matchedAt : undefined;
         if (candidate != null) {
           const date = formatDate(candidate);
           setVariable("timestamp", date);
@@ -435,7 +405,6 @@ function handleReply(tag: string, answer: Answer) {
   }
   show();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   if (answers.touched()) {
@@ -449,13 +418,11 @@ function handleResults(batch: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 register({
   activate() {
     host.load(manifest);

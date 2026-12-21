@@ -2,40 +2,25 @@ import { register, type Answer, type Batch, type Event, type Fields, type Json }
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_object as asObject,
-  as_object_mut as asObjectMut,
-  as_str as asString,
+  asArray,
+  asObject,
+  asString,
   clone,
-  cmp,
+  compare,
   equal,
-  extended,
-  filter as filterValue,
-  for_each as forEach,
-  get as getField,
-  get_mut as getMutableField,
-  has as hasField,
-  insert,
-  is_char_boundary as isCharBoundary,
-  is_empty as isEmpty,
-  is_object as isObject,
-  is_some_and as matchesValue,
-  items,
-  iter as sequence,
-  map as mapValue,
-  object as kitObject,
-  ok as success,
-  parse as parseInteger,
-  remove,
-  split_once as splitOnce,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  take,
+  getField,
+  hasField,
+  isCodePointBoundary as isCharBoundary,
+  isRecord as isObject,
+  isObject as kitObject,
+  parseInteger,
+  splitOnce,
+  stripPrefix,
   truncate,
+  setField,
 } from "../../kit/helpers";
 import { Host, post } from "../../kit/host";
-import { discord_id, role_target, room_parts } from "../../kit/text";
+import { discordId, roleTarget, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const CELL_BYTES = 3900;
 export const MAX_CELLS = 24;
@@ -57,31 +42,33 @@ export const LOGGER = [
 
 /** Removes `keys` from an object and, one level down, from `author`. */
 export function strip(value: Json, keys: string[]) {
-  const object = asObjectMut(value);
+  const object = asObject(value);
   if (object != null) {
     for (const key of keys) {
-      remove(object, key);
+      delete object[key];
     }
   }
 }
 export function canonical(data: Json) {
   if (Array.isArray(data)) {
-    forEach(sequence(data), canonical);
+    data.forEach(canonical);
   } else if (data && typeof data === "object" && !Array.isArray(data)) {
-    const room = filterValue(andThen(data?.room, asString), (room) => startsWith(room, "discord:"));
+    const matchedRoom = asString(data?.room);
+    const room = matchedRoom != null && matchedRoom.startsWith("discord:") ? matchedRoom : undefined;
     if (room != null) {
       delete data["room"];
-      const parts = room_parts(room);
+      const parts = roomParts(room);
       if (parts != null) {
         const [server, channel] = parts;
-        insert(data, "channel_id", channel);
+        setField(data, "channel_id", channel);
         if (server !== "@me") {
-          insert(data, "guild_id", server);
+          setField(data, "guild_id", server);
         }
       }
     }
     for (const [key, value] of Object.entries(data)) {
-      const entry = [key, mapValue(asString(value), bareId)] as const;
+      const matchedValue = asString(value);
+      const entry = [key, matchedValue == null ? undefined : bareId(matchedValue)] as const;
       if ((entry[0] === "id" || entry[0] === "reply_to" || entry[0] === "message") && entry[1] != null) {
         const id = entry[1];
         data[key] = id;
@@ -94,7 +81,8 @@ export function canonical(data: Json) {
 
 /** An id without Yapfast's prefix: `d:<id>` and `discord:<id>` are the snowflake, a room's is its channel's. */
 export function bareId(id: string) {
-  const filtered = filterValue(room_parts(id), (item) => id.startsWith("discord:"));
+  const matchedValue2 = roomParts(id);
+  const filtered = matchedValue2 != null && id.startsWith("discord:") ? matchedValue2 : undefined;
   if (filtered != null) {
     return filtered[1];
   }
@@ -122,7 +110,8 @@ export function chunks(text: string) {
         break;
       }
       if (current.length !== 0 && rest.length <= CELL_BYTES) {
-        out.push(take(current, (next) => (current = next)));
+        out.push(current);
+        current = "";
         continue;
       }
       const nextRoom = current.length === 0 ? CELL_BYTES : room;
@@ -131,14 +120,16 @@ export function chunks(text: string) {
         end -= 1;
       }
       if (end === 0) {
-        out.push(take(current, (next) => (current = next)));
+        out.push(current);
+        current = "";
         continue;
       }
       if (current.length !== 0) {
         current += "\n";
       }
       current += rest.slice(0, end);
-      out.push(take(current, (next) => (current = next)));
+      out.push(current);
+      current = "";
       rest = rest.slice(end);
     }
     if (out.length >= MAX_CELLS) {
@@ -178,13 +169,13 @@ function getJson() {
   return (
     JSON.stringify(
       currentData,
-      (_, v) => (kitObject(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => cmp(a, b))) : v),
+      (_, v) => (kitObject(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => compare(a, b))) : v),
       2,
     ) ?? ""
   );
 }
 function page() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Message toolbar", [form(["hover_button", "click_method"])]);
   rows.push(
     ...uiLib.group("Menu rows", [
@@ -192,18 +183,18 @@ function page() {
     ]),
   );
   rows.push(...uiLib.group("Data", [form(["strip_sensitive_data"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function drawButton() {
   if (host.boolean("hover_button")) {
     const [icon, label] =
       host.string("click_method") === "copy" ? ["copy", "Copy raw content"] : ["code", "View raw"];
-    uiLib.set_slot(
+    uiLib.setSlot(
       "message.actions",
-      uiLib.tree([uiLib.row([uiLib.tip(uiLib.icon_button("raw", icon, label), label)])]),
+      uiLib.tree([uiLib.row([uiLib.tip(uiLib.iconButton("raw", icon, label), label)])]),
     );
   } else {
-    uiLib.clear_slot("message.actions");
+    uiLib.clearSlot("message.actions");
   }
 }
 function show() {
@@ -211,24 +202,18 @@ function show() {
   canonical(currentData ?? null);
   const json = getJson();
   let rows = [uiLib.row([uiLib.title(`Raw ${currentKind} Data`)])];
-  const content = filterValue(currentContent, (c) => c.length !== 0);
+  const content = currentContent != null && currentContent.length !== 0 ? currentContent : undefined;
   if (content != null) {
     rows.push(uiLib.row([uiLib.caption("Message Content")]));
-    rows = extended(
-      rows,
-      mapValue(sequence(chunks(content)), (c) => uiLib.row([uiLib.code(c)])),
-    );
+    rows = rows.concat(chunks(content).map((c) => uiLib.row([uiLib.code(c)])));
     rows.push(uiLib.row([uiLib.caption("Message Data")]));
   }
-  rows = extended(
-    rows,
-    mapValue(sequence(chunks(json)), (c) => uiLib.row([uiLib.code(c)])),
-  );
+  rows = rows.concat(chunks(json).map((c) => uiLib.row([uiLib.code(c)])));
   const buttons = [uiLib.secondary("copy_data", `Copy ${currentKind} Data`)];
-  if (matchesValue(currentContent, (c) => c.length !== 0)) {
+  if (currentContent != null && currentContent.length !== 0) {
     buttons.push(uiLib.secondary("copy_content", "Copy raw content"));
   }
-  rows.push(uiLib.end_buttons(buttons));
+  rows.push(uiLib.endButtons(buttons));
   uiLib.dialog(uiLib.tree(rows));
 }
 function fail(what: string) {
@@ -263,11 +248,10 @@ function withMessage(target: string, copy: boolean) {
   );
 }
 function start(action: string, target: string) {
-  const stripServer = (room: string) =>
-    filterValue(
-      mapValue(room_parts(room), (item) => item[0]),
-      (s) => s !== "@me",
-    );
+  const stripServer = (room: string) => {
+    const matchedValue3 = roomParts(room)?.[0];
+    return matchedValue3 != null && matchedValue3 !== "@me" ? matchedValue3 : undefined;
+  };
   if (action === "message") {
     withMessage(target, false);
   } else if (action === "message_copy") {
@@ -303,7 +287,7 @@ function start(action: string, target: string) {
     );
   } else if (action === "server") {
     reset("Server");
-    const id = discord_id(target) ?? target;
+    const id = discordId(target) ?? target;
     ask("servers.list", {}, `server:${id}`);
     ask(
       "servers.details",
@@ -314,10 +298,10 @@ function start(action: string, target: string) {
     );
   } else if (action === "role") {
     reset("Role");
-    const [server, role] = role_target(target);
-    currentRole = discord_id(role) ?? role;
+    const [server, role] = roleTarget(target);
+    currentRole = discordId(role) ?? role;
     if (server != null) {
-      const server21 = discord_id(server) ?? server;
+      const server21 = discordId(server) ?? server;
       ask(
         "servers.details",
         {
@@ -331,10 +315,10 @@ function start(action: string, target: string) {
   }
 }
 function handleReply(tag: string, answer: Answer) {
-  const splitOnceResult = splitOnce(tag, ":");
-  if (splitOnceResult == null) return;
-  const [generation, part] = splitOnceResult;
-  if (success(parseInteger(generation)) !== openRoom) return;
+  const parts = splitOnce(tag, ":");
+  if (parts == null) return;
+  const [generation, part] = parts;
+  if (parseInteger(generation) !== openRoom) return;
   if (!hasField(answer, "ok")) {
     if (!shown) {
       fail(`that ${currentKind.toLowerCase()}`);
@@ -351,20 +335,21 @@ function handleReply(tag: string, answer: Answer) {
   const stripPrivate = host.boolean("strip_sensitive_data");
   if (part === "message" || part === "copy") {
     strip(value, LOGGER);
-    const author = stripPrivate ? getMutableField(value, "author") : undefined;
+    const author = stripPrivate ? getField(value, "author") : undefined;
     if (author != null) strip(author, SENSITIVE);
+    const bodyRaw = asString(getField(value, "body_raw"));
     const raw =
-      filterValue(asString(getField(value, "body_raw")), (b) => !isEmpty(b)) ??
+      (bodyRaw != null && bodyRaw.length !== 0 ? bodyRaw : undefined) ??
       asString(getField(value, "body")) ??
       "";
     if (part === "copy") {
-      if (isEmpty(raw)) {
+      if (raw.length === 0) {
         uiLib.toast("Can't copy empty message.");
       } else {
         post("clipboard.write", {
           text: raw,
         });
-        uiLib.toast_icon("Content copied to clipboard!", "check");
+        uiLib.toastIcon("Content copied to clipboard!", "check");
       }
       return;
     }
@@ -381,17 +366,15 @@ function handleReply(tag: string, answer: Answer) {
     if (!isObject(currentData)) {
       currentData = {};
     }
-    const entry = [asObjectMut(currentData), asObject(value)] as const;
+    const entry = [asObject(currentData), asObject(value)] as const;
     if (entry[0] != null && entry[1] != null) {
       const [into, from] = entry;
-      for (const [key, item] of items(from)) {
-        insert(into, clone(key), clone(item));
+      for (const [key, item] of Object.entries(from)) {
+        setField(into, key, clone(item));
       }
     }
   } else if (part === "role") {
-    const resolved = andThen(asArray(getField(value, "roles")), (all) =>
-      all.find((r) => asString(r?.id) === currentRole),
-    );
+    const resolved = asArray(getField(value, "roles"))?.find((r) => asString(r?.id) === currentRole);
     if (resolved == null) {
       fail("that role");
       return;
@@ -400,19 +383,19 @@ function handleReply(tag: string, answer: Answer) {
   } else {
     const suffix = stripPrefix(part, "server:");
     if (suffix == null) return;
-    const andThenResult = andThen(asArray(value), (all) => all.find((s) => equal(asString(s?.id), suffix)));
-    if (andThenResult == null) {
+    const serverRecord = asArray(value)?.find((s) => equal(asString(s?.id), suffix));
+    if (serverRecord == null) {
       if (!shown) {
         fail("that server");
       }
       return;
     }
-    const merged = clone(andThenResult);
-    const entry = [asObjectMut(merged), asObject(currentData)] as const;
+    const merged = clone(serverRecord);
+    const entry = [asObject(merged), asObject(currentData)] as const;
     if (entry[0] != null && entry[1] != null) {
       const [into, old] = entry;
-      for (const [key, item] of items(old)) {
-        insert(into, clone(key), clone(item));
+      for (const [key, item] of Object.entries(old)) {
+        setField(into, key, clone(item));
       }
     }
     currentData = merged;
@@ -460,14 +443,14 @@ register({
         post("clipboard.write", {
           text: getJson(),
         });
-        uiLib.toast_icon(`${currentKind} data copied to clipboard!`, "check");
+        uiLib.toastIcon(`${currentKind} data copied to clipboard!`, "check");
       } else if (id === "copy_content") {
         const nextContent = currentContent;
         if (nextContent != null) {
           post("clipboard.write", {
             text: nextContent,
           });
-          uiLib.toast_icon("Content copied to clipboard!", "check");
+          uiLib.toastIcon("Content copied to clipboard!", "check");
         }
       }
     }

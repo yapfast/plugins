@@ -1,18 +1,7 @@
 import type { Host } from "../../kit/host";
 import type { Answer } from "@yapfast/sdk";
-import {
-  as_str as asString,
-  clone,
-  cmp,
-  equal,
-  filter as filterValue,
-  get as getField,
-  parse as parseInteger,
-  sort_by as sortBy,
-  strip_prefix as stripPrefix,
-} from "../../kit/helpers";
+import { asString, compare, getField, parseInteger, stripPrefix } from "../../kit/helpers";
 import * as ui from "../../kit/ui";
-
 export const SERVERS_TAG = "servers.list";
 export const OPTIONS = 64;
 
@@ -27,13 +16,11 @@ export function store(host: Host, key: string, ids: string[]) {
     "servers.set",
   );
 }
-
 export type Server = {
   id: string;
   name: string;
   icon: string;
 };
-
 export class Servers {
   candidates: Server[] = [];
   choosing: Record<string, string> = Object.create(null);
@@ -58,14 +45,15 @@ export class Servers {
         if (id == null) return;
         const name = asString(getField(server, "name"));
         if (name == null) return;
+        const matchedIcon = asString(getField(server, "icon"));
         return {
           id,
           name,
-          icon: filterValue(asString(getField(server, "icon")), (icon) => icon.startsWith("https://")) ?? "",
+          icon: (matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined) ?? "",
         };
       })
       .filter((value) => value != null);
-    sortBy(this.candidates, (a, b) => cmp(a.name.toLowerCase(), b.name.toLowerCase()));
+    this.candidates.sort((a, b) => compare(a.name.toLowerCase(), b.name.toLowerCase()));
     return true;
   }
   named(id: string) {
@@ -100,7 +88,7 @@ export class Servers {
       const server = this.named(id);
       rows.push(
         ui.row([
-          ui.list_row(server.icon, server.name, "", false, [ui.ghost(`${list}.remove.${index}`, "Remove")]),
+          ui.listRow(server.icon, server.name, "", false, [ui.ghost(`${list}.remove.${index}`, "Remove")]),
         ]),
       );
     }
@@ -119,12 +107,13 @@ export class Servers {
     } else {
       const options = free.map((c) => [c.name, c.icon]);
       const chosen =
-        clone(filterValue(this.choosing[list], (chosen) => free.some((c) => equal(c.name, chosen)))) ??
-        clone(free[0].name);
+        (this.choosing[list] != null && free.some((c) => c.name === this.choosing[list])
+          ? this.choosing[list]
+          : undefined) ?? free[0].name;
       rows.push(
         ui.row([
-          ui.setting_with("Add a server", "", [
-            ui.picker_with_icons(`${list}.pick`, "", options, chosen),
+          ui.settingWith("Add a server", "", [
+            ui.pickerWithIcons(`${list}.pick`, "", options, chosen),
             ui.small(ui.secondary(`${list}.add`, "Add")),
           ]),
         ]),
@@ -151,7 +140,7 @@ export class Servers {
       const chosen = this.choosing[list];
       const choice = this.offered(list, taken);
       const free = choice[0];
-      const parsedValue = free.find((c) => equal(c.name, chosen)) ?? free?.[0];
+      const parsedValue = free.find((c) => c.name === chosen) ?? free?.[0];
       if (parsedValue == null) return;
       const pick = parsedValue.id;
       const out = [...taken];

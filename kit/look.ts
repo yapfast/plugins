@@ -1,14 +1,14 @@
 import * as h from "./helpers";
-import { drawingFields, BadgeImage, TONES, tone_or } from "./index";
+import { drawingFields, BadgeImage, TONES, toneOr } from "./index";
 import * as uiLib from "./ui";
-export function own_colour(code: string) {
+export function ownColour(code: string) {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(code.trim())?.[1];
   if (!hex) return;
   const rgb = hex.length === 3 ? hex.replace(/./g, "$&$&") : hex.slice(0, 6);
   return "#" + rgb.toLowerCase();
 }
 export function places(list: string[]) {
-  return [...new Set(list.map((place) => h.enumName(place)))];
+  return [...new Set(list.map((place) => h.wireName(place)))];
 }
 export class Annotation {
   text = "";
@@ -17,21 +17,23 @@ export class Annotation {
   static create(text: string, tone: string) {
     return Object.assign(new Annotation(), {
       text: uiLib.clip(text.trim(), 280),
-      tone: tone_or(tone, "muted"),
+      tone: toneOr(tone, "muted"),
       colour: undefined,
     });
   }
   withColour(colour: string) {
-    this.colour = own_colour(colour);
+    this.colour = ownColour(colour);
     return this;
   }
-  intoValue() {
+  toValue() {
     return this ?? null;
   }
 }
 export class MemberBadge {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.look.length) delete result.look;
     if (!this.icon.length) delete result.icon;
     if (!this.images.length) delete result.images;
@@ -55,26 +57,25 @@ export class MemberBadge {
     });
   }
   withColour(colour: string) {
-    this.colour = own_colour(colour);
+    this.colour = ownColour(colour);
     return this;
   }
   textColour(colour: string) {
-    this.text_colour = own_colour(colour);
+    this.text_colour = ownColour(colour);
     return this;
   }
   withLook(look: string) {
-    this.look = h.enumName(look);
+    this.look = h.wireName(look);
     return this;
   }
   withIcon(icon: string) {
-    if (uiLib.is_icon(icon)) {
+    if (uiLib.isIcon(icon)) {
       this.icon = icon;
     }
-
     return this;
   }
   withTooltip(words: string) {
-    this.tooltip = uiLib.clip((h.lines(words).next() ?? "").trim(), 120);
+    this.tooltip = uiLib.clip((h.lines(words)[0] ?? "").trim(), 120);
     return this;
   }
   static pictures(images: BadgeImage[]) {
@@ -83,7 +84,7 @@ export class MemberBadge {
       images: images.slice(0, BadgeImage.MAX),
     });
   }
-  intoAnswer() {
+  toAnswer() {
     if (!this.text.length && !this.icon.length && !this.images.length) {
       return undefined;
     } else {
@@ -93,7 +94,9 @@ export class MemberBadge {
 }
 export class Identity {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.badges.length) delete result.badges;
     if (!this.places.length) delete result.places;
     if (!this.name_places.length) delete result.name_places;
@@ -121,7 +124,7 @@ export class Identity {
     return this;
   }
   nameColourCode(code: string) {
-    const colour = own_colour(code);
+    const colour = ownColour(code);
     this.name_colour = colour ? parseInt(colour.slice(1), 16) : undefined;
     return this;
   }
@@ -156,7 +159,7 @@ export class Identity {
       !this.badges.length
     );
   }
-  intoAnswer() {
+  toAnswer() {
     if (this.isEmpty()) {
       return undefined;
     } else {
@@ -179,6 +182,6 @@ export const BadgeLook = {
 export const Place = {
   ALL: ["Message", "Mention", "MemberList", "Voice", "Typing", "Profile"],
   parse(word: string) {
-    return Place.ALL.find((place) => h.enumName(place) === word.trim());
+    return Place.ALL.find((place) => h.wireName(place) === word.trim());
   },
 };

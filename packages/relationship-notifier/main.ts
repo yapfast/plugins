@@ -1,18 +1,16 @@
+import { twoDigits } from "../../kit/calendar";
 import { register, post, type Answer, type Batch, type Command, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_i64 as asInteger,
-  as_str as asString,
+  asInteger,
+  asString,
   clamp,
-  contains_key as containsKey,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
-  insert,
-  parse as parseInteger,
-  rem_euclid as remEuclid,
+  getField,
+  hasField,
+  parseInteger,
+  modulo as remEuclid,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
@@ -20,7 +18,7 @@ import * as ui from "../../kit/ui";
 /** `at` (milliseconds since 1970) as the local time of day, `HH:MM`. */
 export function timeOfDay(at: number, offsetMinutes: number) {
   const minutes = remEuclid(Math.trunc(Math.trunc(Math.trunc(at / 1000)) / 60) + offsetMinutes, 1440);
-  return `${format(Math.trunc(minutes / 60), "02")}:${format(minutes % 60, "02")}`;
+  return `${twoDigits(Math.trunc(minutes / 60))}:${twoDigits(minutes % 60)}`;
 }
 export const SHOWN = 250;
 export const SETTLE_MS = 20_000;
@@ -35,8 +33,9 @@ export function known(answer: Answer, picture: string) {
         const id = asString(getField(item, "id"));
         if (id == null) return;
         const name = asString(getField(item, "display_name")) ?? asString(getField(item, "name")) ?? id;
+        const matchedValue = asString(getField(item, picture));
         const nextPicture =
-          filterValue(asString(getField(item, picture)), (p) => p.startsWith("https://")) ?? "";
+          (matchedValue != null && matchedValue.startsWith("https://") ? matchedValue : undefined) ?? "";
         return [
           id,
           Object.assign(Object.create(null), {
@@ -57,13 +56,9 @@ export function known(answer: Answer, picture: string) {
 export function gone(before: Record<string, Known>, now: Record<string, Known>) {
   if (!Object.keys(now).length) return [];
   return Object.entries(before)
-    .filter((item) => {
-      const id = item[0];
-      return !containsKey(now, id);
-    })
+    .filter(([id]) => !Object.hasOwn(now, id))
     .map((item) => item[1]);
 }
-
 export function what(kind: string, payload: Event["payload"]) {
   {
     if (kind === "relationship_remove" && getField(payload, "was") === "friend")
@@ -107,12 +102,12 @@ function tell(words: string, at: number, picture: string, person: string) {
   if (how === "toast" || how === "both") {
     const row =
       person.length === 0
-        ? ui.list_row(nextPicture, words, "", false, [])
-        : ui.list_choice("profile", nextPicture, words, "", true, false);
+        ? ui.listRow(nextPicture, words, "", false, [])
+        : ui.listChoice("profile", nextPicture, words, "", true, false);
     row.width = 40;
     row.round = round;
     shown = person;
-    ui.set_slot("toast", ui.tree([ui.row([row])]));
+    ui.setSlot("toast", ui.tree([ui.row([row])]));
   }
   if (host.boolean("notices")) {
     ui.notice(words);
@@ -126,18 +121,15 @@ function tell(words: string, at: number, picture: string, person: string) {
     putStored(host, "log", log);
   }
 }
-
 function withName(person: string) {
   return getField(names, person) ?? `User ${person}`;
 }
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const [person, words, ...time] = tag.split("|");
   if (!time.length) return;
@@ -146,12 +138,12 @@ function handleReply(tag: string, answer: Answer) {
     const value = answer.ok;
     const name = asString(getField(value, "display_name")) ?? asString(getField(value, "name"));
     if (name != null) {
-      insert(names, person, name);
+      setField(names, person, name);
     }
     const text = asString(getField(value, "avatar"));
     if (text != null) {
       const avatar = text;
-      insert(avatars, person, avatar);
+      setField(avatars, person, avatar);
     }
   }
   const line = words.replaceAll("{user}", () => withName(person));
@@ -162,15 +154,15 @@ function handleReply(tag: string, answer: Answer) {
 /** The settings page: Vencord's rows in its order, then the port's own. */
 function page() {
   const rows = ui.group("General", [
-    ui.row([ui.settings_form(["notices", "offline_removals", "how", "keep"])]),
+    ui.row([ui.settingsForm(["notices", "offline_removals", "how", "keep"])]),
   ]);
   rows.push(
     ...ui.group("Removed", [
-      ui.row([ui.settings_form(["friend_removed", "request_gone", "server_gone", "group_gone"])]),
+      ui.row([ui.settingsForm(["friend_removed", "request_gone", "server_gone", "group_gone"])]),
     ]),
   );
-  rows.push(...ui.group("Added", [ui.row([ui.settings_form(["friend_added", "request_in"])])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(...ui.group("Added", [ui.row([ui.settingsForm(["friend_added", "request_in"])])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 /** Reads the friends and servers lists, for Offline Removals. */
@@ -227,7 +219,6 @@ function listed(tag: string, answer: Answer) {
     }),
   );
 }
-
 function activate(): undefined {
   host.load(manifest);
   page();
@@ -241,13 +232,11 @@ function activate(): undefined {
     tag: "offline",
   });
 }
-
 function handleTimer(tag: string) {
   if (tag === "offline") {
     readLists();
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -263,7 +252,6 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleEvent(event: Event) {
   if (compared) {
     readLists();
@@ -274,21 +262,22 @@ function handleEvent(event: Event) {
   if (!host.boolean(setting)) return;
   const payload = event.payload;
   const person = asString(getField(payload, "person")) ?? "";
-  const picture = filterValue(asString(getField(payload, "avatar")), (item) => !!person?.length);
+  const avatar = asString(getField(payload, "avatar"));
+  const picture = avatar != null && !!person?.length ? avatar : undefined;
   if (picture != null) {
-    insert(avatars, person, picture);
+    setField(avatars, person, picture);
   }
   const name = asString(getField(payload, "name")) || undefined;
   if (name != null) {
     if (!!person?.length) {
-      insert(names, person, name);
+      setField(names, person, name);
     }
     const picture = asString(getField(payload, "icon")) ?? getField(avatars, person) ?? "";
     const line = words.replaceAll("{user}", () => name);
     tell(line, event.at, picture, person);
     return;
   }
-  if (containsKey(names, person)) {
+  if (Object.hasOwn(names, person)) {
     const line = words.replaceAll("{user}", () => withName(person));
     const avatar = getField(avatars, person) ?? "";
     tell(line, event.at, avatar, person);
@@ -303,7 +292,6 @@ function handleEvent(event: Event) {
     );
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget") {
     const slot = input.slot;
@@ -318,11 +306,10 @@ function handleInput(input: Input): undefined {
   if (input.kind === "widget") {
     const id = input.id;
     if (id === "profile" && shown.length !== 0) {
-      ui.open_profile(shown, undefined);
+      ui.openProfile(shown, undefined);
     }
   }
 }
-
 function handleCommand(command: Command) {
   if (command.name === "relationships-clear") {
     removeStored(host, "log");
@@ -337,7 +324,7 @@ function handleCommand(command: Command) {
   if (!log?.length) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "users",
           "Nothing has happened yet",
           "Friends, requests, servers and groups you lose show up here.",
@@ -355,10 +342,10 @@ function handleCommand(command: Command) {
         .reverse()
         .slice(0, SHOWN)
         .map((entry) => {
-          const values = Array.isArray(entry) ? entry : getField(entry, "data");
+          const values = Array.isArray(entry) ? entry : entry?.data;
           if (!Array.isArray(values)) return ui.row([]);
           const [at, words, picture = "", round = true] = values;
-          const row = ui.list_row(picture, words, timeOfDay(at, offset), round, []);
+          const row = ui.listRow(picture, words, timeOfDay(at, offset), round, []);
           row.width = 32;
           return ui.row([row]);
         }),
@@ -367,7 +354,6 @@ function handleCommand(command: Command) {
   ui.dialog(ui.tree(rows));
   return "none";
 }
-
 export class Known {
   toJSON() {
     const result: Partial<this> = {
@@ -379,12 +365,10 @@ export class Known {
   name = "";
   picture = "";
 }
-
 export class Snapshot {
   friends: Record<string, Known> = Object.create(null);
   servers: Record<string, Known> = Object.create(null);
 }
-
 register({
   activate,
   input: handleInput,

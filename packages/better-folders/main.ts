@@ -1,7 +1,7 @@
 import { post, register, type Answer, type Batch, type Event, type RailEntry } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { difference, insert, remove } from "../../kit/helpers";
+import { addUnique, removeValue } from "../../kit/helpers";
 import { folders as foldersFolders, read } from "../../kit/folders";
 import { Host } from "../../kit/host";
 import * as ui from "../../kit/ui";
@@ -12,7 +12,6 @@ type FolderInfo = {
   name?: string;
   servers: string[];
 };
-
 export function readFolders(entries: RailEntry[]): [FolderInfo[], string[]] {
   const folders: FolderInfo[] = [];
   const open = new Set<string>();
@@ -27,11 +26,9 @@ export function readFolders(entries: RailEntry[]): [FolderInfo[], string[]] {
   }
   return [folders, [...open]];
 }
-
 const host = new Host();
 /** The rail's folders in order, and which are open. */
 let currentFolders: FolderInfo[] = [];
-
 let currentOpen: string[] = [];
 /** The folders whose tile carries this plugin's count badge. */
 let badged: string[] = [];
@@ -39,22 +36,18 @@ let badged: string[] = [];
 let lastServer: string | undefined;
 /** Folders this plugin is closing itself (close others), whose toggles close nothing more. */
 const closing: string[] = [];
-
 function on(key: string) {
   return host.boolean(key);
 }
-
 function folderOf(server: string) {
   return currentFolders.find((folder) => folder.servers.some((held) => held === server));
 }
-
 function askFolders() {
   const answer = foldersFolders().ask(host, "folders");
   if (answer != null) {
     takeFolders(answer);
   }
 }
-
 function takeFolders(answer: Answer) {
   const entries = read(answer);
   if (entries != null) {
@@ -85,7 +78,6 @@ function columnEntries() {
   }
   return entries;
 }
-
 function draw() {
   if (!on("sidebar")) {
     post("ui.clear_column");
@@ -101,7 +93,7 @@ function draw() {
 /** The count badge on each folder's tile, as ServerFolders shows how many servers a folder holds; taken off the folders that lost it. */
 function badge() {
   const wanted = on("show_count_badge") ? currentFolders.map((folder) => folder.id) : [];
-  for (const gone of difference(badged, wanted)) {
+  for (const gone of badged.filter((value) => !wanted.includes(value))) {
     post("ui.clear_places", {
       place: "folder",
       id: gone,
@@ -122,19 +114,17 @@ function badge() {
   }
   badged = wanted;
 }
-
 function setOpen(folder: string, open: boolean) {
   if (open) {
-    insert(currentOpen, folder);
+    addUnique(currentOpen, folder);
   } else {
-    remove(currentOpen, folder);
+    removeValue(currentOpen, folder);
   }
 }
-
 function openFolder(folder: string, open: boolean) {
   if (currentOpen.includes(folder) === open) return;
   if (!open) {
-    insert(closing, folder);
+    addUnique(closing, folder);
   }
   setOpen(folder, open);
   post("ui.open_folder", {
@@ -142,7 +132,6 @@ function openFolder(folder: string, open: boolean) {
     open,
   });
 }
-
 function closeAll() {
   const open = [...currentOpen];
   for (const folder of open) {
@@ -153,7 +142,7 @@ function closeAll() {
 function toggled(folder: string, open: boolean) {
   setOpen(folder, open);
   if (!open) {
-    remove(closing, folder);
+    removeValue(closing, folder);
   } else if (on("close_others")) {
     const others = currentOpen.filter((held) => held !== folder);
     for (const other of others) {
@@ -184,7 +173,6 @@ function selected(server: string | undefined, dm: boolean) {
   }
   draw();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, reply] of answers.replies) {
@@ -197,7 +185,6 @@ function handleResults(batch: Batch) {
     badge();
   }
 }
-
 function handleEvent({ kind, payload }: Event) {
   if ("truncated" in payload) return;
   if (kind === "room_selected") {
@@ -213,11 +200,10 @@ function handleEvent({ kind, payload }: Event) {
     badge();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     askFolders();
     draw();
   },

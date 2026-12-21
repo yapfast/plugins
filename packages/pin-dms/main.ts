@@ -2,23 +2,21 @@ import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bool as asBoolean,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asBoolean,
+  asString,
+  asUnsigned,
   clone,
-  contains_key as containsKey,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  insert,
-  integer,
+  hasKey as containsKey,
+  getField,
+  hasField,
   message as eventMessage,
-  parse as parseInteger,
-  retain,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
+  parseInteger,
+  filterInPlace,
+  sortBy as sortByKey,
+  stripPrefix,
   swap,
-  timers_after as timersAfter,
+  after as timersAfter,
+  addUnique,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
@@ -26,7 +24,6 @@ import { BadgeLook, MemberBadge } from "../../kit/look";
 import { Request } from "../../kit/request";
 import { RowMark, RowPress, clear } from "../../kit/rows";
 import * as ui from "../../kit/ui";
-
 export const SECTIONS = [
   ["Order", ["pin_order", "new_pin_position"]],
   [
@@ -53,7 +50,6 @@ export const BATCH = 5;
 export const GAP_MS = 3_000;
 export const DEFAULT_COLOUR = "#99aab5";
 export const AUTO_GROUPS = "auto:groups";
-
 export function isDm(room: string) {
   return room.startsWith("discord:@me:");
 }
@@ -67,7 +63,6 @@ export function short(room: string) {
 export function roomOf(nextShort: string) {
   return `discord:@me:${nextShort}`;
 }
-
 export function nextCategoryId(categories: Category[]) {
   const last = categories.reduce(
     (max, { id }) => (id.startsWith("c") ? Math.max(max, parseInteger(id.slice(1)) ?? 0) : max),
@@ -75,7 +70,6 @@ export function nextCategoryId(categories: Category[]) {
   );
   return `c${last + 1}`;
 }
-
 export function categoryOf(categories: Category[], room: string) {
   return foundIndex(categories.findIndex((c) => c.dms.some((d) => d === room)));
 }
@@ -95,12 +89,11 @@ export function pin(categories: Category[], room: string, category: string, top:
   target.collapsed = false;
   return true;
 }
-
 export function unpin(categories: Category[], room: string) {
   let had = false;
   for (const category of categories) {
     const before = category.dms.length;
-    retain(category.dms, (d) => d !== room);
+    filterInPlace(category.dms, (d) => d !== room);
     had = category.dms.length !== before || had;
   }
   return had;
@@ -120,11 +113,9 @@ export function moveDm(categories: Category[], room: string, step: number) {
   swap(category.dms, at, Math.trunc(to));
   return true;
 }
-
 export function moveCategory(categories: Category[], id: string, step: number) {
-  const positionValue = foundIndex(categories.findIndex((c) => c.id === id));
-  if (positionValue == null) return false;
-  const at = positionValue;
+  const at = foundIndex(categories.findIndex((c) => c.id === id));
+  if (at == null) return false;
   const to = Math.trunc(at) + Number(step);
   if (to < 0 || Math.trunc(to) >= categories.length) return false;
   swap(categories, at, Math.trunc(to));
@@ -139,7 +130,6 @@ export function listed(category: Category, last: Record<string, number>, byLast:
   }
   return dms;
 }
-
 export function plainCount(n: number, word: string) {
   if (n === 1) return `1 ${word}`;
   return `${n} ${word}s`;
@@ -178,19 +168,19 @@ export function plan(
   for (const [index, category] of all.entries()) {
     const automatic = category.id === AUTO_GROUPS;
     const shown = listed(category, last, opts.last_message && !automatic).filter((room) =>
-      containsKey(byId, asString(room)),
+      containsKey(byId, room),
     );
     const colour = !category.colour?.length ? DEFAULT_COLOUR : category.colour;
     const mentions = shown
-      .map((room) => getField(byId, asString(room)))
+      .map((room) => getField(byId, room))
       .filter((value) => value != null)
       .map((dm) => dm.mentions)
       .reduce((sum, n) => sum + n, 0);
     for (const [place, room] of shown.entries()) {
-      insert(inACategory, room);
+      addUnique(inACategory, room);
       const first = place === 0;
       let mark = RowMark.room(room)
-        .withOrder(integer(index) * BAND + integer(place))
+        .withOrder(Math.trunc(index) * BAND + Math.trunc(place))
         .withHidden(category.collapsed && !first);
       if (opts.headings) {
         mark = mark.withSection(category.name).sectionColour(colour);
@@ -238,7 +228,6 @@ export function plan(
   }
   return marks;
 }
-
 export class Category {
   id = "";
   name = "";
@@ -248,14 +237,12 @@ export class Category {
   /** Room ids, in the order they were pinned or moved to. */
   dms: string[] = [];
 }
-
 export class Dm {
   id = "";
   name = "";
   group = false;
   mentions = 0;
 }
-
 export class Opts {
   last_message = false;
   show_category = false;
@@ -305,19 +292,15 @@ let currentDialog:
     } = "None";
 let started = false;
 let pageOpen = false;
-
 function loadCategories(): Category[] {
   return getStored(host, "categories") ?? [];
 }
-
 function save(categories: Category[]) {
   putStored(host, "categories", clone(categories));
 }
-
 function autoFoldedState() {
   return getStored(host, "auto_folded") ?? false;
 }
-
 function readOptions() {
   const name = host.string("group_category_name");
   return Object.assign(new Opts(), {
@@ -333,11 +316,9 @@ function readOptions() {
     headings: host.boolean("headings"),
   });
 }
-
 function nameOf(room: string) {
   return (currentDms.find((dm) => dm.id === room)?.name || undefined) ?? "This DM";
 }
-
 function listDms() {
   const reply = Request.create("rooms.list", {}).call();
   if (hasField(reply, "ok") && Array.isArray(reply.ok)) {
@@ -365,7 +346,7 @@ function apply() {
   const now = [];
   for (const mark of marks) {
     if (mark.send()) {
-      const room = asString(mark.room);
+      const room = mark.room;
       if (room != null) {
         now.push(room);
       }
@@ -378,7 +359,6 @@ function apply() {
   }
   marked = now;
 }
-
 function nextBatch() {
   const take = Math.min(BATCH, queue.length);
   for (const room of queue.splice(0, take)) {
@@ -398,7 +378,6 @@ function nextBatch() {
     timersAfter(GAP_MS, "batch");
   }
 }
-
 function keep(room: string, answer: Answer) {
   if (!hasField(answer, "ok") || !Array.isArray(answer.ok)) return;
   const at = asUnsigned(getField(answer.ok.at(-1), "at"));
@@ -414,12 +393,10 @@ function redraw() {
     pinDialog(room);
   }
 }
-
 function close() {
   currentDialog = "None";
-  ui.clear_slot("dialog");
+  ui.clearSlot("dialog");
 }
-
 function pinDialog(room: string) {
   const categories = loadCategories();
   const name = nameOf(room);
@@ -428,7 +405,7 @@ function pinDialog(room: string) {
   const custom = host.string("pin_order") === "custom";
   if (current != null) {
     const category = categories[current];
-    rows.push(ui.row([ui.icon_text("pin", `Pinned in ${category.name}`)]));
+    rows.push(ui.row([ui.iconText("pin", `Pinned in ${category.name}`)]));
     if (custom) {
       const place = Math.max(
         0,
@@ -447,7 +424,7 @@ function pinDialog(room: string) {
       for (const other of others) {
         rows.push(
           ui.row([
-            ui.list_row("", other.name, plainCount(other.dms.length, "DM"), false, [
+            ui.listRow("", other.name, plainCount(other.dms.length, "DM"), false, [
               ui.small(ui.secondary(`pin.${other.id}`, "Move here")),
             ]),
           ]),
@@ -460,7 +437,7 @@ function pinDialog(room: string) {
     for (const category of categories) {
       rows.push(
         ui.row([
-          ui.list_row("", category.name, plainCount(category.dms.length, "DM"), false, [
+          ui.listRow("", category.name, plainCount(category.dms.length, "DM"), false, [
             ui.small(ui.secondary(`pin.${category.id}`, "Pin here")),
           ]),
         ]),
@@ -472,10 +449,9 @@ function pinDialog(room: string) {
     const folded = host.boolean("dm_section_collapsed");
     rows.push(ui.row([ui.secondary("rest", folded ? "Show the other DMs" : "Fold the other DMs away")]));
   }
-  rows.push(ui.end_buttons([ui.ghost("close", "Done")]));
+  rows.push(ui.endButtons([ui.ghost("close", "Done")]));
   ui.dialog(ui.tree(rows));
 }
-
 function formDialog() {
   const dialog = currentDialog;
   if (typeof dialog === "string" || dialog?.variant !== "Form") return;
@@ -491,10 +467,9 @@ function formDialog() {
   rows.push(...ui.group("Name", [ui.row([ui.input("name", "Category name", name)])]));
   rows.push(...ui.group("Colour", [ui.row([ui.color("colour", colour)])]));
   const label = edit != null ? "Save" : "Create";
-  rows.push(ui.dialog_buttons(["cancel", "Cancel"], ["save", label], "primary"));
+  rows.push(ui.dialogButtons(["cancel", "Cancel"], ["save", label], "primary"));
   ui.dialog(ui.tree(rows));
 }
-
 function openForm(room: string | undefined, edit: string | undefined) {
   const categories = loadCategories();
   const category = edit == null ? undefined : categories.find((c) => c.id === edit);
@@ -527,7 +502,7 @@ function page() {
   if (!categories?.length) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "pin",
           "Nothing pinned yet",
           "Right-click a DM and choose Pin DM, or start a category below.",
@@ -540,7 +515,7 @@ function page() {
     const id = category.id;
     rows.push(
       ui.row([
-        ui.list_row("", category.name, sub, false, [
+        ui.listRow("", category.name, sub, false, [
           ui.small(ui.ghost(`edit.${id}`, "Edit")),
           ui.small(ui.enabled(ui.ghost(`cup.${id}`, "Up"), at > 0)),
           ui.small(ui.enabled(ui.ghost(`cdown.${id}`, "Down"), at + 1 < categories.length)),
@@ -563,7 +538,7 @@ function page() {
       }
       actions.push(ui.small(ui.ghost(`unpin.${short(room)}`, "Unpin")));
       rows.push(
-        ui.row([ui.list_row("", nameOf(room), `${place + 1} of ${category.dms.length}`, true, actions)]),
+        ui.row([ui.listRow("", nameOf(room), `${place + 1} of ${category.dms.length}`, true, actions)]),
       );
     }
   }
@@ -579,9 +554,8 @@ function page() {
       ]),
     );
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function isPinned(room: string, category: string) {
   const categories = loadCategories();
   const top = host.string("new_pin_position") === "top";
@@ -592,7 +566,6 @@ function isPinned(room: string, category: string) {
   }
   apply();
 }
-
 function unpinned(room: string) {
   const categories = loadCategories();
   const had = unpin(categories, room);
@@ -602,7 +575,6 @@ function unpinned(room: string) {
   }
   return had;
 }
-
 function fold(id: string) {
   const categories = loadCategories();
   if (id === AUTO_GROUPS) {
@@ -629,7 +601,6 @@ function categoryIdOf(room: string) {
     ? AUTO_GROUPS
     : undefined;
 }
-
 function pinWidget(room: string, id: string) {
   if (id === "close") {
     close();
@@ -660,7 +631,6 @@ function pinWidget(room: string, id: string) {
     }
   }
 }
-
 function formWidget(id: string, value: string) {
   const dialog = currentDialog;
   if (typeof dialog === "string" || dialog?.variant !== "Form") return;
@@ -671,7 +641,7 @@ function formWidget(id: string, value: string) {
   if (id === "name") {
     dialog.name = value;
   } else if (id === "colour") {
-    const whole = ui.hex_colour(value);
+    const whole = ui.hexColour(value);
     if (whole != null) {
       dialog.colour = whole;
     }
@@ -719,7 +689,6 @@ function formWidget(id: string, value: string) {
     redraw();
   }
 }
-
 function pageWidget(id: string) {
   if (id === "#opened") {
     pageOpen = true;
@@ -732,7 +701,7 @@ function pageWidget(id: string) {
       ui.tree([
         ui.row([ui.title("Unpin all")]),
         ui.row([ui.text("Are you sure you want to unpin all pinned DMs?")]),
-        ui.dialog_buttons(["cancel", "Cancel"], ["unpin_all_yes", "Unpin all"], "danger"),
+        ui.dialogButtons(["cancel", "Cancel"], ["unpin_all_yes", "Unpin all"], "danger"),
       ]),
     );
     return;
@@ -756,7 +725,7 @@ function pageWidget(id: string) {
             const category = stripPrefix(id, "delete.");
             if (category != null) {
               const before = categories.length;
-              retain(categories, (c) => c.id !== category);
+              filterInPlace(categories, (c) => c.id !== category);
               changed = categories.length !== before;
             } else {
               const room = stripPrefix(id, "dup.");
@@ -787,15 +756,13 @@ function pageWidget(id: string) {
   }
   page();
 }
-
 function foldAndPage(id: string) {
   fold(id);
   page();
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   if (!started) {
     started = true;
     listDms();
@@ -811,7 +778,6 @@ function activate(): undefined {
   apply();
   page();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let changed = answers.touched();
@@ -827,9 +793,8 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
-  const match = filterValue(event.room, (room) => isDm(room));
+  const match = event.room != null && isDm(event.room) ? event.room : undefined;
   if (match == null) return;
   const room = match;
   const message = eventMessage(event);
@@ -843,18 +808,16 @@ function handleEvent(event: Event) {
   }
   apply();
 }
-
 function handleTimer(tag: string) {
   if (tag === "batch") {
     nextBatch();
     apply();
   }
 }
-
 function handleInput(input: Input): undefined {
   const press = RowPress.of(input);
   if (press != null) {
-    const button = asString(press.button);
+    const button = press.button;
     if (button === "unpin") {
       if (unpinned(press.room)) {
         ui.toast(`Unpinned ${nameOf(press.room)}`);
@@ -901,7 +864,6 @@ function handleInput(input: Input): undefined {
     currentDialog = "None";
   }
 }
-
 register({
   activate,
   input: handleInput,
@@ -911,7 +873,6 @@ register({
     for (const event of batch.events) handleEvent(event);
   },
 });
-
 function foundIndex(index: number) {
   return index < 0 ? undefined : index;
 }

@@ -1,5 +1,5 @@
 import { post, register, setting } from "@yapfast/sdk";
-import { url_encode as urlEncode } from "../../kit/text";
+import { urlEncode } from "../../kit/text";
 /** The address of a search for `query` on a named engine. */
 export function engineAddress(name: string) {
   if (name === "Bing") return "https://www.bing.com/search?q=";

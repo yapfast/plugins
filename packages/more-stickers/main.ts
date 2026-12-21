@@ -1,34 +1,27 @@
+import { inRange } from "../../kit/collections";
 import { register, type Answer, type Batch, type Cell, type Json, type Row, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
+  readJson,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
   clamp,
   clone,
-  contains,
-  div_ceil as divCeil,
   equal,
-  extend_from_slice as extendFromSlice,
-  failed,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  is_alphanumeric as isAlphanumeric,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  json,
-  map_or_else as mapOrElse,
-  ok as success,
-  parse as parseInteger,
-  range,
-  reason as answerReason,
-  remove,
-  replace as replaceText,
-  retain,
-  strip_prefix as stripPrefix,
+  appendBytes as extendFromSlice,
+  isFailure,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  hasField,
+  httpGet,
+  isAlphanumeric,
+  isAsciiAlphanumeric,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  stripPrefix,
   truncate,
 } from "../../kit/helpers";
 import {
@@ -57,7 +50,6 @@ import {
   storeUrl,
 } from "./packs";
 import * as ui from "../../kit/ui";
-
 export const PER_PAGE = 40;
 export const MOST_PACKS = 24;
 export const GESTURE_MS = 4_500;
@@ -93,9 +85,9 @@ export function search(packs: Pack[], query: string) {
 
 /** A rail tile's name on one line: cut to `most` characters, its spaces unbreakable so it never wraps to a second line (the tooltip has it all). */
 export function oneLine(text: string, most: number) {
-  if ([...text].length <= most) return replaceText(text, " ", "\u{a0}");
+  if ([...text].length <= most) return text.replaceAll(" ", "\u{a0}");
   const cut = [...text].slice(0, Math.max(0, most - 1)).join("");
-  return replaceText(`${cut.trimEnd()}…`, " ", "\u{a0}");
+  return `${cut.trimEnd()}…`.replaceAll(" ", "\u{a0}");
 }
 
 /** A storage key for a pack. */
@@ -108,22 +100,26 @@ export function packKey(id: string) {
     .join("");
   return `pack.${safe}`;
 }
-
 export function packsFile(sticker: Sticker, url: string) {
   return fileName(sticker, url);
 }
-
-type Adding = { line: LinePack; meta?: Json };
-
-type StickerView = "Recent" | "Favourites" | { variant: "Pack"; data: number };
-
+type Adding = {
+  line: LinePack;
+  meta?: Json;
+};
+type StickerView =
+  | "Recent"
+  | "Favourites"
+  | {
+      variant: "Pack";
+      data: number;
+    };
 export interface Sending {
   room: string;
   name: string;
   file: Json | undefined;
   body: number | undefined;
 }
-
 const host = new Host();
 let currentPacks: Pack[] = [];
 let currentRecent: Sticker[] = [];
@@ -144,14 +140,12 @@ let currentAdding: Adding | undefined = undefined;
 let currentReading: [number, number[]] | undefined = undefined;
 let currentSending: Sending | undefined = undefined;
 let askedAt = 0;
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function load() {
   const ids: string[] = getStored(host, "packs") ?? [];
   currentPacks = ids.map((id) => getStored(host, packKey(id))).filter((value) => value != null);
@@ -165,12 +159,10 @@ function load() {
         }
       : "Recent";
 }
-
 function keepPacks() {
   const ids = currentPacks.map((pack) => pack.id);
   putStored(host, "packs", ids);
 }
-
 function addPack(pack: Pack) {
   const key = packKey(pack.id);
   putStored(host, key, pack);
@@ -182,12 +174,11 @@ function addPack(pack: Pack) {
   }
   keepPacks();
 }
-
 function removePack(index: number) {
   if (index >= currentPacks.length) return;
-  const pack = remove(currentPacks, index);
+  const pack = currentPacks.splice(index, 1)[0];
   removeStored(host, packKey(pack.id));
-  retain(currentRecent, (sticker) => sticker.pack !== pack.id);
+  filterInPlace(currentRecent, (sticker) => sticker.pack !== pack.id);
   const recent = currentRecent;
   putStored(host, "recent", recent);
   keepPacks();
@@ -213,7 +204,6 @@ function withShown(): [string, Sticker[]] {
   }
   return ["Recently used", currentRecent];
 }
-
 function drawTab() {
   const rows = [
     ui.row([
@@ -278,7 +268,7 @@ function drawTab() {
   if (currentPacks.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "sticker",
           "No packs yet",
           "Add LINE sticker and emoji packs by their store link on this plugin's settings page.",
@@ -291,9 +281,9 @@ function drawTab() {
       : view === "Favourites"
         ? ["star", "No favourites yet", "Turn on Pick favourites and click stickers to star them."]
         : ["history", "No recent stickers", "Stickers you send show here."];
-    rows.push(ui.row([ui.empty_state(icon, what, how)]));
+    rows.push(ui.row([ui.emptyState(icon, what, how)]));
   }
-  const pages = Math.max(divCeil(stickers.length, PER_PAGE), 1);
+  const pages = Math.max(Math.ceil(stickers.length / PER_PAGE), 1);
   const page = Math.min(currentPage, pages - 1);
   const columns = Math.trunc(clamp(integerSetting(host, "columns"), 2, 8));
   const cells = Array.from(stickers.entries())
@@ -303,11 +293,7 @@ function drawTab() {
       const starred = currentFavourites.some((fav) => fav.id === sticker.id && fav.pack === sticker.pack);
       const named =
         !sticker.title.trim()?.length || /^[0-9]*$/.test(sticker.title)
-          ? mapOrElse(
-              currentPacks.find((pack) => pack.id === sticker.pack),
-              () => "Sticker",
-              (pack) => pack.title,
-            )
+          ? (currentPacks.find((pack) => pack.id === sticker.pack)?.title ?? "Sticker")
           : sticker.title;
       const tile: Cell = {
         kind: "tile",
@@ -336,9 +322,8 @@ function drawTab() {
       ]),
     );
   }
-  ui.set_slot("picker.tab", ui.tree(rows));
+  ui.setSlot("picker.tab", ui.tree(rows));
 }
-
 function drawPage() {
   if (!pageOpen) return;
   const tab = (label: string, rows: Row[]) => ({
@@ -375,7 +360,7 @@ function drawPage() {
     ui.row([ui.heading("Misc tools")]),
     ui.row([ui.small(ui.primary("export", "Export sticker packs"))]),
   ];
-  const rows = ui.group("Stickers", [ui.row([ui.settings_form([])])]);
+  const rows = ui.group("Stickers", [ui.row([ui.settingsForm([])])]);
   rows.push(
     ...ui.group("Packs", [
       ui.row([
@@ -399,7 +384,7 @@ function drawPage() {
   if (currentPacks.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "sticker",
           "No sticker packs yet",
           "Add one from a LINE store link, its page's HTML or a file above.",
@@ -422,14 +407,12 @@ function drawPage() {
     rows.push(ui.row([ui.grid(6, tiles)]));
   }
   const tree = ui.tree(rows);
-  ui.set_slot("settings.page", tree);
+  ui.setSlot("settings.page", tree);
 }
-
 function redraw() {
   drawTab();
   drawPage();
 }
-
 function startAdd() {
   const line = linePack(link);
   if (line == null) {
@@ -437,11 +420,12 @@ function startAdd() {
     return drawPage();
   }
   pageStatus = "Reading the pack from LINE…";
-  currentAdding = { line };
+  currentAdding = {
+    line,
+  };
   drawPage();
   ask("http.fetch", httpGet(metaUrl(line)), "meta");
 }
-
 function added(pack: Pack) {
   const title = pack.title;
   const count = pack.stickers.length;
@@ -459,7 +443,6 @@ function added(pack: Pack) {
   ui.toast("Sticker Pack added");
   redraw();
 }
-
 function pick(index: number, room: string) {
   const selection = withShown();
   if (!selection) return;
@@ -469,7 +452,7 @@ function pick(index: number, room: string) {
   if (starMode) {
     const at = currentFavourites.findIndex((fav) => fav.id === sticker.id && fav.pack === sticker.pack);
     if (at >= 0) {
-      remove(currentFavourites, at);
+      currentFavourites.splice(at, 1);
     } else {
       currentFavourites.push(sticker);
     }
@@ -478,7 +461,7 @@ function pick(index: number, room: string) {
     return drawTab();
   }
   const most = Math.trunc(clamp(integerSetting(host, "recent"), 0, 48));
-  retain(currentRecent, (known) => !(known.id === sticker.id && known.pack === sticker.pack));
+  filterInPlace(currentRecent, (known) => !(known.id === sticker.id && known.pack === sticker.pack));
   currentRecent.unshift(sticker);
   truncate(currentRecent, most);
   const recent = currentRecent;
@@ -514,7 +497,6 @@ function pick(index: number, room: string) {
   }
   drawTab();
 }
-
 function sendNow() {
   const nextSending = currentSending;
   if (nextSending == null) return;
@@ -528,26 +510,25 @@ function sendNow() {
   };
   ask("messages.attach", payload, "attached");
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "meta") {
     const adding = currentAdding;
     if (adding == null) return;
     let meta;
     const response = httpBodyText(answer);
-    if (!failed(response) && response[0] === 200) {
+    if (!isFailure(response) && response[0] === 200) {
       const text = response[1];
-      meta = success(json(text));
-    } else if (!failed(response) && (response[0] === 404 || response[0] === 403)) {
+      meta = readJson(text);
+    } else if (!isFailure(response) && (response[0] === 404 || response[0] === 403)) {
       pageStatus = "LINE has no pack at that link (or it isn't sold in any region).";
       currentAdding = undefined;
       return drawPage();
-    } else if (!failed(response)) {
+    } else if (!isFailure(response)) {
       const status = response[0];
       pageStatus = `LINE answered ${status}.`;
       currentAdding = undefined;
       return drawPage();
-    } else if (failed(response)) {
+    } else if (isFailure(response)) {
       const why = response.failure;
       pageStatus = `Couldn't reach LINE: ${why}`;
       currentAdding = undefined;
@@ -584,7 +565,7 @@ function handleReply(tag: string, answer: Answer) {
     const meta = addition.meta;
     let title;
     const response = httpBodyText(answer);
-    if (!failed(response) && response[0] === 200) {
+    if (!isFailure(response) && response[0] === 200) {
       const html = response[1];
       title = pageTitle(html);
     } else {
@@ -602,7 +583,7 @@ function handleReply(tag: string, answer: Answer) {
     const nextSending = currentSending;
     if (nextSending == null) return;
     let entry;
-    if (hasField(answer, "ok") && contains(range(200, 300), asUnsigned(getField(answer.ok, "status")) ?? 0)) {
+    if (hasField(answer, "ok") && inRange(asUnsigned(getField(answer.ok, "status")) ?? 0, 200, 300)) {
       const value = answer.ok;
       entry = value;
     } else if (hasField(answer, "ok")) {
@@ -688,10 +669,9 @@ function handleReply(tag: string, answer: Answer) {
 function askClick() {
   const name = currentSending?.name ?? "";
   currentStatus = `${name} is ready: click the toast to send it.`;
-  ui.toast_with(`Click here to send ${name}`, undefined, "send");
+  ui.toastWith(`Click here to send ${name}`, undefined, "send");
   drawTab();
 }
-
 function importReply(tag: string, answer: Answer) {
   let entry;
   if (hasField(answer, "ok")) {
@@ -718,21 +698,22 @@ function importReply(tag: string, answer: Answer) {
   currentReading = undefined;
   if (pendingRead == null) return;
   const [body, bytes] = pendingRead;
-  const piece = andThen(asString(getField(entry, "data_base64")), base64Decode) ?? "";
+  const dataBase64 = asString(getField(entry, "data_base64"));
+  const piece = (dataBase64 == null ? undefined : base64Decode(dataBase64)) ?? [];
   extendFromSlice(bytes, piece);
   if (getField(entry, "eof") === true || !piece?.length) {
     post("http.release", {
       body,
     });
     const list = importPacks(fromUtf8Lossy(bytes));
-    if (!failed(list)) {
+    if (!isFailure(list)) {
       const count = list.length;
       for (const pack of list) {
         addPack(pack);
       }
       pageStatus = `Imported ${count} pack${count === 1 ? "" : "s"}.`;
       ui.toast("Sticker Packs added");
-    } else if (failed(list)) {
+    } else if (isFailure(list)) {
       const why = list.failure;
       pageStatus = `Couldn't import: ${why}`;
     }
@@ -741,7 +722,6 @@ function importReply(tag: string, answer: Answer) {
   currentReading = [body, bytes];
   readMore();
 }
-
 function readMore() {
   const reading = currentReading;
   if (reading == null) return;
@@ -753,7 +733,6 @@ function readMore() {
   };
   ask("http.read", payload, "read");
 }
-
 function tabInput(id: string, value: string, subject: string) {
   if (id === "q") {
     currentQuery = value;
@@ -794,14 +773,12 @@ function tabInput(id: string, value: string, subject: string) {
   }
   drawTab();
 }
-
 function setView(view: StickerView) {
   currentView = view;
   searching = false;
   currentQuery = "";
   currentPage = 0;
 }
-
 function pageInput(id: string, value: string) {
   if (id === "#opened") {
     pageOpen = true;
@@ -855,7 +832,6 @@ function pageInput(id: string, value: string) {
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -865,7 +841,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 register({
   activate() {
     host.load(manifest);

@@ -1,4 +1,4 @@
-import { Builder, denied, includes, isEmpty, mapValue, ok, size, stringify, test, type Fake } from "../src/helpers";
+import { Builder, denied, includes, isEmpty, ok, size, stringify, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // Shortcut Screenshare Screen in the helper: each key starts, stops or switches a share through
 // `voice.go_live` and `voice.stop_live` with the settings' source and sound, says what the original says
@@ -80,11 +80,11 @@ test("a_key_while_sharing_switches_the_source_when_asked", async () => {
   flag.value = true;
   // The same kind again goes to its other: screen to game, which needs a running game.
   await key(fake, "stream_screen");
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "No available sources to switch to for type game!");
+  assert.deepEqual(fake.toasts.at(-1), "No available sources to switch to for type game!");
   // Another kind goes to that kind.
   await key(fake, "stream_device");
   assert.deepEqual(fake.called_with("voice.go_live").at(-1), { source: { kind: "camera" } });
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "Screenshare source switched to device!");
+  assert.deepEqual(fake.toasts.at(-1), "Screenshare source switched to device!");
   assert(isEmpty(fake.called_with("voice.stop_live")));
 });
 
@@ -96,7 +96,7 @@ test("the_stop_key_stops_or_warns", async () => {
   flag.value = true;
   await key(fake, "stream_stop");
   assert.deepEqual(size(fake.called_with("voice.stop_live")), 1);
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "Screenshare stopped!");
+  assert.deepEqual(fake.toasts.at(-1), "Screenshare stopped!");
 });
 
 test("the_switch_key_goes_screen_to_game_to_screen", async () => {
@@ -111,10 +111,10 @@ test("the_switch_key_goes_screen_to_game_to_screen", async () => {
     source: { kind: "window", name: "Doom" },
     audio: "window",
   });
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "Screenshare source switched to game!");
+  assert.deepEqual(fake.toasts.at(-1), "Screenshare source switched to game!");
   await key(fake, "toggle_switch_source");
   assert.deepEqual(fake.called_with("voice.go_live").at(-1), { source: { kind: "screen" }, audio: "all" });
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "Screenshare source switched to screen!");
+  assert.deepEqual(fake.toasts.at(-1), "Screenshare source switched to screen!");
 });
 
 test("the_audio_key_flips_the_setting_and_updates_the_share", async () => {
@@ -125,7 +125,7 @@ test("the_audio_key_flips_the_setting_and_updates_the_share", async () => {
   flag.value = true;
   await key(fake, "toggle_share_audio");
   assert.deepEqual(fake.called_with("voice.go_live").at(-1), { source: { kind: "screen" }, audio: "all" });
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "Stream Audio sharing enabled!");
+  assert.deepEqual(fake.toasts.at(-1), "Stream Audio sharing enabled!");
 });
 
 test("toasts_can_be_turned_off", async () => {
@@ -157,7 +157,7 @@ test("a_source_that_is_not_there_says_what_the_original_says", async () => {
 
 test("the_settings_page_draws_every_setting", async () => {
   let [fake] = await start(false);
-  const page = mapValue(fake.slots["settings.page"], stringify) ?? "";
+  const page = (fake.slots["settings.page"] == null ? null : stringify(fake.slots["settings.page"])) ?? "";
   for (const word of [
     "screen_to_stream",
     "device_to_stream",

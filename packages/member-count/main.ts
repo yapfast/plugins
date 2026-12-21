@@ -2,34 +2,28 @@ import { register, type Answer, type Batch, type Event, type Row, post } from "@
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asString,
+  asUnsigned,
   clamp,
   equal,
-  format,
-  get as getField,
-  has as hasField,
+  getField,
+  hasField,
   increment,
-  insert,
-  integer,
-  is_empty as isEmpty,
-  len as lengthOf,
-  map_or as mapOr,
-  map_or_else as mapOrElse,
-  remove,
-  strip_prefix as stripPrefix,
-  strip_suffix as stripSuffix,
-  to_string as stringify,
+  integerValue,
+  isEmpty,
+  stripPrefix,
+  stripSuffix,
+  addUnique,
+  removeField,
+  removeValue,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
-import { PlaceMark, clear, clear_list as clearList } from "../../kit/rail";
-import { discord_id } from "../../kit/text";
+import { PlaceMark, clear, clearList } from "../../kit/rail";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const REFRESH = "refresh";
 export const PUMP = "pump";
 export const ONLINE = "online";
@@ -54,10 +48,10 @@ export function number(n: number, style: string) {
         : n >= 1_000_000
           ? ([n / 1e6, "M"] as const)
           : ([n / 1e3, "K"] as const);
-    const text = value < 10.0 ? `${format(value, ".1")}` : `${format(value, ".0")}`;
+    const text = value < 10.0 ? `${Number(value).toFixed(1)}` : `${Number(value).toFixed(0)}`;
     return `${stripSuffix(text, ".0") ?? text}${unit}`;
   }
-  const digits = stringify(n);
+  const digits = String(n);
   let out = "";
   for (const [i, c] of [...digits].entries()) {
     if (i > 0 && (digits.length - i) % 3 === 0) {
@@ -75,7 +69,6 @@ export function counts(presence: string, idle: boolean, dnd: boolean) {
   if (presence === "dnd") return dnd;
   return false;
 }
-
 const host = new Host();
 let started = false;
 let servers: [string, string][] = [];
@@ -96,20 +89,17 @@ let currentShown: string | undefined = undefined;
 
 /** What each tile was last given, so a same mark isn't sent twice. */
 let marks: Record<string, PlaceMark> = Object.create(null);
-
 function getStyle() {
   return host.string("number_style");
 }
-
 function fmt(n: number) {
   return number(n, getStyle());
 }
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   readServers();
   readOnline();
   readVoice();
@@ -118,7 +108,6 @@ function start() {
     interval_ms: Number(refresh()) * 1000,
   });
 }
-
 function refresh() {
   return Math.trunc(clamp(integerSetting(host, "refresh_seconds"), 15, 600));
 }
@@ -127,7 +116,6 @@ function refresh() {
 function wantsTotals() {
   return (host.boolean("tooltip") && host.boolean("show_total")) || host.string("rail_badge") === "total";
 }
-
 function readServers() {
   if (askedServers) return;
   askedServers = true;
@@ -136,7 +124,6 @@ function readServers() {
     handleReply("servers", answer);
   }
 }
-
 function readDetails(id: string) {
   const tag = `about:${id}`;
   const answer = host.ask(
@@ -150,21 +137,18 @@ function readDetails(id: string) {
     handleReply(tag, answer);
   }
 }
-
 function readOnline() {
   const answer = host.ask("people.members", {}, ONLINE);
   if (answer != null) {
     handleReply(ONLINE, answer);
   }
 }
-
 function readVoice() {
   const answer = host.ask("rooms.list", {}, VOICE);
   if (answer != null) {
     handleReply(VOICE, answer);
   }
 }
-
 function pumpOn() {
   if (!pumping && queue.length !== 0) {
     pumping = true;
@@ -174,21 +158,16 @@ function pumpOn() {
     });
   }
 }
-
 function queueTotals() {
   if (!wantsTotals()) return;
-  const ids = servers.map((item) => {
-    const id = item[0];
-    return id;
-  });
+  const ids = servers.map(([id]) => id);
   for (const id of ids) {
-    if (!Object.hasOwn(totals, id) && insert(asked, id)) {
+    if (!Object.hasOwn(totals, id) && addUnique(asked, id)) {
       queue.push(id);
     }
   }
   pumpOn();
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (!hasField(answer, "ok")) return;
   const value = answer.ok;
@@ -197,7 +176,8 @@ function handleReply(tag: string, answer: Answer) {
       const list = value;
       servers = list
         .map((one): [string, string] | undefined => {
-          const id = andThen(asString(getField(one, "id")), discord_id);
+          const rawId = asString(getField(one, "id"));
+          const id = rawId == null ? undefined : discordId(rawId);
           if (id == null) return;
           return [id, asString(getField(one, "name")) ?? ""];
         })
@@ -213,7 +193,8 @@ function handleReply(tag: string, answer: Answer) {
       let count = 0;
       for (const one of list) {
         if (!one || typeof one !== "object" || Array.isArray(one)) continue;
-        const id = andThen(asString(one?.server), discord_id);
+        const rawServer = asString(one?.server);
+        const id = rawServer == null ? undefined : discordId(rawServer);
         if (id != null) {
           server = id;
         }
@@ -233,10 +214,12 @@ function handleReply(tag: string, answer: Answer) {
       const now = Object.create(null);
       for (const room of list) {
         if (!room || typeof room !== "object" || Array.isArray(room)) continue;
-        const resolved = andThen(asString(room?.server), discord_id);
+        const server = asString(room?.server);
+        const resolved = server == null ? undefined : discordId(server);
         if (resolved != null) {
           const server = resolved;
-          const here = integer(mapOr(asArray(room?.voice), 0, lengthOf));
+          const rawVoice = asArray(room?.voice);
+          const here = integerValue(rawVoice == null ? 0 : rawVoice.length);
           increment(now, server, here);
         }
       }
@@ -259,11 +242,7 @@ function handleReply(tag: string, answer: Answer) {
 function lines(id: string, dialog: boolean) {
   const out: string[] = [];
   if (host.boolean("show_online")) {
-    const online = mapOrElse(
-      currentOnline[id],
-      () => "?",
-      (n) => fmt(n),
-    );
+    const online = currentOnline[id] == null ? "?" : fmt(currentOnline[id]);
     out.push(dialog ? `${online} online in this channel` : `${online} online`);
   }
   const total = totals[id];
@@ -277,7 +256,6 @@ function lines(id: string, dialog: boolean) {
   }
   return out;
 }
-
 function markOf(id: string) {
   let mark = PlaceMark.server(id);
   if (host.boolean("tooltip")) {
@@ -294,14 +272,11 @@ function markOf(id: string) {
 
 /** Gives every tile its mark, and the dialog its numbers. */
 function draw() {
-  const ids = servers.map((item) => {
-    const id = item[0];
-    return id;
-  });
+  const ids = servers.map(([id]) => id);
   for (const id of ids) {
     const mark = markOf(id);
     if (isEmpty(mark)) {
-      if (remove(marks, id) != null) {
+      if (removeField(marks, id) != null) {
         clear("Server", id).call();
       }
       continue;
@@ -313,29 +288,13 @@ function draw() {
   }
   drawDialog();
 }
-
 function nameOf(id: string) {
-  return mapOrElse(
-    servers.find((item) => {
-      const one = item[0];
-      return one === id;
-    }),
-    () => "This server",
-    (item) => {
-      const name = item[1];
-      return name;
-    },
-  );
+  return servers.find(([one]) => one === id)?.[1] ?? "This server";
 }
-
 function drawDialog() {
   const shown = currentShown;
   if (shown == null) return;
-  const online = mapOrElse(
-    currentOnline[shown],
-    () => "?",
-    (n) => fmt(n),
-  );
+  const online = currentOnline[shown] == null ? "?" : fmt(currentOnline[shown]);
   const rows = [ui.row([ui.title("Member count")]), ui.row([ui.muted(nameOf(shown))])];
   const line = (nextRows: Row[], icon: string, nextNumber: string, tone: string, words: string) => {
     const rest = (stripPrefix(words, nextNumber) ?? words).trim();
@@ -365,9 +324,8 @@ function drawDialog() {
   }
   ui.dialog(ui.tree(rows));
 }
-
 function open(target: string) {
-  const id = discord_id(target) ?? target;
+  const id = discordId(target) ?? target;
   currentShown = id;
   readServers();
   readVoice();
@@ -376,7 +334,6 @@ function open(target: string) {
   }
   drawDialog();
 }
-
 function pump() {
   for (let remaining = PER_TICK; remaining > 0; remaining--) {
     const id = queue.shift();
@@ -401,7 +358,6 @@ function settingsChanged() {
   readOnline();
   draw();
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -412,7 +368,6 @@ function handleResults(ctx: Batch) {
     settingsChanged();
   }
 }
-
 function handleEvent(event: Event) {
   start();
   const kind = event.kind;
@@ -434,7 +389,6 @@ function handleEvent(event: Event) {
     });
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === REFRESH) {
     readOnline();
@@ -442,7 +396,7 @@ function handleTimer(tag: string) {
     for (const item of servers.slice()) {
       const id = item[0];
       delete totals[id];
-      remove(asked, id);
+      removeValue(asked, id);
     }
     queueTotals();
     post("timers.after", {
@@ -457,7 +411,6 @@ function handleTimer(tag: string) {
     readVoice();
   }
 }
-
 register({
   activate() {
     start();

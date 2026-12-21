@@ -1,22 +1,20 @@
+import { ensureOwn } from "../../kit/collections";
 import { register, type Batch, type Message, type Row } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
+  asString,
   bitAnd,
   clone,
-  entry as kitEntry,
   equal as deepEqual,
-  get as getField,
+  getField,
   hydrate,
-  insert,
-  map_or as mapOr,
-  object as isRecord,
-  parse as parseInteger,
-  remove,
-  retain,
-  to_owned as toOwned,
+  isObject as isRecord,
+  parseInteger,
+  filterInPlace,
+  setField,
+  removeValue,
+  addUnique,
 } from "../../kit/helpers";
 import { Host, getStored, putStored, removeStored } from "../../kit/host";
 import {
@@ -25,15 +23,14 @@ import {
   Decoration,
   MemberRequest,
   redecorate,
-  redecorate_members,
-  tone_or,
+  redecorateMembers,
+  toneOr,
 } from "../../kit/index";
-import { Labels as PeopleLabels, Person, Picker as PeoplePicker } from "../../kit/people";
-import { Labels as RolesLabels, Picker as RolesPicker, Role } from "../../kit/roles";
+import { Person, Picker as PeoplePicker } from "../../kit/people";
+import { Picker as RolesPicker, Role } from "../../kit/roles";
 import { migrate } from "../../kit/settings";
-import { discord_id, person_id } from "../../kit/text";
+import { discordId, personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const TAGS = [
   ["owner", "Owner Tag"],
   ["admin", "Admin Tag"],
@@ -70,27 +67,11 @@ export function fitting(member: Member) {
   ];
   return matches.filter(([, matches]) => matches).map(([key]) => key);
 }
-
 export function toneValue(label: string) {
-  return mapOr(
-    TONES.find((item) => {
-      const name = item[1];
-      return name === label;
-    }),
-    "normal",
-    (item) => item[0],
-  );
+  return TONES.find(([, name]) => name === label)?.[0] ?? "normal";
 }
-
 export function toneLabel(value: string) {
-  return mapOr(
-    TONES.find((item) => {
-      const tone = item[0];
-      return tone === value;
-    }),
-    "Plain",
-    (item) => item[1],
-  );
+  return TONES.find(([tone]) => tone === value)?.[1] ?? "Plain";
 }
 
 /** A tag's badge: (words, tone), none for empty words. */
@@ -105,17 +86,14 @@ export function serverOf(room: string) {
   return server && server !== "@me" && channel !== undefined ? server : undefined;
 }
 export const MENU_TAGGED = "menu_tagged";
-
 export function defaultTone(what: string) {
   if (what === "tag_roles") return "warning";
   return "success";
 }
-
 export class Look {
   tag = "";
   tone = "";
 }
-
 export class Member {
   id = "";
   own = false;
@@ -127,34 +105,32 @@ export class Member {
 const host = new Host();
 
 /** Roles with a tag of their own, by name. */
-const roles = RolesPicker.named("tag_roles")
-  .withLabels(
-    Object.assign(RolesLabels.defaults(), {
-      list: "Role Tags",
-      add: "Tag a role",
-      empty_except: "No role has a tag yet. The first listed role a member has gives the tag.",
-    }),
-  )
-  .withFixed(false);
+const roles = new RolesPicker({
+  name: "tag_roles",
+  labels: {
+    list: "Role Tags",
+    add: "Tag a role",
+    empty_except: "No role has a tag yet. The first listed role a member has gives the tag.",
+  },
+  fixed: false,
+});
 
 /** People with a tag of their own, by name with their avatars. */
-const people = PeoplePicker.named("tag_people")
-  .withLabels(
-    Object.assign(PeopleLabels.defaults(), {
-      list: "Tags for People",
-      add: "Tag a person",
-      empty_except: "Nobody has a tag yet.",
-    }),
-  )
-  .withFixed(false);
+const people = new PeoplePicker({
+  name: "tag_people",
+  labels: {
+    list: "Tags for People",
+    add: "Tag a person",
+    empty_except: "Nobody has a tag yet.",
+  },
+  fixed: false,
+});
 
 /** Members the member list showed, by (server, member), for chat. */
 let currentMembers: Record<string, Member> = Object.create(null);
-
 function loadLooks(what: string) {
   return getStored(host, `${what}_looks`) ?? Object.create(null);
 }
-
 function tagFor(member: Member, place: string) {
   const custom = place === "Members" || host.boolean("custom_messages");
   if (custom && people.listed(member.id)) {
@@ -189,7 +165,7 @@ function tagFor(member: Member, place: string) {
 
 /** The plugin's page: MoreUserTags' options and a card for each of its tags, the port's own tags, then the roles and people with a tag of their own. */
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = [form(["dont_show_for_bots", "ignore_myself"])];
   const examples = TAGS.map(([key, title]) => {
     const text = host.string(key);
@@ -206,7 +182,7 @@ function drawPage() {
   rows.push(...ui.group("More tags", [form(["you", "picked", "custom_messages"])]));
   rows.push(...listRows("tag_roles"));
   rows.push(...listRows("tag_people"));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 /** A picker's list as rows of its own: each entry's picture and name, its tag's words and colour, and Remove; then the picker's pick and Add. */
@@ -235,7 +211,7 @@ function listRows(what: string) {
   for (const [index, [id, picture, name, sub, round]] of entries.entries()) {
     const look = getField(looks, id) ?? "";
     rows.push(
-      ui.row([ui.list_row(picture, name, sub, round, [ui.ghost(`${what}.remove.${index}`, "Remove")])]),
+      ui.row([ui.listRow(picture, name, sub, round, [ui.ghost(`${what}.remove.${index}`, "Remove")])]),
     );
     rows.push(
       ui.row([
@@ -262,7 +238,7 @@ function setLook(id: string, value: string) {
         : undefined;
   if (entryKey == null) return false;
   const looks = loadLooks(what);
-  const look = kitEntry(looks, entryKey).orInsertWith(() =>
+  const look = ensureOwn(looks, entryKey, () =>
     Object.assign(new Look(), {
       tag: "",
       tone: defaultTone(what),
@@ -283,7 +259,6 @@ function setLook(id: string, value: string) {
 function menuTagged() {
   return getStored(host, MENU_TAGGED) ?? [];
 }
-
 function dropOldPicked() {
   const stored = getStored(host, "picked");
   if (stored != null && (Array.isArray(stored) || isRecord(stored))) removeStored(host, "picked");
@@ -299,14 +274,9 @@ function settleLooks() {
       what === "tag_roles"
         ? roles.roles.roles.map((role) => [role.id, role.name.toUpperCase()])
         : people.people.people.map((person) => [person.id, host.string("picked")]);
-    retain(looks, (id, nextItem) =>
-      entries.some((pair) => {
-        const entry = pair[0];
-        return entry === id;
-      }),
-    );
+    filterInPlace(looks, (id, nextItem) => entries.some(([entry]) => entry === id));
     for (const [id, name] of entries) {
-      kitEntry(looks, id).orInsertWith(() =>
+      ensureOwn(looks, id, () =>
         Object.assign(new Look(), {
           tag: ui.clip(name, 16),
           tone: defaultTone(what),
@@ -321,8 +291,8 @@ function settleLooks() {
 
 /** Once: the old typed-ID lists move into the pickers and their tags. */
 function migrateSettings() {
-  migrate(host, "roles", "roles_rows", toOwned);
-  migrate(host, "people", "people_rows", toOwned);
+  migrate(host, "roles", "roles_rows");
+  migrate(host, "people", "people_rows");
   for (const [old, what] of [
     ["roles_rows", "tag_roles"],
     ["people_rows", "tag_people"],
@@ -355,7 +325,7 @@ function migrateSettings() {
           }),
         );
       }
-      insert(looks, id, look);
+      setField(looks, id, look);
     }
     putStored(host, `${what}_looks`, looks);
     if (what === "tag_roles") {
@@ -368,23 +338,20 @@ function migrateSettings() {
     putStored(host, old, null);
   }
 }
-
 function refreshPage() {
   roles.refresh(host);
   people.refresh(host);
   drawPage();
 }
-
 function changed() {
   settleLooks();
-  redecorate_members();
+  redecorateMembers();
   redecorate();
   drawPage();
 }
-
 function decorateMember(request: MemberRequest) {
   const member = Object.assign(new Member(), {
-    id: discord_id(request.member) ?? request.member,
+    id: discordId(request.member) ?? request.member,
     own: request.own,
     bot: request.bot,
     owner: request.owner,
@@ -394,7 +361,7 @@ function decorateMember(request: MemberRequest) {
   if (Object.keys(currentMembers).length >= MEMBERS) {
     currentMembers = Object.create(null);
   }
-  insert(currentMembers, [request.server, member.id], member);
+  setField(currentMembers, [request.server, member.id], member);
   const result = tagFor(member, "Members");
   if (result == null) return;
   const [text, tone] = result;
@@ -403,11 +370,11 @@ function decorateMember(request: MemberRequest) {
     tone,
   };
 }
-
 function decorate(row: Message) {
-  const id = person_id(row.author);
+  const id = personId(row.author);
+  const matchedServer = serverOf(row.room);
   const member =
-    andThen(serverOf(row.room), (server) => getField(currentMembers, [server, id])) ??
+    (matchedServer == null ? undefined : getField(currentMembers, [matchedServer, id])) ??
     Object.assign(new Member(), {
       id,
       own: row.own,
@@ -415,12 +382,11 @@ function decorate(row: Message) {
   const result = tagFor(member, "Messages");
   if (result == null) return;
   const [text, tone] = result;
-  return Decoration.author([AuthorBadge.create(text, tone_or(tone, "normal"))]).intoAnswer();
+  return Decoration.author([AuthorBadge.create(text, toneOr(tone, "normal"))]).toAnswer();
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   roles.load(host);
   people.load(host);
   dropOldPicked();
@@ -428,12 +394,11 @@ function activate(): undefined {
   settleLooks();
   drawPage();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
   if (answers.touched()) {
-    redecorate_members();
+    redecorateMembers();
     redecorate();
     redraw = true;
   }
@@ -445,18 +410,17 @@ function handleResults(ctx: Batch) {
     drawPage();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu" && input.action === "tag") {
     const target = input.target;
-    const id = discord_id(target) ?? target;
+    const id = discordId(target) ?? target;
     const picked = menuTagged();
-    const tagged = !remove(picked, id);
+    const tagged = !removeValue(picked, id);
     if (tagged) {
-      insert(picked, id);
+      addUnique(picked, id);
     }
     putStored(host, MENU_TAGGED, picked);
-    redecorate_members();
+    redecorateMembers();
     redecorate();
     ui.toast(tagged ? "Tagged" : "Tag removed");
   } else if (input.kind === "widget" && input.slot === "settings.page") {
@@ -465,7 +429,7 @@ function handleInput(input: Input): undefined {
     if (id === "#opened") {
       refreshPage();
     } else if (setLook(id, value)) {
-      redecorate_members();
+      redecorateMembers();
       redecorate();
     } else if ([roles.handleInput(host, id, value), people.handleInput(host, id, value)].some(Boolean)) {
       changed();
@@ -474,7 +438,6 @@ function handleInput(input: Input): undefined {
     }
   }
 }
-
 register({
   member_decorate(request) {
     return decorateMember(hydrate(new MemberRequest(), request));

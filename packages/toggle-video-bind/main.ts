@@ -1,6 +1,6 @@
 import { call, register, setting } from "@yapfast/sdk";
 import { replies, value } from "../../kit/replies";
-import { toast_icon as toast } from "../../kit/ui";
+import { toastIcon as toast } from "../../kit/ui";
 
 const { receive, event } = replies();
 

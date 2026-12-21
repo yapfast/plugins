@@ -1,41 +1,29 @@
 import { register, type Answer, type Batch, type Json, type Person } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
+  asArray,
+  asBoolean,
+  asString,
   clone,
-  collect,
   equal,
-  extended,
-  failed,
-  filter as filterValue,
-  front,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
+  isFailure,
+  getField,
+  hasField,
+  httpGet,
   hydrate,
-  insert,
-  is_alphabetic as isAlphabetic,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  items,
-  iter as sequence,
-  json,
-  log_warn as logWarn,
-  map as mapValue,
-  map_while as mapWhile,
-  range,
-  remove,
+  isAlphabetic,
+  parseJson as json,
+  logWarn,
   split as splitText,
-  split_once as splitOnce,
-  take,
+  splitOnce,
   trim as kitTrim,
+  removeValue,
+  addUnique,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText, post } from "../../kit/host";
-import { AuthorBadge, DecorateRequest, Decoration, redecorate, refresh_identity } from "../../kit/index";
-import { discord_id, is_snowflake, room_parts } from "../../kit/text";
+import { AuthorBadge, DecorateRequest, Decoration, redecorate, refreshIdentity } from "../../kit/index";
+import { discordId, isSnowflake, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const FRESH_MS = 30 * 60_000;
 export const IN_FLIGHT = 1;
@@ -47,7 +35,7 @@ export const MOST_KEPT = 4000;
 
 /** Drops the reads that have left the window, and says whether the cap is reached. */
 export function windowFull(times: number[], now: number) {
-  while (matchesValue(front(times), (at) => Math.max(0, now - at) >= READ_WINDOW_MS)) {
+  while (times?.[0] != null && Math.max(0, now - times?.[0]) >= READ_WINDOW_MS) {
     times.shift();
   }
   return times.length >= READS_PER_WINDOW;
@@ -55,16 +43,17 @@ export function windowFull(times: number[], now: number) {
 
 /** Pronouns in the case asked: `lowercase`, `capitalized` (each part's first letter), or as they were written. */
 export function formatted(pronouns: string, format: string) {
-  const oneLine = collect(
-    filterValue(mapValue(splitText(pronouns, ["\n", "\r"]), kitTrim), (part) => !isEmpty(part)),
-  ).join(" ");
+  const oneLine = splitText(pronouns, ["\n", "\r"])
+    .map(kitTrim)
+    .filter((part) => part.length !== 0)
+    .join(" ");
   if (format === "lowercase") return oneLine.toLowerCase();
   if (format === "capitalized") {
     let out = "";
     let start = true;
     for (const c of oneLine) {
       if (start && isAlphabetic(c)) {
-        out = extended(out, c.toUpperCase());
+        out = out + c.toUpperCase();
         start = false;
       } else {
         out += c;
@@ -127,15 +116,15 @@ export function choose(source: string, discord: string | undefined, pronoundb: s
   return nextDiscord;
 }
 export function bare(id: string) {
-  return discord_id(id) ?? id;
+  return discordId(id) ?? id;
 }
 
 /** The settings page: the manifest's form in two groups. */
 export function page() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Pronouns", [form(["format", "source", "tone"])]);
   rows.push(...uiLib.group("Where they show", [form(["self", "messages", "profile"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 const host = new Host();
 /** Discord's pronouns by (server, person); `undefined` for none set. */
@@ -197,16 +186,14 @@ function discordFor(server: string, person: string) {
     return clone(pronouns);
   }
   if (field != null) {
-    remove(currentAsked, key);
+    removeValue(currentAsked, key);
   }
-  if (insert(currentAsked, clone(key))) {
+  if (addUnique(currentAsked, clone(key))) {
     queue.push(key);
     pump();
   }
-  return andThen(getField(currentDiscord, [server, person]), (item) => {
-    const pronouns = item[1];
-    return clone(pronouns);
-  });
+  const value = getField(currentDiscord, [server, person]);
+  return value == null ? undefined : clone(value[1]);
 }
 /** PronounDB's codes for someone, asking when they aren't kept. */
 function pronoundbFor(person: string) {
@@ -222,9 +209,9 @@ function pronoundbFor(person: string) {
     return clone(codes);
   }
   if (getResult != null) {
-    remove(pdbAsked, person);
+    removeValue(pdbAsked, person);
   }
-  if (is_snowflake(person) && insert(pdbAsked, person)) {
+  if (isSnowflake(person) && addUnique(pdbAsked, person)) {
     pdbQueue.push(person);
     if (!pdbWaiting) {
       pdbWaiting = true;
@@ -234,10 +221,8 @@ function pronoundbFor(person: string) {
       });
     }
   }
-  return mapValue(getField(currentPronoundb, person), (item) => {
-    const codes = item[1];
-    return clone(codes);
-  });
+  const matchedValue = getField(currentPronoundb, person);
+  return matchedValue == null ? undefined : clone(matchedValue[1]);
 }
 /** Sends at most one profile read, then waits `PACE_MS` for the next. */
 function pump() {
@@ -249,7 +234,7 @@ function pump() {
       logWarn(`Discord pronouns: ${READS_PER_WINDOW} profile reads in 10 minutes; the rest wait`);
     }
     const wait = Math.max(
-      mapValue(front(readTimes), (at) => Math.max(0, at + READ_WINDOW_MS - now)) ?? 0,
+      (readTimes?.[0] == null ? undefined : Math.max(0, readTimes?.[0] + READ_WINDOW_MS - now)) ?? 0,
       PACE_MS,
     );
     pumpWaiting = true;
@@ -264,25 +249,26 @@ function pump() {
   if (popFrontResult == null) return;
   const [server, person] = popFrontResult;
   readTimes.push(now);
-  insert(reading, [clone(server), clone(person)]);
+  addUnique(reading, [server, person]);
   pumpWaiting = true;
   post("timers.after", {
     interval_ms: PACE_MS,
     tag: "pump",
   });
-  const payload = isEmpty(server)
-    ? {
-        person,
-      }
-    : {
-        person,
-        server,
-      };
+  const payload =
+    server.length === 0
+      ? {
+          person,
+        }
+      : {
+          person,
+          server,
+        };
   ask("people.profile", payload, `profile:${server}:${person}`);
 }
 function sendPronoundb() {
   if (pdbBatch.length !== 0) return;
-  const batch = collect(mapWhile(sequence(range(0, BATCH)), (item) => pdbQueue.shift()));
+  const batch = pdbQueue.splice(0, BATCH);
   if (batch.length === 0) {
     pdbWaiting = false;
     return;
@@ -310,11 +296,12 @@ function handleReply(tag: string, answer: Answer) {
     if (parts == null) return;
     const [server, person] = parts;
     const key: [string, string] = [server, person];
-    remove(reading, key);
+    removeValue(reading, key);
     let pronouns;
     if (hasField(answer, "ok")) {
       const profile = answer.ok;
-      pronouns = filterValue(asString(getField(profile, "pronouns")), (text) => !(text.trim().length === 0));
+      const rawPronouns = asString(getField(profile, "pronouns"));
+      pronouns = rawPronouns != null && !(rawPronouns.trim().length === 0) ? rawPronouns : undefined;
     } else {
       pronouns = undefined;
     }
@@ -328,12 +315,12 @@ function handleReply(tag: string, answer: Answer) {
     if (reply != null && hasField(reply, "ok")) {
       const seen = reply.ok;
       if (asBoolean(getField(seen, "bot")) === true) {
-        insert(bots, person);
+        addUnique(bots, person);
       }
     }
     const changed = !equal(getField(currentDiscord, key)?.[1], pronouns);
     const now = tickClock();
-    insert(currentDiscord, key, [now, pronouns]);
+    setField(currentDiscord, key, [now, pronouns]);
     trim();
     if (changed) {
       redecorate();
@@ -341,27 +328,27 @@ function handleReply(tag: string, answer: Answer) {
     return;
   }
   if (tag === "pronoundb") {
-    const batch = take(pdbBatch, (next) => (pdbBatch = next));
+    const batch = pdbBatch.splice(0);
     let read;
     const response = httpBodyText(answer);
-    if (!failed(response) && response[0] === 200) {
+    if (!isFailure(response) && response[0] === 200) {
       const body = response[1];
       read = readPronoundb(body, batch);
-    } else if (!failed(response)) {
+    } else if (!isFailure(response)) {
       const status = response[0];
       logWarn(`PronounDB answered ${status}`);
-      read = collect(mapValue(sequence(batch), (id) => [clone(id), []]));
-    } else if (failed(response)) {
+      read = batch.map((id): [string, string[]] => [id, []]);
+    } else if (isFailure(response)) {
       const why = response.failure;
       logWarn(`PronounDB: ${why}`);
-      read = collect(mapValue(sequence(batch), (id) => [clone(id), []]));
+      read = batch.map((id): [string, string[]] => [id, []]);
     }
     const now = tickClock();
     let any = false;
-    for (const [id, codes] of items(read)) {
-      any = !isEmpty(codes) || any;
-      if (remove(cards, id) && !isEmpty(codes)) {
-        refresh_identity(id);
+    for (const [id, codes] of Array.isArray(read) ? read : Object.entries(read ?? {})) {
+      any = codes.length !== 0 || any;
+      if (removeValue(cards, id) && codes.length !== 0) {
+        refreshIdentity(id);
       }
       currentPronoundb[id] = [now, codes];
     }
@@ -385,23 +372,12 @@ function withShown(server: string, person: string) {
   const format = host.string("format");
   const discord = usesDiscord(source) ? discordFor(server, person) : undefined;
   const pronoundb = usesPronoundb(source) ? pronoundbFor(person) : undefined;
-  const pdbWords = andThen(pronoundb, (codes) => pronoundbWords(codes, format));
-  const choose1 = choose(
-    source,
-    discord,
-    mapValue(pdbWords, (item) => {
-      const short = item[0];
-      return asString(short);
-    }),
-  );
+  const pdbWords = pronoundb == null ? undefined : pronoundbWords(pronoundb, format);
+  const choose1 = choose(source, discord, pdbWords == null ? undefined : pdbWords[0]);
   if (choose1 == null) return;
   const [text, fromPdb] = choose1;
   if (fromPdb) {
-    const sentence =
-      mapValue(pdbWords, (item) => {
-        const sentence = item[1];
-        return clone(sentence);
-      }) ?? "";
+    const sentence = (pdbWords == null ? undefined : pdbWords[1]) ?? "";
     return [text, `Pronouns · PronounDB: ${sentence}`];
   }
   return [formatted(text, format), "Pronouns"];
@@ -411,7 +387,7 @@ function decorate(request: DecorateRequest) {
   const person = bare(request.author);
   if (bots.includes(person)) return;
   let nextServer;
-  const roomPartsResult = room_parts(request.room);
+  const roomPartsResult = roomParts(request.room);
   if (roomPartsResult != null && roomPartsResult[0] !== "@me") {
     const server = roomPartsResult[0];
     nextServer = bare(server);
@@ -421,7 +397,7 @@ function decorate(request: DecorateRequest) {
   const shown = withShown(nextServer, person);
   if (shown == null) return;
   const [text, tooltip] = shown;
-  return Decoration.author([AuthorBadge.create(text, host.string("tone")).tip(tooltip)]).intoAnswer();
+  return Decoration.author([AuthorBadge.create(text, host.string("tone")).tip(tooltip)]).toAnswer();
 }
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
@@ -432,7 +408,7 @@ function handleResults(ctx: Batch) {
         (key) => key === "source" || key === "format" || key === "profile" || key === "self",
       )
     ) {
-      refresh_identity(undefined);
+      refreshIdentity(undefined);
     }
   }
   for (const [tag, answer] of answers.replies) {
@@ -467,18 +443,13 @@ register({
       return;
     }
     const format = host.string("format");
-    const requireValueResult = pronoundbWords(nextCodes, format);
-    if (requireValueResult == null) return;
-    const short = requireValueResult[0];
+    const short = pronoundbWords(nextCodes, format)?.[0];
+    if (short == null) return;
     if (source === "prefer_discord") {
-      const server = mapValue(asString(request.server), bare) ?? "";
-      if (
-        matchesValue(getField(currentDiscord, [server, person]), (item) => {
-          const kept = item[1];
-          return kept != null;
-        })
-      )
-        return;
+      const rawServer = asString(request.server);
+      const server = (rawServer == null ? undefined : bare(rawServer)) ?? "";
+      const matchedValue3 = getField(currentDiscord, [server, person]);
+      if (matchedValue3 != null && matchedValue3[1] != null) return;
     }
     return {
       pronouns: short,
@@ -486,7 +457,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     page();
     tickClock();
     post("timers.every", {

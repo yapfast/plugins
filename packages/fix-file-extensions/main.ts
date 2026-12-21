@@ -40,7 +40,7 @@ const host = new Host();
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     host.absorb(batch);

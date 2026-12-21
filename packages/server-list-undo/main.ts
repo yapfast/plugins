@@ -1,32 +1,18 @@
 import { register, type RailEntry, type Answer, type Batch, type Event, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  filter as filterValue,
-  equal,
-  has as hasField,
-  clone,
-  truncate,
-  wrapping_add as wrappingAdd,
-  contains,
-  take,
-  and_then as andThen,
-  strip_prefix as stripPrefix,
-  ok as success,
-  parse as parseInteger,
-} from "../../kit/helpers";
+import { equal, hasField, clone, truncate, contains, stripPrefix, parseInteger } from "../../kit/helpers";
 import {
   folders,
   read as foldersRead,
   arrange,
-  folder_of_target as foldersFolderOfTarget,
+  folderOfTarget as foldersFolderOfTarget,
   find,
   changed as foldersChanged,
 } from "../../kit/folders";
 import { Host } from "../../kit/host";
-import { own_colour as ownColour } from "../../kit/look";
+import { ownColour } from "../../kit/look";
 import * as uiLib from "../../kit/ui";
-
 export const UNDO_MS = 6000;
 export const COLOURS = [
   ["#5865f2", "Blurple (default)"],
@@ -59,7 +45,6 @@ export function sameServers(a: RailEntry[], b: RailEntry[]) {
     right = servers(b);
   return left.length === right.length && left.every((server, i) => server === right[i]);
 }
-
 export function folderIds(list: RailEntry[]) {
   return list.map((entry) => entry.folder?.id).filter((id) => id != null);
 }
@@ -107,7 +92,8 @@ export function newPlainFolders(before: RailEntry[], after: RailEntry[]) {
 
 /** Folder settings, as Discord's: the folder's name (blank names it by its servers) and one of its colours, the first its default; Done sends both. */
 export function dialog(draft: Draft) {
-  const chosen = filterValue(swatchOf(draft.colour), (item) => draft.own == null);
+  const matchedValue = swatchOf(draft.colour);
+  const chosen = matchedValue != null && draft.own == null ? matchedValue : undefined;
   const tiles = COLOURS.map(([, name], i) => {
     return {
       kind: "tile" as const,
@@ -130,10 +116,9 @@ export function dialog(draft: Draft) {
   if (nextOwn != null) {
     rows.push(uiLib.row([uiLib.swatch(nextOwn, `Its colour now, set elsewhere: ${nextOwn}`)]));
   }
-  rows.push(uiLib.dialog_buttons(["cancel", "Cancel"], ["save", "Done"], "primary"));
+  rows.push(uiLib.dialogButtons(["cancel", "Cancel"], ["save", "Done"], "primary"));
   return uiLib.tree(rows);
 }
-
 export class Draft {
   folder = "";
   name = "";
@@ -156,7 +141,6 @@ let expect: RailEntry[][] = [];
 /** Which drawing of the line the six-second timer belongs to. */
 let shown = 0;
 let currentDraft: Draft | undefined;
-
 function read() {
   const r = folders().call();
   if (hasField(r, "ok")) {
@@ -165,7 +149,6 @@ function read() {
     return;
   }
 }
-
 function write(list: RailEntry[], tag: string) {
   expect.push(clone(list));
   truncate(expect, 4);
@@ -174,18 +157,16 @@ function write(list: RailEntry[], tag: string) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (!!(answer !== "unsupported" && "ok" in answer)) return;
   expect = [];
   uiLib.toast(tag === "undo" ? "Couldn't put your server list back" : "Couldn't change the server list");
 }
-
 function banner() {
   return uiLib.tree([
     uiLib.row([
-      uiLib.icon_text("folder", "Your server list changed."),
-      uiLib.at_end(uiLib.small(uiLib.ghost("undo", "Undo"))),
+      uiLib.iconText("folder", "Your server list changed."),
+      uiLib.atEnd(uiLib.small(uiLib.ghost("undo", "Undo"))),
       uiLib.small(uiLib.ghost("dismiss", "Dismiss")),
     ]),
   ]);
@@ -193,8 +174,8 @@ function banner() {
 
 /** Draws the line over the conversation for six seconds (a later drawing restarts the time; the earlier timer is ignored). */
 function showUndo() {
-  shown = wrappingAdd(shown, 1);
-  uiLib.set_slot("banner", banner());
+  shown = (shown + 1) >>> 0;
+  uiLib.setSlot("banner", banner());
   post("timers.after", {
     interval_ms: UNDO_MS,
     tag: `undo_gone.${shown}`,
@@ -241,19 +222,19 @@ function changed(list: RailEntry[]) {
     }
   }
 }
-
 function dropUndo() {
-  if (take(undo, (v) => (undo = undefined)) != null) {
-    uiLib.clear_slot("banner");
+  const previousUndo = undo;
+  undo = undefined;
+  if (previousUndo != null) {
+    uiLib.clearSlot("banner");
   }
 }
-
 function undoNow() {
   const previous = undo;
   undo = undefined;
   if (previous == null) return;
   const list = previous;
-  uiLib.clear_slot("banner");
+  uiLib.clearSlot("banner");
   const snapshot = read();
   if (snapshot == null) {
     uiLib.toast("Couldn't put your server list back");
@@ -271,7 +252,6 @@ function undoNow() {
   }
   write(list, "undo");
 }
-
 function openSettings(target: string) {
   const folderOfTarget = foldersFolderOfTarget(target);
   if (folderOfTarget == null) return;
@@ -282,24 +262,23 @@ function openSettings(target: string) {
   const match = find(list, id)?.folder;
   if (match == null) return;
   const folder = match;
-  const colour = andThen(folder.colour, ownColour);
-  const own = filterValue(clone(colour), (c) => swatchOf(c) == null);
+  const colour = folder.colour == null ? undefined : ownColour(folder.colour);
+  const matchedValue2 = colour;
+  const own = matchedValue2 != null && swatchOf(matchedValue2) == null ? matchedValue2 : undefined;
   currentDraft = Object.assign(new Draft(), {
     folder: id,
     name: folder.name ?? "",
-    colour: filterValue(colour, (c) => !equal(c, COLOURS[0][0])),
+    colour: colour != null && !(colour === COLOURS[0][0]) ? colour : undefined,
     own,
   });
   show();
 }
-
 function show() {
   const nextDraft = currentDraft;
   if (nextDraft != null) {
     uiLib.dialog(dialog(nextDraft));
   }
 }
-
 function widget(id: string, value: string) {
   const nextDraft = currentDraft;
   if (nextDraft == null) return;
@@ -307,14 +286,13 @@ function widget(id: string, value: string) {
     nextDraft.name = value;
   } else if (id === "cancel") {
     currentDraft = undefined;
-    uiLib.clear_slot("dialog");
+    uiLib.clearSlot("dialog");
   } else if (id === "save") {
     save();
   } else {
-    const index = filterValue(
-      andThen(stripPrefix(id, "c."), (n) => success(parseInteger(n))),
-      (n) => n < COLOURS.length,
-    );
+    const matchedValue3 = stripPrefix(id, "c.");
+    const matchedValue4 = matchedValue3 == null ? undefined : parseInteger(matchedValue3);
+    const index = matchedValue4 != null && matchedValue4 < COLOURS.length ? matchedValue4 : undefined;
     if (index != null) {
       nextDraft.colour = index > 0 ? COLOURS[index][0] : undefined;
       nextDraft.own = undefined;
@@ -322,41 +300,37 @@ function widget(id: string, value: string) {
     }
   }
 }
-
 function save() {
   const previous = currentDraft;
   currentDraft = undefined;
   if (previous == null) return;
   const draft = previous;
-  uiLib.clear_slot("dialog");
+  uiLib.clearSlot("dialog");
   const list = read();
   if (list == null) return;
-  const colour = clone(draft.colour) ?? clone(draft.own);
+  const colour = draft.colour ?? draft.own;
   const entries = withSettings(list, draft.folder, draft.name, colour);
   if (entries != null) {
     write(entries, "settings");
   }
 }
-
 function handleTimer(tag: string) {
-  if (andThen(stripPrefix(tag, "undo_gone."), (n) => success(parseInteger(n))) === shown) {
+  const matchedValue5 = stripPrefix(tag, "undo_gone.");
+  if ((matchedValue5 == null ? undefined : parseInteger(matchedValue5)) === shown) {
     dropUndo();
   }
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of host.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   const list = event.kind === "folders_change" ? foldersChanged(event.payload) : undefined;
   if (list != null) {
     changed(list);
   }
 }
-
 register({
   activate() {
     host.load(manifest);

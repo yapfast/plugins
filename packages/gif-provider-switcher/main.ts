@@ -2,20 +2,18 @@ import { post, register, type Answer, type Batch, type Event } from "@yapfast/sd
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
+  asString,
   equal,
-  failed,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  is_empty as isEmpty,
-  json,
-  parse as parseInteger,
-  split as splitText,
-  strip_prefix as stripPrefix,
+  isFailure,
+  getField,
+  hasField,
+  httpGet,
+  parseJson as json,
+  parseInteger,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, httpBodyText, integerSetting } from "../../kit/host";
-import { url_encode as urlEncode } from "../../kit/text";
+import { urlEncode } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const TENOR_KEY = "3Z0688EVWYKH";
 export const GIPHY_KEY = "Gc7131jiJuvI7IdN0HZ1D7nh0ow5BU6g";
@@ -30,7 +28,7 @@ export function giphyLang(locale: string) {
   const nextLocale = locale.toLowerCase();
   if (nextLocale.startsWith("zh"))
     return nextLocale.includes("tw") || nextLocale.includes("hant") ? "zh-TW" : "zh-CN";
-  return splitText(nextLocale, ["-", "_"]).next() ?? "en";
+  return nextLocale.split(/[\-_]/)[0] ?? "en";
 }
 
 /** The search address (Vencord's: Tenor's v1 API and Giphy's v1 API with the keys above; no query asks for what is trending). */
@@ -71,7 +69,6 @@ type Gif = {
   preview: string;
   link: string;
 };
-
 export function parse(provider: string, text: string) {
   const value = json(text);
   const giphy = provider === "giphy";
@@ -101,7 +98,6 @@ export function parse(provider: string, text: string) {
   }
   return gifs;
 }
-
 export function merge(each: [string, Gif[]][]) {
   each.sort(([a], [b]) => Number(b === "tenor") - Number(a === "tenor"));
   const result: Gif[] = [];
@@ -111,7 +107,6 @@ export function merge(each: [string, Gif[]][]) {
   }
   return result;
 }
-
 const host = new Host();
 let currentRoom = "";
 let currentQuery = "";
@@ -126,7 +121,6 @@ let chosen: string | undefined;
 let started = false;
 /** The app's language, asked once. */
 let currentLocale = "";
-
 function onProvider() {
   return chosen ?? host.string("provider");
 }
@@ -136,12 +130,11 @@ function onProviders() {
   if (provider !== "klipy" && host.boolean("both")) return ["tenor", "giphy"];
   return [provider];
 }
-
 function draw() {
   const PROVIDERS = ["Tenor", "Giphy", "Klipy"];
   const provider = onProvider();
   let shown;
-  const mode = asString(provider);
+  const mode = provider;
   if (mode === "giphy") {
     shown = PROVIDERS[1];
   } else if (mode === "klipy") {
@@ -153,29 +146,29 @@ function draw() {
   const rows = [
     ui.row([
       ui.input("q", searching, currentQuery),
-      ui.icon_button("search", "search", "Search"),
+      ui.iconButton("search", "search", "Search"),
       ui.tip(ui.dropdown("provider", "", PROVIDERS, shown), "Provider"),
     ]),
   ];
   if (provider === "klipy") {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "gif",
           "Klipy is Discord's own GIF search",
           "Yapfast's own GIF tab searches it. Pick Tenor or Giphy above to search here.",
         ),
       ]),
     );
-    ui.set_slot("picker.tab", ui.tree(rows));
+    ui.setSlot("picker.tab", ui.tree(rows));
     return;
   }
   if (loading) {
     rows.push(ui.row([ui.spinner("Looking for GIFs")]));
   } else if (currentError.length !== 0) {
-    rows.push(ui.row([ui.empty_state("search", currentError, "")]));
+    rows.push(ui.row([ui.emptyState("search", currentError, "")]));
   } else if (results.length === 0 && started) {
-    rows.push(ui.row([ui.empty_state("gif", "No GIFs found", "Try other words.")]));
+    rows.push(ui.row([ui.emptyState("gif", "No GIFs found", "Try other words.")]));
   }
   const cells = [...results.entries()].slice(0, 24).map(([i, gif]) => {
     const cell = ui.image(gif.preview, gif.title);
@@ -185,9 +178,8 @@ function draw() {
   if (cells.length !== 0) {
     rows.push(ui.row([ui.grid(2, cells)]));
   }
-  ui.set_slot("picker.tab", ui.tree(rows));
+  ui.setSlot("picker.tab", ui.tree(rows));
 }
-
 function search() {
   const providers = onProviders();
   if (equal(providers, ["klipy"])) {
@@ -225,14 +217,13 @@ function search() {
     draw();
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const provider = stripPrefix(tag, "gifs:");
   if (provider == null) return;
   if (waiting > 1) {
     waiting -= 1;
     const body = httpBodyText(answer);
-    if (!failed(body) && body[0] === 200) {
+    if (!isFailure(body) && body[0] === 200) {
       const text = body[1];
       currentEach.push([provider, parse(provider, text)]);
     }
@@ -242,7 +233,7 @@ function handleReply(tag: string, answer: Answer) {
   loading = false;
   if (currentEach.length !== 0) {
     const body = httpBodyText(answer);
-    if (!failed(body) && body[0] === 200) {
+    if (!isFailure(body) && body[0] === 200) {
       const text = body[1];
       currentEach.push([provider, parse(provider, text)]);
     }
@@ -252,17 +243,17 @@ function handleReply(tag: string, answer: Answer) {
     return;
   }
   const response = httpBodyText(answer);
-  if (!failed(response) && response[0] === 200) {
+  if (!isFailure(response) && response[0] === 200) {
     const text = response[1];
     results = parse(provider, text);
-  } else if (!failed(response) && (response[0] === 401 || response[0] === 403)) {
+  } else if (!isFailure(response) && (response[0] === 401 || response[0] === 403)) {
     results = [];
     currentError = "Couldn't search: the provider refused the request";
-  } else if (!failed(response)) {
+  } else if (!isFailure(response)) {
     const status = response[0];
     results = [];
     currentError = `Couldn't search: the provider answered ${status}`;
-  } else if (failed(response)) {
+  } else if (isFailure(response)) {
     const why = response.failure;
     results = [];
     currentError = `Couldn't search: ${why}`;
@@ -271,12 +262,11 @@ function handleReply(tag: string, answer: Answer) {
 }
 /** The page: Vencord's Provider first, then the keys and the picker. */
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Provider", [form(["provider", "both"])]);
   rows.push(...ui.group("Picker", [form(["when_picked", "count", "rating"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function pick(index: number, room: string) {
   const gif = results[index];
   if (gif == null) return;
@@ -292,11 +282,10 @@ function pick(index: number, room: string) {
       body: gif.link,
     });
   }
-  if (gif.link.includes("tenor.com") && !isEmpty(gif.id)) {
+  if (gif.link.includes("tenor.com") && gif.id.length !== 0) {
     host.ask("http.fetch", httpGet(shareUrl(gif.id, currentQuery, currentLocale)), "share");
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -307,13 +296,11 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 register({
   activate() {
     host.load(manifest);

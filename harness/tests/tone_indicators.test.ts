@@ -1,4 +1,4 @@
-import { Builder, asArray, mapValue, size, test } from "../src/helpers";
+import { Builder, asArray, size, test } from "../src/helpers";
 import assert from "node:assert/strict";
 // Tone Indicators in the helper: each indicator's meaning on hover, and a
 // line under the message as an option.
@@ -48,7 +48,8 @@ test("drawn_for_the_screenshots", async () => {
     "i am leaving the project /j /hj but also /srs we need to talk /gen /nm",
     false,
   );
-  assert.deepEqual(mapValue(asArray(line.marks), size), 5, `${line}`);
+  const value = asArray(line.marks);
+  assert.deepEqual(value == null ? null : size(value), 5, `${line}`);
   fake.assert_clean();
   fake.keep_drawings("tone-indicators");
 });

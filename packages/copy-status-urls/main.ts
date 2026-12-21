@@ -1,26 +1,18 @@
+import { firstMatch } from "../../kit/collections";
 import { register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
-  chain,
-  chars as characters,
-  equal,
-  filter as filterValue,
-  find_map as findMap,
-  get as getField,
-  has as hasField,
-  iter as sequence,
-  joinText,
-  map as mapValue,
-  parse as parseInteger,
-  reason as answerReason,
-  replace as replaceText,
-  strip_prefix as stripPrefix,
+  asArray,
+  asString,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** The web links written in a text: `https://`, `http://` and `www.` words, without the punctuation a sentence puts after them. */
@@ -75,10 +67,11 @@ export function gather(profile: Json, status: string | undefined, sources: Sourc
   }
   if (sources.connections) {
     for (const connection of asArray(getField(profile, "connections")) ?? []) {
-      const match = filterValue(
-        asString(connection?.url),
-        (url) => url.startsWith("https://") || url.startsWith("http://"),
-      );
+      const matchedUrl = asString(connection?.url);
+      const match =
+        matchedUrl != null && (matchedUrl.startsWith("https://") || matchedUrl.startsWith("http://"))
+          ? matchedUrl
+          : undefined;
       if (match != null) {
         add(match, service(asString(connection?.kind) ?? ""));
       }
@@ -103,36 +96,35 @@ export function service(kind: string) {
   if (text === "xbox") return "Xbox";
   if (text === "playstation" || text === "playstation-stg") return "PlayStation";
   if (text === "leagueoflegends") return "League of Legends";
-  const letters = characters(text);
-  return mapValue(letters.next(), (first) => joinText(chain(characters(first.toUpperCase()), letters))) ?? "";
+  const letters = Array.from(text);
+  const matchedFirst = letters.shift();
+  return (
+    (matchedFirst == null ? undefined : [...Array.from(matchedFirst.toUpperCase()), ...letters].join("")) ??
+    ""
+  );
 }
-
 export type Link = {
   url: string;
   from: string;
 };
-
 export type Sources = {
   streams: boolean;
   status: boolean;
   connections: boolean;
   bio: boolean;
 };
-
 const currentHost = new Host();
 /** The person asked about, and their custom status from the member list. */
 let currentPerson = "";
-
 let currentStatus: string | undefined;
 let offered: Link[] = [];
 /** The page: the manifest's settings in groups. */
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("What to copy", [form(["streams", "status_text", "connections", "bio"])]);
   rows.push(...ui.group("Copying", [form(["one_copy", "toast"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function onSources(): Sources {
   return {
     streams: currentHost.boolean("streams"),
@@ -141,7 +133,6 @@ function onSources(): Sources {
     bio: currentHost.boolean("bio"),
   };
 }
-
 function onStart(person: string) {
   currentPerson = person;
   currentStatus = undefined;
@@ -164,16 +155,15 @@ function onStart(person: string) {
     }
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "members") {
     const wanted = discordId(currentPerson) ?? currentPerson;
     if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
       const members = answer.ok;
-      currentStatus = findMap(sequence(members), (member) => {
+      currentStatus = firstMatch(members, (member) => {
         const id = asString(getField(member, "id")) ?? asString(getField(member, "person"));
         if (id == null) return;
-        const value = equal(discordId(id) ?? id, wanted) ? asString(getField(member, "activity")) : undefined;
+        const value = (discordId(id) ?? id) === wanted ? asString(getField(member, "activity")) : undefined;
         if (value == null) return;
         return value;
       });
@@ -196,7 +186,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function withFound(name: string, links: Link[]) {
   const count = links.length;
   if (count === 0) {
@@ -226,36 +215,33 @@ function copy(text: string, what: string) {
     return true;
   } else {
     if (currentHost.boolean("toast")) {
-      ui.toast(what.endsWith(" links") ? `Copied ${replaceText(what, " links", " URLs")}` : "Copied URL");
+      ui.toast(what.endsWith(" links") ? `Copied ${what.replaceAll(" links", " URLs")}` : "Copied URL");
     }
     return true;
   }
 }
-
 function offer(name: string, links: Link[]) {
   const rows = [ui.row([ui.title(`${name}'s links`)])];
   for (const [index, link] of links.entries()) {
     rows.push(
       ui.row([
-        ui.list_row("", ui.clip(link.url, 200), ui.clip(link.from, 64), false, [
+        ui.listRow("", ui.clip(link.url, 200), ui.clip(link.from, 64), false, [
           ui.ghost(`copy.${index}`, "Copy"),
         ]),
       ]),
     );
   }
   if (links.length > 1) {
-    rows.push(ui.end_buttons([ui.primary("copy.all", "Copy all")]));
+    rows.push(ui.endButtons([ui.primary("copy.all", "Copy all")]));
   }
   offered = links;
   ui.dialog(ui.tree(rows));
 }
-
 function handleResults(batch: Batch) {
   for (const [tag, answer] of currentHost.absorb(batch).replies) {
     handleReply(tag, answer);
   }
 }
-
 register({
   activate() {
     currentHost.load(manifest);
@@ -277,7 +263,8 @@ register({
         const count = all.length;
         copy(all.join("\n"), `${count} links`);
       } else {
-        const link = mapValue(parseInteger(stripPrefix(id, "copy.")), (n) => offered[n]);
+        const parsed = parseInteger(stripPrefix(id, "copy."));
+        const link = parsed == null ? undefined : offered[parsed];
         if (link != null) {
           copy(link.url, link.from);
         }

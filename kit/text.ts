@@ -1,11 +1,11 @@
 import * as h from "./helpers";
 // Query values and path segments leave only RFC 3986 unreserved bytes intact.
-export function url_encode(text: string) {
+export function urlEncode(text: string) {
   // encodeURIComponent throws on isolated surrogates. Preserve the worker's
   // byte representation for strings sliced across a surrogate pair.
   if (/[\uD800-\uDFFF]/u.test(text)) {
     let out = "";
-    for (const byte of h.as_bytes(text)) {
+    for (const byte of h.utf8Bytes(text)) {
       const c = String.fromCharCode(byte);
       out += /[A-Za-z0-9._~-]/.test(c) ? c : "%" + byte.toString(16).padStart(2, "0").toUpperCase();
     }
@@ -38,42 +38,42 @@ export function colour(text: string) {
   return parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16);
 }
 
-export function is_snowflake(text: string) {
+export function isSnowflake(text: string) {
   return /^[0-9]{15,21}$/.test(text);
 }
 
-export function discord_id(id: string) {
+export function discordId(id: string) {
   const last = /([0-9]+)[^0-9]*$/.exec(id)?.[1];
-  if (last && is_snowflake(last)) return last;
+  if (last && isSnowflake(last)) return last;
 }
-export const room_parts = h.discord_room_parts,
-  person_id = h.discord_person_id,
-  server_id = h.discord_server_id,
-  message_id = h.discord_message_id;
-export const is_dm = (room: string) => room_parts(room)?.[0] === "@me";
-export function user_mention(who: string) {
-  const id = person_id(who);
-  if (h.discord_is_snowflake(id)) return "<@" + id + ">";
+export const roomParts = h.discordRoomParts,
+  personId = h.discordPersonId,
+  serverId = h.discordServerId,
+  messageId = h.discordMessageId;
+export const isDm = (room: string) => roomParts(room)?.[0] === "@me";
+export function userMention(who: string) {
+  const id = personId(who);
+  if (h.discordIsSnowflake(id)) return "<@" + id + ">";
   if (/^@.+:/.test(id)) return id;
 }
-export function channel_mention(room: string) {
-  const id = room_parts(room)?.[1] ?? room.trim();
-  if (h.discord_is_snowflake(id)) return "<#" + id + ">";
+export function channelMention(room: string) {
+  const id = roomParts(room)?.[1] ?? room.trim();
+  if (h.discordIsSnowflake(id)) return "<#" + id + ">";
 }
-export function role_target(target: string): [string | undefined, string] {
+export function roleTarget(target: string): [string | undefined, string] {
   const pair = /^(\d{1,20}):(\d{1,20})$/.exec(target);
   return pair ? [pair[1], pair[2]] : [undefined, target];
 }
-export function role_mention(role: string) {
-  const id = server_id(role_target(role)[1]);
-  if (h.discord_is_snowflake(id)) return "<@&" + id + ">";
+export function roleMention(role: string) {
+  const id = serverId(roleTarget(role)[1]);
+  if (h.discordIsSnowflake(id)) return "<@&" + id + ">";
 }
-export function channel_link(room: string) {
-  const pair = room_parts(room);
+export function channelLink(room: string) {
+  const pair = roomParts(room);
   if (pair) return "https://discord.com/channels/" + pair.join("/");
 }
-export function message_link(room: string, message: string) {
-  const base = channel_link(room),
-    id = message_id(message);
+export function messageLink(room: string, message: string) {
+  const base = channelLink(room),
+    id = messageId(message);
   if (base && id) return base + "/" + id;
 }

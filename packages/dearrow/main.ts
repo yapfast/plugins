@@ -2,13 +2,13 @@ import { register, type Batch, type Answer } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_f64 as asNumber,
-  failed,
-  get as getField,
-  http_HttpRequest_get as httpGet,
+  asNumber,
+  isFailure,
+  getField,
+  httpGet,
   hydrate,
-  json,
-  strip_prefix as stripPrefix,
+  parseJson as json,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, getStored, httpBodyText, integerSetting, putStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
@@ -69,10 +69,10 @@ function arrived(id: string, answer: Answer) {
   asked.delete(id);
   let branding: Branding;
   const response = httpBodyText(answer);
-  if (!failed(response) && response[0] === 200) {
+  if (!isFailure(response) && response[0] === 200) {
     const body = response[1];
     branding = readBranding(body);
-  } else if (!failed(response) && response[0] === 404) {
+  } else if (!isFailure(response) && response[0] === 404) {
     branding = [undefined, undefined];
   } else {
     return;
@@ -122,7 +122,7 @@ function decorate(request: DecorateRequest) {
       logo.width = 24;
       logo.height = 24;
       head.push(
-        ui.at_end(ui.tip(logo, on ? "This embed has been dearrowed, click to restore" : "Click to dearrow")),
+        ui.atEnd(ui.tip(logo, on ? "This embed has been dearrowed, click to restore" : "Click to dearrow")),
       );
     }
     rows.push(ui.row(head));
@@ -141,7 +141,7 @@ function decorate(request: DecorateRequest) {
     }
   }
   if (rows.length === 0) return;
-  return Decoration.card(ui.tree(rows)).intoAnswer();
+  return Decoration.card(ui.tree(rows)).toAnswer();
 }
 
 function handleResults(batch: Batch) {
@@ -171,7 +171,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     loadCache();
   },
   input(input: Input) {

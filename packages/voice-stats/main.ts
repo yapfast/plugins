@@ -1,6 +1,6 @@
 import { call, post, register, setting, type Payloads } from "@yapfast/sdk";
 import { value } from "../../kit/replies";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
 type Time = { name: string; ms: number; calls: number };
@@ -87,11 +87,11 @@ function spoken(ms: number) {
 function profile(person: string) {
   const time = history().get(discordId(person) ?? person);
   if (!time?.ms || !setting("profile", true)) {
-    uiLib.clear_slot_for("profile.section", person);
+    uiLib.clearSlotFor("profile.section", person);
     return;
   }
-  const tree = uiLib.tree([uiLib.row([uiLib.icon_text("mic", spoken(time.ms))])]);
-  uiLib.set_slot_for("profile.section", person, tree);
+  const tree = uiLib.tree([uiLib.row([uiLib.iconText("mic", spoken(time.ms))])]);
+  uiLib.setSlotFor("profile.section", person, tree);
 }
 
 function together(person: string) {
@@ -108,7 +108,7 @@ function together(person: string) {
   } else {
     rows.push(
       uiLib.row([
-        uiLib.empty_state(
+        uiLib.emptyState(
           "clock",
           "No voice time together yet",
           "It adds up while you're in a call with them.",
@@ -121,7 +121,7 @@ function together(person: string) {
 
 register({
   activate() {
-    uiLib.clear_slot("profile.section");
+    uiLib.clearSlot("profile.section");
   },
   deactivate: tick,
   event({ events, timers }) {

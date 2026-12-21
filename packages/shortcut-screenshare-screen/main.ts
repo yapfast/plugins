@@ -1,11 +1,11 @@
 import { call, post, register, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { has as hasField, reason as answerReason } from "../../kit/helpers";
+import { hasField, answerReason } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
-import { go_live_with as goLiveWith, stop_live as stopLive } from "../../kit/voice";
+import { goLiveWith, stopLive } from "../../kit/voice";
 
 export const SECTIONS = [
   ["Default sources", ["screen_to_stream", "device_to_stream"]],
@@ -39,12 +39,12 @@ function page() {
     uiLib.row([uiLib.button("open_keybinds", "Open keybinds")]),
   ];
   rows.push(...formSections(SECTIONS));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 
 function say(words: string, tone: Tone) {
   if (host.boolean("show_toast")) {
-    uiLib.toast_icon(words, icons[tone]);
+    uiLib.toastIcon(words, icons[tone]);
   }
 }
 
@@ -77,7 +77,7 @@ function goLive(kind: Source, none: string) {
   const reply = goLiveWith(undefined, undefined, source, options.audio).call();
   if (hasField(reply, "denied")) {
     const reason = answerReason(reply);
-    uiLib.toast_icon(`Couldn't start the share: ${reason}`, icons.Error);
+    uiLib.toastIcon(`Couldn't start the share: ${reason}`, icons.Error);
     return false;
   } else if (hasField(reply, "error")) {
     say(none.replace("{}", kind.toLowerCase()), "Error");
@@ -172,7 +172,7 @@ function switched(kind: Source): Source {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     appliedAudio = host.boolean("share_audio");
     page();
   },

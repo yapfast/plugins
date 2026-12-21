@@ -10,23 +10,18 @@ import {
 } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  is_some_and as matchesValue,
-  map as mapValue,
-  parse as parseInteger,
-  split as splitText,
-  strip_prefix as stripPrefix,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
+  getField,
+  hasField,
+  parseInteger,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { RowMark, clear } from "../../kit/rows";
-
 export const FIRST = 25;
 export const BATCH = 5;
 export const GAP_MS = 3_000;
@@ -46,7 +41,6 @@ export function ago(now: number, at: number) {
   if (hours > 0) return `${hours}h`;
   return `${Math.max(minutes, 1)}m`;
 }
-
 export function plural(n: number, word: string) {
   if (n === 1) return `1 ${word}`;
   return `${n} ${word}s`;
@@ -60,14 +54,15 @@ export function said(message: Json) {
       const nextWord = word.toLowerCase();
       return (
         nextWord.startsWith("http") &&
-        (matchesValue(splitText(nextWord, ["?", "#"]).next(), (url) => url.endsWith(".gif")) ||
+        (nextWord.split(/[?#]/)[0].endsWith(".gif") ||
           ["tenor.com", "giphy.com", "klipy.com"].some((site) => nextWord.includes(site)))
       );
     });
     return gif ? "sent a GIF" : body;
   }
   if (((asUnsigned(getField(message, "flags")) ?? 0) & 8192) !== 0) return "voice message";
-  const files = filterValue(asArray(getField(message, "attachments")), (list) => list.length !== 0);
+  const matchedList = asArray(getField(message, "attachments"));
+  const files = matchedList != null && matchedList.length !== 0 ? matchedList : undefined;
   if (files != null) {
     const kind = (file: Fields) => {
       const name = (asString(file?.name) ?? asString(file?.filename) ?? "").toLowerCase();
@@ -89,13 +84,8 @@ export function said(message: Json) {
     const same = files.every((file) => kind(file) === first);
     return plural(files.length, same ? first : "file");
   }
-  return (
-    asString(getField(message, "stickers")[0]?.name) ??
-    mapValue(
-      filterValue(asArray(getField(message, "stickers")), (s) => s.length !== 0),
-      (item) => "sticker",
-    )
-  );
+  const stickers = asArray(getField(message, "stickers"));
+  return asString(stickers?.[0]?.name) ?? (stickers?.length ? "sticker" : undefined);
 }
 
 /** The last message from a message view. */
@@ -112,14 +102,12 @@ export function lastOf(message: Json, ownPrefix: boolean) {
     text,
   } satisfies Last;
 }
-
 export interface Last {
   at: number;
   who: string;
   own: boolean;
   text: string;
 }
-
 const host = new Host();
 const currentLast: Record<string, Last> = Object.create(null);
 
@@ -127,7 +115,6 @@ const currentLast: Record<string, Last> = Object.create(null);
 let queue: string[] = [];
 let marked: string[] = [];
 let started = false;
-
 function dms(): [string, boolean][] {
   const answer = call("rooms.list", {});
   if (answer === "unsupported" || !("ok" in answer) || !Array.isArray(answer.ok)) return [];
@@ -135,7 +122,6 @@ function dms(): [string, boolean][] {
     .filter((room) => room.dm && typeof room.id === "string")
     .map((room) => [room.id, !!room.muted]);
 }
-
 function apply() {
   const now = appNowMs();
   const [preview, time, hideMuted] = [
@@ -167,7 +153,6 @@ function apply() {
   }
   marked = nowMarked;
 }
-
 function nextBatch() {
   const take = Math.min(BATCH, queue.length);
   for (const room of queue.splice(0, take)) {
@@ -190,7 +175,6 @@ function nextBatch() {
     });
   }
 }
-
 function keep(room: string, answer: Answer) {
   if (!hasField(answer, "ok") || !Array.isArray(answer.ok)) return;
   const message = answer.ok.at(-1);
@@ -198,7 +182,6 @@ function keep(room: string, answer: Answer) {
   const last = lastOf(message, host.boolean("own_prefix"));
   if (last && !Object.hasOwn(currentLast, room)) currentLast[room] = last;
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let changed = answers.touched();
@@ -213,9 +196,8 @@ function handleResults(ctx: Batch) {
     apply();
   }
 }
-
 function handleEvent(event: Event) {
-  const selectedRoom = filterValue(event.room, (room) => room.startsWith("discord:@me:"));
+  const selectedRoom = event.room != null && event.room.startsWith("discord:@me:") ? event.room : undefined;
   if (selectedRoom == null) return;
   const room = selectedRoom;
   if (event.kind === "message_delete") {
@@ -232,7 +214,6 @@ function handleEvent(event: Event) {
   }
   apply();
 }
-
 function handleTimer(tag: string) {
   if (tag === "batch") {
     nextBatch();
@@ -244,11 +225,10 @@ function handleTimer(tag: string) {
     });
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     if (!started) {
       started = true;
       if (host.boolean("fetch")) {

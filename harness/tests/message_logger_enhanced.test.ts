@@ -9,12 +9,10 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
   occurrences,
   ok,
   pending,
-  position,
   range,
   root,
   size,
@@ -67,8 +65,8 @@ async function open(fake: Fake) {
 
 // The log as stored, in its pieces: `logs.n` of them, `logs.0` on.
 function records(fake: Fake) {
-  const count = mapValue(fake.storage["logs.n"], asNumber) ?? 0;
-  return range(0, count).flatMap((index) => mapValue(fake.storage[`logs.${index}`], asArray) ?? []);
+  const count = asNumber(fake.storage["logs.n"]) ?? 0;
+  return range(0, count).flatMap((index) => asArray(fake.storage[`logs.${index}`]) ?? []);
 }
 
 // A builder holding `log` as the plugin stores it.
@@ -77,10 +75,8 @@ function with_log(builder, log) {
 }
 
 function status_of(fake: Fake, id) {
-  return mapValue(
-    records(fake).find((rec) => rec.id === id),
-    (rec) => mapValue(asString(rec.status), String),
-  );
+  const matchedRec = records(fake).find((rec) => rec.id === id);
+  return matchedRec == null ? null : asString(matchedRec.status);
 }
 
 // Says `body` in `room` as `author`, deletes it, and whether it was logged.
@@ -814,15 +810,8 @@ test("hiding_a_message_from_other_loggers_edits_then_deletes_it", async () => {
   });
   await fake.menu("m_hide", "d:9");
   const calls = fake.methods();
-  const edit_at = must(
-    position(calls, (method) => method === "messages.edit"),
-    "an edit",
-  );
-  const delete_at = must(
-    position(calls, (method) => method === "messages.delete"),
-    "a delete",
-  );
-  assert(edit_at < delete_at);
+  const editAt = calls.indexOf("messages.edit");
+  assert(editAt >= 0 && editAt < calls.indexOf("messages.delete"));
   assert.deepEqual(fake.last("messages.edit"), { room: ROOM, message: "d:9", body: "nothing to see" });
   assert.deepEqual(fake.last("messages.delete"), { room: ROOM, message: "d:9" });
   // The edit and the deletion that come back are not logged.
@@ -1242,7 +1231,7 @@ test("a_preview_arriving_is_not_an_edit", async () => {
   await fake.event("message_update", ROOM, "9", false, said("7", ROOM, "9", ""));
   await fake.event("message_update", ROOM, "9", false, said("7", ROOM, "9", link));
   assert((await fake.decorate(ROOM, "d:7", "9", link, false)) == null, `no (edited) line`);
-  assert(isEmpty(mapValue(fake.storage.log, (log) => asArray(log)) ?? []), `nothing logged`);
+  assert(isEmpty((fake.storage.log == null ? null : asArray(fake.storage.log)) ?? []), `nothing logged`);
   await edit(fake, "7", ROOM, "9", "dance, edited");
   const shown = words(await fake.decorate(ROOM, "d:7", "9", "dance, edited", false));
   assert(includes(shown, link), `the real edit keeps the earlier words, the link: ${shown}`);

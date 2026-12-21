@@ -1,4 +1,4 @@
-import { Builder, asArray, asString, isEmpty, mapValue, must, noneOr, test, type Fake } from "../src/helpers";
+import { Builder, asArray, asString, isEmpty, must, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // home-typing in the helper: a DM's typing event marks the home button (icon, badge, tooltip), a message or the
 // hold time takes it back, and every setting changes what is drawn.
@@ -20,7 +20,8 @@ function home(fake: Fake) {
 }
 
 function tooltip(fake: Fake) {
-  return mapValue(home(fake), (mark) => asString(mark?.tooltip) ?? "") ?? "";
+  const matchedMark = home(fake);
+  return (matchedMark == null ? null : (asString(matchedMark?.tooltip) ?? "")) ?? "";
 }
 
 test("starts_with_nothing_drawn", async () => {
@@ -35,10 +36,8 @@ test("a_dm_typing_swaps_the_home_icon_and_names_who", async () => {
   const mark = must(home(fake), "the home is marked");
   assert.deepEqual(mark?.icon, "message");
   assert.deepEqual(mark?.tooltip, "Ada is typing");
-  assert(
-    noneOr(asArray(mark?.badges), (badges) => isEmpty(badges)),
-    `${mark}`,
-  );
+  const matchedBadges = asArray(mark?.badges);
+  assert(matchedBadges == null || isEmpty(matchedBadges), `${mark}`);
   await typing(fake, GROUP, BO, "Bo");
   assert.deepEqual(tooltip(fake), "Ada and Bo are typing");
   fake.assert_clean();

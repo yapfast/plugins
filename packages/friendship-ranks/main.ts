@@ -1,24 +1,19 @@
+import { civilFromDays } from "../../kit/calendar";
 import { post, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asString,
+  asUnsigned,
   equal,
-  format,
-  get as getField,
+  getField,
   hydrate,
-  insert,
-  is_empty as isEmpty,
-  items,
-  len as lengthOf,
-  log_warn as logWarn,
-  parse as parseInteger,
-  push_back as pushBack,
-  remove,
-  retain,
-  strip_prefix as stripPrefix,
-  timers_every as timersEvery,
+  logWarn,
+  parseInteger,
+  filterInPlace,
+  stripPrefix,
+  every as timersEvery,
+  setField,
 } from "../../kit/helpers";
 import { Clock, Host, getStored, putStored, settingField, settingRows } from "../../kit/host";
 import {
@@ -29,7 +24,7 @@ import {
   ProfileOpen,
   redecorate,
 } from "../../kit/index";
-import { person_id as personId } from "../../kit/text";
+import { personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const DAY_MS = 86_400_000.0;
 export const SPACING_MS = 1500;
@@ -75,17 +70,7 @@ export function length(days: number) {
 export function date(ms: number) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const days = Math.trunc(ms / 86_400_000);
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}`;
 }
 
@@ -122,18 +107,15 @@ export function label(rank: Rank, style: string) {
   if (rank.mark.length === 0) return rank.name;
   return `${rank.mark} ${rank.name}`;
 }
-
 export function bare(person: string) {
   return personId(person);
 }
-
 export type Rank = {
   name: string;
   days: number;
   description: string;
   mark: string;
 };
-
 const host = new Host();
 let started = false;
 /** Friends, by bare id, and their names. */
@@ -148,24 +130,21 @@ let asking: string | undefined;
 let resting = false;
 /** The people whose profiles opened lately (a badge is drawn for each): the bare id, and the person as the event named them. */
 const currentShown: [string, string][] = [];
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   clock.read();
   timersEvery(60_000, "clock");
   currentSince = getStored(host, "since") ?? Object.create(null);
   refreshFriends();
-  ui.clear_slot("profile.badges");
+  ui.clearSlot("profile.badges");
   drawPage();
 }
-
 function configuredRanks() {
   return ranks(settingRows(host, "ranks"));
 }
-
 function refreshFriends() {
   friendsAt = clock.last();
   const answer = host.ask("people.friends", {}, "friends");
@@ -181,7 +160,6 @@ function standing(person: string) {
   const rank = rankOf(configuredRanks(), days);
   if (rank) return [days, rank, since] as const;
 }
-
 function rankDetails(person: string) {
   const details = standing(person);
   if (details == null) return;
@@ -189,7 +167,7 @@ function rankDetails(person: string) {
   const rank = details[1];
   const since = details[2];
   let tip = `${rank.name}: friends for ${length(days)} (since ${date(since)})`;
-  if (!isEmpty(rank.description)) {
+  if (rank.description.length !== 0) {
     tip += `. ${rank.description}`;
   }
   return [rank, tip] as const;
@@ -198,10 +176,9 @@ function rankDetails(person: string) {
 function want(person: string) {
   if (Object.hasOwn(currentSince, person) || asking === person || queue.some((queued) => queued === person))
     return;
-  pushBack(queue, person);
+  queue.push(person);
   pump();
 }
-
 function pump() {
   if (asking != null || resting) return;
   const person = queue.shift();
@@ -219,22 +196,23 @@ function pump() {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "friends") {
     if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
       const friends = answer.ok;
       currentFriends = Object.create(null);
       for (const friend of friends) {
+        if (!friend || typeof friend !== "object" || Array.isArray(friend)) continue;
         const id = asString(getField(friend, "id"));
         if (id != null) currentFriends[bare(id)] = asString(getField(friend, "name")) ?? "";
       }
       let learned = false;
-      for (const friend of items(friends)) {
+      for (const friend of friends) {
+        if (!friend || typeof friend !== "object" || Array.isArray(friend)) continue;
         const entry = [asString(friend?.id), asUnsigned(friend?.since)] as const;
         if (entry[0] != null && entry[1] != null) {
           const [id, since] = entry;
-          if (!equal(insert(currentSince, bare(id), since), since)) {
+          if (!equal(setField(currentSince, bare(id), since), since)) {
             learned = true;
           }
         }
@@ -243,7 +221,7 @@ function handleReply(tag: string, answer: Answer) {
         putStored(host, "since", currentSince);
       }
       const before = Object.keys(currentSince).length;
-      retain(currentSince, (person, item) => Object.hasOwn(currentFriends, person));
+      filterInPlace(currentSince, (person, item) => Object.hasOwn(currentFriends, person));
       if (Object.keys(currentSince).length !== before) {
         putStored(host, "since", currentSince);
       }
@@ -256,7 +234,7 @@ function handleReply(tag: string, answer: Answer) {
       }
       redecorate();
     } else {
-      logWarn(`the friends list didn't come: ${format(answer, "?")}`);
+      logWarn(`the friends list didn't come: ${JSON.stringify(answer)}`);
     }
     drawPage();
     return;
@@ -270,15 +248,10 @@ function handleReply(tag: string, answer: Answer) {
     const profile = answer.ok;
     const since = asUnsigned(getField(profile, "friend_since_ms"));
     if (since != null) {
-      insert(currentSince, person, since);
+      setField(currentSince, person, since);
       putStored(host, "since", currentSince);
       redecorate();
-      if (
-        currentShown.some((item) => {
-          const shown = item[0];
-          return shown === person;
-        })
-      ) {
+      if (currentShown.some(([shown]) => shown === person)) {
         drawBadges();
       }
     }
@@ -287,7 +260,7 @@ function handleReply(tag: string, answer: Answer) {
     logWarn("people.profile is unsupported here; ranks need it");
     return;
   } else {
-    logWarn(`couldn't read when a friendship began: ${format(answer, "?")}`);
+    logWarn(`couldn't read when a friendship began: ${JSON.stringify(answer)}`);
   }
   if (queue.length !== 0) {
     resting = true;
@@ -301,12 +274,12 @@ function handleReply(tag: string, answer: Answer) {
 /** The badge of each profile that opened lately, drawn for that person alone: their rank and how long you've been friends; nothing for anyone who isn't a friend. */
 function drawBadges() {
   if (!host.boolean("profile")) {
-    ui.clear_slot("profile.badges");
+    ui.clearSlot("profile.badges");
     return;
   }
   for (const [person, named] of currentShown) {
     if (!Object.hasOwn(currentFriends, person)) {
-      ui.clear_slot_for("profile.badges", named);
+      ui.clearSlotFor("profile.badges", named);
       continue;
     }
     const name = (currentFriends[person] || undefined) ?? "them";
@@ -328,32 +301,28 @@ function drawBadges() {
     } else {
       row = ui.row([ui.spinner(`Asking when you and ${name} became friends`)]);
     }
-    ui.set_slot_for("profile.badges", named, ui.tree([row]));
+    ui.setSlotFor("profile.badges", named, ui.tree([row]));
   }
 }
 /** A profile opened: its badge is drawn for that person, and when the friendship began is looked up if the friends list didn't say. */
 function profileOpened(named: string) {
   const person = bare(named);
-  retain(currentShown, (item) => {
-    const shown = item[0];
-    return shown !== person;
-  });
+  filterInPlace(currentShown, ([shown]) => shown !== person);
   currentShown.push([person, named]);
   if (currentShown.length > 4) {
-    remove(currentShown, 0);
+    currentShown.shift();
   }
   if (knownFriend(person)) {
     want(person);
   }
   drawBadges();
 }
-
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const nextRanks = configuredRanks();
   const counts = Array.from(
     {
-      length: lengthOf(nextRanks),
+      length: nextRanks.length,
     },
     () => 0,
   );
@@ -387,23 +356,22 @@ function drawPage() {
     const count = counts[index];
     const from = rank.days <= 0.0 ? "From the first day" : `From ${length(rank.days)}`;
     const friends = count === 1 ? "1 friend" : `${count} friends`;
-    rows.push(ui.row([ui.list_row("", label(rank, "mark_name"), from, false, [ui.badge(friends, "muted")])]));
+    rows.push(ui.row([ui.listRow("", label(rank, "mark_name"), from, false, [ui.badge(friends, "muted")])]));
   }
   if (unknown > 0) {
     rows.push(
       ui.row([
         ui.setting(
           `${unknown} friends with no date`,
-          `The friends list gives most dates. A friend it has none for is looked up when they first show on screen, one every ${format(SPACING_MS / 1000.0, ".1")} seconds, and kept.`,
+          `The friends list gives most dates. A friend it has none for is looked up when they first show on screen, one every ${Number(SPACING_MS / 1000.0).toFixed(1)} seconds, and kept.`,
           ui.small(ui.secondary("all", "Look up now")),
         ),
       ]),
     );
   }
   rows.push(...ui.group("Looking up", [form(["lookup_all"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function knownFriend(person: string) {
   if (Object.hasOwn(currentFriends, person)) return true;
   if (Math.max(0, clock.last() - friendsAt) > 600_000) {
@@ -411,7 +379,6 @@ function knownFriend(person: string) {
   }
   return Object.hasOwn(currentFriends, person);
 }
-
 function decorate(request: DecorateRequest) {
   start();
   const chat = host.string("chat");
@@ -419,19 +386,18 @@ function decorate(request: DecorateRequest) {
   const person = bare(request.author);
   if (!knownFriend(person)) return;
   if (chat === "friend")
-    return Decoration.author([AuthorBadge.create("Friend", "success").tip("Friend")]).intoAnswer();
+    return Decoration.author([AuthorBadge.create("Friend", "success").tip("Friend")]).toAnswer();
   const description = rankDetails(person);
   if (description != null) {
     const [rank, tip] = description;
     return Decoration.author([
       AuthorBadge.create(label(rank, host.string("style")), "accent").tip(tip),
-    ]).intoAnswer();
+    ]).toAnswer();
   } else {
     want(person);
     return;
   }
 }
-
 function member(request: MemberRequest) {
   start();
   if (!host.boolean("members") || request.own) return;
@@ -449,7 +415,6 @@ function member(request: MemberRequest) {
     return;
   }
 }
-
 function handleResults(ctx: Batch) {
   start();
   clock.read();
@@ -466,7 +431,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   start();
   const opened = ProfileOpen.of(event);
@@ -474,7 +438,6 @@ function handleEvent(event: Event) {
     profileOpened(opened.person);
   }
 }
-
 function handleTimer(tag: string) {
   start();
   clock.read();
@@ -483,7 +446,6 @@ function handleTimer(tag: string) {
     pump();
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
@@ -509,7 +471,7 @@ register({
         rows = [
           ui.row([ui.title("Friendship rank")]),
           ui.row([
-            ui.empty_state(
+            ui.emptyState(
               "users",
               name === "They" ? "They aren't on your friends list" : `${name} isn't on your friends list`,
               "Ranks show for your friends only.",
@@ -523,13 +485,13 @@ register({
           ui.row([ui.spinner("Asking Discord when your friendship began. Try again in a moment.")]),
         ];
       }
-      if (rows) ui.dialog_about(target, ui.tree(rows));
+      if (rows) ui.dialogAbout(target, ui.tree(rows));
     } else if (input.kind === "widget" && input.slot === "profile.badges" && input.id === "rank") {
       const subject = input.subject;
       const description = rankDetails(bare(subject));
       if (description != null) {
         const [rank, tip] = description;
-        ui.dialog_about(subject, ui.tree(rankDialog(rank, tip)));
+        ui.dialogAbout(subject, ui.tree(rankDialog(rank, tip)));
       }
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;

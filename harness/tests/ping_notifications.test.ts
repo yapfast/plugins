@@ -3,7 +3,6 @@ import {
   asArray,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   size,
@@ -34,11 +33,12 @@ async function makeFake() {
 
 // The cards on screen: a row each with a divider between.
 function cards(fake: Fake) {
-  return mapValue(fake.slots.toast, (tree) => ((mapValue(asArray(tree?.rows), size) ?? 0) + 1) / 2) ?? 0;
+  const toast = fake.slots.toast;
+  return toast == null ? 0 : ((asArray(toast.rows)?.length ?? 0) + 1) / 2;
 }
 
 function shown(fake: Fake) {
-  return mapValue(fake.slots.toast, stringify) ?? "";
+  return (fake.slots.toast == null ? null : stringify(fake.slots.toast)) ?? "";
 }
 
 test("a_mention_is_one_readable_card", async () => {

@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.trivia-ai",
   "name": "Trivia AI",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "A message's menu row, Answer with AI, that sends the message (and as many before it as you choose) to an AI service with your own API key, then puts the answer in your composer, shows it, or sends it. The message text leaves your computer for the service you pick. A port of Equicord's TriviaAI.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

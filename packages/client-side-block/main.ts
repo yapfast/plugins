@@ -1,37 +1,31 @@
 import { register, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { as_str as asString, hydrate } from "../../kit/helpers";
+import { asString, hydrate } from "../../kit/helpers";
 import { Host, getStored, removeStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import { Labels, Picker } from "../../kit/people";
+import { Picker } from "../../kit/people";
 import { SERVERS_TAG, Servers, store } from "./servers";
 import { migrate } from "../../kit/settings";
-import {
-  discord_id as discordId,
-  is_snowflake as isSnowflake,
-  room_parts as roomParts,
-} from "../../kit/text";
+import { discordId, isSnowflake, roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** Snowflakes in a typed list, in whatever separates them. */
 export function ids(list: string) {
   return list.split(/\D+/).filter(isSnowflake);
 }
-
 const host = new Host();
 /** The original's Users To Block, picked by name with their avatars; a person's menu adds and removes too. */
-const users = Picker.named("blocked")
-  .withFixed(false)
-  .withLabels(
-    Object.assign(Labels.defaults(), {
-      list: "Users To Block",
-      empty_except: "Nobody yet. Add someone here or from their menu's Hide this person.",
-    }),
-  );
+const users = new Picker({
+  name: "blocked",
+  fixed: false,
+  labels: {
+    list: "Users To Block",
+    empty_except: "Nobody yet. Add someone here or from their menu's Hide this person.",
+  },
+});
 /** Guild Black List and Guild White List, as lists picked by name. */
 let off: string[] = [];
-
 let only: string[] = [];
 const servers = new Servers();
 /** Older versions' typed Users To Block and the people hidden from their menu, moved into the list once. */
@@ -57,13 +51,11 @@ function onMigrate() {
     removeStored(host, "hidden");
   }
 }
-
 function withHidden(person: string) {
   const userId = discordId(person);
   if (userId == null) return false;
   return users.listed(userId);
 }
-
 function here(room: string) {
   const parts = roomParts(room);
   if (parts != null && parts[0] === "@me") return host.boolean("dms");
@@ -72,7 +64,6 @@ function here(room: string) {
     return !off.some((id) => id === server) && (only.length === 0 || only.some((id) => id === server));
   } else return true;
 }
-
 function readLists() {
   off = ids(host.string("servers_off"));
   only = ids(host.string("servers_only"));
@@ -92,17 +83,15 @@ function page(): undefined {
       only,
     ),
   );
-  rows.push(ui.row([ui.settings_form(["dms"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(ui.row([ui.settingsForm(["dms"])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function decorate(request: DecorateRequest) {
   if (request.own || !withHidden(request.author) || !here(request.room)) return;
   return Object.assign(new Decoration(), {
     hide: true,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   let redraw = false;
@@ -121,7 +110,6 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleCommand() {
   const people = users.people.people;
   if (people.length === 0)
@@ -140,14 +128,13 @@ function handleCommand() {
     },
   };
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     onMigrate();
     readLists();
     page();

@@ -1,17 +1,7 @@
 import { post, register, type Batch, type Event, type Hook, type NotificationPending } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  filter as filterValue,
-  strip_prefix as stripPrefix,
-  is_empty as isEmpty,
-  has as hasField,
-  as_str as asString,
-  get as getField,
-  equal,
-  clone,
-  take as takeValue,
-} from "../../kit/helpers";
+import { stripPrefix, isEmpty, hasField, asString, getField, equal, clone } from "../../kit/helpers";
 import {
   open as besideOpen,
   focus as besideFocus,
@@ -21,14 +11,13 @@ import {
   close,
   BesideChange,
   BesideFocus,
-  row_drop as besideRowDrop,
+  rowDrop as besideRowDrop,
 } from "../../kit/beside";
 import { showForm } from "../../kit/form";
 import { Host, getStored, putStored, removeStored } from "../../kit/host";
 import { Press } from "../../kit/notify";
 import { RowClick } from "../../kit/rows";
 import * as uiLib from "../../kit/ui";
-
 export const SECTIONS = [
   ["Split view", ["split_view"]],
   ["Ways to open it", ["split_click", "split_drag", "split_notify"]],
@@ -41,14 +30,14 @@ export const SWAP = "swap";
 
 /** What a notification button's id says: the room to open beside. */
 export function pressRoom(id: string) {
-  return filterValue(stripPrefix(id, PRESS), (room) => !isEmpty(room));
+  const matchedRoom = stripPrefix(id, PRESS);
+  return matchedRoom != null && matchedRoom.length !== 0 ? matchedRoom : undefined;
 }
 
 /** Whether a room can have a split at all (Discord's; Matrix rooms cannot). */
 export function splittable(room: string) {
   return room.startsWith("discord:");
 }
-
 export function openPlainly(room: string) {
   post("discord.open_room", {
     room,
@@ -77,7 +66,7 @@ function opened(room: string) {
   if (room.length === 0 || room === open) return;
   const old = open;
   open = room;
-  if (!isEmpty(old)) {
+  if (old.length !== 0) {
     currentBefore = old;
   }
 }
@@ -91,15 +80,13 @@ function learnOpen() {
     opened(asString(getField(room, "id")) ?? "");
   }
 }
-
 function on() {
   return host.boolean("split_view");
 }
-
 function withKept() {
-  return filterValue(getStored(host, KEPT), (room) => !isEmpty(room));
+  const matchedRoom2 = getStored(host, KEPT);
+  return matchedRoom2 != null && !isEmpty(matchedRoom2) ? matchedRoom2 : undefined;
 }
-
 function forget() {
   if (withKept() != null) {
     removeStored(host, KEPT);
@@ -125,7 +112,6 @@ function take(room: string) {
   }
   show(room);
 }
-
 function rowClick(click: { room: string }) {
   if (on() && host.boolean("split_click")) {
     take(click.room);
@@ -149,14 +135,14 @@ function restore() {
     forget();
     return;
   }
-  const match = filterValue(withKept(), (room) => room !== open);
+  const matchedRoom3 = withKept();
+  const match = matchedRoom3 != null && matchedRoom3 !== open ? matchedRoom3 : undefined;
   if (match == null) return;
   const room = match;
   if (!besideOpen(room).done()) {
     forget();
   }
 }
-
 function besideChanged(change: { room?: string; split?: boolean; open?: string }) {
   const nextOpen = change.open;
   if (nextOpen != null) {
@@ -191,7 +177,6 @@ function withMessage(room: string | undefined, own: boolean) {
     setDot(true);
   }
 }
-
 function setDot(dot: boolean) {
   if (currentDot !== dot) {
     currentDot = dot;
@@ -202,15 +187,11 @@ function setDot(dot: boolean) {
 /** Swap sides in the split's head, while the open room can take its place (a Discord room; not on the friends list). */
 function draw() {
   if (currentSplit == null || !on() || !splittable(open)) {
-    uiLib.clear_slot(HEADER);
+    uiLib.clearSlot(HEADER);
     return;
   }
-  uiLib.set_slot(
-    HEADER,
-    uiLib.tree([uiLib.row([uiLib.icon_button(SWAP, "arrows-left-right", "Swap sides")])]),
-  );
+  uiLib.setSlot(HEADER, uiLib.tree([uiLib.row([uiLib.iconButton(SWAP, "arrows-left-right", "Swap sides")])]));
 }
-
 function act(action: string) {
   if (currentSplit == null || !on()) return;
   if (action === SWAP) {
@@ -235,7 +216,7 @@ function notification(n: NotificationPending) {
     n.show &&
     splittable(n.room) &&
     n.room !== open &&
-    !equal(currentSplit, asString(n.room));
+    !equal(currentSplit, n.room);
   if (!wanted) return "unchanged";
   const shown = clone(n);
   shown.buttons = [
@@ -250,7 +231,6 @@ function notification(n: NotificationPending) {
     },
   };
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, reply] of answers.replies) {
@@ -263,7 +243,9 @@ function handleResults(ctx: Batch) {
   }
   if (answers.touched()) {
     if (!on()) {
-      if (takeValue(currentSplit, (v) => (currentSplit = undefined)) != null) {
+      const previousCurrentSplit = currentSplit;
+      currentSplit = undefined;
+      if (previousCurrentSplit != null) {
         close().call();
       }
       setDot(false);
@@ -279,7 +261,6 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind !== "room_selected") {
     learnOpen();
@@ -307,14 +288,12 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleHook(hook: Hook) {
   const n = hook.hook === "notification_pre_show" ? hook.subject.notification : undefined;
   if (n != null) {
     return notification(n);
   } else return "unchanged";
 }
-
 register({
   activate() {
     host.load(manifest);

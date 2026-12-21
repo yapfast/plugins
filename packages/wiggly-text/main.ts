@@ -1,31 +1,18 @@
+import { validIndex } from "../../kit/collections";
 import { register, type Batch, type Command } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  any as some,
-  as_bytes as asBytes,
-  as_str as asString,
-  chars as kitChars,
+  utf8Bytes as asBytes,
+  asString,
   chunks,
-  collect,
   contains,
-  equal,
-  filter as filterValue,
   find as findItem,
   hydrate,
-  is_empty as isEmpty,
-  items,
-  iter as sequence,
-  joinText,
-  len as lengthOf,
   lines,
-  map as mapValue,
-  match_indices as matchIndices,
-  matches,
-  position,
-  repeat,
+  findOccurrences as matchIndices,
+  findMatches as matches,
   split as splitText,
-  sum,
 } from "../../kit/helpers";
 import { Host, post } from "../../kit/host";
 import { DecorateRequest, Decoration, Mark, TextSwap, redecorate } from "../../kit/index";
@@ -40,16 +27,13 @@ export function syntaxes(x: string, y: string, circle: string) {
     ["<~", "~>", x],
     ["^~", "~^", y],
     [")~", "~(", circle],
-  ].map((item) => {
-    const open = item[0];
-    const close = item[1];
-    const style = item[2];
-    return Object.assign(new Syntax(), {
+  ].map(([open, close, style]) =>
+    Object.assign(new Syntax(), {
       open,
       close,
       style,
-    });
-  });
+    }),
+  );
 }
 
 /** Every span between a pair of delimiters, leftmost first, as the original reads them: the shortest text that isn't empty, and a close not followed by `_`. */
@@ -78,7 +62,11 @@ export function spans(body: string, nextSyntaxes: Syntax[]) {
       continue;
     }
     at = close + syntax.close.length;
-    out.push({ inner: body.slice(inner, close), whole: body.slice(start, at), style: syntax.style });
+    out.push({
+      inner: body.slice(inner, close),
+      whole: body.slice(start, at),
+      style: syntax.style,
+    });
   }
   return out;
 }
@@ -86,11 +74,11 @@ export function spans(body: string, nextSyntaxes: Syntax[]) {
 /** The plain runs of some text as marks can name them: cut at line breaks and markdown's characters, trimmed, 1 to 200 characters each. */
 export function runs(text: string) {
   const out = [];
-  for (const line of items(lines(text))) {
-    for (const piece of items(splitText(line, MARKDOWN))) {
-      const chars = collect(kitChars(piece));
-      for (const chunk of items(chunks(chars, MAX_CHARS))) {
-        const nextChunk = joinText(sequence(chunk));
+  for (const line of lines(text)) {
+    for (const piece of splitText(line, MARKDOWN)) {
+      const chars = Array.from(piece);
+      for (const chunk of chunks(chars, MAX_CHARS)) {
+        const nextChunk = chunk.join("");
         const chunk11 = nextChunk.trim();
         if (chunk11.length !== 0) {
           out.push(chunk11);
@@ -115,7 +103,7 @@ export function codeRanges(text: string) {
     while (at + run < bytes.length && bytes[at + run] === "`".charCodeAt(0)) {
       run += 1;
     }
-    const ticks = repeat("`", run);
+    const ticks = "`".repeat(run);
     const from = at + run;
     const found = findItem(text.slice(from), ticks);
     if (found != null) {
@@ -138,11 +126,11 @@ export function codeRanges(text: string) {
 /** Whether `whole` is also written inside code in `text`. */
 export function inCode(text: string, whole: string) {
   const code = codeRanges(text);
-  return some(matchIndices(text, whole), (item) => {
+  return matchIndices(text, whole).some((item) => {
     const [start, found] = item;
     return code.some((nextItem) => {
       const [from, to] = nextItem;
-      return start >= from && start + lengthOf(found) <= to;
+      return start >= from && start + found.length <= to;
     });
   });
 }
@@ -159,15 +147,13 @@ export function plan(body: string, raw: string, nextSyntaxes: Syntax[], hide: bo
   for (const span of found) {
     const pieces = runs(span.inner);
     const plain = pieces.length === 1 && pieces[0] === span.inner.trim();
-    if (plain && kitChars(span.whole).count() <= MAX_CHARS) {
+    if (plain && Array.from(span.whole).length <= MAX_CHARS) {
       const inner = pieces[0];
-      const inside = sum(
-        mapValue(
-          filterValue(sequence(found), (other) => other.inner.includes(inner)),
-          (other) => matches(other.inner, inner).count(),
-        ),
-      );
-      if (matches(body, inner).count() > inside) {
+      const inside = found
+        .filter((other) => other.inner.includes(inner))
+        .map((other) => matches(other.inner, inner).length)
+        .reduce((total, value) => total + value, 0);
+      if (matches(body, inner).length > inside) {
         push(span.whole, span.style, nextMarks);
         kept.push(true);
         continue;
@@ -183,12 +169,13 @@ export function plan(body: string, raw: string, nextSyntaxes: Syntax[], hide: bo
     const nextRaw = raw.length === 0 ? body : raw;
     const rawFound = spans(nextRaw, nextSyntaxes);
     for (const [index, span] of rawFound.entries()) {
-      const same = equal(rawFound.length, found.length)
-        ? index
-        : position(sequence(found), (other) => other.whole === span.whole);
+      const same =
+        rawFound.length === found.length
+          ? index
+          : validIndex(found.findIndex((other) => other.whole === span.whole));
       if (same == null) continue;
       if (kept[same] || span.inner.trim().length === 0 || inCode(nextRaw, span.whole)) continue;
-      const swap = TextSwap.create(asString(span.whole), asString(span.inner));
+      const swap = TextSwap.create(span.whole, span.inner);
       if (swaps.length < TextSwap.MAX && !contains(swaps, swap)) {
         swaps.push(swap);
       }
@@ -214,13 +201,13 @@ export function wrap(text: string, way: string) {
 
 /** The settings page: the original's line about the syntaxes over a style per syntax, then your own pair. */
 export function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = [uiLib.row([uiLib.muted("You can make text wiggle with the following syntaxes.")])];
   rows.push(
     ...uiLib.group("Syntaxes", [form(["x_style", "y_style", "circle_style", "hide_delimiters", "own"])]),
   );
   rows.push(...uiLib.group("Your own pair", [form(["custom_open", "custom_close", "custom_style"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 export class Syntax {
   open = "";
@@ -259,7 +246,7 @@ function decorate(request: DecorateRequest) {
   return Object.assign(new Decoration(), {
     marks: nextMarks,
     replace,
-  }).intoAnswer();
+  }).toAnswer();
 }
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
@@ -273,7 +260,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     rebuild();
   },
   input(input: Input) {
@@ -287,7 +274,7 @@ register({
   },
   command(command: Command) {
     const text = (asString(command.options.text) ?? "").trim();
-    if (isEmpty(text))
+    if (text.length === 0)
       return {
         failed: {
           message: "Write the words to make wiggly.",

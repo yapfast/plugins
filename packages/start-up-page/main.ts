@@ -3,7 +3,6 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { Host, appNowMs } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
-
 export const GIVE_UP_MS = 50_000;
 export const RETRY_MS = 2_000;
 export const SETTINGS_SECTIONS = [
@@ -22,7 +21,6 @@ export const SETTINGS_SECTIONS = [
   "plugins",
   "about",
 ];
-
 export function target(page: string, dm: string, server: string, channel: string, section: string) {
   function room(id: string, label: string) {
     const data = id.trim();
@@ -59,7 +57,6 @@ export function target(page: string, dm: string, server: string, channel: string
     return "Own";
   }
 }
-
 export function pageName(page: string) {
   if (page === "dm") return "your direct message";
   if (page === "server") return "your server";
@@ -70,7 +67,6 @@ export function pageName(page: string) {
   if (page === "settings") return "Settings";
   return "Friends";
 }
-
 export function firstText(value: Json) {
   const first = Array.isArray(value) ? value[0] : value;
   return typeof first === "string" ? first : "";
@@ -85,13 +81,11 @@ let began = 0;
 
 /** The sidebar's direct messages and groups: (room, name), for the page's drop-down. */
 let dms: [string, string][] = [];
-
 function say(words: string, icon: string) {
   if (host.boolean("notify")) {
-    uiLib.toast_icon(words, icon);
+    uiLib.toastIcon(words, icon);
   }
 }
-
 function readDms() {
   const reply = call("rooms.list", {
     limit: 1000,
@@ -140,10 +134,9 @@ function open() {
     say("Couldn't open the startup page", "close");
   }
 }
-
 function getPage() {
   readDms();
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Startup page", [form(["startup_page"])]);
   const startupPage = host.string("startup_page");
   if (startupPage === "dm") {
@@ -155,7 +148,7 @@ function getPage() {
         uiLib.setting(
           "Direct message or group",
           "Opens it when Yapfast starts. Only used when the startup page is Direct message or group.",
-          uiLib.picker_with_icons("dm", "Direct message or group", options, value),
+          uiLib.pickerWithIcons("dm", "Direct message or group", options, value),
         ),
       ]),
     );
@@ -167,31 +160,27 @@ function getPage() {
     rows.push(form(["settings_page"]));
   }
   rows.push(...uiLib.group("Notices", [form(["notify"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
     getPage();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "account_ready") {
     open();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "retry") {
     open();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     began = appNowMs();
     getPage();
     open();
@@ -203,10 +192,7 @@ register({
       const value = input.value;
       if (slot === "settings.page") {
         if (id === "dm") {
-          const match = dms.find((item) => {
-            const name = item[1];
-            return name === value;
-          });
+          const match = dms.find(([, name]) => name === value);
           if (match != null) {
             const room = match[0];
             const nextRoom = room;

@@ -1,12 +1,11 @@
 import type { Names } from "./query";
 import type { Rec } from "./model";
 import type { Json } from "@yapfast/sdk";
-import { as_str as asString, cmp } from "../../kit/helpers";
+import { compare } from "../../kit/helpers";
 import { Status, bareId, plainWords } from "./model";
 import { passes } from "./query";
 import { localText } from "./time";
 import * as ui from "../../kit/ui";
-
 export const TABS = ["Deleted", "Edited", "Ghost Pinged"];
 
 /** Rows and cells a tree's part counts for, as Yapfast caps them. */
@@ -15,7 +14,6 @@ export function nodes(value: Json): number {
   const own = Number("kind" in value || "cells" in value);
   return Object.values(value).reduce<number>((count, child) => count + nodes(child), own);
 }
-
 export const BUDGET = 232;
 
 /** The records of `tab` that pass the filter, in the order shown. */
@@ -23,18 +21,17 @@ export function matching(log: Rec[], tab: string, filter: string, newest: boolea
   const found = log.filter(
     (rec) => rec.status === tab && (filter.trim().length === 0 || passes(filter, rec, names)),
   );
-  found.sort((a, b) => cmp(a.at, b.at) || cmp(a.id, b.id));
+  found.sort((a, b) => compare(a.at, b.at) || compare(a.id, b.id));
   if (newest) {
     found.reverse();
   }
   return found;
 }
-
 export function entry(rec: Rec, index: number, view: View, selected: boolean, keptFiles: boolean) {
   const rows = [];
   const avatar = !rec.avatar?.length ? view.avatar(rec.author) : rec.avatar;
   const when = localText(rec.at, view.offset_minutes);
-  rows.push(ui.row([ui.list_choice(`row.${index}`, avatar, rec.name, when, true, selected)]));
+  rows.push(ui.row([ui.listChoice(`row.${index}`, avatar, rec.name, when, true, selected)]));
   if (view.tab === "Edited") {
     for (const edit of rec.edits) {
       rows.push(
@@ -65,11 +62,11 @@ export function entry(rec: Rec, index: number, view: View, selected: boolean, ke
       for (const [n, file] of rec.files.entries()) {
         const sub = file.kept != null ? "Saved" : "Not saved";
         const save = file.kept != null ? [ui.ghost(`save.${index}.${n}`, "Save")] : [];
-        rows.push(ui.row([ui.list_row("", file.name, sub, false, save)]));
+        rows.push(ui.row([ui.listRow("", file.name, sub, false, save)]));
       }
     } else {
-      const names = rec.files.map((file) => asString(file.name));
-      rows.push(ui.row([ui.icon_muted("file", names.join(", "))]));
+      const names = rec.files.map((file) => file.name);
+      rows.push(ui.row([ui.iconMuted("file", names.join(", "))]));
     }
   }
   if (selected) {
@@ -106,7 +103,7 @@ export function draw(log: Rec[], view: View) {
   if (log.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state("inbox", "Empty eh", "Deleted and edited messages show up here as they happen."),
+        ui.emptyState("inbox", "Empty eh", "Deleted and edited messages show up here as they happen."),
       ]),
     );
     if (view.filter.trim().length === 0) {
@@ -116,7 +113,7 @@ export function draw(log: Rec[], view: View) {
     const others = TABS.filter((tab) => tab !== tabWords);
     rows.push(
       ui.row([
-        ui.empty_state("search", `No results in ${tabWords}.`, `Maybe try ${others[0]} or ${others[1]}`),
+        ui.emptyState("search", `No results in ${tabWords}.`, `Maybe try ${others[0]} or ${others[1]}`),
       ]),
     );
   }
@@ -124,7 +121,7 @@ export function draw(log: Rec[], view: View) {
   let drawn = 0;
   for (const rec of found.slice(start).slice(0, Math.max(view.page, 1))) {
     const index = ids.length;
-    const selected = view.selected === asString(rec.id);
+    const selected = view.selected === rec.id;
     const part = entry(rec, index, view, selected, true);
     const cost = part.map(nodes).reduce((total, value) => total + value, 0);
     if (cost > budget) break;
@@ -137,18 +134,18 @@ export function draw(log: Rec[], view: View) {
   if (start > 0 || end < found.length) {
     const pager = [ui.muted(`Showing ${start + 1}–${end} of ${found.length}`)];
     if (start > 0) {
-      pager.push(ui.at_end(ui.small(ui.secondary("previous", "Previous"))));
+      pager.push(ui.atEnd(ui.small(ui.secondary("previous", "Previous"))));
     }
     if (end < found.length) {
-      pager.push(ui.at_end(ui.small(ui.secondary("more", "Load more"))));
+      pager.push(ui.atEnd(ui.small(ui.secondary("more", "Load more"))));
     }
     rows.push(ui.row(pager));
   }
   rows.push(
     ui.row([
       ui.small(ui.secondary("sort", view.newest ? "Sort Oldest First" : "Sort Newest First")),
-      ui.at_end(ui.enabled(ui.small(ui.danger("clear.visible", "Clear visible logs")), ids.length !== 0)),
-      ui.at_end(ui.small(ui.danger("clear.all", "Clear all logs"))),
+      ui.atEnd(ui.enabled(ui.small(ui.danger("clear.visible", "Clear visible logs")), ids.length !== 0)),
+      ui.atEnd(ui.small(ui.danger("clear.all", "Clear all logs"))),
     ]),
   );
   return {
@@ -199,7 +196,7 @@ export function confirm(body: string) {
   return ui.tree([
     ui.row([ui.title("Clear logs")]),
     ui.row([ui.text(body)]),
-    ui.dialog_buttons(["clear.cancel", "Cancel"], ["clear.confirm", "Clear"], "danger"),
+    ui.dialogButtons(["clear.cancel", "Cancel"], ["clear.confirm", "Clear"], "danger"),
   ]);
 }
 
@@ -207,7 +204,6 @@ export function confirm(body: string) {
 export function messageId(rec: Rec) {
   return bareId(rec.id);
 }
-
 export class View {
   tab = "Deleted";
   filter = "";
@@ -229,7 +225,6 @@ export class View {
   /** Whether a person's avatar is known (the log's own is used first). */
   avatar!: (id: string) => string;
 }
-
 export interface Drawn {
   tree: Json | undefined;
 

@@ -2,39 +2,32 @@ import { post, register, type Answer, type Hook, type Json } from "@yapfast/sdk"
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bool as asBoolean,
-  as_bytes as asBytes,
-  as_object as asObject,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_encode as base64Encode,
-  error as failure,
-  failed,
-  format,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_post as httpPost,
-  insert as insertItem,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  json,
+  asBoolean,
+  utf8Bytes as asBytes,
+  asObject,
+  asString,
+  asUnsigned,
+  encodeBase64 as base64Encode,
+  failure,
+  isFailure,
+  getField,
+  hasField,
+  httpPost,
+  parseJson as json,
   lines,
-  map as mapValue,
-  object,
-  ok_or_else as okOrElse,
-  otherwise,
-  parse as parseInteger,
-  reason as answerReason,
-  remove,
-  strip_prefix as stripPrefix,
-  to_le_bytes as toLeBytes,
-  to_string as toString,
-  trim_end_matches as trimEndMatches,
-  trim_matches as trimMatches,
-  wrapping_mul as wrappingMul,
+  isObject as object,
+  parseInteger,
+  answerReason,
+  stripPrefix,
+  toLittleEndian as toLeBytes,
+  stringify as toString,
+  trimEndMatches,
+  trimMatches,
+  setField,
+  removeField,
 } from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText, numericSetting } from "../../kit/host";
-import { url_encode as urlEncode } from "../../kit/text";
+import { urlEncode } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const VIDEO = ["mp4", "webm", "mov", "mkv", "avi", "m4v", "ogv", "wmv", "flv", "3gp", "mpeg", "mpg"];
 
@@ -45,7 +38,6 @@ export function linkIn(body: string, path: string) {
   const found = lookup(json(text), path);
   if (typeof found === "string") return found;
 }
-
 export function lookup(value: Json, path: string) {
   let current = value;
   for (const part of path.split(/[.\[\]]/).filter(Boolean)) {
@@ -60,12 +52,10 @@ export function lookup(value: Json, path: string) {
   }
   return current;
 }
-
 export function extension(name: string) {
   const dot = name.lastIndexOf(".");
   return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
 }
-
 export function allowed(list: string, name: string) {
   const wanted = list
     .toLowerCase()
@@ -74,7 +64,6 @@ export function allowed(list: string, name: string) {
     .filter(Boolean);
   return !wanted.length || wanted.includes(extension(name));
 }
-
 export function sharexTemplate(template: string, text: string, value: Json) {
   return template
     .trim()
@@ -86,10 +75,9 @@ export function sharexTemplate(template: string, text: string, value: Json) {
       return typeof found === "string" ? found : JSON.stringify(found);
     });
 }
-
 export function sharexConfig(text: string) {
   const config = json(text.trim());
-  if (failed(config)) return failure("Invalid ShareX JSON");
+  if (isFailure(config)) return failure("Invalid ShareX JSON");
   if (!object(config)) return failure("ShareX config must be a JSON object");
   if (typeof config.RequestURL !== "string" || !config.RequestURL.trim())
     return failure("ShareX RequestURL is required");
@@ -123,17 +111,30 @@ export function answerLink(heldService: string, status: number, body: string, pa
   }
   const none = () => "No URL returned from upload";
   const string = (nextPath: string) => asString(lookup(value, nextPath)) || undefined;
-  if (heldService === "zipline") return okOrElse(string("files.0.url"), none);
-  if (heldService === "nest") return okOrElse(string("fileURL"), none);
+  if (heldService === "zipline")
+    return (
+      string("files.0.url") ?? {
+        failure: none(),
+      }
+    );
+  if (heldService === "nest")
+    return (
+      string("fileURL") ?? {
+        failure: none(),
+      }
+    );
   if (heldService === "ezhost") {
     if (asBoolean(value?.success) !== true) return failure(string("error") ?? "Upload failed");
-    return okOrElse(string("imageUrl") ?? string("rawUrl"), none);
+    return (
+      string("imageUrl") ??
+      string("rawUrl") ?? {
+        failure: none(),
+      }
+    );
   } else if (heldService === "gofile") {
     if (asString(value?.status) !== "ok") return failure(string("error") ?? "Upload failed");
-    return okOrElse(
-      string("data.downloadPage") ?? mapValue(string("data.code"), (code) => `https://gofile.io/d/${code}`),
-      none,
-    );
+    const code = string("data.code");
+    return string("data.downloadPage") ?? (code == null ? failure(none()) : `https://gofile.io/d/${code}`);
   } else if (heldService === "tmpfiles") {
     const url = string("data.url");
     if (value?.status !== "success" || !url) return failure(none());
@@ -149,11 +150,19 @@ export function answerLink(heldService: string, status: number, body: string, pa
       return failure(none());
     }
   } else if (heldService === "pixelvault") {
-    return okOrElse(string("resource") ?? string("url") ?? (text.length !== 0 ? text : undefined), none);
+    return (
+      string("resource") ??
+      string("url") ??
+      (text.length !== 0 ? text : undefined) ?? {
+        failure: none(),
+      }
+    );
   } else if (heldService === "pixeldrain") {
-    return okOrElse(
-      mapValue(string("id"), (id) => `https://pixeldrain.com/u/${id}`),
-      () => otherwise(string("message"), none),
+    const matchedId = string("id");
+    return (
+      (matchedId == null ? undefined : `https://pixeldrain.com/u/${matchedId}`) ?? {
+        failure: string("message") ?? none(),
+      }
     );
   } else if (heldService === "sharex") {
     const configured = sharexTemplate(asString(getField(sharex, "URL")) ?? "", text, value);
@@ -164,12 +173,20 @@ export function answerLink(heldService: string, status: number, body: string, pa
       fallback = text;
     }
     const url = configured.trim().length === 0 ? fallback : configured.trim();
-    if (isEmpty(url)) return failure("No URL returned from ShareX uploader");
+    if (url.length === 0) return failure("No URL returned from ShareX uploader");
     return url;
   } else if (heldService === "custom") {
-    return okOrElse(linkIn(body, path), none);
+    return (
+      linkIn(body, path) ?? {
+        failure: none(),
+      }
+    );
   } else {
-    return okOrElse(text.length !== 0 ? (lines(text).next() ?? text).trim() : undefined, none);
+    return (
+      (text.length !== 0 ? (lines(text)[0] ?? text).trim() : undefined) ?? {
+        failure: none(),
+      }
+    );
   }
 }
 
@@ -179,7 +196,6 @@ export function dress(link: string, stripQuery: boolean, embedProxy: boolean) {
   const file = url.split(/[?#]/, 1)[0].split("/").at(-1) ?? "";
   return embedProxy && VIDEO.includes(extension(file)) ? "https://discord.nfp.is/?v=" + urlEncode(url) : url;
 }
-
 export function basic(user: string, password: string) {
   return `Basic ${base64Encode(asBytes(`${user}:${password}`))}`;
 }
@@ -190,11 +206,12 @@ export function binName(now: number, upload: number, name: string) {
   for (const bytes of [toLeBytes(now), toLeBytes(upload), asBytes(name)])
     for (const byte of bytes) {
       hash ^= Number(byte);
-      hash = wrappingMul(hash, 0x0100_0000_01b3);
+      hash = Math.imul(hash, 0x0100_0000_01b3) >>> 0;
     }
-  return `${format(hash & 0xffff_ffff_ffff, "012x")}`;
+  return `${Number(hash & 0xffff_ffff_ffff)
+    .toString(16)
+    .padStart(12, "0")}`;
 }
-
 export type Held = {
   name: string;
   sent_as: string;
@@ -204,11 +221,9 @@ export type Held = {
   /** A WebDAV file's path under the account, for its share. */
   webdav_path: string;
 };
-
 const host = new Host();
 /** Files held, by upload number. */
 const currentHeld: Record<string, Held> = Object.create(null);
-
 function settingText(key: string) {
   return host.string(key).trim();
 }
@@ -296,7 +311,7 @@ function uploadRequest(upload: number, held: Held) {
     return request;
   } else if (service === "sharex") {
     const config = sharexConfig(host.string("sharex_config"));
-    if (failed(config)) return config;
+    if (isFailure(config)) return config;
     const url = config.RequestURL.trim();
     const fill = (value: unknown) =>
       toString(value).replaceAll("$filename$", name).replaceAll("{filename}", name);
@@ -327,7 +342,8 @@ function uploadRequest(upload: number, held: Held) {
       if (
         !(
           key.toLowerCase() === "content-type".toLowerCase() &&
-          matchesValue(nextRequest.body_upload, (body) => body.form != null)
+          nextRequest.body_upload != null &&
+          nextRequest.body_upload.form != null
         )
       ) {
         nextRequest = nextRequest.withHeader(key, value);
@@ -338,8 +354,8 @@ function uploadRequest(upload: number, held: Held) {
     const base = settingText("webdav_url");
     if (!base.startsWith("https://")) return failure(configure());
     const dir = trimMatches(settingText("webdav_directory"), "/");
-    held.webdav_path = isEmpty(dir) ? name : `${dir}/${name}`;
-    const encodedDir = isEmpty(dir) ? "" : dir.split("/").map(urlEncode).join("/") + "/";
+    held.webdav_path = dir.length === 0 ? name : `${dir}/${name}`;
+    const encodedDir = dir.length === 0 ? "" : dir.split("/").map(urlEncode).join("/") + "/";
     const url = `${trimEndMatches(base, "/")}/${encodedDir}${encoded}`;
     held.known = url;
     let request = raw("PUT", url).withHeader("Content-Type", "application/octet-stream");
@@ -380,21 +396,20 @@ function webdavShare(upload: number, held: Held) {
   if (user.length !== 0 && password.length !== 0) {
     request = request.withHeader("Authorization", basic(user, password));
   }
-  insertItem(currentHeld, upload, held);
+  setField(currentHeld, upload, held);
   const answer = host.ask("http.fetch", request, `share:${upload}`);
   if (answer != null) {
     shared(upload, answer);
   }
   return true;
 }
-
 function shared(upload: number, answer: Answer) {
-  const held = remove(currentHeld, upload) ?? "";
+  const held = removeField(currentHeld, upload) ?? "";
   const base = settingText("webdav_url");
   const origin = base.split("/", 3).join("/");
   let link;
   const response = httpBodyText(answer);
-  if (!failed(response) && response[0] >= 200 && response[0] < 300) {
+  if (!isFailure(response) && response[0] >= 200 && response[0] < 300) {
     const [, body] = response;
     const value = json(body) ?? null;
     const candidate = asString(value?.ocs?.data?.token) || undefined;
@@ -415,21 +430,20 @@ function shared(upload: number, answer: Answer) {
     } else {
       link = failure("Failed to create public share: no token in response");
     }
-  } else if (!failed(response)) {
+  } else if (!isFailure(response)) {
     const status = response[0];
     link = failure(`Failed to create public share: ${status}`);
-  } else if (failed(response)) {
+  } else if (isFailure(response)) {
     const why = response.failure;
     link = failure(`Failed to create public share: ${why}`);
   }
   finish(upload, held, link ?? failure("Failed to create public share"));
 }
-
 function uploaded(upload: number, answer: Answer) {
-  const held = remove(currentHeld, upload) ?? "";
+  const held = removeField(currentHeld, upload) ?? "";
   let result;
   const response = httpBodyText(answer);
-  if (!failed(response)) {
+  if (!isFailure(response)) {
     const [status, body] = response;
     if (held.service === "webdav" && status >= 200 && status < 300) {
       if (host.string("webdav_server") !== "generic" && webdavShare(upload, held)) return;
@@ -440,15 +454,23 @@ function uploaded(upload: number, answer: Answer) {
       const sharex = sharexConfig(host.string("sharex_config")) ?? null;
       result = answerLink(held.service, status, body, host.string("path"), sharex);
     }
-  } else if (failed(response)) {
+  } else if (isFailure(response)) {
     const why = response.failure;
     result = failure(why);
   }
   finish(upload, held, result);
 }
 /** The link into the message (or the clipboard), or the file to Discord. */
-function finish(upload: number, held: Held, result: string | { failure: string }) {
-  if (!failed(result)) {
+function finish(
+  upload: number,
+  held: Held,
+  result:
+    | string
+    | {
+        failure: string;
+      },
+) {
+  if (!isFailure(result)) {
     const nextLink = dress(result, host.boolean("strip_query"), host.boolean("embed_proxy"));
     const copy = host.boolean("auto_copy");
     if (copy) {
@@ -474,7 +496,7 @@ function finish(upload: number, held: Held, result: string | { failure: string }
       });
       ui.toast(copy ? "Upload successful, URL copied to clipboard" : "Upload successful");
     }
-  } else if (failed(result)) {
+  } else if (isFailure(result)) {
     const why = result.failure;
     ui.toast(`Upload failed: ${why}; ${held.name} goes to Discord as usual`);
     post("uploads.finish", {
@@ -485,7 +507,7 @@ function finish(upload: number, held: Held, result: string | { failure: string }
 }
 /** The page: Equicord's groups (Upload Service with the chosen host's own settings, Upload Behavior, Discord Integration). */
 function onPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Upload service", [
     form([
       "service",
@@ -532,9 +554,8 @@ function onPage() {
     ]),
   );
   rows.push(...ui.group("Discord integration", [form(["when", "over_mb", "allowed_types"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -549,9 +570,9 @@ register({
       onPage();
     } else if (id === "sharex.check") {
       const sharexConfigResult = sharexConfig(host.string("sharex_config"));
-      if (!failed(sharexConfigResult)) {
+      if (!isFailure(sharexConfigResult)) {
         ui.toast("ShareX config is valid");
-      } else if (failed(sharexConfigResult)) {
+      } else if (isFailure(sharexConfigResult)) {
         const why = sharexConfigResult.failure;
         ui.toast(why);
       }
@@ -572,7 +593,7 @@ register({
       sentAs = attachment.name;
     } else {
       const ext = extension(attachment.name);
-      if (isEmpty(ext)) {
+      if (ext.length === 0) {
         sentAs = "upload";
       } else {
         sentAs = `upload.${ext}`;
@@ -586,14 +607,14 @@ register({
       service: host.string("service"),
     };
     const nextRequest = uploadRequest(attachment.upload, held);
-    if (failed(nextRequest)) {
+    if (isFailure(nextRequest)) {
       ui.toast(nextRequest.failure);
       return "unchanged";
     }
-    insertItem(currentHeld, attachment.upload, held);
+    setField(currentHeld, attachment.upload, held);
     const answer = host.ask("http.fetch", nextRequest, `upload:${attachment.upload}`);
     if (answer != null) {
-      remove(currentHeld, attachment.upload);
+      delete currentHeld[attachment.upload];
       if (hasField(answer, "denied") || hasField(answer, "error")) {
         const reason = answerReason(answer);
         ui.toast(`Upload failed: ${reason}`);

@@ -1,3 +1,5 @@
+import { parseDiscordTime, localDateTime } from "../../kit/calendar";
+import { encodeUtf8 } from "@yapfast/sdk";
 import {
   post,
   register,
@@ -10,27 +12,22 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_bytes as utf8Bytes,
-  as_i64 as asInteger,
-  as_str as asString,
-  bytes,
+  asArray,
+  utf8Bytes,
+  asInteger,
+  asString,
   clamp,
   dedup,
-  get as getField,
-  insert,
-  is_some_and as matchesValue,
+  getField,
   replace as replaceText,
-  retain,
-  strip_prefix as stripPrefix,
+  filterInPlace,
+  stripPrefix,
   trim,
-  wrapping_mul as wrappingMul,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const SECTIONS = [
   [
     "New devices",
@@ -49,60 +46,7 @@ export const SECTIONS = [
   ["Requests", ["min_gap"]],
 ];
 export const MOST_SEPARATE = 3;
-
 export const REFRESH_GAP = 10;
-
-export function daysFromCivil(y: number, m: number, d: number) {
-  const y1 = m <= 2 ? y - 1 : y;
-  const era = Math.floor(y1 / 400);
-  const yoe = y1 - era * 400;
-  const doy = Math.trunc((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1;
-  const doe = yoe * 365 + Math.trunc(yoe / 4) - Math.trunc(yoe / 100) + doy;
-  return era * 146_097 + doe - 719_468;
-}
-
-export function civilFromDays(z: number) {
-  const z2 = z + 719_468;
-  const era = Math.floor(z2 / 146_097);
-  const doe = z2 - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const d = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const m3 = mp < 10 ? mp + 3 : mp - 9;
-  return [yoe + era * 400 + Number(m3 <= 2), m3, d];
-}
-
-/** Discord's ISO 8601 time (`2026-11-20T10:00:00.123000+00:00`, `...Z`) as Unix milliseconds. */
-export function parseIso(text: string) {
-  const match =
-    /^(\d+)-(\d+)-(\d+)[T ](\d+)(?::(\d+)(?::(\d+)(?:\.(\d*))?)?)?(?:[Zz]|([+-])(\d\d):?(\d\d))?$/.exec(
-      text.trim(),
-    );
-  if (!match) return;
-  const [, year, month, day, hour, minute = "0", second = "0", fraction = "", sign, zh = "0", zm = "0"] =
-    match;
-  const offset = (sign === "-" ? -1 : 1) * (Number(zh) * 60 + Number(zm));
-  const days = daysFromCivil(Number(year), Number(month), Number(day));
-  const seconds = days * 86400 + Number(hour) * 3600 + (Number(minute) - offset) * 60 + Number(second);
-  return seconds * 1000 + Number(fraction.padEnd(3, "0").slice(0, 3));
-}
-export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** `at` as the local date and time: `Nov 20, 2026, 10:00:00` (24-hour) or `Nov 20, 2026, 10:00:00 AM`. */
-export function exact(at: number, offsetMinutes: number, twelve: boolean) {
-  const seconds = Math.trunc(at / 1000) + offsetMinutes * 60;
-  const [year, month, date] = civilFromDays(Math.floor(seconds / 86400));
-  const day = ((seconds % 86400) + 86400) % 86400;
-  const hour = Math.floor(day / 3600);
-  const two = (n: number) => String(n).padStart(2, "0");
-  const time = `${two(Math.floor(day / 60) % 60)}:${two(day % 60)}`;
-  const label = `${MONTHS[month - 1]} ${date}, ${year}`;
-  if (!twelve) return `${label}, ${two(hour)}:${time}`;
-  return `${label}, ${hour % 12 || 12}:${time} ${hour < 12 ? "AM" : "PM"}`;
-}
 
 /** How long before `now` `at` was, in words. */
 export function ago(at: number, now: number) {
@@ -131,7 +75,6 @@ export function fillWords(template: string, session: Session, name: string) {
     name,
   );
 }
-
 export function tidy(text: string) {
   const parts = text
     .split(" \u{b7} ")
@@ -173,26 +116,25 @@ export function osTone(os: string) {
   if (os === "Horizon OS") return "link";
   return "muted";
 }
-
 export function hex(text: string) {
   if (text.length <= 24) return utf8Bytes(text).toHex();
   let hash = 0xcbf2_9ce4_8422_2325;
-  for (const byte of bytes(text)) {
+  for (const byte of encodeUtf8(text)) {
     hash ^= Number(byte);
-    hash = wrappingMul(hash, 0x0100_0000_01b3);
+    hash = Math.imul(hash, 0x0100_0000_01b3) >>> 0;
   }
   return `${hash.toString(16).padStart(16, "0")}`;
 }
-
 export function readSessions(value: Json) {
   return (asArray(value) ?? [])
     .map((row) => {
       const text = (key: string) => (asString(row[key]) ?? "").trim();
       const idHash = asString(row?.id_hash);
       if (idHash == null) return;
+      const last_used = asString(row?.last_used);
       return {
         id: idHash,
-        last_used: andThen(asString(row?.last_used), parseIso),
+        last_used: last_used == null ? undefined : parseDiscordTime(last_used),
         os: text("os"),
         platform: text("platform"),
         location: text("location"),
@@ -200,7 +142,6 @@ export function readSessions(value: Json) {
     })
     .filter((value) => value != null);
 }
-
 export type Session = {
   id: string;
   last_used: number | undefined;
@@ -208,12 +149,10 @@ export type Session = {
   platform: string;
   location: string;
 };
-
 export class Saved {
   name = "";
   new = false;
 }
-
 const host = new Host();
 let currentList: Session[] = [];
 let currentSaved: Record<string, Saved> = Object.create(null);
@@ -230,7 +169,6 @@ let renaming: string | undefined;
 let draft = "";
 let armed: number | undefined;
 let dialogOpen = false;
-
 function load() {
   if (loaded) return;
   loaded = true;
@@ -240,11 +178,13 @@ function load() {
     currentSaved = Object.create(null);
     for (const id of Object.keys(map)) {
       const value = map[id];
-      currentSaved[id] = { name: asString(value?.name) ?? "", new: value?.new === true };
+      currentSaved[id] = {
+        name: asString(value?.name) ?? "",
+        new: value?.new === true,
+      };
     }
   }
 }
-
 function saveSessions() {
   const map = Object.fromEntries(
     Object.entries(currentSaved).map(([id, s]) => [
@@ -258,7 +198,6 @@ function saveSessions() {
   putStored(host, "sessions", map);
   known = true;
 }
-
 function nameOf(session: Session) {
   const own = currentSaved[session.id]?.name.trim() ?? "";
   if (!own?.length) {
@@ -281,7 +220,6 @@ function withLook(force: boolean) {
     handleReply("sessions", answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "locale") {
     if (answer !== "unsupported" && "ok" in answer) {
@@ -310,7 +248,7 @@ function seen(list: Session[]) {
   const fresh = [];
   for (const session of list) {
     if (!Object.hasOwn(currentSaved, session.id)) {
-      insert(
+      setField(
         currentSaved,
         session.id,
         Object.assign(new Saved(), {
@@ -322,7 +260,7 @@ function seen(list: Session[]) {
     }
   }
   if (host.boolean("forget_gone") && list.length !== 0) {
-    retain(currentSaved, (id, item) => list.some((s) => s.id === id));
+    filterInPlace(currentSaved, (id, item) => list.some((s) => s.id === id));
   }
   currentList = list;
   saveSessions();
@@ -330,7 +268,6 @@ function seen(list: Session[]) {
     tell(fresh);
   }
 }
-
 function tell(fresh: Session[]) {
   if (fresh.length === 0) return;
   let words;
@@ -351,22 +288,21 @@ function tell(fresh: Session[]) {
       });
     }
     if (how !== "system") {
-      ui.toast_full(text, "shield", undefined, "new-session");
+      ui.toastFull(text, "shield", undefined, "new-session");
     }
   }
 }
-
 function deviceRows(rename: boolean) {
   const rows = [];
   const message = failed;
   if (message != null) {
-    rows.push(ui.row([ui.empty_state("shield", "Couldn't read your devices", message)]));
+    rows.push(ui.row([ui.emptyState("shield", "Couldn't read your devices", message)]));
   } else if (currentList.length === 0) {
     const [title, text] =
       waiting || fetchedAt === 0
         ? ["Looking at your devices", "This takes a moment."]
         : ["No devices", "Discord listed none."];
-    rows.push(ui.row([ui.empty_state("shield", title, text)]));
+    rows.push(ui.row([ui.emptyState("shield", title, text)]));
   }
   const now = appNowMs();
   const twelve = host.string("clock") === "12h";
@@ -374,19 +310,19 @@ function deviceRows(rename: boolean) {
   const showNew = host.boolean("show_new");
   for (const session of currentList) {
     const saved = currentSaved[session.id];
-    const isNew = showNew && (matchesValue(saved, (s) => s.new) || currentFresh.includes(session.id));
+    const isNew = showNew && ((saved?.new ?? false) || currentFresh.includes(session.id));
     const head = [];
     if (host.boolean("show_icons")) {
       head.push(ui.glyph(platformIcon(session.platform), osTone(session.os)));
     }
     head.push(ui.heading(nameOf(session)));
     if (isNew) {
-      head.push(ui.solid_badge("NEW", "danger"));
+      head.push(ui.solidBadge("NEW", "danger"));
     }
     if (rename) {
       const button = ui.small(ui.secondary(`rename.${hex(session.id)}`, "Rename"));
       button.icon = "pencil";
-      head.push(ui.at_end(button));
+      head.push(ui.atEnd(button));
     }
     rows.push(ui.row(head));
     const line = [];
@@ -394,7 +330,7 @@ function deviceRows(rename: boolean) {
     if (host.boolean("show_location") && session.location.length !== 0) {
       place = session.location;
     }
-    if (matchesValue(currentSaved[session.id], (nextSaved) => !!nextSaved.name.trim()?.length)) {
+    if (currentSaved[session.id] != null && !!currentSaved[session.id].name.trim()?.length) {
       place = tidy(`${place} · ${session.os} · ${session.platform}`);
     }
     if (place.length !== 0) {
@@ -403,7 +339,7 @@ function deviceRows(rename: boolean) {
     const at = session.last_used;
     if (at != null) {
       const relative = ago(at, now);
-      const full = exact(at, offset, twelve);
+      const full = localDateTime(at, offset, twelve);
       const shown = style === "exact" ? full : relative;
       const tip = style === "exact" || style === "relative" ? undefined : full;
       const cell = ui.muted(`· ${shown}`);
@@ -415,13 +351,11 @@ function deviceRows(rename: boolean) {
   }
   return rows;
 }
-
 function refreshButton() {
   const button = ui.small(ui.secondary("refresh", "Refresh"));
   button.icon = "refresh";
   return button;
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -430,26 +364,23 @@ function page() {
       ),
     ]),
   ];
-  rows.push(ui.row([ui.caption(`Devices · ${currentList.length}`), ui.at_end(refreshButton())]));
+  rows.push(ui.row([ui.caption(`Devices · ${currentList.length}`), ui.atEnd(refreshButton())]));
   rows.push(...deviceRows(true));
   rows.push(...formSections(SECTIONS));
   return ui.tree(rows);
 }
-
 function draw() {
-  ui.set_slot("settings.page", page());
+  ui.setSlot("settings.page", page());
   if (dialogOpen) {
     listDialog();
   }
 }
-
 function listDialog() {
   const rows = [ui.row([ui.title("Devices")])];
-  rows.push(ui.row([ui.caption(`Devices · ${currentList.length}`), ui.at_end(refreshButton())]));
+  rows.push(ui.row([ui.caption(`Devices · ${currentList.length}`), ui.atEnd(refreshButton())]));
   rows.push(...deviceRows(true));
   ui.dialog(ui.tree(rows));
 }
-
 function renameDialog(session: Session) {
   const fallback = tidy(fillWords(host.string("default_name"), session, ""));
   const rows = [
@@ -457,7 +388,7 @@ function renameDialog(session: Session) {
     ui.row([ui.muted("New device name")]),
     ui.row([ui.input("name", fallback, draft)]),
     ui.row([ui.ghost("reset", "Reset name")]),
-    ui.dialog_buttons(["cancel", "Cancel"], ["save", "Save"], "primary"),
+    ui.dialogButtons(["cancel", "Cancel"], ["save", "Save"], "primary"),
   ];
   ui.dialog(ui.tree(rows));
 }
@@ -465,14 +396,8 @@ function renameDialog(session: Session) {
 function viewed() {
   load();
   currentFresh = Object.entries(currentSaved)
-    .filter((item) => {
-      const s = item[1];
-      return s.new;
-    })
-    .map((item) => {
-      const id = item[0];
-      return id;
-    });
+    .filter(([, s]) => s.new)
+    .map(([id]) => id);
   let changed = false;
   for (const saved of Object.values(currentSaved)) {
     changed ||= saved.new;
@@ -482,7 +407,6 @@ function viewed() {
     saveSessions();
   }
 }
-
 function arm() {
   const wanted = host.boolean("background_check")
     ? Math.trunc(clamp(integerSetting(host, "check_interval"), 1, 1440)) * 60_000
@@ -501,7 +425,6 @@ function arm() {
   }
   armed = wanted;
 }
-
 function renameFrom(hexed: string) {
   const session = currentList.find((s) => hex(s.id) === hexed);
   if (session == null) return;
@@ -510,7 +433,6 @@ function renameFrom(hexed: string) {
   renaming = session.id;
   renameDialog(session);
 }
-
 function finishRename(save: boolean, reset: boolean) {
   const id = renaming;
   renaming = undefined;
@@ -525,15 +447,13 @@ function finishRename(save: boolean, reset: boolean) {
   if (dialogOpen) {
     listDialog();
   } else {
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
   }
   drawPageOnly();
 }
-
 function drawPageOnly() {
-  ui.set_slot("settings.page", page());
+  ui.setSlot("settings.page", page());
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   const touched = answers.touched();
@@ -545,13 +465,11 @@ function handleResults(batch: Batch) {
     draw();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "check") {
     withLook(false);
   }
 }
-
 function handleCommand(): Reply {
   dialogOpen = true;
   viewed();
@@ -559,7 +477,6 @@ function handleCommand(): Reply {
   listDialog();
   return "none";
 }
-
 register({
   activate(activation: Activation) {
     host.load(manifest);

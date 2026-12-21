@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.google-that",
   "name": "Google That",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A /googlethat command that sends a search link for what you type, to the search engine you pick or one of your own, as a bare link, one that shows no preview, or a named link. A port of Equicord's GoogleThat.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

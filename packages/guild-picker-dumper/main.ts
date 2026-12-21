@@ -3,40 +3,30 @@ import { GIF8, RIFF, WEBP } from "../../kit/markers";
 import { register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
-  discord_emoji_url as discordEmojiUrl,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
+  discordEmojiUrl,
   equal,
-  front,
-  get as getField,
-  get_mut as getMutableField,
-  has as hasField,
-  insert,
-  into_bytes as intoBytes,
-  is_ascii_whitespace as isAsciiWhitespace,
-  is_control as isControl,
-  is_empty as isEmpty,
-  items as entriesOf,
-  json_to_string_pretty as jsonToStringPretty,
-  len as lengthOf,
-  map as mapValue,
-  push_back as pushBack,
-  range,
-  reason as answerReason,
-  remove,
-  rsplit_once as rsplitOnce,
-  starts_with as startsWith,
-  timers_after as timersAfter,
-  trim_start_matches as trimStartMatches,
+  getField,
+  hasField,
+  isAsciiWhitespace,
+  isControl,
+  isEmpty,
+  answerReason,
+  splitLast as rsplitOnce,
+  startsWith,
+  after as timersAfter,
+  trimStartMatches,
+  addUnique,
+  utf8Bytes,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 import { Zip } from "./zip";
 export const PER_CALL = 6;
@@ -65,7 +55,7 @@ export function clean(name: string) {
     })
     .join("");
   const nextCleaned = trimStartMatches(cleaned.trim(), ".");
-  if (isEmpty(nextCleaned)) return "unnamed";
+  if (nextCleaned.length === 0) return "unnamed";
   return nextCleaned;
 }
 
@@ -132,8 +122,7 @@ export function sniff(bytes: number[] | Uint8Array) {
   if (startsWith(bytes, [137, 80, 78, 71, 13, 10, 26, 10])) return "png";
   if (startsWith(bytes, GIF8)) return "gif";
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return "jpg";
-  if (lengthOf(bytes) > 12 && equal(bytes.slice(0, 4), RIFF) && equal(bytes.slice(8, 12), WEBP))
-    return "webp";
+  if (bytes.length > 12 && equal(bytes.slice(0, 4), RIFF) && equal(bytes.slice(8, 12), WEBP)) return "webp";
   if (bytes.find((b) => !isAsciiWhitespace(b)) === "{".charCodeAt(0)) return "json";
 }
 
@@ -153,11 +142,11 @@ export function fileName(item: Item, ext: string, naming: string) {
 
 /** `name` made unique among `used`: `a.png`, then `a_2.png`. */
 export function unique(name: string, used: string[]) {
-  if (insert(used, name)) return name;
+  if (addUnique(used, name)) return name;
   const [stem, ext] = rsplitOnce(name, ".") ?? [name, ""];
-  for (const n of entriesOf(range(2, undefined))) {
-    const candidate = isEmpty(ext) ? `${stem}_${n}` : `${stem}_${n}.${ext}`;
-    if (insert(used, candidate)) return candidate;
+  for (let n = 2; ; n++) {
+    const candidate = ext.length === 0 ? `${stem}_${n}` : `${stem}_${n}.${ext}`;
+    if (addUnique(used, candidate)) return candidate;
   }
   throw Error("unexpected state");
 }
@@ -167,11 +156,9 @@ export const SECTIONS = [
   ["Emoji", ["emoji_size", "unavailable"]],
   ["Stickers", ["apng_ext", "lottie"]],
 ];
-
 export function drawPage() {
   showForm(undefined, SECTIONS);
 }
-
 export type Item = {
   kind: string;
   id: string;
@@ -182,12 +169,10 @@ export type Item = {
   /** A sticker's format: 1 PNG, 2 APNG, 3 Lottie, 4 GIF. */
   format: number;
 };
-
 export type Out = {
   name: string;
   bytes: number[] | Uint8Array;
 };
-
 const host = new Host();
 let servers: [string, string][] = [];
 let currentServer = "";
@@ -209,26 +194,12 @@ let finished = false;
 let running = false;
 let currentShown = false;
 let status = "";
-
 function ask(method: string, payload: Json, tag: string) {
   return host.ask(method, payload, tag);
 }
-
 function serverName() {
-  return (
-    mapValue(
-      servers.find((item) => {
-        const id = item[0];
-        return id === currentServer;
-      }),
-      (item) => {
-        const name = item[1];
-        return name;
-      },
-    ) ?? `server-${currentServer}`
-  );
+  return servers.find(([id]) => id === currentServer)?.[1] ?? `server-${currentServer}`;
 }
-
 function start(server: string, action: string) {
   if (running && !finished) {
     currentShown = true;
@@ -277,14 +248,12 @@ function start(server: string, action: string) {
     }
   }
 }
-
 function kindsWord() {
   const mode = what;
   if (mode === "emojis") return "emojis";
   if (mode === "stickers") return "stickers";
   return "emojis-and-stickers";
 }
-
 function readDetails(value: Json) {
   const emojis = what !== "stickers";
   const stickers = what !== "emojis";
@@ -322,9 +291,8 @@ function pump() {
   }
   draw();
 }
-
 function readCurrent() {
-  const item = getMutableField(currentItems, currentNext);
+  const item = currentItems[currentNext];
   if (item == null) return;
   if (isEmpty(item.tries)) {
     const name = item.name;
@@ -332,7 +300,7 @@ function readCurrent() {
     currentNext += 1;
     return;
   }
-  const url = remove(item.tries, 0);
+  const url = item.tries.shift()!;
   currentUrl = url;
   reading = true;
   const answer = ask(
@@ -346,19 +314,19 @@ function readCurrent() {
     got(answer);
   }
 }
-
 function got(answer: Answer) {
   reading = false;
   let bytes;
   if (answer !== "unsupported" && "ok" in answer) {
     const value = answer.ok;
-    bytes = andThen(asString(getField(value, "bytes_base64")), base64Decode);
+    const bytesBase64 = asString(getField(value, "bytes_base64"));
+    bytes = bytesBase64 == null ? undefined : base64Decode(bytesBase64);
   } else {
     bytes = undefined;
   }
   const snapshot = currentItems[currentNext];
   if (snapshot == null) return;
-  const sniffed = andThen(bytes, sniff);
+  const sniffed = bytes == null ? undefined : sniff(bytes);
   const entry = [bytes, sniffed] as const;
   if (!(entry[0] != null && entry[1] != null)) {
     if (currentItems[currentNext].tries.length === 0) {
@@ -383,7 +351,6 @@ function got(answer: Answer) {
   }
   put(name, snapshot.kind, nextBytes);
 }
-
 function partBytes() {
   return Math.trunc(Math.min(740, Math.max(64, integerSetting(host, "part_kb")))) << 10;
 }
@@ -392,7 +359,7 @@ function put(name: string, kind: string, bytes: number[] | Uint8Array) {
   const zipped = host.string("packing") !== "files";
   if (!zipped) {
     const uniqueName = unique(name, currentUsed);
-    pushBack(ready, {
+    ready.push({
       name: uniqueName,
       bytes,
     });
@@ -410,13 +377,12 @@ function put(name: string, kind: string, bytes: number[] | Uint8Array) {
   const most = partBytes();
   const nextZip = currentZip;
   if (nextZip != null) {
-    if (!nextZip.isEmpty() && nextZip.sizeWith(nextName, lengthOf(bytes)) > most) {
+    if (!nextZip.isEmpty() && nextZip.sizeWith(nextName, bytes.length) > most) {
       closePart();
     }
   }
   (currentZip ??= new Zip(appNowMs())).add(nextName, bytes);
 }
-
 function closePart() {
   const zip = currentZip;
   currentZip = undefined;
@@ -425,34 +391,36 @@ function closePart() {
   parts += 1;
   const base = `${clean(serverName())}-${kindsWord()}`;
   const name = parts === 1 ? `${base}.zip` : `${base}-${parts}.zip`;
-  pushBack(ready, {
+  ready.push({
     name,
     bytes: zip.finish(),
   });
 }
-
 function finish() {
   finished = true;
   if (listed.length !== 0) {
     const list =
-      jsonToStringPretty({
-        server: currentServer,
-        name: serverName(),
-        items: listed,
-      }) ?? "";
+      JSON.stringify(
+        {
+          server: currentServer,
+          name: serverName(),
+          items: listed,
+        },
+        null,
+        2,
+      ) ?? "";
     const name = `${clean(serverName())}-${kindsWord()}-list.json`;
-    put(name, "Emoji", intoBytes(list));
+    put(name, "Emoji", utf8Bytes(list));
   }
   closePart();
   status = "";
 }
-
 function save() {
   if (saving) return;
-  const out = front(ready);
+  const out = ready?.[0];
   if (out == null) return;
-  if (lengthOf(out.bytes) > 740 << 10) {
-    status = `${out.name} is ${Math.ceil(lengthOf(out.bytes) / 1024)} KB, more than one save carries; it is skipped.`;
+  if (out.bytes.length > 740 << 10) {
+    status = `${out.name} is ${Math.ceil(out.bytes.length / 1024)} KB, more than one save carries; it is skipped.`;
     ready.shift();
     return pump();
   }
@@ -467,7 +435,6 @@ function save() {
   }
   draw();
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "servers") {
     if (answer !== "unsupported" && "ok" in answer) {
@@ -509,7 +476,6 @@ function handleReply(tag: string, answer: Answer) {
     pump();
   }
 }
-
 function draw() {
   if (!currentShown) return;
   const title = `Download ${serverName()}'s ${kindsWord().replaceAll("-", " ")}`;
@@ -533,9 +499,9 @@ function draw() {
   if (running && !finished) {
     buttons.push(ui.secondary("cancel", "Cancel"));
   }
-  const out = front(ready);
+  const out = ready?.[0];
   if (out != null) {
-    const size = Math.ceil(lengthOf(out.bytes) / 1024);
+    const size = Math.ceil(out.bytes.length / 1024);
     const waiting = ready.length - 1;
     const more = waiting === 0 ? "" : ` · ${waiting} more waiting`;
     rows.push(ui.card([ui.heading(out.name), ui.muted(`${size} KB${more}`)]));
@@ -558,23 +524,20 @@ function draw() {
     );
   }
   if (buttons.length !== 0) {
-    rows.push(ui.end_buttons(buttons));
+    rows.push(ui.endButtons(buttons));
   }
   ui.dialog(ui.tree(rows));
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of host.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "pump") {
     pump();
   }
 }
-
 register({
   activate() {
     host.load(manifest);

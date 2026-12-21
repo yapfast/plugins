@@ -1,49 +1,36 @@
+import { timeoutEnd } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  div_ceil as divCeil,
-  div_euclid as floorDiv,
-  rem_euclid as modulo,
-  format as formatNumber,
-  find as findItem,
-  rsplit,
-  is_ascii_digit as isAsciiDigit,
-  is_empty as isEmpty,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  insert,
-  parse as parseInteger,
+  splitFromEnd,
+  isAsciiDigit,
+  asArray,
+  asString,
+  asUnsigned,
+  parseInteger,
   bitAnd,
-  filter as filterValue,
-  has as hasField,
-  as_i64 as asInteger,
-  get as getField,
-  timers_every as scheduleEvery,
-  items,
+  hasField,
+  asInteger,
+  getField,
+  every as scheduleEvery,
   clone,
-  timers_after as after,
-  strip_prefix as stripPrefix,
+  after,
+  stripPrefix,
   equal,
-  requireValue,
-  propagate,
-  map as mapValue,
-  clear as clearValue,
-  is_some_and as matchesValue,
-  contains_key as hasKey,
   hydrate,
+  setField,
+  addUnique,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs } from "../../kit/host";
 import { AuthorBadge, DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import { MemberBadge } from "../../kit/look";
-import { clear, PlaceMark, clear_list as clearList } from "../../kit/rail";
+import { clear, PlaceMark, clearList } from "../../kit/rail";
 import { Picker } from "../../kit/scope";
-import { about_answer as aboutAnswer } from "../../kit/server";
-import { discord_id as discordId, room_parts as roomParts } from "../../kit/text";
+import { aboutAnswer } from "../../kit/server";
+import { discordId, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const MINUTE = 60_000;
 export const OPEN_AGAIN = 30_000;
 export const PER_TICK = 5;
@@ -73,7 +60,7 @@ export const TILE_SETTINGS = [
 
 /** The time left, `2h 13m` (rounded up to the minute, two parts at most). */
 export function left(ms: number) {
-  const minutes = Math.max(divCeil(ms, MINUTE), 1);
+  const minutes = Math.max(Math.ceil(ms / MINUTE), 1);
   const [days, hours, nextMinutes] = [
     Math.trunc(minutes / 1440),
     Math.trunc(minutes / 60) % 24,
@@ -94,53 +81,14 @@ export function left(ms: number) {
     parts = [[nextMinutes, "m"]];
   }
   return parts
-    .filter((item) => {
-      const n = item[0];
-      return n > 0;
-    })
+    .filter(([n]) => n > 0)
     .map(([n, unit]) => `${n}${unit}`)
     .join(" ");
 }
 
-/** The day of a count of days since 1970-01-01: (year, month, day). */
-export function civil(days: number) {
-  const z = days + 719_468;
-  const era = floorDiv(z, 146_097);
-  const doe = modulo(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = Math.trunc(doy - Math.trunc((153 * mp + 2) / 5) + 1);
-  const month = Math.trunc(mp < 10 ? mp + 3 : mp - 9);
-  return [yoe + era * 400 + Number(month <= 2), month, day];
-}
-export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const DAY_MS = 86_400_000;
-
-/** When it ends in this computer's time: `14:05` today, `3 Dec 14:05` on another day. */
-export function ends(until: number, now: number, offsetMinutes: number) {
-  const local = (ms: number) => Math.trunc(ms) + offsetMinutes * 60_000;
-  const [end, today] = [local(until), local(now)] as const;
-  const minutes = floorDiv(end, 60_000);
-  const clock = `${formatNumber(modulo(floorDiv(minutes, 60), 24), "02")}:${formatNumber(modulo(minutes, 60), "02")}`;
-  const day = floorDiv(end, DAY_MS);
-  if (day === floorDiv(today, DAY_MS)) return clock;
-  const selectedCivil = civil(day);
-  const month = selectedCivil[1];
-  const date = selectedCivil[2];
-  return `${date} ${MONTHS[Math.trunc(month - 1)]} ${clock}`;
-}
-
 /** The bare Discord id in a Yapfast id such as `discord:123`. */
 export function bare(id: string) {
-  return (
-    findItem(
-      rsplit(id, (c: string) => !isAsciiDigit(c)),
-      (part) => !isEmpty(part),
-    ) ?? id
-  );
+  return splitFromEnd(id, (c: string) => !isAsciiDigit(c)).find((part) => part.length !== 0) ?? id;
 }
 
 /** The timeouts in a `people.members` answer, by Discord id. */
@@ -153,7 +101,7 @@ export function timeouts(members: Json) {
     ] as const;
     if (!(entry[0] != null && entry[1] != null)) continue;
     const [id, until] = entry;
-    insert(out, bare(id), until);
+    setField(out, bare(id), until);
   }
   return out;
 }
@@ -163,7 +111,6 @@ export function mayTimeOut(permissions: string) {
   const bits = parseInteger(permissions) ?? 0;
   return bitAnd(bits, ADMINISTRATOR + MODERATE_MEMBERS) !== 0;
 }
-
 export function tile(about: any, now: number, look: TileLook) {
   const out = new Tile();
   if (look.invites) {
@@ -171,12 +118,15 @@ export function tile(about: any, now: number, look: TileLook) {
       out.lines.push("Invites are off");
       out.pill = ["Off", "danger"];
     } else {
-      const until = filterValue(about.invites_paused_until, (until) => until > now);
+      const until =
+        about.invites_paused_until != null && about.invites_paused_until > now
+          ? about.invites_paused_until
+          : undefined;
       if (until != null) {
         out.lines.push(
           look.format === "left"
             ? `Invites paused, ${left(until - now)} left`
-            : `Invites paused until ${ends(until, now, look.offset_minutes)}`,
+            : `Invites paused until ${timeoutEnd(until, now, look.offset_minutes)}`,
         );
         out.pill = ["Paused", "warning"];
       }
@@ -193,14 +143,12 @@ export function tile(about: any, now: number, look: TileLook) {
   }
   return out;
 }
-
 export class Tile {
   lines: string[] = [];
 
   /** The pill's words and tone, when the badge is on and invites are paused or off. */
   pill: [string, string] | undefined = undefined;
 }
-
 export class TileLook {
   invites = false;
   format = "";
@@ -211,7 +159,7 @@ export class TileLook {
 }
 const host = new Host();
 let started = false;
-const picker = Picker.defaults();
+const picker = new Picker();
 let currentOffsetMinutes = 0;
 
 /** The open conversation's timed-out members, by Discord id. */
@@ -232,12 +180,11 @@ let tileSeen = "";
 
 /** When each server's details were last asked for. */
 const readFor: Record<string, number> = Object.create(null);
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   picker.load(host);
   const reply = host.ask("app.locale", {}, "locale");
   if (reply != null && hasField(reply, "ok")) {
@@ -250,16 +197,14 @@ function start() {
   readServers();
   page();
 }
-
 function readServers() {
   const answer = host.ask("servers.list", {}, "servers");
   if (answer != null) {
     handleReply("servers", answer);
   }
 }
-
 function readAbout(id: string) {
-  insert(readFor, id, appNowMs());
+  setField(readFor, id, appNowMs());
   const tag = `about:${id}`;
   const answer = host.ask(
     "servers.details",
@@ -272,19 +217,17 @@ function readAbout(id: string) {
     handleReply(tag, answer);
   }
 }
-
 function queueAll() {
   readAt = appNowMs();
   tileSeen = tileState();
   asked = [];
-  for (const id of items(clone(servers))) {
-    if (wantsTiles() && insert(asked, id)) {
+  for (const id of clone(servers)) {
+    if (wantsTiles() && addUnique(asked, id)) {
       queue.push(id);
     }
   }
   pump();
 }
-
 function pump() {
   for (let remaining = PER_TICK; remaining > 0; remaining--) {
     const queued = queue.shift();
@@ -296,17 +239,14 @@ function pump() {
     after(400, "pump");
   }
 }
-
 function tileState() {
   return TILE_SETTINGS.map((key) => `${key}=${host.boolean(key)}${host.string(key)};`).join("");
 }
-
 function wantsTiles() {
   return (
     host.boolean("show_invites_paused") || host.boolean("show_age_restricted") || host.boolean("show_mfa")
   );
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (picker.handleResults(tag, answer)) {
     page();
@@ -323,7 +263,7 @@ function handleReply(tag: string, answer: Answer) {
         const entry = [asString(server?.id), asString(server?.permissions)] as const;
         if (entry[0] != null && entry[1] != null) {
           const [id, permissions] = entry;
-          insert(moderator, discordId(id) ?? id, mayTimeOut(permissions));
+          setField(moderator, discordId(id) ?? id, mayTimeOut(permissions));
         }
       }
       if (wantsTiles()) {
@@ -335,8 +275,8 @@ function handleReply(tag: string, answer: Answer) {
     if (id != null) {
       const about = aboutAnswer(answer);
       if (about != null) {
-        insert(moderator, id, typeof about.permissions === "string" && mayTimeOut(about.permissions));
-        insert(currentAbout, id, about);
+        setField(moderator, id, typeof about.permissions === "string" && mayTimeOut(about.permissions));
+        setField(currentAbout, id, about);
         getMark(id);
       }
     } else {
@@ -347,7 +287,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function withLook() {
   return Object.assign(new TileLook(), {
     invites: host.boolean("show_invites_paused"),
@@ -358,7 +297,6 @@ function withLook() {
     offset_minutes: currentOffsetMinutes,
   });
 }
-
 function getMark(id: string) {
   const about = getField(currentAbout, id);
   if (about == null) return;
@@ -379,7 +317,6 @@ function getMark(id: string) {
   }
   mark.send();
 }
-
 function remark() {
   if (!wantsTiles()) {
     clearList("Server").call();
@@ -389,7 +326,6 @@ function remark() {
     getMark(id);
   }
 }
-
 function readMembers() {
   currentNow = appNowMs();
   let found;
@@ -402,7 +338,6 @@ function readMembers() {
   }
   return setTimeouts(found);
 }
-
 function absorbMembers(members: Json) {
   currentNow = appNowMs();
   const found = timeouts(members);
@@ -410,7 +345,6 @@ function absorbMembers(members: Json) {
     redraw();
   }
 }
-
 function setTimeouts(found: Record<string, number>) {
   const now = currentNow;
   const nextFound = Object.fromEntries(Object.entries(found).filter(([, until]) => until > now));
@@ -418,7 +352,6 @@ function setTimeouts(found: Record<string, number>) {
   currentUntil = nextFound;
   return changed;
 }
-
 function redraw() {
   if (host.boolean("show_timeouts")) {
     redecorate();
@@ -429,7 +362,6 @@ function redraw() {
 function wantedIn(server: string) {
   return host.boolean("timeouts_for_moderators") || !(getField(moderator, server) ?? false);
 }
-
 function page() {
   const rows = [
     uiLib.row([
@@ -441,27 +373,28 @@ function page() {
   rows.push(...formSections(SECTIONS));
   rows.push(uiLib.row([uiLib.caption("Servers")]));
   rows.push(...picker.rows("Where the clock and the tiles show. A server counts for all its channels."));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function decorate(request: DecorateRequest) {
-  try {
-    if (isEmpty(currentUntil) || !host.boolean("show_timeouts") || !picker.scope.covers(request.room)) return;
-    const server = roomParts(request.room)?.[0] ?? "";
-    if (!wantedIn(server)) return;
-    const until = requireValue(getField(currentUntil, bare(request.author)));
-    if (until <= currentNow) return;
-    const tip = `Timed out until ${ends(until, currentNow, currentOffsetMinutes)}`;
-    const badge =
-      host.string("timeout_words") === "words"
-        ? AuthorBadge.create("Timed out", "warning").withIcon("clock").tip(tip)
-        : requireValue(AuthorBadge.icon_only("clock", tip, "warning"));
-    return Decoration.author([badge]).intoAnswer();
-  } catch (error) {
-    return propagate(error);
-  }
+  if (
+    Object.keys(currentUntil).length === 0 ||
+    !host.boolean("show_timeouts") ||
+    !picker.scope.covers(request.room)
+  )
+    return;
+  const server = roomParts(request.room)?.[0] ?? "";
+  if (!wantedIn(server)) return;
+  const until = getField(currentUntil, bare(request.author));
+  if (until == null) return;
+  if (until <= currentNow) return;
+  const tip = `Timed out until ${timeoutEnd(until, currentNow, currentOffsetMinutes)}`;
+  const badge =
+    host.string("timeout_words") === "words"
+      ? AuthorBadge.create("Timed out", "warning").withIcon("clock").tip(tip)
+      : AuthorBadge.iconOnly("clock", tip, "warning");
+  if (!badge) return;
+  return Decoration.author([badge]).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -478,7 +411,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleTimer(tag: string) {
   start();
   if (tag === "pump") {
@@ -495,19 +427,17 @@ function handleTimer(tag: string) {
     remark();
   }
 }
-
 function handleEvent(event: Event) {
   start();
   const kind = event.kind;
   if (kind === "room_selected") {
-    currentServer = mapValue(asString(getField(event.payload, "server")), (s) => bare(s)) ?? "";
-    currentUntil = clearValue(currentUntil);
+    const server = asString(getField(event.payload, "server"));
+    currentServer = (server == null ? undefined : bare(server)) ?? "";
+    currentUntil = Object.create(null);
     readMembers();
-    const fresh = matchesValue(
-      getField(readFor, currentServer),
-      (at) => Math.max(0, appNowMs() - at) < OPEN_AGAIN,
-    );
-    if (currentServer.length !== 0 && !fresh && (wantsTiles() || !hasKey(moderator, currentServer))) {
+    const matchedAt = getField(readFor, currentServer);
+    const fresh = matchedAt != null && Math.max(0, appNowMs() - matchedAt) < OPEN_AGAIN;
+    if (currentServer.length !== 0 && !fresh && (wantsTiles() || !Object.hasOwn(moderator, currentServer))) {
       const server = currentServer;
       readAbout(server);
     }
@@ -518,7 +448,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));

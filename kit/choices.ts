@@ -1,8 +1,51 @@
+import { getStored, type Host } from "./host";
 import type { Row } from "@yapfast/sdk";
 import * as ui from "./ui";
 
 // An empty list, a fixed list and an editable list have different captions.
 type Labels = { mode: string; only: string; except: string; empty_only: string; empty_except: string };
+export interface PickerOptions<L> {
+  name?: string;
+  labels?: Partial<L>;
+  fixed?: boolean;
+  initialAllow?: boolean;
+}
+
+export abstract class ListPicker<L extends Labels> {
+  readonly name: string;
+  readonly labels: L;
+  readonly fixed?: boolean;
+  private loaded = false;
+  redraw = false;
+
+  constructor(defaultName: string, labels: L, options: PickerOptions<L>) {
+    this.name = options.name ?? defaultName;
+    this.labels = Object.assign(labels, options.labels);
+    this.fixed = options.fixed;
+  }
+
+  protected loadList(
+    host: Host,
+    state: { allow: boolean },
+    restore: (saved: Record<string, unknown>) => void,
+  ) {
+    if (this.loaded) return;
+    this.loaded = true;
+    const saved = getStored(host, this.name);
+    if (isRecord(saved)) {
+      if (typeof saved.allow === "boolean") state.allow = saved.allow;
+      restore(saved);
+    }
+    if (this.fixed != null) state.allow = this.fixed;
+  }
+
+  takeRedraw() {
+    const pending = this.redraw;
+    this.redraw = false;
+    return pending;
+  }
+}
+
 export function modeRows(
   name: string,
   labels: Labels,
@@ -47,8 +90,8 @@ export function addChoice(
   const chosen = options.find(([text]) => text === selection) ?? options[0];
   rows.push(
     ui.row([
-      ui.setting_with(label, "", [
-        ui.picker_with_icons(name + ".pick" + suffix, "", options, chosen[0]),
+      ui.settingWith(label, "", [
+        ui.pickerWithIcons(name + ".pick" + suffix, "", options, chosen[0]),
         ui.small(ui.secondary(name + ".add" + suffix, "Add")),
       ]),
     ]),

@@ -2,33 +2,30 @@ import { register, post, type Answer, type Batch, type Event, type Reply } from 
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bool as asBoolean,
-  as_str as asString,
+  asBoolean,
+  asString,
   clamp,
   find as findItem,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  http_HttpResponse_is_success as isSuccess,
-  is_alphanumeric as isAlphanumeric,
-  is_some_and as matchesValue,
-  matches,
+  getField,
+  hasField,
+  httpGet,
+  isSuccessful as isSuccess,
+  isAlphanumeric,
+  findMatches as matches,
   message as eventMessage,
-  remove,
-  retain,
-  timers_after as timersAfter,
-  trim_matches as trimMatches,
+  filterInPlace,
+  after as timersAfter,
+  trimMatches,
+  removeField,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const URL = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/moyai/moyai.mp3";
 export const URL_HD = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/moyai/moyai.wav";
 export const GAP_MS = 300;
 export const MOST_BOOMS = 10;
-
 export function countMoyai(text: string) {
-  let count = matches(text, "🗿").count();
+  let count = matches(text, "🗿").length;
   let rest = text;
   let start;
   while ((start = rest.indexOf(":")) >= 0) {
@@ -63,8 +60,17 @@ let away = false;
 let blocked: string[] = [];
 
 /** Each downloaded recording, by address. */
-const sounds: Record<string, { variant: "Bytes"; data: string } | { variant: "Body"; data: string }> =
-  Object.create(null);
+const sounds: Record<
+  string,
+  | {
+      variant: "Bytes";
+      data: string;
+    }
+  | {
+      variant: "Body";
+      data: string;
+    }
+> = Object.create(null);
 
 /** Addresses asked for and not answered yet. */
 const currentAsked = new Set<string>();
@@ -101,7 +107,6 @@ function soundUrl() {
   if (host.string("quality") === "HD") return URL_HD;
   return URL;
 }
-
 function play() {
   const url = soundUrl();
   const saved = getField(sounds, url);
@@ -132,7 +137,6 @@ function play() {
     }
   }
 }
-
 function fetch(url: string) {
   if (currentAsked.has(url)) return;
   currentAsked.add(url);
@@ -144,9 +148,8 @@ function fetch(url: string) {
 
 /** Whether `person` is one you blocked and Ignore Blocked is on. */
 function ignored(person: string | undefined) {
-  return host.boolean("ignore_blocked") && matchesValue(person, (nextPerson) => blocked.includes(nextPerson));
+  return host.boolean("ignore_blocked") && person != null && blocked.includes(person);
 }
-
 function readBlocked() {
   if (!host.boolean("ignore_blocked")) return;
   const answer = host.ask("people.blocked", {}, "blocked");
@@ -154,10 +157,9 @@ function readBlocked() {
     handleReply("blocked", answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "played") {
-    if (!!hasField(answer, "error") && remove(sounds, URL_HD) != null) {
+    if (!!hasField(answer, "error") && removeField(sounds, URL_HD) != null) {
       fetch(URL_HD);
     }
     return;
@@ -176,7 +178,16 @@ function handleReply(tag: string, answer: Answer) {
     const encoded = asString(getField(answer.ok, "body_base64"));
     const body = getField(answer.ok, "body_id");
     if (encoded != null || body != null) {
-      sounds[tag] = encoded != null ? { variant: "Bytes", data: encoded } : { variant: "Body", data: body };
+      sounds[tag] =
+        encoded != null
+          ? {
+              variant: "Bytes",
+              data: encoded,
+            }
+          : {
+              variant: "Body",
+              data: body,
+            };
       play();
       return;
     }
@@ -186,25 +197,23 @@ function handleReply(tag: string, answer: Answer) {
 
 /** The settings page: the original's settings, then the port's own. */
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Moyai", [form(["volume", "unfocused", "ignore_bots", "ignore_blocked"])]);
   rows.push(
     ...ui.group("Added in this port", [form(["messages", "reactions", "own", "open_only", "cooldown"])]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 /** Whether `room` is the open conversation (when Only In The Open One is on). */
 function here(room: string | undefined) {
   if (!host.boolean("open_only")) return true;
-  return matchesValue(room, (nextRoom) => nextRoom === open);
+  return room != null && room === open;
 }
-
 function activate(): undefined {
   host.load(manifest);
   readBlocked();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -214,7 +223,6 @@ function handleResults(ctx: Batch) {
     readBlocked();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget") {
     const slot = input.slot;
@@ -224,7 +232,6 @@ function handleInput(input: Input): undefined {
     }
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "app_focus") {
     away = asBoolean(getField(event.payload, "focused")) === false;
@@ -233,9 +240,8 @@ function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     open = event.room ?? "";
   } else if (event.kind === "message_create") {
-    const messageValue = eventMessage(event);
-    if (messageValue == null) return;
-    const message = messageValue;
+    const message = eventMessage(event);
+    if (message == null) return;
     if (
       !host.boolean("messages") ||
       !here(event.room) ||
@@ -255,19 +261,20 @@ function handleEvent(event: Event) {
     )
       return;
     const payload = event.payload;
-    const said = (key: string) =>
-      matchesValue(asString(getField(payload, key)), (name) => isMoyaiName(trimMatches(name, ":")));
+    const said = (key: string) => {
+      const matchedName = asString(getField(payload, key));
+      return matchedName != null && isMoyaiName(trimMatches(matchedName, ":"));
+    };
     if (said("emoji") || said("key")) {
       boom();
     }
   }
 }
-
 function handleTimer(tag: string) {
   if (tag !== "boom") return;
   queued = queued.map((left) => left - 1);
   const booming = queued.length;
-  retain(queued, (left) => left > 0);
+  filterInPlace(queued, (left) => left > 0);
   for (let remaining = booming; remaining > 0; remaining--) {
     boom();
   }
@@ -277,12 +284,10 @@ function handleTimer(tag: string) {
     timersAfter(GAP_MS, "boom");
   }
 }
-
 function handleCommand(): Reply {
   play();
   return "none";
 }
-
 register({
   activate,
   input: handleInput,

@@ -1,7 +1,7 @@
 import { register, type Answer, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { Host, getStored, integerSetting, post, putStored } from "../../kit/host";
-import { fill, server_id as bare } from "../../kit/text";
+import { fill, serverId as bare } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 
 type Named = { id: string; name: string };
@@ -290,7 +290,7 @@ function tell(lines: [string, string, string][]) {
   const notice = host.boolean("notice");
   for (const [text, room] of lines.slice(0, most)) {
     if (toast) {
-      uiLib.toast_with(text, room, "voice");
+      uiLib.toastWith(text, room, "voice");
     }
     if (notify) {
       post("notify.send", {
@@ -341,7 +341,7 @@ function getCandidates(key: string) {
 }
 
 function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = [form(["join", "members", "count", "same_channel", "notify"])];
   function block(key: string) {
     const [, title, empty, singular] = LISTS.find(([id]) => id === key) ?? LISTS[0];
@@ -355,7 +355,7 @@ function drawPage() {
     for (const [index, entry] of entries.slice(0, 40).entries()) {
       rows.push(
         uiLib.row([
-          uiLib.list_row(getPicture(key, entry.id), shown(entry.name), "", people, [
+          uiLib.listRow(getPicture(key, entry.id), shown(entry.name), "", people, [
             uiLib.ghost("remove." + key + "." + index, "Remove"),
           ]),
         ]),
@@ -376,8 +376,8 @@ function drawPage() {
     const chosen = candidates.has(choosing[key]) ? choosing[key] : options[0][0];
     rows.push(
       uiLib.row([
-        uiLib.setting_with("Add " + singular, "", [
-          uiLib.picker_with_icons("pick." + key, "", options, chosen),
+        uiLib.settingWith("Add " + singular, "", [
+          uiLib.pickerWithIcons("pick." + key, "", options, chosen),
           uiLib.small(uiLib.secondary("add." + key, "Add")),
         ]),
       ]),
@@ -397,13 +397,13 @@ function drawPage() {
   );
   rows.push(
     uiLib.row([
-      uiLib.setting_with("Try it", "Shows an example message and plays the chime.", [
+      uiLib.settingWith("Try it", "Shows an example message and plays the chime.", [
         uiLib.small(uiLib.secondary("try", "Show an example")),
         uiLib.small(uiLib.secondary("listen", "Play the chime")),
       ]),
     ]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function pageInput(id: string, value: string) {
   if (id === "#opened") {

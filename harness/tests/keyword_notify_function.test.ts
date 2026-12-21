@@ -1,4 +1,4 @@
-import { Builder, includes, noneOr, ok, stringify, test, type Fake } from "../src/helpers";
+import { Builder, includes, ok, stringify, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 import { inspect } from "node:util";
@@ -61,7 +61,7 @@ test("skip_open_knows_the_open_room_even_without_room_selected", async () => {
   const fake = await start([["skip_open", true]]);
   await arrive(fake, [real.Text("party in the room I am looking at")]);
   assert(
-    noneOr(fake.slots.toast, (t) => t == null || !includes(stringify(t), "party")),
+    fake.slots.toast == null || fake.slots.toast == null || !includes(stringify(fake.slots.toast), "party"),
     `${inspect(fake.slots.toast)}`,
   );
   // another room still toasts
@@ -87,7 +87,7 @@ test("the_lists_match_bare_ids_of_live_authors_and_servers", async () => {
     .start();
   await arrive(fake, [real.Text("party")]);
   assert(
-    noneOr(fake.slots.toast, (t) => t == null),
+    fake.slots.toast == null || fake.slots.toast == null,
     `whitelisted person and blacklisted server: the blacklist wins`,
   );
 });

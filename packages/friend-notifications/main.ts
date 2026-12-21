@@ -1,28 +1,23 @@
+import { twoDigits } from "../../kit/calendar";
 import { post, register, type Answer, type Batch, type Event, type Json, type Reply } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_object as asObject,
-  as_str as asString,
-  filter as filterValue,
-  format,
-  get as getField,
-  insert,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  items,
-  len as lengthOf,
-  parse as parseInteger,
-  rem_euclid as remEuclid,
-  remove,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  asArray,
+  asInteger,
+  asObject,
+  asString,
+  getField,
+  isEmpty,
+  parseInteger,
+  modulo as remEuclid,
+  splitOnce,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, integerSetting, removeStored, settingField, settingFlag } from "../../kit/host";
-import { Picker, Labels } from "../../kit/people";
+import { Picker } from "../../kit/people";
 import { migrate } from "../../kit/settings";
 import { fill } from "../../kit/text";
 import * as ui from "../../kit/ui";
@@ -32,7 +27,6 @@ export const SECTIONS = [
   ["Notification", ["how", "words", "show_timestamp", "quiet", "toast_seconds"]],
   ["Message per status", ["words_online", "words_idle", "words_dnd", "words_offline"]],
 ];
-
 export function wordsFor(template: string, user: string, status: string) {
   let words = template;
   for (const [name, value] of [
@@ -59,7 +53,7 @@ export function clock(at: number, offsetMinutes: number) {
 export function timeOfDay(at: number, offsetMinutes: number) {
   const seconds = Math.trunc(at / 1000) + offsetMinutes * 60;
   const day = remEuclid(seconds, 86_400);
-  return `${format(Math.trunc(day / 3600), "02")}:${format(Math.trunc((day % 3600) / 60), "02")}:${format(day % 60, "02")}`;
+  return `${twoDigits(Math.trunc(day / 3600))}:${twoDigits(Math.trunc((day % 3600) / 60))}:${twoDigits(day % 60)}`;
 }
 
 /** The words a status is said with. */
@@ -70,17 +64,16 @@ export function statusWords(status: string) {
   if (status === "offline") return "offline";
   return status;
 }
-
 const host = new Host();
 /** The people told about, picked by name with their avatars. */
-const currentPeople = Picker.named("observed")
-  .withFixed(true)
-  .withLabels(
-    Object.assign(Labels.defaults(), {
-      list: "People",
-      empty_only: "Nobody yet. Add someone here or from their menu's Notify me of their status.",
-    }),
-  );
+const currentPeople = new Picker({
+  name: "observed",
+  fixed: true,
+  labels: {
+    list: "People",
+    empty_only: "Nobody yet. Add someone here or from their menu's Notify me of their status.",
+  },
+});
 const names: Record<string, string> = Object.create(null);
 /** Avatars (`https://` addresses) by person, as presence and `people.get` name them. */
 let avatars: Record<string, string> = Object.create(null);
@@ -89,17 +82,15 @@ const currentLast: Record<string, number> = Object.create(null);
 const recent: [number, string, string][] = [];
 /** Minutes the local clock is ahead of UTC, for the timelog. */
 let offset = 0;
-
 function rememberAvatar(person: string, value: unknown) {
-  const candidate = filterValue(asString(getField(value, "avatar")), (avatar) =>
-    avatar.startsWith("https://"),
-  );
+  const matchedAvatar = asString(getField(value, "avatar"));
+  const candidate = matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined;
   if (candidate != null) {
     const avatar = candidate;
     if (Object.keys(avatars).length > 400) {
       avatars = Object.create(null);
     }
-    insert(avatars, person, avatar);
+    setField(avatars, person, avatar);
   }
 }
 /** The people listed, with the name each was given. */
@@ -125,21 +116,19 @@ function migrateSettings() {
     };
   });
   currentPeople.load(host);
-  const picked = getStored(host, "picked");
+  const picked: Record<string, string> | undefined = getStored(host, "picked");
   if (picked != null) {
-    for (const [id, name] of items(picked)) {
+    for (const [id, name] of Object.entries(picked)) {
       currentPeople.addFromMenu(host, id, name);
     }
     removeStored(host, "picked");
   }
 }
-
 function page() {
   const rows = currentPeople.rows("Whose status changes you're told about.");
   rows.push(...formSections(SECTIONS));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function tell(person: string, status: string, at: number) {
   const name = (getField(listedPeople(), person) || undefined) ?? names[person] ?? `User ${person}`;
   const own = host.string(`words_${status}`);
@@ -160,7 +149,7 @@ function tell(person: string, status: string, at: number) {
     if (stamped) {
       toast = toast.withFrom(timeOfDay(at, offset));
     }
-    if (isEmpty(avatar)) {
+    if (avatar.length === 0) {
       toast = toast.withPerson(person);
     } else {
       toast = toast.withAvatar(avatar);
@@ -169,18 +158,16 @@ function tell(person: string, status: string, at: number) {
   }
   recent.push([at, person, bare]);
   if (recent.length > 20) {
-    remove(recent, 0);
+    recent.shift();
   }
-  insert(currentLast, person, at);
+  setField(currentLast, person, at);
 }
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "locale") {
     if (answer !== "unsupported" && "ok" in answer) {
@@ -198,12 +185,11 @@ function handleReply(tag: string, answer: Answer) {
     rememberAvatar(person, value);
     const name = asString(getField(value, "display_name")) ?? asString(getField(value, "name"));
     if (name != null) {
-      insert(names, person, name);
+      setField(names, person, name);
     }
   }
   tell(person, status, parseInteger(at) ?? 0);
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
@@ -218,7 +204,6 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind !== "presence") return;
   if (!("person" in event.payload)) return;
@@ -226,11 +211,11 @@ function handleEvent(event: Event) {
   const candidate = event.payload.name || undefined;
   if (candidate != null) {
     const name = candidate;
-    insert(names, person, name);
+    setField(names, person, name);
   }
   rememberAvatar(person, event.payload);
   const name = names[person] ?? "";
-  if (!isEmpty(name)) {
+  if (name.length !== 0) {
     const avatar = avatars[person] ?? "";
     currentPeople.seen(person, name, avatar);
   }
@@ -239,9 +224,10 @@ function handleEvent(event: Event) {
   if (!host.boolean("everyone") && !Object.hasOwn(listed, person)) return;
   if (!host.boolean(status)) return;
   const quiet = Math.trunc(Math.max(integerSetting(host, "quiet"), 0)) * 1000;
-  if (matchesValue(getField(currentLast, person), (last) => Math.max(0, event.at - last) < quiet)) return;
-  const named =
-    matchesValue(getField(listed, person), (nextName) => !isEmpty(nextName)) || Object.hasOwn(names, person);
+  const matchedLast = getField(currentLast, person);
+  if (matchedLast != null && Math.max(0, event.at - matchedLast) < quiet) return;
+  const matchedNextName = getField(listed, person);
+  const named = (matchedNextName != null && !isEmpty(matchedNextName)) || Object.hasOwn(names, person);
   if (named) {
     tell(person, status, event.at);
   } else {
@@ -255,7 +241,6 @@ function handleEvent(event: Event) {
     );
   }
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -289,7 +274,7 @@ register({
     const rows = [ui.row([ui.title("Status timelog")])];
     if (recent.length === 0) {
       rows.push(
-        ui.row([ui.empty_state("users", "Nothing yet", "Status changes you're told about are listed here.")]),
+        ui.row([ui.emptyState("users", "Nothing yet", "Status changes you're told about are listed here.")]),
       );
     } else {
       rows.push(
@@ -300,25 +285,25 @@ register({
             const at = item[0];
             const person = item[1];
             const words = item[2];
-            const avatar = asString(avatars[person]) ?? "";
-            const row = ui.list_row(avatar, words, timeOfDay(at, offset), true, []);
+            const avatar = avatars[person] ?? "";
+            const row = ui.listRow(avatar, words, timeOfDay(at, offset), true, []);
             row.width = 32;
             return ui.row([row]);
           }),
       );
     }
     const listed = listedPeople();
-    if (!isEmpty(listed)) {
+    if (Object.keys(listed).length !== 0) {
       rows.push(ui.row([ui.divider()]));
       const people = Object.entries(listed).map(([id, name]) => {
-        const nextName = isEmpty(name) ? (names[id] ?? "") : name;
-        const avatar = asString(avatars[id]) ?? "";
-        const displayName = isEmpty(nextName) ? `User ${id}` : nextName;
-        const row = ui.list_row(avatar, displayName, "", true, []);
+        const nextName = name.length === 0 ? (names[id] ?? "") : name;
+        const avatar = avatars[id] ?? "";
+        const displayName = nextName.length === 0 ? `User ${id}` : nextName;
+        const row = ui.listRow(avatar, displayName, "", true, []);
         row.width = 32;
         return ui.row([row]);
       });
-      rows.push(...ui.group(`Observed · ${lengthOf(listed)}`, people));
+      rows.push(...ui.group(`Observed · ${Object.keys(listed).length}`, people));
     }
     ui.dialog(ui.tree(rows));
     return "none";

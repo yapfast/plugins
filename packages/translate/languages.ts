@@ -1,11 +1,3 @@
-import {
-  and_then as andThen,
-  map_or_else as mapOrElse,
-  otherwise,
-  split as splitText,
-  to_owned as toOwned,
-} from "../../kit/helpers";
-
 /** The language's name for a code (`fr`, `pt-BR`, `EN-US`), or the code itself. */
 export function name(nextCode: string) {
   const lower = nextCode.toLowerCase();
@@ -145,11 +137,7 @@ export function name(nextCode: string) {
       if (code2 === "yo") return "Yoruba";
       if (code2 === "zu") return "Zulu";
     })();
-  return mapOrElse(
-    otherwise(known(lower), () => andThen(splitText(lower, "-").next(), known)),
-    () => nextCode,
-    toOwned,
-  );
+  return known(lower) ?? (lower.split("-")[0] == null ? undefined : known(lower.split("-")[0])) ?? nextCode;
 }
 
 /** A code as the language list writes it (`zh-cn` -> `zh-CN`), so a typed one from before the list matches its entry. */

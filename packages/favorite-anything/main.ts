@@ -2,29 +2,21 @@ import { post, register, type Answer, type Batch, type Command, type Event, type
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  drain,
+  readUtf8,
+  readJson,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
   equal,
-  filter as filterValue,
-  from_utf8 as fromUtf8,
-  get as getField,
-  has as hasField,
-  is_empty as isEmpty,
-  is_string as isString,
-  json,
-  len as lengthOf,
-  ok as success,
-  parse as parseInteger,
-  range,
-  remove as removeItem,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  to_string as toString,
+  getField,
+  hasField,
+  isEmpty,
+  parseInteger,
+  sortBy as sortByKey,
+  splitOnce,
+  stripPrefix,
+  stringify as toString,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, integerSetting, putStored } from "../../kit/host";
@@ -56,34 +48,23 @@ export function sortFolders(folders: [string, [number, Favourite][]][], by: stri
   const last = (items: [number, unknown][]) =>
     items.length ? Math.max(...items.map(([index]) => index)) : 0;
   if (by === "created") {
-    sortByKey(folders, (item) => {
-      const items = item[1];
-      return first(items);
-    });
+    sortByKey(folders, ([, items]) => first(items));
   } else if (by === "modified") {
-    sortByKey(folders, (item) => {
-      const items = item[1];
-      return last(items);
-    });
+    sortByKey(folders, ([, items]) => last(items));
   } else {
-    sortByKey(folders, (item) => {
-      const name = item[0];
-      return name.toLowerCase();
-    });
+    sortByKey(folders, ([name]) => name.toLowerCase());
   }
   if (descending) {
     folders.reverse();
   }
   return folders;
 }
-
 export function readExport(text: string) {
-  const value = success(json(text));
+  const value = readJson(text);
   if (value == null) return;
   const list = value?.favourites ?? value;
-  return success(list);
+  return list;
 }
-
 export class Favourite {
   toJSON() {
     const result: Partial<this> = {
@@ -98,7 +79,6 @@ export class Favourite {
   /** A file's `media` address, which `media.get` reads, for a favourited file. */
   media: string | undefined = undefined;
 }
-
 const host = new Host();
 let currentRoom = "";
 /** What the tab's search field holds. */
@@ -111,18 +91,15 @@ let reading: number | undefined;
 function openRoom() {
   return currentRoom;
 }
-
 function allFavourites(): Favourite[] {
   return getStored(host, "all") ?? [];
 }
-
 function add(texts: string[], folder: string) {
   return addItems(
     texts.map((text) => [text, undefined]),
     folder,
   );
 }
-
 function addItems(items: [string, string | undefined][], folder: string) {
   const all = allFavourites();
   let added = 0;
@@ -141,8 +118,8 @@ function addItems(items: [string, string | undefined][], folder: string) {
     added += 1;
   }
   const most = Math.trunc(Math.min(2000, Math.max(10, integerSetting(host, "most"))));
-  const over = Math.max(0, lengthOf(all) - most);
-  drain(all, range(0, over));
+  const over = Math.max(0, all.length - most);
+  all.splice(0, over);
   putStored(host, "all", all);
   draw();
   return added;
@@ -158,7 +135,7 @@ function sendFile(room: string, favourite: Favourite) {
     },
     "media",
   );
-  if (reply != null && hasField(reply, "ok") && isString(getField(reply.ok, "bytes_base64"))) {
+  if (reply != null && hasField(reply, "ok") && typeof getField(reply.ok, "bytes_base64") === "string") {
     const file = reply.ok;
     post("messages.send", {
       room,
@@ -174,7 +151,6 @@ function sendFile(room: string, favourite: Favourite) {
     ui.toast("Couldn't send the file: Yapfast doesn't hold it any more, so open its message and try again");
   }
 }
-
 function draw() {
   const all = [...allFavourites().entries()];
   const stored = all.length;
@@ -197,7 +173,7 @@ function draw() {
   if (stored === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "star",
           "Favorite files will show up here!",
           "Choose Add to favourites in a message's menu, or use /fav.",
@@ -209,7 +185,7 @@ function draw() {
   }
   const verb = host.string("click") === "send" ? "Send" : "Insert";
   for (const [folder, items] of folders) {
-    const caption = `${folder} · ${lengthOf(items)}`;
+    const caption = `${folder} · ${items.length}`;
     const list = items.slice(0, 60).map(([index, favourite]) => {
       const [sub, action] = favourite.media != null ? ["File", "Send"] : ["", verb];
       const actions = [ui.small(ui.secondary(`use.${index}`, action))];
@@ -218,13 +194,13 @@ function draw() {
       }
       actions.push(ui.ghost(`del.${index}`, "Remove"));
       return ui.row([
-        ui.tip(ui.list_row("", label(favourite.text), sub, false, actions), ui.clip(favourite.text, 256)),
+        ui.tip(ui.listRow("", label(favourite.text), sub, false, actions), ui.clip(favourite.text, 256)),
       ]);
     });
     rows.push(...ui.group(caption, list));
     if (rows.length > 40) break;
   }
-  ui.set_slot("picker.tab", ui.tree(rows));
+  ui.setSlot("picker.tab", ui.tree(rows));
 }
 /** The settings page: the manifest's form, then GifCollections' Import, Export and Reset. */
 function page() {
@@ -250,7 +226,7 @@ function page() {
       ]),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 /** GifCollections' alert: "Are you sure?", its words, Nevermind and the danger button. */
 function confirm(what: string, body: string, button: string) {
@@ -259,16 +235,15 @@ function confirm(what: string, body: string, button: string) {
     ui.tree([
       ui.row([ui.title("Are you sure?")]),
       ui.row([ui.text(body)]),
-      ui.dialog_buttons(["confirm.cancel", "Nevermind"], ["confirm.ok", button], "danger"),
+      ui.dialogButtons(["confirm.cancel", "Nevermind"], ["confirm.ok", button], "danger"),
     ]),
   );
 }
-
 function confirmed() {
   const what = confirming;
   confirming = undefined;
   if (what == null) return;
-  ui.clear_slot("dialog");
+  ui.clearSlot("dialog");
   const match = parseInteger(stripPrefix(what, "del."));
   if (match != null) {
     const index = match;
@@ -281,16 +256,14 @@ function confirmed() {
     openImport();
   }
 }
-
 function remove(index: number) {
   const all = allFavourites();
-  if (index < lengthOf(all)) {
-    removeItem(all, index);
+  if (index < all.length) {
+    all.splice(index, 1);
     putStored(host, "all", all);
     draw();
   }
 }
-
 function openImport() {
   ask(
     "files.open",
@@ -301,7 +274,6 @@ function openImport() {
     "open",
   );
 }
-
 function exportData() {
   const text = toString({
     favourites: allFavourites(),
@@ -315,22 +287,18 @@ function exportData() {
     "save",
   );
 }
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "open" && hasField(answer, "ok")) {
     const opened = answer.ok;
     {
-      const body = filterValue(
-        asUnsigned(getField(opened, "body")),
-        (item) => getField(opened, "opened") === true,
-      );
+      const rawBody = asUnsigned(getField(opened, "body"));
+      const body = rawBody != null && getField(opened, "opened") === true ? rawBody : undefined;
       if (body == null) return;
       const bytes = asUnsigned(getField(opened, "bytes")) ?? 0;
       reading = body;
@@ -356,12 +324,12 @@ function handleReply(tag: string, answer: Answer) {
         });
       }
     }
-    const text = andThen(andThen(asString(getField(piece, "data_base64")), base64Decode), (bytes) =>
-      success(fromUtf8(bytes)),
-    );
-    const list = andThen(text, readExport);
+    const dataBase64 = asString(getField(piece, "data_base64"));
+    const matchedBytes = dataBase64 == null ? undefined : base64Decode(dataBase64);
+    const text = matchedBytes == null ? undefined : readUtf8(matchedBytes);
+    const list = text == null ? undefined : readExport(text);
     if (list != null) {
-      const count = lengthOf(list);
+      const count = list.length;
       putStored(host, "all", list);
       draw();
       ui.toast(`Imported ${count} favourites`);
@@ -417,7 +385,6 @@ function handleReply(tag: string, answer: Answer) {
   const added = addItems(items, folder);
   ui.toast(added === 0 ? "Already in your favourites" : `Added ${added} to ${folder}`);
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -427,13 +394,11 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -477,7 +442,7 @@ register({
       const parsedIndex = parseInteger(index);
       if (parsedIndex == null) return;
       const all = allFavourites();
-      const favourite = getField(all, parsedIndex);
+      const favourite = all[parsedIndex];
       if (favourite == null) return;
       const room = subject.length === 0 ? openRoom() : subject;
       if (what === "use" && favourite.media != null) {
@@ -497,7 +462,7 @@ register({
           text: favourite.text,
         });
       } else if (what === "del" && host.boolean("skip_confirm")) {
-        removeItem(all, parsedIndex);
+        all.splice(parsedIndex, 1);
         putStored(host, "all", all);
         draw();
       } else if (what === "del") {
@@ -509,7 +474,7 @@ register({
         page();
       } else if (id === "export") {
         exportData();
-      } else if (id === "import" && !isEmpty(allFavourites())) {
+      } else if (id === "import" && allFavourites().length !== 0) {
         confirm("import", "Importing collections will overwrite your current collections.", "Import");
       } else if (id === "import") {
         openImport();
@@ -522,7 +487,7 @@ register({
         confirmed();
       } else if (id === "confirm.cancel") {
         confirming = undefined;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
       }
     } else if (input.kind === "dismissed" && input.slot === "dialog") {
       confirming = undefined;

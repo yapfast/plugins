@@ -3,8 +3,8 @@ import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { equal } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { refusal } from "../../kit/request";
-import { server_id as serverId } from "../../kit/text";
-import { toast_icon as toast } from "../../kit/ui";
+import { serverId } from "../../kit/text";
+import { toastIcon as toast } from "../../kit/ui";
 
 const host = new Host();
 function finished(action: string, answer: Answer) {
@@ -20,7 +20,7 @@ function finished(action: string, answer: Answer) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   input({ kind, action, target }) {
     if (kind !== "menu" || (action !== "pause" && action !== "resume")) return;

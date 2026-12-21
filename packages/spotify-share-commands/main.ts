@@ -1,6 +1,6 @@
 import { call, post, register, type Answer, type Command } from "@yapfast/sdk";
-import { reason as answerReason } from "../../kit/helpers";
-import { url_encode as urlEncode } from "../../kit/text";
+import { answerReason } from "../../kit/helpers";
+import { urlEncode } from "../../kit/text";
 import { toast } from "../../kit/ui";
 
 const pending = new Map<string, Command>();

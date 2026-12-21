@@ -2,24 +2,19 @@ import { register, type Answer, type Batch, type Event, type Json } from "@yapfa
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  difference,
-  get as getField,
-  insert,
-  is_some_and as matchesValue,
+  asArray,
+  asString,
+  getField,
   replace as replaceText,
-  rsplit,
-  strip_prefix as stripPrefix,
+  stripPrefix,
+  addUnique,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host } from "../../kit/host";
 import { BadgeLook, MemberBadge } from "../../kit/look";
 import { RowMark, clear } from "../../kit/rows";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const TYPES = [
   ["text", "Text", "Text", "accent"],
   ["voice", "Voice", "Voice", "success"],
@@ -56,11 +51,8 @@ export function sections() {
 export function kindOf(room: Json) {
   const word = replaceText((asString(getField(room, "kind")) ?? "").trim().toLowerCase(), [" ", "-"], "_");
   let key;
-  const text = asString(word);
-  if (text === "")
-    return matchesValue(asArray(getField(room, "voice")), (people) => people.length !== 0)
-      ? "voice"
-      : undefined;
+  const text = word;
+  if (text === "") return asArray(getField(room, "voice"))?.length ? "voice" : undefined;
   if (text === "text" || text === "guild_text" || text === "channel" || text === "rules") {
     key = "text";
   } else if (text === "voice" || text === "guild_voice") {
@@ -86,10 +78,7 @@ export function kindOf(room: Json) {
   } else {
     key = "unknown";
   }
-  return TYPES.find((item) => {
-    const one = item[0];
-    return one === key;
-  })?.[0];
+  return TYPES.find(([one]) => one === key)?.[0];
 }
 
 /** The badges of one channel, in the original's order: the conditions that hold and are on, then its type; with `one` only the first condition, or the type when none holds. */
@@ -111,9 +100,8 @@ export function plan(
 
 /** A room's bare channel id. */
 export function bare(id: string) {
-  return rsplit(id, ":").next() ?? id;
+  return id.split(":").reverse()[0] ?? id;
 }
-
 const host = new Host();
 let started = false;
 /** The open server's bare id, and its rules channel's. */
@@ -122,35 +110,28 @@ let currentRules: string | undefined;
 let rulesFor = "";
 /** The rooms carrying a mark now. */
 let marked: string[] = [];
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   const answer = host.ask("rooms.selected", {}, "selected");
   if (answer != null) {
     handleReply("selected", answer);
   }
   refresh();
 }
-
 function page() {
   showForm(
     "Each channel's kind, NSFW, lock and the server's rules channel come from Yapfast; Category and Directory badges have no row to go on, and archived threads aren't listed.",
     sections(),
   );
 }
-
 function isEnabled(key: string) {
   return host.boolean(`show_${key}`);
 }
-
 function makeBadge(key: string) {
-  const reply = TYPES.find((item) => {
-    const one = item[0];
-    return one === key;
-  });
+  const reply = TYPES.find(([one]) => one === key);
   if (reply == null) return;
   const fallback = reply[2];
   const tone = reply[3];
@@ -158,7 +139,7 @@ function makeBadge(key: string) {
   const words = label.trim().length === 0 ? fallback : label.trim();
   let badge = MemberBadge.create(words, tone);
   if (!host.boolean("follow_theme")) {
-    const colour = ui.hex_colour(host.string(`colour_${key}`));
+    const colour = ui.hexColour(host.string(`colour_${key}`));
     if (colour != null) badge = badge.withColour(colour);
   }
   const look = BadgeLook.parse(host.string("badge_look"));
@@ -167,7 +148,6 @@ function makeBadge(key: string) {
   }
   return badge;
 }
-
 function readRules() {
   if (currentServer.length === 0 || rulesFor === currentServer) return;
   rulesFor = currentServer;
@@ -189,17 +169,18 @@ function handleReply(tag: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer)) return;
   const list = answer.ok;
   if (tag === "selected") {
-    currentServer = andThen(asString(getField(list, "server")), discordId) ?? "";
+    const server = asString(getField(list, "server"));
+    currentServer = (server == null ? undefined : discordId(server)) ?? "";
   } else if (tag === "rooms") {
     if (Array.isArray(list)) {
       apply(list);
     }
   } else if (stripPrefix(tag, "about:") === currentServer) {
-    currentRules = andThen(asString(getField(list, "rules_channel")), bare);
+    const rulesChannel = asString(getField(list, "rules_channel"));
+    currentRules = rulesChannel == null ? undefined : bare(rulesChannel);
     roomsAgain();
   }
 }
-
 function roomsAgain() {
   const answer = host.ask("rooms.list", {}, "rooms");
   if (answer != null) {
@@ -211,7 +192,6 @@ function refresh() {
   readRules();
   roomsAgain();
 }
-
 function apply(rooms: Json[]) {
   const one = host.boolean("one_badge");
   const tooltips = host.boolean("show_tooltip");
@@ -221,7 +201,8 @@ function apply(rooms: Json[]) {
     const selectedId = asString(room?.id);
     if (selectedId == null) continue;
     const id = selectedId;
-    const here = andThen(asString(room?.server), discordId) === currentServer;
+    const server = asString(room?.server);
+    const here = (server == null ? undefined : discordId(server)) === currentServer;
     if (!here || room?.dm === true || room?.category === true) continue;
     const locked = room?.locked === true || room?.archived === true;
     const nsfw = room?.nsfw === true;
@@ -242,14 +223,13 @@ function apply(rooms: Json[]) {
       mark = mark.withTooltip(lines.join("\n"));
     }
     mark.send();
-    insert(now, id);
+    addUnique(now, id);
   }
-  for (const gone of difference(marked, now)) {
+  for (const gone of marked.filter((value) => !now.includes(value))) {
     clear(gone).call();
   }
   marked = now;
 }
-
 function handleResults(batch: Batch) {
   start();
   const answers = host.absorb(batch);
@@ -260,18 +240,17 @@ function handleResults(batch: Batch) {
     refresh();
   }
 }
-
 function handleEvent(event: Event) {
   start();
   if (event.kind === "room_selected") {
-    const server = andThen(asString(getField(event.payload, "server")), discordId) ?? "";
+    const rawServer = asString(getField(event.payload, "server"));
+    const server = (rawServer == null ? undefined : discordId(rawServer)) ?? "";
     if (!!server?.length && server !== currentServer) {
       currentServer = server;
     }
     refresh();
   }
 }
-
 register({
   activate() {
     start();

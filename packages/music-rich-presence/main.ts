@@ -1,50 +1,40 @@
+import { leadingItems } from "../../kit/collections";
+import { encodeUtf8 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import { UNESCAPED } from "../../kit/markers";
 import { register, post, type Answer, type Batch, type Event, type Json, type Row } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  bytes,
-  chars,
+  readJson,
+  asArray,
+  asString,
   clamp,
   clone,
   equal as deepEqual,
-  error as failure,
-  failed,
+  failure,
+  isFailure,
   find as findItem,
-  format as kitFormat,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  http_HttpResponse_is_success as isSuccess,
-  http_body as httpBody,
-  insert,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_object as isObject,
-  is_some_and as matchesValue,
-  joinText,
-  json_Map_new as jsonMapNew,
-  json_from_slice as jsonFromSlice,
-  map as mapValue,
-  map_err as mapErr,
-  object as isRecord,
-  otherwise as valueOr,
-  parse as parseInteger,
-  reason as answerReason,
-  retain,
-  strip_prefix as stripPrefix,
-  take_while as takeWhile,
-  timers_cancel as timersCancel,
-  timers_every as timersEvery,
-  trim_end_matches as trimEndMatches,
-  trim_start_matches as trimStartMatches,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  hasField,
+  httpGet,
+  isSuccessful as isSuccess,
+  httpBody,
+  isAsciiAlphanumeric,
+  isRecord as isObject,
+  isObject as isRecord,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  stripPrefix,
+  cancelTimer as timersCancel,
+  every as timersEvery,
+  trimEndMatches,
+  trimStartMatches,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const DISCORD_APP_ID = "1108588077900898414";
 export const LASTFM_PLACEHOLDER_IMAGE_HASH = "2a96cbd8b46e442fc41c2b86b821562f";
 export const LASTFM_API_KEY = "790c37d90400163a5a5fe00d6ca32ef0";
@@ -54,11 +44,11 @@ export const STUCK_TICKS = 8;
 /** Percent-encoding as JavaScript's `encodeURIComponent` does it. */
 export function enc(text: string) {
   let out = "";
-  for (const byte of bytes(text)) {
+  for (const byte of encodeUtf8(text)) {
     if (isAsciiAlphanumeric(byte) || UNESCAPED.includes(byte)) {
       out += String.fromCodePoint(byte);
     } else {
-      out += `%${kitFormat(byte, "02X")}`;
+      out += `%${Number(byte).toString(16).toUpperCase().padStart(2, "0")}`;
     }
   }
   return out;
@@ -69,7 +59,6 @@ export function mbQuery(artist: string, track: string, release: string) {
   const nextRelease = release.length === 0 ? "" : ` AND release:\"${release}\"`;
   return escapeLucene(enc(`artist:\"${artist}\" AND recording:\"${track}\"${nextRelease}`));
 }
-
 export function escapeLucene(encoded: string) {
   let out = "";
   for (const c of [...encoded]) {
@@ -108,18 +97,18 @@ export function youtubeThumbnail(url: string) {
       return "";
     }
   }
-  const nextId = joinText(takeWhile(chars(id), (c) => isAsciiAlphanumeric(c) || c === "_" || c === "-"));
+  const nextId = leadingItems(Array.from(id), (c) => isAsciiAlphanumeric(c) || c === "_" || c === "-").join(
+    "",
+  );
   if (nextId.length === 0) return "";
   return `https://i.ytimg.com/vi/${nextId}/maxresdefault.jpg`;
 }
-
 export function https(url: string) {
   const rest = stripPrefix(url, "http://");
   if (rest != null) {
     return `https://${rest}`;
   } else return url;
 }
-
 export function textOf(value: Json) {
   return asString(value) ?? "";
 }
@@ -140,19 +129,16 @@ export function parseLastfm(body: Json, nowMs: number, recentMinutes: number) {
   const nextEntry = first;
   if (nextEntry == null) return;
   const track = nextEntry;
-  const marked =
-    matchesValue(asString(track?.["@attr"]?.nowplaying), (v) => v === "true") ||
-    track?.["@attr"]?.nowplaying === true;
+  const nowplaying = asString(track?.["@attr"]?.nowplaying);
+  const marked = (nowplaying != null && nowplaying === "true") || track?.["@attr"]?.nowplaying === true;
   if (!marked) {
-    const played = andThen(asString(track?.date?.uts), (uts) => parseInteger(uts)) ?? 0;
+    const matchedUts = asString(track?.date?.uts);
+    const played = (matchedUts == null ? undefined : parseInteger(matchedUts)) ?? 0;
     const age = Math.max(0, nowMs - played * 1000);
     if (recentMinutes === 0 || played === 0 || age > recentMinutes * 60_000) return;
   }
-  const image =
-    mapValue(
-      andThen(asArray(track?.image), (sizes) => sizes.find((size) => size?.size === "large")),
-      (size) => textOf(getField(size, "#text")),
-    ) ?? [];
+  const matchedSize = asArray(track?.image)?.find((size) => size?.size === "large");
+  const image = (matchedSize == null ? undefined : textOf(getField(matchedSize, "#text"))) ?? "";
   const name = textOf(track?.name);
   const artist = textOf(track?.artist?.["#text"]);
   return Object.assign(new Track(), {
@@ -183,11 +169,12 @@ export function parseListenbrainz(body: Json) {
     album: !textOf(meta?.release_name)?.length ? "Unknown" : textOf(meta?.release_name),
     service,
   });
+  const matchedValue2 = asArray(extra?.artist_mbids)?.[0];
   const info = Object.assign(new Info(), {
     recording: textOf(extra?.recording_mbid),
     release: textOf(extra?.release_mbid),
     release_group: textOf(extra?.release_group_mbid),
-    artist: mapValue(asArray(extra?.artist_mbids)?.[0], textOf) ?? [],
+    artist: (matchedValue2 == null ? undefined : textOf(matchedValue2)) ?? [],
     origin_url: textOf(extra?.origin_url),
     isrc: textOf(extra?.isrc),
     release_name: textOf(extra?.release_name),
@@ -221,7 +208,6 @@ export function soundcloudLink(body: Json, name: string) {
         : undefined;
   if (asString(track?.title)?.includes(name)) return textOf(track.permalink_url) || undefined;
 }
-
 export function fill(template: string, track: Track) {
   return template
     .replaceAll("{artist}", () => track.artist)
@@ -259,7 +245,6 @@ export function largeImage(track: Track, showCover: boolean, missing: string) {
     return track.image;
   return missing === "placeholder" ? "placeholder" : undefined;
 }
-
 export function clip(text: string, most: number) {
   return [...text.trim()].slice(0, most).join("");
 }
@@ -275,13 +260,13 @@ export function userUrl(backend: string, username: string, instance: string) {
 export function activity(get: (key: string) => string, track: Track, started: number) {
   const backend = Backend.parse(get("backend"));
   const flag = (key: string) => get(key) === "true";
-  const out = jsonMapNew();
+  const out = Object.create(null);
   out.application_id = DISCORD_APP_ID;
   out.name = statusName(get("name_format"), get("status_name"), track);
   out.kind = flag("use_listening") ? "listening" : "playing";
   out.details = clip(track.name, 128);
   let state;
-  const text = asString(get("state_format"));
+  const text = get("state_format");
   if (text === "artist_album" && track.album.length !== 0 && track.artist.length !== 0) {
     state = `${track.artist} - ${track.album}`;
   } else if (text === "album" && track.album.length !== 0) {
@@ -322,7 +307,11 @@ export function activity(get: (key: string) => string, track: Track, started: nu
   function addLink(label: string, address: string) {
     if (buttons.length === 2 || !address) return;
     const url = https(address);
-    if (url.startsWith("https://")) buttons.push({ label, url });
+    if (url.startsWith("https://"))
+      buttons.push({
+        label,
+        url,
+      });
   }
   if (flag("track_button")) addLink(`Open on ${name}`, track.track_url);
   if (flag("youtube_button")) addLink("Listen on YouTube", track.youtube);
@@ -332,7 +321,6 @@ export function activity(get: (key: string) => string, track: Track, started: nu
   }
   return out;
 }
-
 export function httpOf(answer: Answer) {
   let entry;
   if (hasField(answer, "ok")) {
@@ -349,11 +337,11 @@ export function httpOf(answer: Answer) {
   } else {
     return failure("an answer this plugin didn't expect");
   }
-  const response = mapErr(entry, (error: unknown) => `the answer made no sense: ${error}`);
-  if (failed(response)) return response;
-  const body = mapErr(httpBody(response), (error: unknown) => String(error));
-  if (failed(body)) return body;
-  const parsed = valueOr(jsonFromSlice(body), (item: unknown) => fromUtf8Lossy(body));
+  if (isFailure(entry)) return failure(`the answer made no sense: ${entry.failure}`);
+  const response = entry;
+  const body = httpBody(response);
+  if (isFailure(body)) return body;
+  const parsed = readJson(body) ?? fromUtf8Lossy(body);
   return [response, parsed];
 }
 export const ASKING = [
@@ -366,7 +354,6 @@ export const ASKING = [
   "youtube_button",
   "recent_minutes",
 ];
-
 export class Track {
   name = "";
   album = "";
@@ -382,7 +369,6 @@ export class Track {
     return `${this.name}{${this.artist}{${this.album}`;
   }
 }
-
 export class Info {
   recording = "";
   release = "";
@@ -395,7 +381,6 @@ export class Info {
   /** The scrobble's own `release_name`, as sent (empty when it has none). */
   release_raw = "";
 }
-
 export class Job {
   track = new Track();
   info = new Info();
@@ -432,11 +417,9 @@ let covers: Record<string, [number, string | undefined]> = Object.create(null);
 
 /** The key of the song `track` is, and the (still unfinished) one being looked up. */
 let playingKey = "";
-
 function selectedBackend() {
   return Backend.parse(host.string("backend"));
 }
-
 function readSetting(key: string) {
   return String(host.setting(key) ?? "");
 }
@@ -465,11 +448,9 @@ function withHidden() {
   if (host.boolean("hide_with_spotify") && spotify) return "Hidden while Spotify is playing.";
   if (host.boolean("hide_with_activity") && games.length !== 0) return "Hidden while you're playing a game.";
 }
-
 function intervalMs() {
   return Math.trunc(clamp(integerSetting(host, "refresh_seconds"), 15, 300)) * 1000;
 }
-
 function restartTimer() {
   timersCancel("poll");
   timersEvery(intervalMs(), "poll");
@@ -488,7 +469,6 @@ function tick() {
   }
   poll();
 }
-
 function poll() {
   if (unready() != null || withHidden() != null) return;
   currentGeneration += 1;
@@ -508,7 +488,6 @@ function poll() {
   }
   fetch(request, "now", 0);
 }
-
 function fetch(request: object, kind: string, index: number) {
   const tag = `${kind}:${currentGeneration}:${index}`;
   const answer = host.ask("http.fetch", request, tag);
@@ -525,12 +504,12 @@ function handleReply(tag: string, answer: Answer) {
   if (generation !== currentGeneration || !busy) return;
   if (kind === "now") {
     const parseNowValue = parseNow(answer);
-    if (!failed(parseNowValue) && parseNowValue != null) {
+    if (!isFailure(parseNowValue) && parseNowValue != null) {
       const [track, info] = parseNowValue;
       withFound(track, info);
-    } else if (!failed(parseNowValue) && parseNowValue == null) {
+    } else if (!isFailure(parseNowValue) && parseNowValue == null) {
       finish(undefined);
-    } else if (failed(parseNowValue)) {
+    } else if (isFailure(parseNowValue)) {
       const problem = parseNowValue.failure;
       fail(problem);
     }
@@ -540,8 +519,7 @@ function handleReply(tag: string, answer: Answer) {
     coverAnswer(index, answer);
   } else if (kind === "youtube") {
     const httpReply = httpOf(answer);
-
-    if (!failed(httpReply)) {
+    if (!isFailure(httpReply)) {
       const [response, page] = httpReply;
       if (isSuccess(response) && typeof page === "string") {
         job.track.youtube = youtubeLink(page) ?? "";
@@ -550,7 +528,7 @@ function handleReply(tag: string, answer: Answer) {
     afterLastfmPage();
   } else if (kind === "soundcloud") {
     const httpReply = httpOf(answer);
-    if (!failed(httpReply)) {
+    if (!isFailure(httpReply)) {
       const [response, body] = httpReply;
       if (isSuccess(response)) {
         job.track.soundcloud = soundcloudLink(body, job.track.name) ?? "";
@@ -559,18 +537,17 @@ function handleReply(tag: string, answer: Answer) {
     finishJob();
   }
 }
-
 function parseNow(answer: Answer) {
   const result = httpOf(answer);
-  if (failed(result)) return result;
+  if (isFailure(result)) return result;
   const [response, body] = result;
   const now = appNowMs();
   if (selectedBackend() === "LastFm") {
-    if (!isSuccess(response) && getField(body, "error") == null)
+    if (!isSuccess(response) && body?.error == null)
       return failure(`Last.fm answered with error ${response.status}.`);
     const recent = Math.trunc(Math.max(integerSetting(host, "recent_minutes"), 0));
     const track = parseLastfm(body, now, recent);
-    if (!track || failed(track)) return track;
+    if (!track || isFailure(track)) return track;
     return [track, new Info()] as const;
   }
   if (response.status === 204) return;
@@ -599,13 +576,11 @@ function withFound(track: Track, info: Info) {
   if (selectedBackend() === "LastFm") return lastfmLookups();
   listenbrainzLookups();
 }
-
 function lastfmLookups() {
   const url = job.track.track_url;
   if (host.boolean("youtube_button") && url.startsWith("https://")) return fetch(httpGet(url), "youtube", 0);
   afterLastfmPage();
 }
-
 function afterLastfmPage() {
   const key = host.string("soundcloud_key");
   if (key.trim().length !== 0 && job.track.name.length !== 0) {
@@ -631,10 +606,7 @@ function listenbrainzLookups() {
       ["release", info.release],
       ["release-group", info.release_group],
     ]
-      .filter((item) => {
-        const id = item[1];
-        return !!id?.length;
-      })
+      .filter(([, id]) => !!id?.length)
       .map(([kind, id]) => `/${kind}/${id}`);
     return cover(0);
   }
@@ -643,9 +615,8 @@ function listenbrainzLookups() {
   job.queries = !info.isrc?.length ? [name] : [escapeLucene(enc(`isrc:${info.isrc}`)), name];
   mb(0);
 }
-
 function mb(index: number) {
-  const stored = getField(job.queries, index);
+  const stored = job.queries[index];
   if (stored == null) {
     job.track.image = youtubeThumbnail(job.info.origin_url);
     return finishJob();
@@ -654,11 +625,10 @@ function mb(index: number) {
   const url = `https://musicbrainz.org/ws/2/recording/?fmt=json&limit=1&query=${query}`;
   fetch(httpGet(url), "mb", index);
 }
-
 function mbAnswer(index: number, answer: Answer) {
   let recording;
   const httpReply = httpOf(answer);
-  if (!failed(httpReply) && isSuccess(httpReply[0])) {
+  if (!isFailure(httpReply) && isSuccess(httpReply[0])) {
     const [, body] = httpReply;
     recording = asArray(body?.recordings)?.[0];
   } else {
@@ -669,11 +639,11 @@ function mbAnswer(index: number, answer: Answer) {
   const basesValue = bases();
   const instance = basesValue[0];
   const releaseName = job.info.release_raw;
+  const matchedAll = asArray(entry?.releases);
   const release =
-    andThen(
-      asArray(entry?.releases),
-      (all) => all.find((r) => asString(r?.title) === releaseName) ?? all?.[0],
-    ) ?? null;
+    (matchedAll == null
+      ? undefined
+      : (matchedAll.find((r) => asString(r?.title) === releaseName) ?? matchedAll?.[0])) ?? null;
   const id = textOf(entry?.id);
   const t = job.track;
   if (!!id?.length) {
@@ -686,16 +656,12 @@ function mbAnswer(index: number, answer: Answer) {
     ["release", releaseId],
     ["release-group", groupId],
   ]
-    .filter((item) => {
-      const nextId = item[1];
-      return !!nextId?.length;
-    })
+    .filter(([, nextId]) => !!nextId?.length)
     .map(([kind, nextId]) => `/${kind}/${nextId}`);
   cover(0);
 }
-
 function cover(index: number): void {
-  const saved = getField(job.covers, index);
+  const saved = job.covers[index];
   if (saved == null) {
     job.track.image = youtubeThumbnail(job.info.origin_url);
     return finishJob();
@@ -715,21 +681,21 @@ function cover(index: number): void {
   }
   fetch(httpGet(`https://coverartarchive.org${path}`), "cover", index);
 }
-
 function coverAnswer(index: number, answer: Answer) {
-  const path = getField(job.covers, index) ?? "";
+  const path = job.covers[index] ?? "";
   let image;
   const httpReply = httpOf(answer);
-  if (!failed(httpReply) && isSuccess(httpReply[0])) {
+  if (!isFailure(httpReply) && isSuccess(httpReply[0])) {
     const [, body] = httpReply;
-    image = mapValue(asString(body?.images?.[0]?.thumbnails?.large), https);
+    const large = asString(body?.images?.[0]?.thumbnails?.large);
+    image = large == null ? undefined : https(large);
   } else {
     image = undefined;
   }
   if (Object.keys(covers).length > 64) {
     covers = Object.create(null);
   }
-  insert(covers, path, [appNowMs(), image]);
+  setField(covers, path, [appNowMs(), image]);
   const nextImage = image;
   if (nextImage != null) {
     job.track.image = nextImage;
@@ -738,7 +704,6 @@ function coverAnswer(index: number, answer: Answer) {
     cover(index + 1);
   }
 }
-
 function finishJob() {
   const track = job.track;
   job.track = new Track();
@@ -746,7 +711,7 @@ function finishJob() {
   if (Object.keys(done).length > 64) {
     done = Object.create(null);
   }
-  insert(done, key, [appNowMs(), clone(track)]);
+  setField(done, key, [appNowMs(), clone(track)]);
   finish(track);
 }
 
@@ -819,18 +784,17 @@ function refresh() {
   poll();
   drawPage();
 }
-
 function drawPage() {
   const rows: Row[] = [];
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   let now;
   const entry = [unready(), withHidden(), currentTrack, currentProblem] as const;
   if (entry[0] != null) {
     const why = entry[0];
-    now = ui.empty_state("music", "No song yet", why);
+    now = ui.emptyState("music", "No song yet", why);
   } else if (entry[0] == null && entry[1] != null) {
     const why = entry[1];
-    now = ui.empty_state("eye-off", "Not shown", why);
+    now = ui.emptyState("eye-off", "Not shown", why);
   } else if (entry[0] == null && entry[1] == null && entry[2] != null) {
     const track = entry[2];
     const sub = [track.artist, track.album].filter((s) => !!s?.length).join(" - ");
@@ -838,12 +802,12 @@ function drawPage() {
       track.image.startsWith("https://") && !track.image.includes(LASTFM_PLACEHOLDER_IMAGE_HASH)
         ? track.image
         : "";
-    now = ui.list_row(picture, track.name, sub, false, []);
+    now = ui.listRow(picture, track.name, sub, false, []);
   } else if (entry[0] == null && entry[1] == null && entry[2] == null && entry[3] != null) {
     const problem = entry[3];
-    now = ui.empty_state("alert", "Couldn't ask", problem);
+    now = ui.emptyState("alert", "Couldn't ask", problem);
   } else {
-    now = ui.empty_state(
+    now = ui.emptyState(
       "music",
       "Nothing is playing",
       `${Backend.withName(selectedBackend())} says nothing is playing now.`,
@@ -886,9 +850,8 @@ function drawPage() {
   rows.push(...ui.group("Pictures", [form(["show_album_cover", "missing_art", "show_logo"])]));
   rows.push(...ui.group("Buttons", [form(["share_username", "track_button", "youtube_button"])]));
   rows.push(...ui.group("Hiding", [form(["hide_with_spotify", "hide_with_activity"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function listenTo(event: Event) {
   const payload = event.payload;
   const kind = event.kind;
@@ -901,7 +864,7 @@ function listenTo(event: Event) {
     }
   } else if (kind === "game_stop") {
     const name = textOf(getField(payload, "name"));
-    retain(games, (game) => game !== name);
+    filterInPlace(games, (game) => game !== name);
   } else {
     return;
   }
@@ -911,7 +874,6 @@ function listenTo(event: Event) {
   apply();
   drawPage();
 }
-
 function activate(): undefined {
   host.load(manifest);
   drawPage();
@@ -923,12 +885,11 @@ function activate(): undefined {
   }
   poll();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   const changed = answers.settings;
   for (const [tag, answer] of answers.replies) {
-    const replyTag = asString(tag);
+    const replyTag = tag;
     if (replyTag === "spotify") {
       if (hasField(answer, "ok")) {
         const now = answer.ok;
@@ -944,7 +905,7 @@ function handleResults(ctx: Batch) {
       handleReply(tag, answer);
     }
   }
-  if (changed.some((key) => ASKING.includes(asString(key)))) {
+  if (changed.some((key) => ASKING.includes(key))) {
     refresh();
   } else if (!!changed?.length) {
     if (changed.some((key) => key === "refresh_seconds")) {
@@ -962,17 +923,14 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "poll") {
     tick();
   }
 }
-
 function handleEvent(event: Event) {
   listenTo(event);
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget") {
     const slot = input.slot;
@@ -988,7 +946,6 @@ function handleInput(input: Input): undefined {
     }
   }
 }
-
 export class Backend {
   static parse(text: string) {
     if (text === "listenbrainz") return "ListenBrainz";
@@ -1006,7 +963,6 @@ export class Backend {
     return "ListenBrainz";
   }
 }
-
 register({
   activate,
   input: handleInput,

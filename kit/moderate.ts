@@ -1,4 +1,4 @@
-import { clamp, discord_person_id, discord_server_id } from "./helpers";
+import { clamp, discordPersonId, discordServerId } from "./helpers";
 import { Request } from "./request";
 import { clip } from "./ui";
 export function timeout(server: string, person: string, minutes: number) {
@@ -6,7 +6,7 @@ export function timeout(server: string, person: string, minutes: number) {
   action.minutes = clamp(minutes, 1, 40320);
   return action;
 }
-export function end_timeout(server: string, person: string) {
+export function endTimeout(server: string, person: string) {
   return new Moderate(server, person, "end_timeout");
 }
 export function kick(server: string, person: string) {
@@ -32,8 +32,8 @@ export class Moderate {
     person: string,
     public action: string,
   ) {
-    this.server = discord_server_id(server);
-    this.person = discord_person_id(person);
+    this.server = discordServerId(server);
+    this.person = discordPersonId(person);
   }
   withReason(reason: string) {
     this.reason = clip(reason.trim(), 512) || undefined;

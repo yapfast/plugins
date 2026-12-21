@@ -1,45 +1,32 @@
+import { twoDigits } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Event, type Json, type Row } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   isHttpResponse,
-  and_then as andThen,
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  call_send as callHost,
-  cmp,
-  error as failure,
-  failed,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
+  asArray,
+  asInteger,
+  asString,
+  asUnsigned,
+  send as callHost,
+  compare,
+  failure,
+  isFailure,
+  getField,
+  hasField,
   header,
-  http_HttpRequest_get as httpGet,
-  http_body as httpBody,
-  insert,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  items as entriesOf,
-  json_from_slice as jsonFromSlice,
-  len as lengthOf,
-  map as mapValue,
-  map_err as mapErr,
-  map_or as mapOr,
-  parse as parseInteger,
-  range,
-  reason as answerReason,
-  rem_euclid as remEuclid,
-  remove,
-  retain,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  to_string as toString,
-  trim,
+  httpGet,
+  httpBody,
+  parseJsonBytes as jsonFromSlice,
+  parseInteger,
+  answerReason,
+  modulo as remEuclid,
+  filterInPlace,
+  sortBy as sortByKey,
+  splitOnce,
+  stripPrefix,
   truncate,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
@@ -50,19 +37,22 @@ export const BUDGET = 236;
 /** Repositories in the chosen order, forks left out if asked, at most `count`. */
 export function arrange(repos: Repo[], shown: Shown) {
   if (shown.hide_forks) {
-    retain(repos, (repo) => !repo.fork);
+    filterInPlace(repos, (repo) => !repo.fork);
   }
   const mode = shown.sort;
   if (mode === "name") {
     sortByKey(repos, (repo) => repo.name.toLowerCase());
   } else if (mode === "pushed") {
-    repos.sort((a, b) => cmp(b.pushed_at, a.pushed_at));
+    repos.sort((a, b) => compare(b.pushed_at, a.pushed_at));
   } else if (mode === "forks") {
-    repos.sort((a, b) => cmp(b.forks_count, a.forks_count) || cmp(b.stargazers_count, a.stargazers_count));
+    repos.sort(
+      (a, b) => compare(b.forks_count, a.forks_count) || compare(b.stargazers_count, a.stargazers_count),
+    );
   } else {
     repos.sort(
       (a, b) =>
-        cmp(b.stargazers_count, a.stargazers_count) || cmp(a.name.toLowerCase(), b.name.toLowerCase()),
+        compare(b.stargazers_count, a.stargazers_count) ||
+        compare(a.name.toLowerCase(), b.name.toLowerCase()),
     );
   }
   truncate(repos, Math.max(shown.count, 1));
@@ -93,20 +83,26 @@ export function repoRow(repo: Repo, shown: Shown, id: string) {
   }
   const under = [];
   if (shown.description) {
-    const nextEntry = filterValue(mapValue(repo.description, trim), (text) => !isEmpty(text));
+    const matchedText = repo.description == null ? undefined : repo.description.trim();
+    const nextEntry = matchedText != null && matchedText.length !== 0 ? matchedText : undefined;
     if (nextEntry != null) {
       const description = nextEntry;
       under.push(ui.clip(description, 300));
     }
   }
   if (shown.updated) {
-    const pushedDate = andThen(repo.pushed_at, (at) => getField(at, range(0, 10)));
+    const pushedDate =
+      repo.pushed_at == null
+        ? undefined
+        : repo.pushed_at.length >= 10
+          ? repo.pushed_at.slice(0, 10)
+          : undefined;
     if (pushedDate != null) {
       const pushed = pushedDate;
       under.push(`Pushed ${pushed}`);
     }
   }
-  const row = ui.list_row("", repo.name, under.join(" \u{b7} "), false, marks);
+  const row = ui.listRow("", repo.name, under.join(" \u{b7} "), false, marks);
   if (repo.html_url.startsWith("https://github.com/")) {
     row.id = id;
     row.tooltip = ui.clip(repo.html_url, 256);
@@ -160,7 +156,7 @@ export function card(repos: Repo[] | undefined) {
       marks.push(ui.badge(repo.language ?? "GitHub", "muted"));
     }
   }
-  const row = ui.list_row("", "GitHub Repositories", "", false, marks);
+  const row = ui.listRow("", "GitHub Repositories", "", false, marks);
   row.id = "show";
   return ui.tree([ui.card([row])]);
 }
@@ -169,10 +165,12 @@ export function card(repos: Repo[] | undefined) {
 export function rateWords(response: unknown, offsetMinutes: number) {
   const remaining = parseInteger(header(response, "x-ratelimit-remaining")?.trim());
   if (remaining == null) return;
-  const limit = andThen(header(response, "x-ratelimit-limit"), (limit) => parseInteger(limit.trim())) ?? 60;
-  const reset = andThen(header(response, "x-ratelimit-reset"), (reset) => parseInteger(reset.trim())) ?? 0;
+  const matchedLimit = header(response, "x-ratelimit-limit");
+  const limit = (matchedLimit == null ? undefined : parseInteger(matchedLimit.trim())) ?? 60;
+  const matchedReset = header(response, "x-ratelimit-reset");
+  const reset = (matchedReset == null ? undefined : parseInteger(matchedReset.trim())) ?? 0;
   const local = remEuclid(reset + offsetMinutes * 60, 86_400);
-  const at = `${format(Math.trunc(local / 3600), "02")}:${format(Math.trunc((local % 3600) / 60), "02")}`;
+  const at = `${twoDigits(Math.trunc(local / 3600))}:${twoDigits(Math.trunc((local % 3600) / 60))}`;
   return remaining === 0
     ? `GitHub's limit of ${limit} unsigned lookups an hour is used up; it starts again at ${at}.`
     : `${remaining} of GitHub's ${limit} unsigned lookups an hour left (they start again at ${at}).`;
@@ -182,7 +180,6 @@ export function rateWords(response: unknown, offsetMinutes: number) {
 export function validLogin(login: string) {
   return /^[a-z0-9-]{1,39}$/i.test(login);
 }
-
 export type Repo = {
   name: string;
   html_url: string;
@@ -194,7 +191,6 @@ export type Repo = {
   archived: boolean;
   pushed_at: string | undefined;
 };
-
 export type Shown = {
   sort: string;
   count: number;
@@ -205,7 +201,6 @@ export type Shown = {
   description: boolean;
   updated: boolean;
 };
-
 export type Kept = {
   at: number;
   avatar: string;
@@ -213,7 +208,6 @@ export type Kept = {
   repos: Repo[];
   orgs: [string, Repo[]][];
 };
-
 export type Lookup = {
   person: string;
   name: string;
@@ -226,14 +220,18 @@ export type Lookup = {
   problem: string | undefined;
   avatar: string;
   public_repos: number;
-  repos: Repo[] | { failure: string } | undefined;
+  repos:
+    | Repo[]
+    | {
+        failure: string;
+      }
+    | undefined;
   orgs: string[] | undefined;
   org_repos: Record<string, Repo[]>;
   waiting: number;
   /** Drawn as the profile card rather than the list. */
   card: boolean;
 };
-
 const host = new Host();
 let started = false;
 let currentLookup: Lookup | undefined;
@@ -246,7 +244,6 @@ let currentRate: string | undefined;
 /** Whether GitHub's last answer said the hour's lookups are used up. */
 let rateOut = false;
 let currentOffsetMinutes = 0;
-
 function withShown() {
   return {
     sort: host.string("sort"),
@@ -259,7 +256,6 @@ function withShown() {
     updated: host.boolean("show_updated"),
   };
 }
-
 function start() {
   if (started) return;
   started = true;
@@ -275,14 +271,13 @@ function start() {
 /** What every profile says before its own is drawn: a button, in the button mode; otherwise nothing (each profile that opens is drawn for). */
 function drawIdle() {
   if (!host.boolean("section") || host.string("when") !== "button") {
-    ui.clear_slot("profile.section");
+    ui.clearSlot("profile.section");
     return;
   }
-  ui.set_slot("profile.section", card(undefined));
+  ui.setSlot("profile.section", card(undefined));
 }
-
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Where", [form(["section", "when"])]);
   rows.push(...ui.group("Which repositories", [form(["sort", "count", "hide_forks", "orgs", "org_sort"])]));
   rows.push(
@@ -296,12 +291,12 @@ function drawPage() {
     limit.push(ui.row([ui.muted(nextRate)]));
   }
   rows.push(...ui.group("GitHub's limit", limit));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 /** A profile opened: its repositories at once (a lookup is 3 requests to GitHub, which allows 60 an hour), on the full profile or on any as the setting says; otherwise a button for that person. */
 function profileOpened(person: string, large: boolean) {
   if (!host.boolean("section")) {
-    ui.clear_slot_for("profile.section", person);
+    ui.clearSlotFor("profile.section", person);
     return;
   }
   const when = host.string("when");
@@ -310,14 +305,12 @@ function profileOpened(person: string, large: boolean) {
   } else if (when === "full" && large) {
     lookUp(person, false, false, true, false);
   } else if (when === "full") {
-    ui.set_slot_for("profile.section", person, card(undefined));
+    ui.setSlotFor("profile.section", person, card(undefined));
   }
 }
-
 function show(person: string, inDialog: boolean, fresh: boolean) {
   lookUp(person, inDialog, fresh, false, false);
 }
-
 function lookUp(person: string, inDialog: boolean, fresh: boolean, auto: boolean, asCard: boolean) {
   let name;
   const reply = host.ask(
@@ -361,7 +354,6 @@ function lookUp(person: string, inDialog: boolean, fresh: boolean, auto: boolean
     handleReply(`profile:${person}`, answer);
   }
 }
-
 function fetch(url: string, tag: string) {
   const nextLookup = currentLookup;
   if (nextLookup != null) {
@@ -385,24 +377,23 @@ function jsonOf(answer: Answer) {
   const words = rateWords(response, currentOffsetMinutes);
   if (words != null) {
     currentRate = words;
-    rateOut = matchesValue(header(response, "x-ratelimit-remaining"), (left) => left.trim() === "0");
+    const matchedLeft = header(response, "x-ratelimit-remaining");
+    rateOut = matchedLeft != null && matchedLeft.trim() === "0";
   }
-  const body = mapErr(httpBody(response), (error: unknown) => toString(error));
+  const body = httpBody(response);
   if ("failure" in body) return body;
   const nextStatus = response.status;
-  if (nextStatus === 200)
-    return mapErr(jsonFromSlice(body), (error: unknown) => `GitHub's answer made no sense: ${error}`);
+  if (nextStatus === 200) {
+    const data = jsonFromSlice(body);
+    return isFailure(data) ? failure(`GitHub's answer made no sense: ${data.failure}`) : data;
+  }
   if (nextStatus === 404) return failure("GitHub has no such account.");
-  if (
-    (nextStatus === 403 || nextStatus === 429) &&
-    matchesValue(header(response, "x-ratelimit-remaining"), (left) => left.trim() === "0")
-  )
+  if ((nextStatus === 403 || nextStatus === 429) && header(response, "x-ratelimit-remaining")?.trim() === "0")
     return failure(currentRate ?? "GitHub's hourly limit is used up.");
   {
     return failure(`GitHub answered with error ${nextStatus}.`);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const parts = splitOnce(tag, ":");
   if (parts == null) return;
@@ -414,13 +405,11 @@ function handleReply(tag: string, answer: Answer) {
     let nextLogin;
     if (answer !== "unsupported" && "ok" in answer) {
       const profile = answer.ok;
-      const connection = (asArray(getField(profile, "connections")) ?? []).find((connection) =>
-        matchesValue(
-          asString(connection?.kind),
-          (nextKind) => nextKind.toLowerCase() === "github".toLowerCase(),
-        ),
-      );
-      const match = andThen(connection, (nextConnection) => asString(nextConnection?.name));
+      const connection = (asArray(getField(profile, "connections")) ?? []).find((connection) => {
+        const matchedNextKind = asString(connection?.kind);
+        return matchedNextKind != null && matchedNextKind.toLowerCase() === "github".toLowerCase();
+      });
+      const match = connection == null ? undefined : asString(connection?.name);
       if (match != null && validLogin(match)) {
         const login = match;
         nextLogin = login;
@@ -441,10 +430,10 @@ function handleReply(tag: string, answer: Answer) {
       nextLogin = failure("Yapfast gave an answer this plugin didn't expect.");
     }
     const entry = nextLogin;
-    if (!failed(entry)) {
+    if (!isFailure(entry)) {
       const login = entry;
       load(login);
-    } else if (failed(entry)) {
+    } else if (isFailure(entry)) {
       const problem = entry.failure;
       const pendingProfile = currentLookup;
       if (pendingProfile != null) {
@@ -454,27 +443,28 @@ function handleReply(tag: string, answer: Answer) {
     }
   } else if (kind === "user" || kind === "repos" || kind === "orgs" || kind === "org") {
     const [login, org] = splitOnce(rest, ":") ?? [rest, undefined];
-    if (nextLookup.login !== asString(login)) return;
+    if (nextLookup.login !== login) return;
     const parsed = jsonOf(answer);
     let follow: string[] = [];
     const profile = currentLookup;
     if (profile == null) return;
     profile.waiting = Math.max(0, profile.waiting - 1);
     const entry = [kind, parsed] as const;
-    if (entry[0] === "user" && !failed(entry[1])) {
+    if (entry[0] === "user" && !isFailure(entry[1])) {
       const user = entry[1];
+      const matchedUrl = asString(user?.avatar_url);
       profile.avatar =
-        filterValue(asString(user?.avatar_url), (url) =>
-          url.startsWith("https://avatars.githubusercontent.com/"),
-        ) ?? "";
+        (matchedUrl != null && matchedUrl.startsWith("https://avatars.githubusercontent.com/")
+          ? matchedUrl
+          : undefined) ?? "";
       profile.public_repos = asUnsigned(user?.public_repos) ?? 0;
-    } else if (entry[0] === "repos" && !failed(entry[1])) {
+    } else if (entry[0] === "repos" && !isFailure(entry[1])) {
       const repos = entry[1];
-      profile.repos = mapErr(repos, (error: unknown) => `GitHub's list made no sense: ${error}`);
-    } else if (entry[0] === "repos" && failed(entry[1])) {
+      profile.repos = isFailure(repos) ? failure(`GitHub's list made no sense: ${repos.failure}`) : repos;
+    } else if (entry[0] === "repos" && isFailure(entry[1])) {
       const why = entry[1].failure;
       profile.repos = failure(why);
-    } else if (entry[0] === "orgs" && !failed(entry[1])) {
+    } else if (entry[0] === "orgs" && !isFailure(entry[1])) {
       const orgs = entry[1];
       const names = (asArray(orgs) ?? [])
         .map((nextOrg) => asString(nextOrg?.login))
@@ -483,26 +473,25 @@ function handleReply(tag: string, answer: Answer) {
         .slice(0, 7);
       follow = names;
       profile.orgs = names;
-    } else if (entry[0] === "orgs" && failed(entry[1])) {
+    } else if (entry[0] === "orgs" && isFailure(entry[1])) {
       profile.orgs = [];
-    } else if (entry[0] === "org" && !failed(entry[1])) {
+    } else if (entry[0] === "org" && !isFailure(entry[1])) {
       const repos = entry[1];
       const nextEntry = [org, repos] as const;
-      if (nextEntry[0] != null && !failed(nextEntry[1])) {
+      if (nextEntry[0] != null && !isFailure(nextEntry[1])) {
         const [nextOrg, nextRepos] = nextEntry;
-        insert(profile.org_repos, nextOrg, nextRepos);
+        setField(profile.org_repos, nextOrg, nextRepos);
       }
     }
-    for (const item of entriesOf(follow)) {
+    for (const item of follow) {
       fetch(`${API}/orgs/${item}/repos?per_page=100&type=public`, `org:${login}:${item}`);
     }
-    if (matchesValue(currentLookup, (lookup46) => lookup46.waiting === 0)) {
+    if (currentLookup != null && currentLookup.waiting === 0) {
       keep();
     }
     draw();
   }
 }
-
 function load(login: string) {
   const minutes = Math.trunc(Math.max(integerSetting(host, "cache_minutes"), 0));
   const now = appNowMs();
@@ -511,7 +500,7 @@ function load(login: string) {
   if (nextLookup == null) return;
   nextLookup.login = login;
   if (!nextLookup.fresh) {
-    const entry = filterValue(kept, (kept49) => Math.max(0, now - kept49.at) < minutes * 60_000);
+    const entry = kept != null && Math.max(0, now - kept.at) < minutes * 60_000 ? kept : undefined;
     if (entry != null) {
       const nextKept = entry;
       nextLookup.avatar = nextKept.avatar;
@@ -540,7 +529,7 @@ function keep() {
   const nextLookup = currentLookup;
   if (nextLookup == null) return;
   const entry = [nextLookup.login, nextLookup.repos] as const;
-  if (!(entry[0] != null && entry[1] != null && !failed(entry[1]))) return;
+  if (!(entry[0] != null && entry[1] != null && !isFailure(entry[1]))) return;
   const [login, repos] = entry;
   const kept: Kept = {
     at: appNowMs(),
@@ -551,17 +540,16 @@ function keep() {
   };
   const key = `gh:${login.toLowerCase()}`;
   putStored(host, key, kept);
-  insert(currentKept, login, kept);
+  setField(currentKept, login, kept);
   const order = getStored(host, "order") ?? [];
-  retain(order, (old) => old !== key);
+  filterInPlace(order, (old) => old !== key);
   order.push(key);
-  while (lengthOf(order) > 20) {
-    const old = remove(order, 0);
+  while (order.length > 20) {
+    const old = order.shift();
     removeStored(host, old);
   }
   putStored(host, "order", order);
 }
-
 function draw() {
   const nextLookup = currentLookup;
   if (nextLookup == null) return;
@@ -569,9 +557,9 @@ function draw() {
   const urls: string[] = [];
   if (nextLookup.card && !nextLookup.in_dialog) {
     const nextRepos = nextLookup.repos;
-    if (nextRepos != null && !failed(nextRepos)) {
-      if (!isEmpty(nextRepos) && host.boolean("section")) {
-        ui.set_slot_for("profile.section", nextLookup.person, card(arrange(nextRepos.slice(), shown)));
+    if (nextRepos != null && !isFailure(nextRepos)) {
+      if (nextRepos.length !== 0 && host.boolean("section")) {
+        ui.setSlotFor("profile.section", nextLookup.person, card(arrange(nextRepos.slice(), shown)));
       }
     }
     return;
@@ -584,34 +572,25 @@ function draw() {
   const nextProblem = nextLookup.problem;
   if (nextProblem != null) {
     rows.push(
-      ui.row([nextLookup.in_dialog ? ui.empty_state("link", nextProblem, "") : ui.muted(nextProblem)]),
+      ui.row([nextLookup.in_dialog ? ui.emptyState("link", nextProblem, "") : ui.muted(nextProblem)]),
     );
   } else {
     const nextRepos = nextLookup.repos;
     if (nextRepos == null) {
       rows.push(ui.row([ui.spinner("Loading repositories...")]));
-    } else if (nextRepos != null && failed(nextRepos)) {
+    } else if (nextRepos != null && isFailure(nextRepos)) {
       const why = nextRepos.failure;
       rows.push(ui.row([ui.muted(`Error: ${why}`)]));
-    } else if (nextRepos != null && !failed(nextRepos)) {
+    } else if (nextRepos != null && !isFailure(nextRepos)) {
       const groups: [string, Repo[]][] = [[nextLookup.login ?? "", arrange(nextRepos.slice(), shown)]];
       const orgs = Object.entries(nextLookup.org_repos)
-        .filter((item) => {
-          const publicRepos = item[1];
-          return publicRepos.length !== 0;
-        })
+        .filter(([, publicRepos]) => publicRepos.length !== 0)
         .map(([org, repos]): [string, Repo[]] => [org, arrange(repos.slice(), shown)]);
       const alpha = orgAlpha ?? host.string("org_sort") === "alpha";
       if (alpha) {
-        sortByKey(orgs, (item) => {
-          const org = item[0];
-          return org.toLowerCase();
-        });
+        sortByKey(orgs, ([org]) => org.toLowerCase());
       } else {
-        sortByKey(orgs, (item) => {
-          const projects = item[1];
-          return -lengthOf(projects);
-        });
+        sortByKey(orgs, ([, projects]) => -projects.length);
       }
       groups.push(...orgs);
       truncate(groups, 8);
@@ -619,14 +598,14 @@ function draw() {
         const [words, tip] = alpha
           ? ["A-Z", "Sorted A-Z. Click to sort by repo count"]
           : ["Most repos", "Sorted by repo count. Click to sort A-Z"];
-        rows.push(ui.row([ui.at_end(ui.tip(ui.small(ui.ghost("sort", words)), tip))]));
+        rows.push(ui.row([ui.atEnd(ui.tip(ui.small(ui.ghost("sort", words)), tip))]));
       }
       if (groups.length === 1) {
         rows.push(...groupRows(groups[0][1], shown, BUDGET, urls));
       } else {
         const room = BUDGET / groups.length;
         const tabs = groups.map(([label, repositories]) => ({
-          label: ui.clip(`${label} ${lengthOf(repositories)}`, 64),
+          label: ui.clip(`${label} ${repositories.length}`, 64),
           rows: groupRows(repositories, shown, room, urls),
         }));
         rows.push(
@@ -662,24 +641,24 @@ function draw() {
   if (nextLookup.in_dialog) {
     const buttons = [refresh()];
     if (nextLookup.login != null) {
-      buttons.push(ui.at_end(ui.link_button("github", "View on GitHub")));
+      buttons.push(ui.atEnd(ui.linkButton("github", "View on GitHub")));
     }
-    buttons.push(ui.at_end(ui.secondary("close", "Close")));
+    buttons.push(ui.atEnd(ui.secondary("close", "Close")));
     rows.push(ui.row(buttons));
   } else {
-    rows.push(ui.end_buttons([refresh()]));
+    rows.push(ui.endButtons([refresh()]));
   }
   currentUrls = urls;
   const tree = ui.tree(rows);
   if (nextLookup.in_dialog) {
-    ui.dialog_about(nextLookup.person, tree);
+    ui.dialogAbout(nextLookup.person, tree);
   } else if (host.boolean("section")) {
     if (nextLookup.auto && nextLookup.login == null) {
       if (nextLookup.problem != null) {
-        ui.clear_slot_for("profile.section", nextLookup.person);
+        ui.clearSlotFor("profile.section", nextLookup.person);
       }
     } else {
-      ui.set_slot_for("profile.section", nextLookup.person, tree);
+      ui.setSlotFor("profile.section", nextLookup.person, tree);
     }
   }
 }
@@ -688,7 +667,7 @@ function openUrl(url: string) {
   const response = callHost("open.url", {
     url,
   });
-  if (!failed(response) && (hasField(response, "denied") || hasField(response, "error"))) {
+  if (!isFailure(response) && (hasField(response, "denied") || hasField(response, "error"))) {
     const reason = answerReason(response);
     ui.toast(`Couldn't open the link: ${reason}`);
   }
@@ -715,8 +694,8 @@ function pressed(id: string) {
       openUrl(`https://github.com/${login}?tab=repositories`);
     }
   } else if (id === "close") {
-    ui.clear_slot("dialog");
-    if (matchesValue(currentLookup, (lookup) => lookup.in_dialog)) {
+    ui.clearSlot("dialog");
+    if (currentLookup?.in_dialog ?? false) {
       currentLookup = undefined;
     }
   } else {
@@ -724,7 +703,6 @@ function pressed(id: string) {
   }
   return true;
 }
-
 function handleEvent(event: Event) {
   start();
   const opened = ProfileOpen.of(event);
@@ -732,7 +710,6 @@ function handleEvent(event: Event) {
     profileOpened(opened.person, opened.large);
   }
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -745,7 +722,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 register({
   activate() {
     start();
@@ -762,7 +738,7 @@ register({
         show(subject, true, false);
       } else if (pressed(id)) {
       } else if (id === "refresh") {
-        const person = mapOr(currentLookup, subject, (lookup) => lookup.person);
+        const person = currentLookup?.person ?? subject;
         show(person, false, true);
       }
     } else if (input.kind === "widget" && input.slot === "dialog" && input.id === "refresh") {
@@ -772,7 +748,7 @@ register({
       const id = input.id;
       pressed(id);
     } else if (input.kind === "dismissed" && input.slot === "dialog") {
-      if (matchesValue(currentLookup, (lookup) => lookup.in_dialog)) {
+      if (currentLookup?.in_dialog ?? false) {
         currentLookup = undefined;
       }
     } else if (input.kind === "widget" && input.slot === "settings.page" && input.id === "#opened") {

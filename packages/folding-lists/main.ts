@@ -70,6 +70,6 @@ register({
   },
   input({ kind, action }) {
     if (kind === "keybind" && action === "pin_channels" && host.boolean("fold_channels"))
-      ui.pin_pane("sidebar", !channelsPinned);
+      ui.pinPane("sidebar", !channelsPinned);
   },
 });

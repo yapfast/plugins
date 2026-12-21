@@ -2,32 +2,22 @@ import { register, type Batch, type Hook, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
+  asString,
   clone,
   equal,
-  get as getField,
-  insert,
-  is_empty as isEmpty,
-  items,
-  len as lengthOf,
-  parse as parseInteger,
-  remove,
-  retain,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  timers_after as timersAfter,
+  getField,
+  parseInteger,
+  filterInPlace,
+  splitOnce,
+  stripPrefix,
+  after as timersAfter,
   truncate,
 } from "../../kit/helpers";
-import {
-  activity_name as activityName,
-  is_custom_status as isCustomStatus,
-  activity_type as hooksActivityType,
-} from "../../kit/hooks";
+import { activityName, isCustomStatus, activityType as hooksActivityType } from "../../kit/hooks";
 import { Host, getStored, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
 export const SEEN = 30;
 export const MOST = 200;
-
 export function typeLabel(kind: number) {
   if (kind === 0) return "Playing";
   if (kind === 1) return "Streaming";
@@ -40,16 +30,16 @@ export function typeLabel(kind: number) {
 /** How an activity is named in a list: its application id, or its name. */
 export function keyOf(activity: Json) {
   const id = asString(getField(activity, "application_id")) ?? "";
-  if (isEmpty(id)) return activityName(activity);
+  if (id.length === 0) return activityName(activity);
   return id;
 }
-
 export function listed(list: App[], activity: Json) {
   const id = asString(getField(activity, "application_id")) ?? "";
   const name = activityName(activity);
   return list.some(
     (app) =>
-      (!isEmpty(id) && app.key === id) || (!isEmpty(name) && app.key.toLowerCase() === name.toLowerCase()),
+      (id.length !== 0 && app.key === id) ||
+      (name.length !== 0 && app.key.toLowerCase() === name.toLowerCase()),
   );
 }
 
@@ -81,12 +71,10 @@ export function ignored(
   if (onFilter ? !whitelist : byKind) return true;
   return listed(nextIgnored, activity) && !(whitelist && onFilter);
 }
-
 export type App = {
   key: string;
   name: string;
 };
-
 const host = new Host();
 /** Apps ignored one by one (the original's `ignoredActivities`). */
 let currentIgnored: App[] = [];
@@ -97,11 +85,9 @@ let currentSeen: [string, string, number][] = [];
 let seenDirty = false;
 /** What is typed in the add box. */
 let typed = "";
-
 function whitelistEnabled() {
   return host.string("list_mode") !== "blacklist";
 }
-
 function ignoredKinds() {
   return [
     "ignore_playing",
@@ -111,22 +97,21 @@ function ignoredKinds() {
     "ignore_competing",
   ].map((key) => host.boolean(key));
 }
-
 function save() {
   const [nextIgnored, filter] = [clone(currentIgnored), clone(currentFilter)];
   putStored(host, "ignored", nextIgnored);
   putStored(host, "filter", filter);
 }
-
 function remember(given: Json) {
   const before = clone(currentSeen);
-  for (const activity of items(given)) {
+  for (const activity of Array.isArray(given) ? given : []) {
+    if (!activity || typeof activity !== "object" || Array.isArray(activity)) continue;
     const name = activityName(activity);
-    if (isCustomStatus(activity) || isEmpty(name)) continue;
+    if (isCustomStatus(activity) || name.length === 0) continue;
     const id = asString(activity?.application_id) ?? "";
     const kind = hooksActivityType(activity);
-    retain(currentSeen, ([n, i]) => !(n === name && i === id));
-    insert(currentSeen, 0, [name, id, kind]);
+    filterInPlace(currentSeen, ([n, i]) => !(n === name && i === id));
+    currentSeen.unshift([name, id, kind]);
   }
   truncate(currentSeen, SEEN);
   if (!equal(currentSeen, before) && !seenDirty) {
@@ -134,12 +119,10 @@ function remember(given: Json) {
     timersAfter(0, "seen");
   }
 }
-
 function appRow(prefix: string, index: number, app: App, sub: string, action: string, label: string) {
   const title = app.name.length === 0 ? app.key : app.name;
-  return ui.row([ui.list_row("", title, sub, false, [ui.ghost(`${prefix}.${index}.${action}`, label)])]);
+  return ui.row([ui.listRow("", title, sub, false, [ui.ghost(`${prefix}.${index}.${action}`, label)])]);
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -147,13 +130,13 @@ function page() {
         "Keeps activities off your status only. A game Yapfast detects still shows as detected in Settings > Games, as the original's does; it is just left out of what others see.",
       ),
     ]),
-    ui.row([ui.settings_form([])]),
+    ui.row([ui.settingsForm([])]),
     ui.row([ui.caption("Ignored apps")]),
   ];
   if (currentIgnored.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "eye-off",
           "No app is ignored",
           "Ignore an app from the list of what Yapfast has seen below, or add one by its ID or name.",
@@ -195,9 +178,9 @@ function page() {
     const name = item[1][0];
     const id = item[1][1];
     const kind = item[1][2];
-    const sub = isEmpty(id) ? typeLabel(kind) : `${typeLabel(kind)} · ${id}`;
+    const sub = id.length === 0 ? typeLabel(kind) : `${typeLabel(kind)} · ${id}`;
     const app: App = {
-      key: isEmpty(id) ? name : id,
+      key: id.length === 0 ? name : id,
       name,
     };
     const [action, label] = currentIgnored.some((one) => one.key === app.key)
@@ -205,16 +188,14 @@ function page() {
       : ["ignore", "Ignore"];
     rows.push(appRow("seen", index, app, sub, action, label));
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function add(filter: boolean, app: App) {
   const list = filter ? currentFilter : currentIgnored;
   if (app.key.length === 0 || list.length >= MOST || list.some((one) => one.key === app.key)) return;
   list.push(app);
   save();
 }
-
 function edit(id: string, value: string) {
   if (id === "add.key") {
     typed = Array.from(value).slice(0, 120).join("").trim();
@@ -238,12 +219,11 @@ function edit(id: string, value: string) {
   const [index, action] = segments;
   const parsedIndex = parseInteger(index);
   if (parsedIndex == null) return;
-
   if (list === "ignored" && action === "remove" && parsedIndex < currentIgnored.length) {
-    remove(currentIgnored, parsedIndex);
+    currentIgnored.splice(parsedIndex, 1);
     save();
   } else if (list === "filter" && action === "remove" && parsedIndex < currentFilter.length) {
-    remove(currentFilter, parsedIndex);
+    currentFilter.splice(parsedIndex, 1);
     save();
   } else if (
     ((list === "seen" && action === "ignore") || (list === "seen" && action === "allow")) &&
@@ -251,7 +231,7 @@ function edit(id: string, value: string) {
   ) {
     const snapshot = currentSeen[parsedIndex];
     const [name, nextId] = snapshot;
-    const key = isEmpty(nextId) ? name : nextId;
+    const key = nextId.length === 0 ? name : nextId;
     if (action === "ignore") {
       add(false, {
         key,
@@ -266,13 +246,11 @@ function edit(id: string, value: string) {
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
     page();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "seen" && seenDirty) {
     seenDirty = false;
@@ -281,11 +259,10 @@ function handleTimer(tag: string) {
     page();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     currentIgnored = getStored(host, "ignored") ?? [];
     currentFilter = getStored(host, "filter") ?? [];
     currentSeen = getStored(host, "seen") ?? [];
@@ -309,7 +286,7 @@ register({
     const [whitelist, kinds] = [whitelistEnabled(), ignoredKinds()];
     if (!Array.isArray(activity)) return "unchanged";
     const kept = activity.filter((a) => !ignored(whitelist, kinds, currentIgnored, currentFilter, a));
-    return kept.length === lengthOf(activity)
+    return kept.length === activity.length
       ? "unchanged"
       : {
           changed: {

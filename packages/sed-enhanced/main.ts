@@ -141,7 +141,7 @@ function history(answer: Answer) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     for (const [tag, answer] of host.absorb(batch).replies) if (tag.startsWith("history:")) history(answer);

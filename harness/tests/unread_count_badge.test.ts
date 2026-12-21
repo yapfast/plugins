@@ -1,4 +1,4 @@
-import { Builder, asString, isEmpty, mapValue, ok, range, test, type Fake } from "../src/helpers";
+import { Builder, asString, isEmpty, ok, range, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 import { inspect } from "node:util";
@@ -15,9 +15,8 @@ async function said(fake: Fake, room, text) {
 }
 
 function badge(fake: Fake) {
-  return mapValue(fake.called_with("ui.mark_row").at(-1), (mark) =>
-    mapValue(asString(mark?.badges?.[0]?.text), String),
-  );
+  const matchedMark = fake.called_with("ui.mark_row").at(-1);
+  return matchedMark == null ? null : asString(matchedMark?.badges?.[0]?.text);
 }
 
 function builder() {

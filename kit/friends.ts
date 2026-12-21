@@ -6,9 +6,9 @@ export function remove(person: string) {
 export function invites() {
   return Request.create("friends.invites", {});
 }
-export function create_invite() {
+export function createInvite() {
   return Request.create("friends.invite_create", {});
 }
-export function revoke_invites() {
+export function revokeInvites() {
   return Request.create("friends.invites_revoke", {});
 }

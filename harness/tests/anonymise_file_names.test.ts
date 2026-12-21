@@ -3,12 +3,10 @@ import {
   asString,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   pending,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -49,19 +47,15 @@ async function sent(fake: Fake, room, name) {
 }
 
 function last_set(fake: Fake, key) {
-  return (
-    mapValue(
-      fake
-        .called_with("settings.set")
-        .toReversed()
-        .find((call) => call.key === key),
-      (call) => structuredClone(call.value),
-    ) ?? null
-  );
+  const matchedCall = fake
+    .called_with("settings.set")
+    .toReversed()
+    .find((call) => call.key === key);
+  return structuredClone(matchedCall?.value ?? null);
 }
 
 function button(fake: Fake) {
-  return mapValue(fake.slots.composer, (tree) => stringify(tree)) ?? "";
+  return (fake.slots.composer == null ? null : stringify(fake.slots.composer)) ?? "";
 }
 
 const READABLE = "0123456789bdfhjkmnpqrstvwxz";
@@ -279,10 +273,8 @@ test("the_button_menu_keybinds_and_commands", async () => {
       includes(button(fake), "anonymising is off"),
     `${button(fake)}`,
   );
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "stay as they are")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue = fake.toasts.at(-1);
+  assert(matchedValue != null && includes(matchedValue, "stay as they are"), `${inspect(fake.toasts)}`);
   assert.deepEqual(await fake.upload(ROOM, "a.png", 1, 1), "unchanged");
   await fake.menu("toggle", ROOM);
   assert.deepEqual(last_set(fake, "anonymise"), true);

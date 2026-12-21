@@ -1,16 +1,4 @@
-import {
-  Builder,
-  asArray,
-  asString,
-  includes,
-  must,
-  ok,
-  size,
-  someValue,
-  stringify,
-  test,
-  words,
-} from "../src/helpers";
+import { Builder, asArray, asString, includes, must, ok, size, stringify, test, words } from "../src/helpers";
 import assert from "node:assert/strict";
 // Keyword Notify in the helper: matches toast, are logged, and respect the rules.
 function message(id, room, body, bot) {
@@ -119,7 +107,7 @@ test("the_editor_adds_an_entry_and_picks_its_lists_by_name", async () => {
   const bo = message("m1", "discord:5:77", "pizza time", false);
   bo.author.id = "8";
   await fake.event("message_create", "discord:5:77", "8", false, bo);
-  assert(someValue(fake.slots.toast, (t) => includes(stringify(t), "pizza time")));
+  assert(fake.slots.toast != null && includes(stringify(fake.slots.toast), "pizza time"));
   await fake.event("message_create", "discord:5:77", "7", false, message("m2", "discord:5:77", "pizza again", false));
   assert(!includes(stringify(fake.slots.toast), "pizza again"), `Ada is blacklisted`);
   await fake.event(

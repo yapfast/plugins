@@ -26,23 +26,17 @@ import {
   IEND,
 } from "../../kit/markers";
 import {
-  range,
   clone,
-  to_be_bytes as toBeBytes,
-  extend_from_slice as appendBytes,
+  toBigEndian as toBeBytes,
+  appendBytes,
   equal,
-  otherwise,
-  filter as filterValue,
-  contains,
-  failed,
-  is_some_and as matchesValue,
-  starts_with as startsWith,
-  error as failure,
+  isFailure,
+  startsWith,
+  failure,
 } from "../../kit/helpers";
 import { inspect, unreadable, rotationOnly, removeGps } from "./exif";
 import { Options, Found, be32 } from "./filter";
 import { blankPart, blank, isLocation } from "./xmp";
-
 export const SIGNATURE = [
   0x89,
   "P".charCodeAt(0),
@@ -56,14 +50,12 @@ export const SIGNATURE = [
 export const READ_MOST = 1 << 20;
 export const XMP_KEYWORD = fileBytesXMP_KEYWORD;
 export const PICTURE = [tRNS, cHRM, gAMA, sRGB, cICP, mDCV, cLLI, sBIT, bKGD, hIST, pHYs, sPLT, acTL, fcTL];
-
 export function textStart(data: number[], keyEnd: number) {
   const languageEnd = data.indexOf(0, keyEnd + 3);
   if (languageEnd < 0) return;
   const translatedEnd = data.indexOf(0, languageEnd + 1);
   if (translatedEnd >= 0) return translatedEnd + 1;
 }
-
 export function chunk(kind: number[], data: number[]) {
   const out = clone(toBeBytes(data.length));
   appendBytes(out, kind);
@@ -71,7 +63,6 @@ export function chunk(kind: number[], data: number[]) {
   out.push(...toBeBytes(crc32(data, crc32(kind))));
   return out;
 }
-
 export class Png {
   options = new Options();
   state:
@@ -157,23 +148,27 @@ export class Png {
     };
     if (equal(kind, eXIf)) {
       if (all) {
-        const report = otherwise(inspect(data), (item: unknown) => unreadable());
+        const metadata = inspect(data);
+        const report = isFailure(metadata) ? unreadable() : metadata;
         this.found.location ||= report.gps;
         this.found.camera ||= report.camera;
         this.found.thumbnail ||= report.thumbnail;
-        const turn = filterValue(
-          report.orientation,
-          (turn) => this.options.keep_orientation && contains(range(2, 8 + 1), turn),
-        );
+        const turn =
+          report.orientation != null &&
+          this.options.keep_orientation &&
+          report.orientation >= 2 &&
+          report.orientation < 8 + 1
+            ? report.orientation
+            : undefined;
         if (turn != null) {
           emit(out, kind, rotationOnly(turn));
         }
       } else {
         const had = removeGps(data);
-        if (!failed(had)) {
+        if (!isFailure(had)) {
           this.found.location ||= had;
           emit(out, kind, data);
-        } else if (failed(had)) {
+        } else if (isFailure(had)) {
           this.found.location = true;
           this.found.camera = true;
         }
@@ -189,7 +184,8 @@ export class Png {
           this.found.text = true;
         }
       } else if (isXmp) {
-        const compressed = matchesValue(data[keyEnd + 1], (flag) => flag !== 0);
+        const matchedFlag = data[keyEnd + 1];
+        const compressed = matchedFlag != null && matchedFlag !== 0;
         const textAt = textStart(data, keyEnd);
         const entry = [compressed, textAt] as const;
         if (entry[0] === false && entry[1] != null) {

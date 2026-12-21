@@ -1,4 +1,4 @@
-import { Builder, asString, isEmpty, mapValue, ok, test, type Fake } from "../src/helpers";
+import { Builder, asString, isEmpty, ok, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Blur NSFW, function test with real room ids: `rooms.get` says `nsfw`; lists
@@ -38,14 +38,11 @@ test("nsfw_rooms_dms_own_and_the_channel_menu_use_the_right_ids", async () => {
   // The menu on a channel: a room id in, the bare channel id in the setting.
   await fake.menu("channel", chan);
   assert(!isEmpty(fake.toasts));
-  const stored =
-    mapValue(
-      fake
-        .called_with("settings.set")
-        .toReversed()
-        .find((call) => call.key === "channels"),
-      (call) => asString(call.value) ?? "",
-    ) ?? "";
+  const matchedCall = fake
+    .called_with("settings.set")
+    .toReversed()
+    .find((call) => call.key === "channels");
+  const stored = (matchedCall == null ? null : (asString(matchedCall.value) ?? "")) ?? "";
   assert.deepEqual(stored, real.CHANNEL, `bare channel id, not the room id: ${stored}`);
   assert(await blurred(fake, chan, false));
   // And again takes it off the list.

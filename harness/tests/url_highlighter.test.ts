@@ -1,4 +1,4 @@
-import { Builder, asObject, includes, isEmpty, noneOr, ok, range, stringify, test, words } from "../src/helpers";
+import { Builder, asObject, includes, isEmpty, ok, range, stringify, test, words } from "../src/helpers";
 import assert from "node:assert/strict";
 // URL Highlighter in the helper: links matching a pattern get a tooltip and
 // a line under the message; the page lists patterns that can't match, tries
@@ -7,7 +7,8 @@ const SERVER = "111111111111111111";
 const GENERAL = "discord:111111111111111111:222222222222222222";
 const MEMES = "discord:111111111111111111:333333333333333333";
 function nothing(decoration) {
-  return noneOr(asObject(decoration), (object) => isEmpty(object));
+  const matchedObject = asObject(decoration);
+  return matchedObject == null || isEmpty(matchedObject);
 }
 
 function makeFake() {

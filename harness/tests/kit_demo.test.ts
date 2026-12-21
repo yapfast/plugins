@@ -10,7 +10,6 @@ import {
   ok,
   pending,
   person,
-  position,
   size,
   stringify,
   test,
@@ -106,8 +105,13 @@ test("every_piece_on_one_page", async () => {
   // The sections: each caption right over its form, the colour at a row's end.
   const tree = fake.slots["settings.page"];
   const rows = must(asArray(tree?.rows));
-  const at = (kind, text) =>
-    must(position(rows, (row) => row?.cells?.[0]?.kind === kind && (isEmpty(text) || row?.cells?.[0]?.text === text)));
+  const at = (kind, text) => {
+    const index = rows.findIndex(
+      (row) => row?.cells?.[0]?.kind === kind && (!text || row.cells[0].text === text),
+    );
+    assert(index >= 0, `missing ${kind} ${text}`);
+    return index;
+  };
   assert.deepEqual(rows[at("caption", "General") + 1]?.cells?.[0], {
     kind: "settings_form",
     options: ["first", "style"],

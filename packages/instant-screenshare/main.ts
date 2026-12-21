@@ -1,20 +1,13 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  as_bool as asBoolean,
-  as_str as asString,
-  get as getField,
-  has as hasField,
-  is_some_and as matchesValue,
-  reason as answerReason,
-} from "../../kit/helpers";
+import { asBoolean, asString, getField, hasField, answerReason } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, integerSetting } from "../../kit/host";
 import { Request, answer as requestAnswer } from "../../kit/request";
-import { Picker, Labels } from "../../kit/scope";
+import { Picker } from "../../kit/scope";
 import * as ui from "../../kit/ui";
-import { Resolution, go_live_with as goLiveWith, stop_live as stopLive } from "../../kit/voice";
+import { Resolution, goLiveWith, stopLive } from "../../kit/voice";
 export const SECTIONS = [
   [
     "When you join a call",
@@ -42,28 +35,25 @@ export function isStage(room: string) {
 /** Whether this account is sharing a screen now (`voice.state`); false when unknown. */
 export function streaming() {
   const call = requestAnswer(Request.create("voice.state", null).call());
-  return matchesValue(call, (nextCall) => asBoolean(nextCall?.streaming) ?? false);
+  return call != null && (call?.streaming ?? false);
 }
-
 const host = new Host();
-const scope = Picker.defaults().withLabels(
-  Object.assign(Labels.defaults(), {
+const scope = new Picker({
+  labels: {
     mode: "Where a share starts",
-  }),
-);
+  },
+});
 /** The call being watched; it starts a share once, as the original's `hasStreamed` does, until you leave. */
 let started = false;
 /** No event heard since the plugin started yet. */
 let firstSeen = false;
 /** A share on its way: Yapfast hasn't answered `voice.go_live` yet, as when it asks the person first. Another start waits for that answer. */
 let starting = false;
-
 function page() {
   const rows = formSections(SECTIONS);
   rows.push(...scope.rows("Where a share starts when you join."));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function start() {
   if (starting) return;
   const [resolution, fps] = quality(host.string("resolution"), integerSetting(host, "fps"));
@@ -91,10 +81,9 @@ function wentLive(answer: Answer) {
   starting = false;
   if (hasField(answer, "denied") || hasField(answer, "error")) {
     const reason = answerReason(answer);
-    ui.toast_icon(`Couldn't start the share: ${reason}`, "eye-off");
+    ui.toastIcon(`Couldn't start the share: ${reason}`, "eye-off");
   }
 }
-
 function voiceState(call: Json) {
   const room = asString(getField(call, "room"));
   const first = firstSeen;
@@ -113,7 +102,6 @@ function voiceState(call: Json) {
   }
   start();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = answers.touched();
@@ -128,17 +116,15 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "voice_state") {
     voiceState(event.payload);
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     scope.load(host);
     firstSeen = true;
     page();
@@ -156,7 +142,7 @@ register({
     } else if (input.kind === "keybind" && input.action === "toggle") {
       const on = !host.boolean("instant_screenshare");
       host.set("instant_screenshare", on);
-      ui.toast_icon(on ? "Instant Screenshare is on" : "Instant Screenshare is off", on ? "eye" : "eye-off");
+      ui.toastIcon(on ? "Instant Screenshare is on" : "Instant Screenshare is off", on ? "eye" : "eye-off");
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;
       const value = input.value;

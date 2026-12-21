@@ -1,4 +1,4 @@
-import { Builder, includes, mapValue, ok, stringify, test, type Fake } from "../src/helpers";
+import { Builder, includes, ok, stringify, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // reaction-timestamps in the helper: reactions seen are timed, the message's menu opens the list with names and
 // times, a removed reaction loses its time, the settings change the words.
@@ -20,7 +20,7 @@ async function react(fake: Fake, kind) {
 }
 
 function dialog(fake: Fake) {
-  return mapValue(fake.slots.dialog, stringify) ?? "";
+  return (fake.slots.dialog == null ? null : stringify(fake.slots.dialog)) ?? "";
 }
 
 test("a_reaction_is_listed_with_who_and_when", async () => {

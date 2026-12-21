@@ -1,18 +1,7 @@
 import { register, type Batch, type Command, type Event, type Json, type Message } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  any as some,
-  as_str as asString,
-  enumName,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  is_empty as isEmpty,
-  remove,
-  split as splitText,
-} from "../../kit/helpers";
+import { asString, wireName, getField, hasField, removeField } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, integerSetting } from "../../kit/host";
 import { Decoration, redecorate } from "../../kit/index";
@@ -23,7 +12,7 @@ export const KINDS = ["length", "weight", "temperature", "speed"];
 
 /** The conversion of `text`: every rule of the direction `to` names, the original's way. */
 export function conversion(text: string, kinds: string[], digits: number, to: string) {
-  const nextKinds = Kind.ALL.filter((kind) => kinds.includes(enumName(kind)));
+  const nextKinds = Kind.ALL.filter((kind) => kinds.includes(wireName(kind)));
   return convert(text, to, nextKinds, digits);
 }
 export const SECTIONS = [
@@ -38,10 +27,7 @@ export const MY_UNITS = [
 /** The settings page: My units on top (its own card: a caption over a custom row and then a form would split into two cards), then the sections. */
 export function page(to: string) {
   const words = MY_UNITS.map((item) => item[1]);
-  const chosen = (MY_UNITS.find((item) => {
-    const value = item[0];
-    return value === to;
-  }) ?? MY_UNITS[0])[1];
+  const chosen = (MY_UNITS.find(([value]) => value === to) ?? MY_UNITS[0])[1];
   const rows = [
     uiLib.row([
       uiLib.setting(
@@ -52,7 +38,7 @@ export function page(to: string) {
     ]),
   ];
   rows.push(...formSections(SECTIONS));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 const host = new Host();
 let currentRoom = "";
@@ -78,12 +64,12 @@ function run(text: string) {
 /** The hover bar button, or none. */
 function draw() {
   if (host.boolean("button")) {
-    uiLib.set_slot(
+    uiLib.setSlot(
       "message.actions",
-      uiLib.tree([uiLib.row([uiLib.icon_button("convert", "refresh", "Convert units")])]),
+      uiLib.tree([uiLib.row([uiLib.iconButton("convert", "refresh", "Convert units")])]),
     );
   } else {
-    uiLib.clear_slot("message.actions");
+    uiLib.clearSlot("message.actions");
   }
 }
 /** The message's own text converted, kept and drawn under it as the original's accessory is: the text, a dash and a Dismiss. */
@@ -113,11 +99,12 @@ function fetch(message: string) {
 function got(message: string, answer: any) {
   if (hasField(answer, "ok")) {
     const value = answer.ok;
+    const bodyRaw = asString(getField(value, "body_raw"));
     const text =
-      filterValue(asString(getField(value, "body_raw")), (text) => !isEmpty(text)) ??
+      (bodyRaw != null && bodyRaw.length !== 0 ? bodyRaw : undefined) ??
       asString(getField(value, "body")) ??
       "";
-    if (!isEmpty(text)) {
+    if (text.length !== 0) {
       show(message, text);
     }
   }
@@ -145,15 +132,15 @@ register({
     const text = getField(shown, request.message);
     if (text != null) {
       const tree = uiLib.tree([
-        uiLib.row([uiLib.muted(`${text} - `), uiLib.small(uiLib.link_button("dismiss", "Dismiss"))]),
+        uiLib.row([uiLib.muted(`${text} - `), uiLib.small(uiLib.linkButton("dismiss", "Dismiss"))]),
       ]);
-      return Decoration.card(tree).intoAnswer();
+      return Decoration.card(tree).toAnswer();
     }
     if (!host.boolean("auto") || request.body.length === 0) return;
     const nextText = asString(request.body_raw) || request.body;
     const converted = run(nextText);
     if (converted === nextText) return;
-    return Decoration.annotation(converted, "muted").intoAnswer();
+    return Decoration.annotation(converted, "muted").toAnswer();
   },
   activate() {
     host.load(manifest);
@@ -161,10 +148,10 @@ register({
       migrate(host, "kinds", kind, (old: Json) => {
         const text = asString(old);
         if (text == null) return;
-        return some(splitText(text, ","), (k) => eqIgnoreAsciiCase(k.trim(), kind));
+        return text.split(",").some((k) => k.trim().toLowerCase() === kind.toLowerCase());
       });
     }
-    host.read_all();
+    host.readAll();
     page(host.string("to"));
     draw();
     return;
@@ -188,7 +175,7 @@ register({
       const subject = input.subject;
       if (id === "dismiss") {
         const message = (subject.startsWith("e:") ? subject.slice("e:".length) : undefined) ?? subject;
-        if (remove(shown, message) != null) {
+        if (removeField(shown, message) != null) {
           redecorate();
         }
         return;

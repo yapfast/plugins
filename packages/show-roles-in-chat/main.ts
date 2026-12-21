@@ -1,42 +1,34 @@
+import { ensureOwn } from "../../kit/collections";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   truncate,
-  get as getField,
-  is_some_and as matchesValue,
-  insert,
+  getField,
   clone,
-  remove,
-  entry as mapEntry,
   equal,
-  has as hasField,
-  as_str as asString,
-  as_array as asArray,
-  as_bool as asBoolean,
-  strip_prefix as stripPrefix,
-  split_once as splitOnce,
-  filter as filterValue,
-  requireValue,
-  propagate,
-  map as mapValue,
-  and_then as andThen,
-  retain,
-  is_empty as isEmpty,
-  sort_by as sortBy,
-  cmp,
-  len as lengthOf,
-  parse as parseInteger,
-  rsplit_once as splitLast,
+  hasField,
+  asString,
+  asArray,
+  asBoolean,
+  stripPrefix,
+  splitOnce,
+  filterInPlace,
+  isEmpty,
+  compare,
+  parseInteger,
+  splitLast,
   hydrate,
+  addUnique,
+  removeValue,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, putStored } from "../../kit/host";
 import { AuthorBadge, DecorateRequest, Decoration, MemberRequest, redecorate } from "../../kit/index";
 import { MemberBadge } from "../../kit/look";
 import { Role, bare, hex, rolesOf } from "./roles";
-import { role_target as roleTarget, room_parts as roomParts } from "../../kit/text";
+import { roleTarget, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const FRESH_MS = 10 * 60_000;
 export const IN_FLIGHT = 2;
 export const KNOWN = 4000;
@@ -106,7 +98,6 @@ export function badges(
   truncate(out, 3);
   return out;
 }
-
 export class Known {
   /** Their roles by id, from the member list. */
   ids: string[] = [];
@@ -116,12 +107,10 @@ export class Known {
   owner = false;
   bot = false;
 }
-
 export class Named {
   id = "";
   name = "";
 }
-
 export class Look {
   which = "";
   name = false;
@@ -146,7 +135,6 @@ export class Look {
     });
   }
 }
-
 export class Shown {
   text = "";
   tone = "";
@@ -183,14 +171,12 @@ let toggling: [string, string] | undefined;
 
 /** The server of the open conversation, as `room_selected` said (none in a DM). */
 let openServer: string | undefined;
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function withLook() {
   return Object.assign(new Look(), {
     which: host.string("which"),
@@ -203,15 +189,12 @@ function withLook() {
     mode: host.string("mode"),
   });
 }
-
 function getLists(): Record<string, Named[]> {
   return getStored(host, "lists") ?? Object.create(null);
 }
-
 function getOff(): Named[] {
   return getStored(host, "off") ?? [];
 }
-
 function getTable(server: string): Role[] | undefined {
   return getField(currentRoles, server)?.[1];
 }
@@ -219,11 +202,9 @@ function getTable(server: string): Role[] | undefined {
 /** Asks for a server's roles unless they're fresh or being read. */
 function wantRoles(server: string) {
   const now = appNowMs();
-  const fresh = matchesValue(getField(currentRoles, server), (item) => {
-    const at = item[0];
-    return now === 0 || Math.max(0, now - at) < FRESH_MS;
-  });
-  if (fresh || !insert(askedRoles, server)) return;
+  const matchedValue = getField(currentRoles, server);
+  const fresh = matchedValue != null && (now === 0 || Math.max(0, now - matchedValue[0]) < FRESH_MS);
+  if (fresh || !addUnique(askedRoles, server)) return;
   ask(
     "servers.details",
     {
@@ -232,7 +213,6 @@ function wantRoles(server: string) {
     `details:${server}`,
   );
 }
-
 function learn(server: string, person: string, edit: (known: Known) => void) {
   const key: [string, string] = [server, person];
   const before = clone(getField(currentKnown, key));
@@ -241,11 +221,11 @@ function learn(server: string, person: string, edit: (known: Known) => void) {
     while (order.length > KNOWN) {
       const old = order.shift();
       if (old != null) {
-        remove(currentKnown, old);
+        delete currentKnown[String(old)];
       }
     }
   }
-  const entry = mapEntry(currentKnown, key).orInsertWith(() => new Known());
+  const entry = (currentKnown[String(key)] ??= new Known());
   edit(entry);
   return !equal(before, entry);
 }
@@ -274,7 +254,6 @@ function readMembers(server: string) {
   }
   return changed;
 }
-
 function roomOpened(server: string | undefined) {
   if (server == null) return;
   wantRoles(server);
@@ -289,7 +268,7 @@ function pump() {
     const queued = queue.shift();
     if (queued == null) return;
     const [server, person] = queued;
-    insert(reading, [server, person]);
+    addUnique(reading, [server, person]);
     ask(
       "people.profile",
       {
@@ -300,108 +279,89 @@ function pump() {
     );
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
-  try {
-    {
-      const server = stripPrefix(tag, "details:");
-      if (server != null) {
-        remove(askedRoles, server);
-        let roles;
-        if (answer !== "unsupported" && "ok" in answer) {
-          const details = answer.ok;
-          roles = rolesOf(details);
-        } else {
-          roles = [];
-        }
-        insert(currentRoles, server, [appNowMs(), roles]);
-        redecorate();
-        if (pageServer === server) {
-          drawPage();
-        }
-        const saved = clone(toggling);
-        if (saved != null) {
-          const [waiting, role] = saved;
-          if (equal(waiting, server)) {
-            toggling = undefined;
-            toggle(server, role);
-          }
-        }
-        return;
-      }
-    }
-    const rest = stripPrefix(tag, "profile:");
-    if (rest != null) {
-      const parts = splitOnce(rest, ":");
-      if (parts == null) return;
-      const [server, person] = parts;
-      const key: [string, string] = [server, person];
-      remove(reading, key);
+  {
+    const server = stripPrefix(tag, "details:");
+    if (server != null) {
+      removeValue(askedRoles, server);
+      let roles;
       if (answer !== "unsupported" && "ok" in answer) {
-        const profile = answer.ok;
-        const names = (asArray(getField(profile, "role_names")) ?? [])
-          .map(asString)
-          .filter((value) => value != null);
-        if (
-          learn(server, person, (known: Known) => {
-            if (known.ids.length === 0) {
-              known.names = names;
-            }
-          })
-        ) {
-          redecorate();
+        const details = answer.ok;
+        roles = rolesOf(details);
+      } else {
+        roles = [];
+      }
+      setField(currentRoles, server, [appNowMs(), roles]);
+      redecorate();
+      if (pageServer === server) {
+        drawPage();
+      }
+      const saved = clone(toggling);
+      if (saved != null) {
+        const [waiting, role] = saved;
+        if (waiting === server) {
+          toggling = undefined;
+          toggle(server, role);
         }
       }
-      pump();
       return;
     }
-    if (tag === "servers") {
-      if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
-        const servers = answer.ok;
-        for (const server of servers) {
-          if (!server || typeof server !== "object" || Array.isArray(server)) continue;
-          const entry = [
-            asString(server?.id),
-            filterValue(asString(server?.icon), (icon) => icon.startsWith("https://")),
-          ] as const;
-          if (entry[0] != null && entry[1] != null) {
-            const [id, icon] = entry;
-            insert(serverIcons, bare(id), icon);
+  }
+  const rest = stripPrefix(tag, "profile:");
+  if (rest != null) {
+    const parts = splitOnce(rest, ":");
+    if (parts == null) return;
+    const [server, person] = parts;
+    const key: [string, string] = [server, person];
+    removeValue(reading, key);
+    if (answer !== "unsupported" && "ok" in answer) {
+      const profile = answer.ok;
+      const names = (asArray(getField(profile, "role_names")) ?? [])
+        .map(asString)
+        .filter((value) => value != null);
+      if (
+        learn(server, person, (known: Known) => {
+          if (known.ids.length === 0) {
+            known.names = names;
           }
-        }
-        currentServers = servers
-          .map((server) => {
-            try {
-              return [
-                bare(requireValue(asString(getField(server, "id")))),
-                requireValue(asString(getField(server, "name"))),
-              ];
-            } catch (error) {
-              return propagate(error);
-            }
-          })
-          .filter((value) => value != null);
+        })
+      ) {
+        redecorate();
       }
-      drawPage();
     }
-  } catch (error) {
-    return propagate(error);
+    pump();
+    return;
+  }
+  if (tag === "servers") {
+    if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
+      const servers = answer.ok;
+      for (const server of servers) {
+        if (!server || typeof server !== "object" || Array.isArray(server)) continue;
+        const matchedIcon = asString(server?.icon);
+        const entry = [
+          asString(server?.id),
+          matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined,
+        ] as const;
+        if (entry[0] != null && entry[1] != null) {
+          const [id, icon] = entry;
+          setField(serverIcons, bare(id), icon);
+        }
+      }
+      currentServers = servers
+        .map((server): [string, string] | undefined => {
+          const id = asString(getField(server, "id"));
+          if (id == null) return;
+          const name = asString(getField(server, "name"));
+          if (name == null) return;
+          return [bare(id), name];
+        })
+        .filter((value) => value != null);
+    }
+    drawPage();
   }
 }
-
 function serverName(server: string) {
-  return (
-    mapValue(
-      currentServers.find((item) => {
-        const id = item[0];
-        return id === server;
-      }),
-      (item) => {
-        const name = item[1];
-        return name;
-      },
-    ) ?? `Server ${server}`
-  );
+  return currentServers.find(([id]) => id === server)?.[1] ?? `Server ${server}`;
 }
 
 /** Lists or takes a role off its server's list, from its menu. */
@@ -412,7 +372,7 @@ function toggle(server: string, role: string) {
     return;
   }
   const lists = getLists();
-  const list: Named[] = mapEntry(lists, server).orDefault();
+  const list: Named[] = ensureOwn(lists, server, (): Named[] => []);
   let listed;
   const at = list.findIndex((named) => named.id === role);
   if (at >= 0) {
@@ -427,7 +387,7 @@ function toggle(server: string, role: string) {
     );
     listed = true;
   }
-  retain(lists, (item, nextList) => !isEmpty(nextList));
+  filterInPlace(lists, (item, nextList) => nextList.length !== 0);
   putStored(host, "lists", lists);
   const only = host.string("mode") === "only";
   const shown = listed === only;
@@ -440,7 +400,6 @@ function toggle(server: string, role: string) {
 function selectedServer() {
   return openServer;
 }
-
 function drawPage() {
   if (currentServers.length === 0 && !askedServers) {
     askedServers = true;
@@ -454,7 +413,7 @@ function drawPage() {
       listed.push([server, index, named]);
     }
   }
-  sortBy(listed, (a, b) => cmp([serverName(a[0]), a[2].name], [serverName(b[0]), b[2].name]));
+  listed.sort((a, b) => compare([serverName(a[0]), a[2].name], [serverName(b[0]), b[2].name]));
   const title = only ? "Roles shown" : "Roles hidden";
   const caption = listed.length === 0 ? title : `${title} · ${listed.length}`;
   const rolesRows = [
@@ -469,7 +428,7 @@ function drawPage() {
   if (listed.length === 0) {
     rolesRows.push(
       uiLib.row([
-        uiLib.empty_state("inbox", "No roles listed yet", "Pick a server and one of its roles below."),
+        uiLib.emptyState("inbox", "No roles listed yet", "Pick a server and one of its roles below."),
       ]),
     );
   } else {
@@ -477,7 +436,7 @@ function drawPage() {
       const icon = clone(getField(serverIcons, server)) ?? "";
       rolesRows.push(
         uiLib.row([
-          uiLib.list_row(icon, named.name, serverName(server), false, [
+          uiLib.listRow(icon, named.name, serverName(server), false, [
             uiLib.ghost(`remove.${server}.${index}`, "Remove"),
           ]),
         ]),
@@ -487,10 +446,7 @@ function drawPage() {
   const serverOptions = currentServers
     .slice(0, 64)
     .map(([id, name]) => [uiLib.clip(name, 60), clone(getField(serverIcons, id)) ?? ""]);
-  const serverLabels = serverOptions.map((item) => {
-    const name = item[0];
-    return name;
-  });
+  const serverLabels = serverOptions.map(([name]) => name);
   if (serverLabels.length === 0) {
     rolesRows.push(uiLib.row([uiLib.muted("Your servers appear here once Yapfast has listed them.")]));
   } else {
@@ -501,21 +457,21 @@ function drawPage() {
         uiLib.setting(
           "Add a role from",
           "",
-          uiLib.picker_with_icons("pick-server", "", serverOptions, chosenServer),
+          uiLib.pickerWithIcons("pick-server", "", serverOptions, chosenServer),
         ),
       ]),
     );
     const server = pageServer;
     const roles = getTable(server);
-    if (roles != null && !isEmpty(roles)) {
+    if (roles != null && roles.length !== 0) {
       const names = roles.slice(0, 64).map((role) => uiLib.clip(role.name, 60));
       if (!names.includes(pageRole)) {
-        pageRole = clone(names[0]);
+        pageRole = names[0];
       }
       const refs = names;
       rolesRows.push(
         uiLib.row([
-          uiLib.setting_with("Role", "", [
+          uiLib.settingWith("Role", "", [
             uiLib.dropdown("pick-role", "", refs, pageRole),
             uiLib.small(uiLib.secondary("add-role", "Add")),
           ]),
@@ -529,28 +485,26 @@ function drawPage() {
     }
   }
   const off = getOff();
-  const offCaption = isEmpty(off) ? "Servers it stays off in" : `Servers it stays off in · ${lengthOf(off)}`;
+  const offCaption = off.length === 0 ? "Servers it stays off in" : `Servers it stays off in · ${off.length}`;
   const offRows = [uiLib.row([uiLib.muted("No roles are shown in these servers at all.")])];
   for (const [index, named] of off.entries()) {
     const icon = clone(getField(serverIcons, named.id)) ?? "";
     offRows.push(
-      uiLib.row([
-        uiLib.list_row(icon, named.name, "", false, [uiLib.ghost(`remove-off.${index}`, "Remove")]),
-      ]),
+      uiLib.row([uiLib.listRow(icon, named.name, "", false, [uiLib.ghost(`remove-off.${index}`, "Remove")])]),
     );
   }
   if (serverLabels.length !== 0) {
     const chosen = serverLabels.includes(pageOff) ? pageOff : clone(serverLabels[0]);
     offRows.push(
       uiLib.row([
-        uiLib.setting_with("Add a server", "", [
-          uiLib.picker_with_icons("pick-off", "", serverOptions, chosen),
+        uiLib.settingWith("Add a server", "", [
+          uiLib.pickerWithIcons("pick-off", "", serverOptions, chosen),
           uiLib.small(uiLib.secondary("add-off", "Add")),
         ]),
       ]),
     );
   }
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = [
     uiLib.row([
       uiLib.muted(
@@ -562,9 +516,7 @@ function drawPage() {
   rows.push(...uiLib.group("Which roles", [form(["bots", "which", "owner", "everyone", "lookup"])]));
   rows.push(...uiLib.group("How it looks", [form(["dot", "name", "tone", "user_id"])]));
   const modes = ["Hidden", "The only ones shown"];
-  insert(
-    rolesRows,
-    0,
+  rolesRows.unshift(
     uiLib.row([
       uiLib.setting(
         "The roles listed on this page are",
@@ -576,16 +528,12 @@ function drawPage() {
   rows.push(...uiLib.group(caption, rolesRows));
   rows.push(...uiLib.group(offCaption, offRows));
   const tree = uiLib.tree(rows);
-  uiLib.set_slot("settings.page", tree);
+  uiLib.setSlot("settings.page", tree);
 }
-
 function pageInput(id: string, value: string) {
   if (id !== "#opened")
     if (id === "pick-server") {
-      const match = currentServers.find((item) => {
-        const name = item[1];
-        return uiLib.clip(name, 60) === value;
-      });
+      const match = currentServers.find(([, name]) => uiLib.clip(name, 60) === value);
       if (match != null) {
         const server = match[0];
         pageServer = server;
@@ -603,7 +551,7 @@ function pageInput(id: string, value: string) {
       const role = getTable(server)?.find((role) => uiLib.clip(role.name, 60) === pageRole);
       if (role != null) {
         const lists = getLists();
-        const list: Named[] = mapEntry(lists, server).orDefault();
+        const list: Named[] = ensureOwn(lists, server, (): Named[] => []);
         if (!list.some((named) => named.id === role.id)) {
           list.push(
             Object.assign(new Named(), {
@@ -618,17 +566,9 @@ function pageInput(id: string, value: string) {
     } else if (id === "add-off") {
       const label =
         pageOff.length === 0
-          ? (mapValue(currentServers[0], (item) => {
-              const name = item[1];
-              return uiLib.clip(name, 60);
-            }) ?? "")
+          ? ((currentServers[0] == null ? undefined : uiLib.clip(currentServers[0][1], 60)) ?? "")
           : pageOff;
-      const saved = clone(
-        currentServers.find((item) => {
-          const name = item[1];
-          return equal(uiLib.clip(name, 60), label);
-        }),
-      );
+      const saved = clone(currentServers.find(([, name]) => uiLib.clip(name, 60) === label));
       if (saved != null) {
         const [server, name] = saved;
         const off = getOff();
@@ -649,8 +589,8 @@ function pageInput(id: string, value: string) {
         const off = getOff();
         const index = parseInteger(rest);
         if (index != null) {
-          if (index < lengthOf(off)) {
-            remove(off, index);
+          if (index < off.length) {
+            off.splice(index, 1);
             putStored(host, "off", off);
             redecorate();
           }
@@ -665,9 +605,9 @@ function pageInput(id: string, value: string) {
           const entry = [getField(lists, server), parseInteger(index)] as const;
           if (entry[0] != null && entry[1] != null) {
             const [list, nextIndex] = entry;
-            if (nextIndex < lengthOf(list)) {
-              remove(list, nextIndex);
-              retain(lists, (item, nextList) => !isEmpty(nextList));
+            if (nextIndex < list.length) {
+              list.splice(nextIndex, 1);
+              filterInPlace(lists, (item, nextList) => nextList.length !== 0);
               putStored(host, "lists", lists);
               redecorate();
             }
@@ -679,90 +619,80 @@ function pageInput(id: string, value: string) {
     }
   drawPage();
 }
-
 function decorate(request: DecorateRequest) {
-  try {
-    if (!host.boolean("chat")) return;
-    const data = requireValue(roomParts(request.room));
-    const server = data[0];
-    if (server === "@me") return;
-    const nextServer = bare(server);
-    if (getOff().some((named) => named.id === nextServer)) return;
-    const person = bare(request.author);
-    wantRoles(nextServer);
-    const key: [string, string] = [nextServer, person];
-    const saved = clone(getField(currentKnown, key));
-    if (saved == null) {
-      if (host.boolean("lookup") && insert(tried, key)) {
-        queue.push(key);
-        pump();
-      }
-      return;
+  if (!host.boolean("chat")) return;
+  const data = roomParts(request.room);
+  if (data == null) return;
+  const server = data[0];
+  if (server === "@me") return;
+  const nextServer = bare(server);
+  if (getOff().some((named) => named.id === nextServer)) return;
+  const person = bare(request.author);
+  wantRoles(nextServer);
+  const key: [string, string] = [nextServer, person];
+  const saved = clone(getField(currentKnown, key));
+  if (saved == null) {
+    if (host.boolean("lookup") && addUnique(tried, key)) {
+      queue.push(key);
+      pump();
     }
-    const known = saved;
-    if (known.bot && !host.boolean("bots")) return;
-    const table = getTable(nextServer) ?? [];
-    const nextHeld = held(known, table);
-    const listed = getField(getLists(), nextServer) ?? [];
-    const shown = badges(withLook(), nextServer, person, nextHeld, known.owner, listed);
-    if (shown.length === 0) return;
-    return Decoration.author(
-      shown.map((badge) => {
-        const made = AuthorBadge.create(badge.text, badge.tone).tip(badge.tooltip);
-        const nextColour = badge.colour;
-        if (nextColour != null) {
-          return made.textColour(nextColour);
-        } else return made;
-      }),
-    ).intoAnswer();
-  } catch (error) {
-    return propagate(error);
+    return;
   }
+  const known = saved;
+  if (known.bot && !host.boolean("bots")) return;
+  const table = getTable(nextServer) ?? [];
+  const nextHeld = held(known, table);
+  const listed = getField(getLists(), nextServer) ?? [];
+  const shown = badges(withLook(), nextServer, person, nextHeld, known.owner, listed);
+  if (shown.length === 0) return;
+  return Decoration.author(
+    shown.map((badge) => {
+      const made = AuthorBadge.create(badge.text, badge.tone).tip(badge.tooltip);
+      const nextColour = badge.colour;
+      if (nextColour != null) {
+        return made.textColour(nextColour);
+      } else return made;
+    }),
+  ).toAnswer();
 }
-
 function getMember(request: MemberRequest) {
-  try {
-    const server = bare(request.server);
-    const person = bare(request.member);
-    const ids = request.roles.map((id) => bare(id));
-    const changed = learn(server, person, (known: Known) => {
-      known.ids = ids;
-      known.owner = request.owner;
-      known.bot = request.bot;
-    });
-    if (changed) {
-      redecorate();
-    }
-    if (
-      !host.boolean("member_list") ||
-      (request.bot && !host.boolean("bots")) ||
-      getOff().some((named) => named.id === server)
-    )
-      return;
-    wantRoles(server);
-    const table = getTable(server) ?? [];
-    const known = clone(getField(currentKnown, [server, person])) ?? "";
-    let nextHeld = held(known, table);
-    if (nextHeld.length === 0 && isEmpty(table)) {
-      nextHeld = request.role_names.map((name) =>
-        Object.assign(new Role(), {
-          name: name,
-        }),
-      );
-    }
-    const listed = getField(getLists(), server) ?? [];
-    const look = withLook();
-    look.user_id = "off";
-    const [first] = badges(look, server, person, nextHeld, request.owner, listed);
-    if (!first) return;
-    const tone = first.tone === "normal" ? "muted" : first.tone;
-    const made = MemberBadge.create(first.text, tone);
-    return (first.colour == null ? made : made.textColour(first.colour)).intoAnswer();
-  } catch (error) {
-    return propagate(error);
+  const server = bare(request.server);
+  const person = bare(request.member);
+  const ids = request.roles.map((id) => bare(id));
+  const changed = learn(server, person, (known: Known) => {
+    known.ids = ids;
+    known.owner = request.owner;
+    known.bot = request.bot;
+  });
+  if (changed) {
+    redecorate();
   }
+  if (
+    !host.boolean("member_list") ||
+    (request.bot && !host.boolean("bots")) ||
+    getOff().some((named) => named.id === server)
+  )
+    return;
+  wantRoles(server);
+  const table = getTable(server) ?? [];
+  const known = clone(getField(currentKnown, [server, person])) ?? "";
+  let nextHeld = held(known, table);
+  if (nextHeld.length === 0 && table.length === 0) {
+    nextHeld = request.role_names.map((name) =>
+      Object.assign(new Role(), {
+        name: name,
+      }),
+    );
+  }
+  const listed = getField(getLists(), server) ?? [];
+  const look = withLook();
+  look.user_id = "off";
+  const [first] = badges(look, server, person, nextHeld, request.owner, listed);
+  if (!first) return;
+  const tone = first.tone === "normal" ? "muted" : first.tone;
+  const made = MemberBadge.create(first.text, tone);
+  return (first.colour == null ? made : made.textColour(first.colour)).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -773,16 +703,11 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
-    const server = mapValue(
-      filterValue(
-        andThen(event.payload, (room) => getField(room, "server")),
-        (server) => !isEmpty(server),
-      ),
-      (server) => bare(server),
-    );
+    const matchedServer = event.payload == null ? undefined : getField(event.payload, "server");
+    const matchedServer2 = matchedServer != null && !isEmpty(matchedServer) ? matchedServer : undefined;
+    const server = matchedServer2 == null ? undefined : bare(matchedServer2);
     openServer = server;
     askedServers = false;
     roomOpened(server);
@@ -795,7 +720,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
@@ -805,7 +729,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     getLists();
     getOff();
     drawPage();
@@ -815,7 +739,7 @@ register({
       const target = input.target;
       const [named, role] = roleTarget(target);
       const nextRole = bare(role);
-      const fallback = mapValue(named, (server) => bare(server)) ?? selectedServer();
+      const fallback = (named == null ? undefined : bare(named)) ?? selectedServer();
       if (fallback == null) {
         uiLib.toast("Open one of the role's server's channels first");
         return;

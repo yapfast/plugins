@@ -2,22 +2,16 @@ import { post, register, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
+  asString,
   clone,
-  discord_room as discordRoom,
+  discordRoom,
   equal,
-  filter as filterValue,
-  is_some_and as matchesValue,
   message as getMessage,
-  ok as success,
-  parse as parseInteger,
-  remove as removeItem,
-  retain,
-  rsplit,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  timers_after as timersAfter,
-  to_string as toString,
+  parseInteger,
+  filterInPlace,
+  startsWith,
+  stripPrefix,
+  after as timersAfter,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, putStored } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
@@ -50,13 +44,12 @@ export function ago(now: number, at: number) {
 
 /** Whether the DM is a group chat (`rooms.get`'s `group`). */
 export function isGroup(room: string) {
-  return matchesValue(success(discordRoom(room)), (view) => view.group);
+  const view = discordRoom(room);
+  return view != null && "group" in view && view.group;
 }
-
 export function channel(room: string) {
-  return rsplit(room, ":").next() ?? room;
+  return room.split(":").reverse()[0] ?? room;
 }
-
 export type Ghost = {
   room: string;
   person: string;
@@ -67,7 +60,6 @@ export type Ghost = {
   at: number;
   question: boolean;
 };
-
 const host = new Host();
 let ghosts: Ghost[] = [];
 let loaded = false;
@@ -75,22 +67,18 @@ let loaded = false;
 let shown: object | null | undefined;
 /** The DM rows badged now (`ui.mark_row`), to take back the ones no longer waiting. */
 let badged: string[] = [];
-
 function load() {
   if (!loaded) {
     ghosts = getStored(host, KEY) ?? [];
     loaded = true;
   }
 }
-
 function save() {
   putStored(host, KEY, ghosts);
 }
-
 function withLimit() {
   return parseInteger(host.string("max_inactive")) ?? 0;
 }
-
 function exempt(person: string) {
   const configured = host.setting("exempt_people");
   if (configured != null && Array.isArray(configured)) {
@@ -111,10 +99,9 @@ function expire(now: number) {
   const limit = withLimit();
   if (limit === 0 || now === 0) return false;
   const before = ghosts.length;
-  retain(ghosts, (ghost) => Math.max(0, now - ghost.at) <= limit);
+  filterInPlace(ghosts, (ghost) => Math.max(0, now - ghost.at) <= limit);
   return ghosts.length !== before;
 }
-
 function onMark() {
   if (ghosts.length === 0 || !host.boolean("show_indicator"))
     return PlaceMark.rail_item(ACTION).withHidden(true);
@@ -122,14 +109,13 @@ function onMark() {
     .withIcon(host.string("icon"))
     .withUnread(host.boolean("question_dot") && ghosts.some((g) => g.question));
   if (host.boolean("badge") && ghosts.length !== 0) {
-    mark = mark.badge(MemberBadge.create(toString(ghosts.length), "accent"));
+    mark = mark.badge(MemberBadge.create(String(ghosts.length), "accent"));
   }
   const names = ghosts.map((g) => g.name);
   const words =
     host.boolean("tooltip_names") || names.length === 0 ? tooltip(names) : `${names.length} Ghosted Users`;
   return mark.withTooltip(ui.clip(words, 190));
 }
-
 function draw() {
   const mark = onMark();
   const now = clone(mark.request().payload);
@@ -141,12 +127,7 @@ function draw() {
 function markRows() {
   const wanted = host.boolean("dm_marks") ? ghosts.map((ghost) => [ghost.room, ghost.question] as const) : [];
   for (const room of badged.splice(0)) {
-    if (
-      !wanted.some((nextItem) => {
-        const nextWanted = nextItem[0];
-        return nextWanted === room;
-      })
-    ) {
+    if (!wanted.some(([nextWanted]) => nextWanted === room)) {
       clear(room).done();
     }
   }
@@ -169,21 +150,18 @@ function changed() {
   markRows();
   arm();
 }
-
 function arm() {
   if (withLimit() > 0 && ghosts.length !== 0) {
     timersAfter(60_000, EXPIRE);
   }
 }
-
 function remove(room: string) {
   const before = ghosts.length;
-  retain(ghosts, (ghost) => ghost.room !== room);
+  filterInPlace(ghosts, (ghost) => ghost.room !== room);
   return ghosts.length !== before;
 }
-
 function withMessage(event: Event, edited: boolean) {
-  const room = filterValue(event.room, (room) => startsWith(room, DM_PREFIX));
+  const room = event.room != null && startsWith(event.room, DM_PREFIX) ? event.room : undefined;
   if (room == null) return;
   const message = getMessage(event);
   if (message == null) return;
@@ -217,7 +195,7 @@ function withMessage(event: Event, edited: boolean) {
     remove(room);
     ghosts.push(ghost);
     if (ghosts.length > MOST) {
-      removeItem(ghosts, 0);
+      ghosts.shift();
     }
     gone = true;
   }
@@ -227,7 +205,6 @@ function withMessage(event: Event, edited: boolean) {
     changed();
   }
 }
-
 function hiddenRows() {
   const now = appNowMs();
   if (expire(now)) {
@@ -236,31 +213,29 @@ function hiddenRows() {
   const rows = [ui.row([ui.title(`Ghosted Users (${ghosts.length})`)])];
   if (ghosts.length === 0) {
     rows.push(
-      ui.row([ui.empty_state("smile", "No ghosts here!", "Every DM you have heard from has your answer.")]),
+      ui.row([ui.emptyState("smile", "No ghosts here!", "Every DM you have heard from has your answer.")]),
     );
-    rows.push(ui.dialog_buttons(undefined, ["close", "Close"], "primary"));
+    rows.push(ui.dialogButtons(undefined, ["close", "Close"], "primary"));
   } else {
     for (const ghost of ghosts) {
       const id = channel(ghost.room);
       const sub = ghost.question ? `Asked something, ${ago(now, ghost.at)}` : ago(now, ghost.at);
       rows.push(
         ui.row([
-          ui.list_row(ghost.avatar, ghost.name, sub, true, [
+          ui.listRow(ghost.avatar, ghost.name, sub, true, [
             ui.button(`open.${id}`, "Open"),
             ui.ghost(`clear.${id}`, "Clear"),
           ]),
         ]),
       );
     }
-    rows.push(ui.dialog_buttons(["close", "Close"], ["clear_all", "Clear all"], "primary"));
+    rows.push(ui.dialogButtons(["close", "Close"], ["clear_all", "Clear all"], "primary"));
   }
   ui.dialog(ui.tree(rows));
 }
-
 function roomOf(id: string) {
   return ghosts.find((g) => channel(g.room) === id)?.room;
 }
-
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
     load();
@@ -269,7 +244,6 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 function handleEvent(event: Event) {
   const kind = event.kind;
   if (kind === "message_create") {
@@ -278,7 +252,6 @@ function handleEvent(event: Event) {
     withMessage(event, true);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === EXPIRE) {
     load();
@@ -289,11 +262,10 @@ function handleTimer(tag: string) {
     arm();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     load();
     if (expire(appNowMs())) {
       save();
@@ -309,14 +281,14 @@ register({
       const target = input.target;
       if (remove(target)) {
         changed();
-        ui.toast_icon("Unghosted", "eye");
+        ui.toastIcon("Unghosted", "eye");
       } else {
-        ui.toast_icon("Nobody is waiting on this conversation", "smile");
+        ui.toastIcon("Nobody is waiting on this conversation", "smile");
       }
     } else if (input.kind === "widget" && input.slot === "dialog") {
       const id = input.id;
       if (id === "close") {
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
       } else if (id === "clear_all") {
         ghosts = [];
         changed();
@@ -336,7 +308,7 @@ register({
             const entry = roomOf(channelId);
             if (entry != null) {
               const room = entry;
-              ui.clear_slot("dialog");
+              ui.clearSlot("dialog");
               post("discord.open_room", {
                 room,
               });

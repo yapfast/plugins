@@ -6,7 +6,6 @@ import {
   includes,
   isEmpty,
   must,
-  noneOr,
   size,
   stringify,
   test,
@@ -31,11 +30,8 @@ function answer() {
 test("a_link_is_looked_up_and_shown", async () => {
   const fake = await new Builder("song-link").start();
   const body = `listen ${LINK}`;
-  assert(
-    noneOr(asObject(await fake.decorate("discord:1:2", "d:1", "7", body, false)), (o) =>
-      Object.keys(o).every((key) => key === "body"),
-    ),
-  );
+  const value = asObject(await fake.decorate("discord:1:2", "d:1", "7", body, false));
+  assert(value == null || Object.keys(value).every((key) => key === "body"));
   const asked = fake.waiting("http.fetch");
   assert.deepEqual(size(asked), 1);
   assert(

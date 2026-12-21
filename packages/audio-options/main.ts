@@ -2,15 +2,15 @@ import { register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
-  get as getField,
-  has as hasField,
-  parse as parseInteger,
-  reason as answerReason,
-  rsplit_once as rsplitOnce,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  asArray,
+  asString,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  splitLast as rsplitOnce,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, numericSetting } from "../../kit/host";
 import { MediaOptions } from "../../kit/media";
@@ -142,7 +142,7 @@ function handleResults(batch: Batch) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     apply();
   },
   input(input: Input) {

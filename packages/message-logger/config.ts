@@ -1,10 +1,10 @@
-import { saturating_mul as saturatingMul } from "../../kit/helpers";
-import { room_parts } from "../../kit/text";
-
+import { roomParts } from "../../kit/text";
 export const MOST_KEPT = 10000;
-
-export type Named = { id: string; name: string; icon?: string };
-
+export type Named = {
+  id: string;
+  name: string;
+  icon?: string;
+};
 export class Scope {
   /** `true`: only what the lists name; `false`: everything but them. */
   allow = false;
@@ -21,7 +21,7 @@ export class Scope {
   always_dms = true;
   /** Whether a message in `room` by `author` is logged. */
   wanted(room: string, author: string) {
-    const [server] = room_parts(room) ?? ["", room];
+    const [server] = roomParts(room) ?? ["", room];
     const dm = server === "@me";
     const has = (
       list: {
@@ -38,7 +38,7 @@ export class Scope {
       return listed || (dm && this.always_dms && !has(this.people, author) && this.dms.length === 0);
     return !listed;
   }
-  listMut(which: string) {
+  editableList(which: string) {
     return which === "servers"
       ? this.servers
       : which === "channels"
@@ -56,7 +56,6 @@ export class Scope {
     return this.people;
   }
 }
-
 export class DeletedLook {
   red_text = true;
   red_ground = false;
@@ -64,7 +63,6 @@ export class DeletedLook {
   faded = false;
   tag = false;
 }
-
 export class Config {
   toJSON() {
     const result: Partial<this> = {
@@ -144,7 +142,7 @@ export class Config {
   migrate() {
     if (this.days > 0) {
       if (this.minutes === 0) {
-        this.minutes = saturatingMul(this.days, 1440);
+        this.minutes = Math.min(Number.MAX_SAFE_INTEGER, this.days * 1440);
       }
       this.days = 0;
       return true;

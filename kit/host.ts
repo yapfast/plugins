@@ -1,6 +1,6 @@
 import { call, post, register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 export { post };
-import { base64_decode, from_utf8, error, clone } from "./helpers";
+import { decodeBase64, decodeText, failure as error, clone } from "./helpers";
 
 export type Setting = { key: string; type: string; default?: Json; options?: Json[]; min?: number };
 export class Host {
@@ -62,7 +62,7 @@ export class Host {
     }
     return reply;
   }
-  read_all() {
+  readAll() {
     for (const key of this.defaults.keys()) this.setting(key);
   }
   setting(key: string) {
@@ -75,10 +75,10 @@ export class Host {
   declares(key: string) {
     return this.defaults.has(key);
   }
-  default_of(key: string) {
+  defaultFor(key: string) {
     return this.defaults.get(key);
   }
-  kind_of(key: string) {
+  kindOf(key: string) {
     return this.kinds.get(key);
   }
   string(key: string) {
@@ -176,8 +176,8 @@ export function httpBodyText(answer: Answer): [number, string] | { failure: stri
   if ("failure" in result) return result;
   const { bytes, body_base64, status } = result;
   if (!body_base64 && bytes) return error("the answer was " + bytes + " bytes, more than one answer carries");
-  const data = base64_decode(body_base64 ?? "");
-  const text = data && from_utf8(data);
+  const data = decodeBase64(body_base64 ?? "");
+  const text = data && decodeText(data);
   return typeof text === "string" ? [status, text] : error("invalid response text");
 }
 
@@ -187,7 +187,7 @@ export function watchSettings(manifest: { settings?: Setting[] }, apply: (host: 
   register({
     activate() {
       host.load(manifest);
-      host.read_all();
+      host.readAll();
       apply(host);
     },
     event(batch) {

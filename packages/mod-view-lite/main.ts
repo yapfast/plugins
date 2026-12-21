@@ -1,3 +1,4 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import type { Overwrite } from "../../kit/server";
 import type { Request } from "../../kit/request";
 import { register, type Answer, type Batch, type Cell, type Event, type Json, post } from "@yapfast/sdk";
@@ -5,42 +6,32 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asBoolean,
+  asInteger,
+  asString,
+  asUnsigned,
   bitAnd,
   bitOr,
   clamp,
-  discord_snowflake_ms as discordSnowflakeMs,
-  div_ceil as divCeil,
-  div_euclid as floorDivide,
-  filter as filterValue,
-  format as dataFormat,
-  get as getField,
-  has as hasField,
-  is_object as isObject,
-  is_some_and as matchesValue,
-  map as mapOptional,
-  map_or as mapOr,
-  parse as parseInteger,
-  reason as answerReason,
-  remove,
-  retain,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  to_string as stringify,
-  zip,
+  discordSnowflakeMs,
+  getField,
+  hasField,
+  isRecord as isObject,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  sortBy as sortByKey,
+  splitOnce,
+  stripPrefix,
+  removeField,
 } from "../../kit/helpers";
 import { ASIDE } from "../../kit/beside";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import {
   ban,
-  end_timeout as moderateEndTimeout,
+  endTimeout as moderateEndTimeout,
   kick,
   role as moderateRole,
   timeout as moderateTimeout,
@@ -48,13 +39,11 @@ import {
 import { ADMINISTRATOR, GROUPS, bare, same, effective } from "../../kit/permissions";
 import { refusal } from "../../kit/request";
 import { Picker as ScopePicker, SERVERS_TAG } from "../../kit/scope";
-import { overwrites as serverOverwrites, overwrites_answer } from "../../kit/server";
-import { room_parts, user_mention } from "../../kit/text";
+import { overwrites as serverOverwrites, overwritesAnswer } from "../../kit/server";
+import { roomParts, userMention } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KICK = 1;
 export const BAN = 2;
-
 export const MANAGE_SERVER = 5;
 export const MANAGE_NICKNAMES = 27;
 export const MANAGE_ROLES = 28;
@@ -76,7 +65,6 @@ export function plain(words: string) {
   }
   return out;
 }
-
 export const MONTHS = [
   "January",
   "February",
@@ -94,22 +82,12 @@ export const MONTHS = [
 
 /** The calendar date of Unix milliseconds shifted by `offset_minutes`, as `format` writes it (`dmy_long`, `mdy_long`, `dmy_short`, `iso`). */
 export function date(ms: number, offsetMinutes: number, format: string) {
-  const days = floorDivide(Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60, 86_400);
-  const z = days + 719_468;
-  const era = floorDivide(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const days = Math.floor((Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60) / 86_400);
+  const [year, month, day] = civilFromDays(days);
   const name = MONTHS[Math.trunc(month - 1)];
   if (format === "mdy_long") return `${name} ${day}, ${year}`;
   if (format === "dmy_short") return `${day} ${name.slice(0, 3)} ${year}`;
-  if (format === "iso") return `${year}-${dataFormat(month, "02")}-${dataFormat(day, "02")}`;
+  if (format === "iso") return `${year}-${twoDigits(month)}-${twoDigits(day)}`;
   return `${day} ${name} ${year}`;
 }
 
@@ -197,41 +175,33 @@ export function held(roles: Role[], server: string, ids: string[], names: string
 
 /** The permissions the roles hold together, @everyone's included. */
 export function baseBits(roles: Role[], server: string, nextHeld: Role[]) {
-  const everyone = mapOr(
-    roles.find((role) => same(role.id, server)),
-    0,
-    (role) => role.permissions,
-  );
+  const everyone = roles.find((role) => same(role.id, server))?.permissions ?? 0;
   return nextHeld.reduce((base, role) => bitOr(base, role.permissions), everyone);
 }
-
 export function granted(roles: Role[], server: string, nextHeld: Role[], owner: boolean) {
   const everyone = roles.find((role) => same(role.id, server));
   const chain: [string, number][] = nextHeld.map((role) => [role.name, role.permissions]);
-  chain.push(["@everyone", mapOr(everyone, 0, (role) => role.permissions)]);
+  chain.push(["@everyone", everyone?.permissions ?? 0]);
   const base = chain.reduce((base, item) => {
     const nextBits = item[1];
     return bitOr(base, nextBits);
   }, 0);
   const all = owner || bitAnd(base, 2 ** ADMINISTRATOR) !== 0;
   return GROUPS.flatMap(([, list]) => list)
-    .filter((item) => {
-      const bit = item[0];
-      return all || bitAnd(base, 2 ** bit) !== 0;
-    })
-    .map((item) => {
-      const bit = item[0];
-      return {
-        bit,
-        roles: chain
-          .filter((nextItem) => {
-            const nextBits = nextItem[1];
-            return bitAnd(nextBits, 2 ** ADMINISTRATOR) !== 0 || bitAnd(nextBits, 2 ** bit) !== 0;
-          })
-          .map((nextItem) => nextItem[0]),
-        owner,
-      } satisfies Granted;
-    });
+    .filter(([bit]) => all || bitAnd(base, 2 ** bit) !== 0)
+    .map(
+      ([bit]) =>
+        ({
+          bit,
+          roles: chain
+            .filter(
+              ([, nextBits]) =>
+                bitAnd(nextBits, 2 ** ADMINISTRATOR) !== 0 || bitAnd(nextBits, 2 ** bit) !== 0,
+            )
+            .map((nextItem) => nextItem[0]),
+          owner,
+        }) satisfies Granted,
+    );
 }
 
 /** A permission's group, title and description, by its bit. */
@@ -244,9 +214,8 @@ export function info(bit: number) {
 
 /** The highest role position among the roles with these ids (0 for none). */
 export function top(roles: Role[], server: string, ids: string[], names: string[]) {
-  return mapOr(held(roles, server, ids, names)[0], 0, (role) => role.position);
+  return held(roles, server, ids, names)[0]?.position ?? 0;
 }
-
 export function outranks(
   server: Server,
   me: string | undefined,
@@ -277,8 +246,9 @@ export function mayGrant(role: Role, server: Server, me: string | undefined, myT
   const has =
     bitAnd(server.my_bits, 2 ** MANAGE_ROLES) !== 0 || bitAnd(server.my_bits, 2 ** ADMINISTRATOR) !== 0;
   if (!has || role.managed) return false;
-  if (matchesValue(zip(server.owner, me), ([owner, nextMe]) => same(owner, nextMe))) return true;
-  return matchesValue(myTop, (nextTop) => role.position < nextTop);
+  const matchedValue = [server.owner, me] as const;
+  if (matchedValue != null && same(matchedValue[0], matchedValue[1])) return true;
+  return myTop != null && role.position < myTop;
 }
 
 /** The permissions the channel changes for them: those it gives that their roles don't, and those it takes away (by bit, with whether it allows). */
@@ -291,7 +261,6 @@ export function channelChanges(base: number, nextEffective: number) {
     })
     .filter((value) => value != null);
 }
-
 export const TIMES = [60, 300, 600, 3600, 86_400, 604_800];
 export const QUICK = ["60s", "5m", "10m", "1h", "1d", "1w"];
 export const BAN_HISTORY = [0, 3600, 6 * 3600, 12 * 3600, 24 * 3600, 3 * 86_400, 7 * 86_400];
@@ -357,17 +326,24 @@ export function prompt(ask: string, name: string) {
 type Count =
   | "Waiting"
   | "Indexing"
-  | { variant: "Failed"; data: string }
-  | { variant: "Total"; data: number };
-
+  | {
+      variant: "Failed";
+      data: string;
+    }
+  | {
+      variant: "Total";
+      data: number;
+    };
 export function media(images: Count, videos: Count): Count {
   if (typeof images === "object" && images.variant === "Failed") return images;
   if (typeof videos === "object" && videos.variant === "Failed") return videos;
   if (images === "Indexing" || videos === "Indexing") return "Indexing";
   if (images === "Waiting" || videos === "Waiting") return "Waiting";
-  return { variant: "Total", data: images.data + videos.data };
+  return {
+    variant: "Total",
+    data: images.data + videos.data,
+  };
 }
-
 export const SEARCHES = ["", " has:link", " has:image", " has:video"];
 export const SECTIONS = [
   ["Where it shows", ["menu_row", "only_mods"]],
@@ -408,10 +384,9 @@ export function historyIndex(words: string) {
 
 /** A line of the panel: its icon and words, and what it says at its end. */
 export function line(icon: string, words: string, value: Cell, tone: string | undefined) {
-  const label = ui.icon_text(icon, words);
-  return ui.row([tone != null ? ui.toned(label, tone) : label, ui.at_end(value)]);
+  const label = ui.iconText(icon, words);
+  return ui.row([tone != null ? ui.toned(label, tone) : label, ui.atEnd(value)]);
 }
-
 export function returnCell(words: string, why: string) {
   return ui.tip(ui.muted(words), why);
 }
@@ -421,7 +396,7 @@ export function countCell(count: Count) {
   if (count === "Waiting") return ui.muted("…");
   if (typeof count !== "string" && count?.variant === "Total") {
     const total = count.data;
-    return ui.muted(stringify(total));
+    return ui.muted(String(total));
   } else if (count === "Indexing") {
     return ui.tip(
       ui.muted("Indexing"),
@@ -430,7 +405,6 @@ export function countCell(count: Count) {
   }
   return ui.tip(ui.muted("?"), count.data);
 }
-
 export class Role {
   id = "";
   name = "";
@@ -441,7 +415,6 @@ export class Role {
   /** An integration's or booster's role, which nobody gives or takes by hand. */
   managed = false;
 }
-
 export class Server {
   roles: Role[] = [];
   owner: string | undefined = undefined;
@@ -449,7 +422,6 @@ export class Server {
   /** The account's permissions there (every bit for the owner or an administrator). */
   my_bits = 0;
 }
-
 export interface Granted {
   bit: number;
 
@@ -459,21 +431,18 @@ export interface Granted {
   /** They own the server, which gives every permission. */
   owner: boolean;
 }
-
 export class Can {
   timeout = false;
   kick = false;
   ban = false;
   roles = false;
 }
-
 export interface MemberInfo {
   name: string;
   avatar: string | undefined;
   role_ids: string[];
   timed_out_until: number | undefined;
 }
-
 export interface ProfileInfo {
   name: string;
   username: string;
@@ -481,13 +450,11 @@ export interface ProfileInfo {
   joined_ms: number | undefined;
   role_names: string[];
 }
-
 export interface Room {
   id: string;
   server: string;
   name: string;
 }
-
 type LoadState<T> =
   | "Waiting"
   | {
@@ -498,7 +465,6 @@ type LoadState<T> =
       variant: "Failed";
       data: string;
     };
-
 export class View {
   serial = 0;
   server = "";
@@ -530,13 +496,11 @@ export class View {
   access?: LoadState<Overwrite[]>;
   access_room: Room | undefined = undefined;
 }
-
 export interface Dialog {
   ask: string;
   reason: string;
   choice: string;
 }
-
 export interface Pending {
   done: string;
   person: string;
@@ -544,9 +508,8 @@ export interface Pending {
   until: number | undefined;
   role: [string, boolean] | undefined;
 }
-
 const host = new Host();
-const picker = ScopePicker.defaults();
+const picker = new ScopePicker();
 let started = false;
 let currentOffsetMinutes = 0;
 let currentMe: string | undefined = undefined;
@@ -564,12 +527,11 @@ let currentDialog: Dialog | undefined = undefined;
 const currentPending: Record<string, Pending> = Object.create(null);
 let currentSerial = 0;
 let ticking = false;
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   picker.load(host);
   const reply = host.ask("app.locale", {}, "locale");
   if (reply != null && hasField(reply, "ok")) {
@@ -601,12 +563,11 @@ function checkRow() {
     setRow(false);
   }
 }
-
 function setRow(shown: boolean) {
   if (shown) {
-    ui.set_slot("menu.user", ui.tree([ui.row([ui.menu_button("open", "Open in Mod View", "shield")])]));
+    ui.setSlot("menu.user", ui.tree([ui.row([ui.menuButton("open", "Open in Mod View", "shield")])]));
   } else if (rowShown) {
-    ui.clear_slot("menu.user");
+    ui.clearSlot("menu.user");
   }
   rowShown = shown;
 }
@@ -620,15 +581,14 @@ function decide() {
   }
   const permissions = account[bare(room.server)];
   const allowed = picker.scope.covers(room.id);
-  const may = !host.boolean("only_mods") || matchesValue(permissions, mayOpen);
+  const may = !host.boolean("only_mods") || (permissions != null && mayOpen(permissions));
   setRow(allowed && may);
 }
-
 function open(person: string) {
   currentSerial += 1;
   currentView = undefined;
   currentDialog = undefined;
-  ui.clear_slot("dialog");
+  ui.clearSlot("dialog");
   begin(currentSerial, person);
 }
 
@@ -636,12 +596,13 @@ function open(person: string) {
 function begin(serial: number, person: string) {
   const room = currentRoom;
   if (room == null) {
-    ui.toast_icon("Open a channel of a server first", "shield");
+    ui.toastIcon("Open a channel of a server first", "shield");
     return;
   }
   const server = room.server;
-  if (host.boolean("only_mods") && matchesValue(account[bare(server)], (nextBits) => !mayOpen(nextBits))) {
-    ui.toast_icon("Mod View needs a moderation permission in this server", "shield");
+  const bits = account[bare(server)];
+  if (host.boolean("only_mods") && bits != null && !mayOpen(bits)) {
+    ui.toastIcon("Mod View needs a moderation permission in this server", "shield");
     return;
   }
   currentView = Object.assign(new View(), {
@@ -734,14 +695,12 @@ function nextSearch() {
     } else return;
   }
 }
-
 function refresh() {
   const nextView = currentView;
   if (nextView == null) return;
   const person = nextView.person;
   open(person);
 }
-
 function handleReply(tag: string, answer: Answer) {
   const words = (nextAnswer: Answer) => {
     if (nextAnswer === "unsupported") return "This Yapfast can't do that yet.";
@@ -752,7 +711,7 @@ function handleReply(tag: string, answer: Answer) {
       const reason = answerReason(nextAnswer);
       return reason;
     } else {
-      return `${dataFormat(nextAnswer, "?")}`;
+      return `${JSON.stringify(nextAnswer)}`;
     }
   };
   if (tag === "locale") {
@@ -878,13 +837,14 @@ function handleReply(tag: string, answer: Answer) {
   } else if (kind === "profile") {
     if (hasField(answer, "ok")) {
       const profile = answer.ok;
+      const matchedJoined = asUnsigned(getField(profile, "joined_ms"));
       view.profile = {
         variant: "Done",
         data: {
           name: asString(getField(profile, "name")) ?? "",
           username: asString(getField(profile, "username")) ?? "",
           created_ms: asUnsigned(getField(profile, "created_ms")) ?? 0,
-          joined_ms: filterValue(asUnsigned(getField(profile, "joined_ms")), (joined) => joined !== 0),
+          joined_ms: matchedJoined != null && matchedJoined !== 0 ? matchedJoined : undefined,
           role_names: (asArray(getField(profile, "role_names")) ?? [])
             .map((role) => asString(role))
             .filter((value) => value != null),
@@ -910,7 +870,7 @@ function handleReply(tag: string, answer: Answer) {
       };
     }
   } else if (kind === "access") {
-    const access = overwrites_answer(answer);
+    const access = overwritesAnswer(answer);
     if (access != null) {
       view.access = {
         variant: "Done",
@@ -922,7 +882,8 @@ function handleReply(tag: string, answer: Answer) {
         data: words(answer),
       };
   } else if (kind === "search") {
-    const matchingIndex = filterValue(parseInteger(extra ?? ""), (index) => index < SEARCHES.length);
+    const matchedIndex = parseInteger(extra ?? "");
+    const matchingIndex = matchedIndex != null && matchedIndex < SEARCHES.length ? matchedIndex : undefined;
     if (matchingIndex == null) return;
     const index = matchingIndex;
     if (view.asking === index) {
@@ -969,19 +930,19 @@ function moderate(request: Request, pending: Pending) {
 
 /** Discord answered a moderation: its own sentence when it refused. */
 function moderated(number: number, answer: Answer) {
-  const pending = remove(currentPending, number);
+  const pending = removeField(currentPending, number);
   if (pending == null) return;
   const why = refusal(answer);
   if (why != null) {
     const nextWhy = !why.trim()?.length ? "Discord refused." : why;
-    ui.toast_icon(nextWhy, "shield");
+    ui.toastIcon(nextWhy, "shield");
     return;
   }
-  ui.toast_icon(pending.done, "check");
+  ui.toastIcon(pending.done, "check");
   if (pending.close) {
-    if (matchesValue(currentView, (view) => same(view.person, pending.person))) {
+    if (currentView != null && same(currentView.person, pending.person)) {
       close();
-      ui.clear_slot("aside");
+      ui.clearSlot("aside");
     }
     return;
   }
@@ -994,8 +955,8 @@ function moderated(number: number, answer: Answer) {
     const nextRole = pending.role;
     if (nextRole != null) {
       const [role, add] = nextRole;
-      retain(nextView.given, (id) => id !== role);
-      retain(nextView.taken, (id) => id !== role);
+      filterInPlace(nextView.given, (id) => id !== role);
+      filterInPlace(nextView.taken, (id) => id !== role);
       if (add) {
         nextView.given.push(role);
       } else {
@@ -1012,7 +973,7 @@ function getConfirm() {
   const dialog = currentDialog;
   currentDialog = undefined;
   if (dialog == null) return;
-  ui.clear_slot("dialog");
+  ui.clearSlot("dialog");
   const nextView = currentView;
   if (nextView == null) return;
   const [server, person] = [nextView.server, nextView.person] as const;
@@ -1049,7 +1010,9 @@ function timeout(seconds: number, reason: string) {
   if (nextView == null) return;
   const [server, person] = [nextView.server, nextView.person] as const;
   const name = whoName();
-  const request = moderateTimeout(server, person, divCeil(seconds, 60)).withReason(reason).request();
+  const request = moderateTimeout(server, person, Math.ceil(seconds / 60))
+    .withReason(reason)
+    .request();
   const until = appNowMs() + Number(seconds) * 1000;
   moderate(request, {
     person,
@@ -1059,7 +1022,6 @@ function timeout(seconds: number, reason: string) {
     role: undefined,
   } satisfies Pending);
 }
-
 function endTimeout() {
   const nextView = currentView;
   if (nextView == null) return;
@@ -1074,7 +1036,6 @@ function endTimeout() {
     role: undefined,
   } satisfies Pending);
 }
-
 function getRole(role: string, add: boolean) {
   const nextView = currentView;
   if (nextView == null) return;
@@ -1098,7 +1059,6 @@ function getRole(role: string, add: boolean) {
     role: [role, add],
   } satisfies Pending);
 }
-
 function whoName() {
   const nextView = currentView;
   if (nextView != null) {
@@ -1112,12 +1072,14 @@ function timedOut(now: number) {
   if (view == null) return;
   {
     const until = view.timeout;
-    if (until != null) return filterValue(until, (nextUntil) => nextUntil > now);
+    if (until != null) return until != null && until > now ? until : undefined;
   }
   const nextMember = view.member;
   if (typeof nextMember !== "string" && nextMember?.variant === "Done") {
     const member = nextMember.data;
-    return filterValue(member.timed_out_until, (until) => until > now);
+    return member.timed_out_until != null && member.timed_out_until > now
+      ? member.timed_out_until
+      : undefined;
   } else {
     return;
   }
@@ -1139,14 +1101,12 @@ function syncTimer() {
     ticking = false;
   }
 }
-
 function close() {
   currentView = undefined;
   currentDialog = undefined;
-  ui.clear_slot("dialog");
+  ui.clearSlot("dialog");
   syncTimer();
 }
-
 function draw() {
   const nextView = currentView;
   if (nextView == null) return;
@@ -1157,7 +1117,7 @@ function draw() {
   } else if (panel === "Permissions") {
     tree = getPermissions(nextView);
   }
-  if (tree) ui.set_slot(ASIDE, tree);
+  if (tree) ui.setSlot(ASIDE, tree);
 }
 
 /** Who the member is: the name Yapfast shows, their username, their avatar. */
@@ -1209,7 +1169,7 @@ function theirRoles(view: View) {
         ids = held(details.roles, view.server, [], names).map((role) => role.id);
       }
     }
-    retain(ids, (id) => !view.taken.some((taken) => same(taken, id)));
+    filterInPlace(ids, (id) => !view.taken.some((taken) => same(taken, id)));
     for (const role of view.given) {
       if (!ids.some((id) => same(id, role))) {
         ids.push(role);
@@ -1231,8 +1191,8 @@ function getCan(view: View): [Can, number | undefined] {
   if (typeof details === "string" || details?.variant !== "Done") return [new Can(), undefined];
   const server = details.data;
   const nextHeld = heldRoles(view, server.roles);
-  const isMe = matchesValue(currentMe, (me) => same(me, view.person));
-  const theirTop = mapOr(nextHeld[0], 0, (role) => role.position);
+  const isMe = currentMe != null && same(currentMe, view.person);
+  const theirTop = nextHeld[0]?.position ?? 0;
   const myTop = getMyTop(view, server);
   const ranks = outranks(server, currentMe, myTop, theirTop, view.person);
   const admin = nextHeld.some((role) => bitAnd(role.permissions, 2 ** ADMINISTRATOR) !== 0);
@@ -1244,7 +1204,6 @@ function getMyTop(view: View, server: Server) {
   if (!view.my_roles_known) return;
   return top(server.roles, view.server, view.my_role_ids, view.my_role_names);
 }
-
 function getInfo(view: View) {
   const now = appNowMs();
   const format = host.string("date_format");
@@ -1288,24 +1247,24 @@ function getInfo(view: View) {
   rows.push(centre(buttons));
   rows.push(
     centre([
-      ui.icon_button("copy_id", "id", "Copy ID"),
-      ui.icon_button("copy_mention", "copy", "Copy mention"),
-      ui.icon_button("refresh", "refresh", "Refresh"),
+      ui.iconButton("copy_id", "id", "Copy ID"),
+      ui.iconButton("copy_mention", "copy", "Copy mention"),
+      ui.iconButton("refresh", "refresh", "Refresh"),
     ]),
   );
   const timed = timedOut(now);
   if (host.boolean("timeout") && timed != null) {
     const seconds = Math.trunc(Math.max(0, timed - now) / 1000);
     const words = seconds === 0 ? "Timed Out · ending" : `Timed Out · ${left(seconds)} left`;
-    const cells = [ui.toned(ui.icon_text("clock", words), "danger")];
+    const cells = [ui.toned(ui.iconText("clock", words), "danger")];
     if (acting && can.timeout) {
-      cells.push(ui.at_end(ui.secondary("end_timeout", "Remove")));
+      cells.push(ui.atEnd(ui.secondary("end_timeout", "Remove")));
     }
     rows.push(ui.row(cells));
   } else {
     if (host.boolean("timeout") && typeof view.member === "object" && view.member?.variant === "Failed") {
       const why = view.member.data;
-      rows.push(ui.row([ui.tip(ui.icon_muted("clock", "Their timeout couldn't be read"), why)]));
+      rows.push(ui.row([ui.tip(ui.iconMuted("clock", "Their timeout couldn't be read"), why)]));
     }
   }
   if (acting && can.timeout && timed == null) {
@@ -1361,10 +1320,8 @@ function getInfo(view: View) {
   } else {
     nextServer = undefined;
   }
-  const nextHeld = mapOptional(nextServer, (server) => heldRoles(view, server.roles)) ?? [];
-  const owner = matchesValue(nextServer, (server) =>
-    matchesValue(server.owner, (owner) => same(owner, view.person)),
-  );
+  const nextHeld = nextServer ? heldRoles(view, nextServer.roles) : [];
+  const owner = nextServer != null && nextServer.owner != null && same(nextServer.owner, view.person);
   if (host.boolean("mod_permissions")) {
     rows.push(ui.row([ui.caption("Mod permissions")]));
     const nextEntry = nextServer;
@@ -1388,7 +1345,7 @@ function getInfo(view: View) {
         rows.push(
           ui.row([
             ui.tip(
-              ui.icon_text("crown", "Server Owner"),
+              ui.iconText("crown", "Server Owner"),
               "They own the server, which gives every permission.",
             ),
           ]),
@@ -1403,7 +1360,7 @@ function getInfo(view: View) {
             if (permission == null) return;
             const title = permission[1];
             const text = permission[2];
-            const chip = ui.tip(ui.icon_text("shield", title), text);
+            const chip = ui.tip(ui.iconText("shield", title), text);
             return ELEVATED.includes(nextGranted.bit) ? ui.toned(chip, "danger") : chip;
           })
           .filter((value) => value != null);
@@ -1412,9 +1369,9 @@ function getInfo(view: View) {
       if (host.boolean("all_permissions")) {
         rows.push(
           ui.row([
-            ui.icon_text("shield", "All Granted Permissions"),
-            ui.at_end(ui.icon_button("perms", "chevron-right", "Every permission they hold")),
-            ui.at_end(ui.muted(stringify(all.length))),
+            ui.iconText("shield", "All Granted Permissions"),
+            ui.atEnd(ui.iconButton("perms", "chevron-right", "Every permission they hold")),
+            ui.atEnd(ui.muted(String(all.length))),
           ]),
         );
       }
@@ -1427,14 +1384,19 @@ function getInfo(view: View) {
     if (nextEntry != null) {
       const server = nextEntry;
       for (const role of nextHeld) {
-        const chip = ui.swatch(`#${dataFormat(role.colour ?? GREY, "06x")}`, role.name);
+        const chip = ui.swatch(
+          `#${Number(role.colour ?? GREY)
+            .toString(16)
+            .padStart(6, "0")}`,
+          role.name,
+        );
         if (editing && mayGrant(role, server, currentMe, myTop)) {
           rows.push(
             ui.row([
               chip,
-              ui.at_end(
+              ui.atEnd(
                 ui.tip(
-                  ui.icon_button(`rm:${role.id}`, "close", `Remove ${role.name}`),
+                  ui.iconButton(`rm:${role.id}`, "close", `Remove ${role.name}`),
                   `Take ${role.name} from them`,
                 ),
               ),
@@ -1457,7 +1419,7 @@ function getInfo(view: View) {
               mayGrant(role, server, currentMe, myTop),
           )
           .slice(0, 60)) {
-          rows.push(ui.row([ui.with_icon(ui.ghost(`add:${role.id}`, `Add ${role.name}`), "plus")]));
+          rows.push(ui.row([ui.withIcon(ui.ghost(`add:${role.id}`, `Add ${role.name}`), "plus")]));
         }
       }
     } else {
@@ -1465,7 +1427,9 @@ function getInfo(view: View) {
       const profileState = view.profile;
       if (typeof profileState !== "string" && profileState?.variant === "Done") {
         const profile = profileState.data;
-        chips = profile.role_names.map((nextName) => ui.swatch(`#${dataFormat(GREY, "06x")}`, nextName));
+        chips = profile.role_names.map((nextName) =>
+          ui.swatch(`#${Number(GREY).toString(16).padStart(6, "0")}`, nextName),
+        );
       } else {
         chips = [];
       }
@@ -1510,7 +1474,7 @@ function getPermissions(view: View) {
   const [name] = getWho(view);
   const rows = [ui.row([ui.title("All Granted Permissions")])];
   rows.push(
-    ui.row([ui.icon_button("back", "chevron-left", "Back"), ui.muted(`Mod View · ${plain(name ?? "")}`)]),
+    ui.row([ui.iconButton("back", "chevron-left", "Back"), ui.muted(`Mod View · ${plain(name ?? "")}`)]),
   );
   const details = view.details;
   if (typeof details === "string" || details?.variant !== "Done") {
@@ -1519,10 +1483,10 @@ function getPermissions(view: View) {
   }
   const server = details.data;
   const nextHeld = heldRoles(view, server.roles);
-  const owner = matchesValue(server.owner, (owner) => same(owner, view.person));
+  const owner = server.owner != null && same(server.owner, view.person);
   const all = granted(server.roles, view.server, nextHeld, owner);
   if (all.length === 0) {
-    rows.push(ui.row([ui.empty_state("shield", "No permissions", "They hold none in this server.")]));
+    rows.push(ui.row([ui.emptyState("shield", "No permissions", "They hold none in this server.")]));
   }
   const entry = [view.access_room, view.access] as const;
   if (entry[0] != null && entry[1] != null) {
@@ -1549,7 +1513,7 @@ function getPermissions(view: View) {
         const end = allowed
           ? ui.toned(ui.muted("Allowed here"), "success")
           : ui.toned(ui.muted("Denied here"), "danger");
-        rows.push(ui.row([ui.tip(ui.icon_text(allowed ? "check" : "ban", title), text), ui.at_end(end)]));
+        rows.push(ui.row([ui.tip(ui.iconText(allowed ? "check" : "ban", title), text), ui.atEnd(end)]));
       }
     } else if (typeof access !== "string" && access?.variant === "Failed") {
       const why = access.data;
@@ -1578,7 +1542,7 @@ function getPermissions(view: View) {
     }
     const sub = `${marks}\n${text}\n${who.join(", ")}`;
     const count = `${who.length} Role${who.length === 1 ? "" : "s"}`;
-    rows.push(ui.row([ui.list_row("", title, sub, false, [ui.muted(count)])]));
+    rows.push(ui.row([ui.listRow("", title, sub, false, [ui.muted(count)])]));
   }
   return ui.tree(rows);
 }
@@ -1608,16 +1572,15 @@ function openDialog(ask: string) {
     rows.push(ui.row([ui.dropdown("choice", heading, options, choice)]));
   }
   rows.push(ui.row([ui.input("reason", "Reason (optional)", "")]));
-  rows.push(ui.dialog_buttons(["cancel", "Cancel"], ["confirm", confirm], "danger"));
+  rows.push(ui.dialogButtons(["cancel", "Cancel"], ["confirm", confirm], "danger"));
   const person = currentView?.person ?? "";
   currentDialog = {
     ask,
     reason: "",
     choice,
   } satisfies Dialog;
-  ui.dialog_about(person, ui.tree(rows));
+  ui.dialogAbout(person, ui.tree(rows));
 }
-
 function getPage() {
   const rows = [
     ui.row([
@@ -1629,9 +1592,8 @@ function getPage() {
   rows.push(...formSections(SECTIONS));
   rows.push(ui.row([ui.caption("Servers")]));
   rows.push(...picker.rows("Where the Open in Mod View row shows. A server counts for all its channels."));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -1644,40 +1606,31 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   start();
   if (event.kind === "room_selected") {
     const room = event.room ?? "";
-    currentRoom = andThen(event.payload, (view) => {
-      const entry = [getField(view, "dm"), getField(view, "server")] as const;
-      if (entry[0] === false && entry[1] != null) {
-        const server = entry[1];
-        return {
-          id: getField(view, "id"),
-          server,
-          name: getField(view, "name"),
-        } satisfies Room;
-      } else {
-        return;
-      }
-    });
+    const view = event.payload;
+    const server = getField(view, "server");
+    currentRoom =
+      getField(view, "dm") === false && server != null
+        ? {
+            id: getField(view, "id"),
+            server,
+            name: getField(view, "name"),
+          }
+        : undefined;
     const nextView = currentView;
     if (nextView != null) {
-      if (
-        !matchesValue(room_parts(room), (item) => {
-          const server = item[0];
-          return same(server, nextView.server);
-        })
-      ) {
+      const matchedValue2 = roomParts(room);
+      if (!(matchedValue2 != null && same(matchedValue2[0], nextView.server))) {
         close();
-        ui.clear_slot(ASIDE);
+        ui.clearSlot(ASIDE);
       }
     }
     checkRow();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "tick") {
     syncTimer();
@@ -1686,7 +1639,6 @@ function handleTimer(tag: string) {
     }
   }
 }
-
 function handleInput(input: Input) {
   start();
   if (input.kind === "widget" && input.slot === "menu.user" && input.id === "open") {
@@ -1709,7 +1661,7 @@ function handleInput(input: Input) {
       getConfirm();
     } else if (id === "cancel") {
       currentDialog = undefined;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
     }
   } else if (input.kind === "widget" && input.slot === ASIDE) {
     const id = input.id;
@@ -1717,17 +1669,17 @@ function handleInput(input: Input) {
     if (nextView == null) return;
     const [person, server] = [nextView.person, nextView.server] as const;
     if (id === "profile") {
-      ui.open_profile(person, server);
+      ui.openProfile(person, server);
     } else if (id === "copy_id") {
       post("clipboard.write", {
         text: bare(person),
       });
-      ui.toast_icon("Copied their ID", "check");
+      ui.toastIcon("Copied their ID", "check");
     } else if (id === "copy_mention") {
       post("clipboard.write", {
-        text: user_mention(person) ?? `<@${bare(person)}>`,
+        text: userMention(person) ?? `<@${bare(person)}>`,
       });
-      ui.toast_icon("Copied their mention", "check");
+      ui.toastIcon("Copied their mention", "check");
     } else if (id === "refresh") {
       refresh();
     } else if (id === "kick") {
@@ -1787,10 +1739,8 @@ function handleInput(input: Input) {
       }
       draw();
     } else {
-      const choiceIndex = filterValue(
-        parseInteger(stripPrefix(id, "quick:") ?? ""),
-        (index) => index < TIMES.length,
-      );
+      const matchedIndex2 = parseInteger(stripPrefix(id, "quick:") ?? "");
+      const choiceIndex = matchedIndex2 != null && matchedIndex2 < TIMES.length ? matchedIndex2 : undefined;
       if (choiceIndex != null) {
         const index = choiceIndex;
         timeout(TIMES[index], "");
@@ -1822,7 +1772,6 @@ function handleInput(input: Input) {
     currentDialog = undefined;
   }
 }
-
 register({
   activate() {
     start();

@@ -1,10 +1,10 @@
 import { post, register, type Answer } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  base64_encode as base64Encode,
-  get as getField,
-  http_HttpResponse_is_success as isHttpSuccess,
-  http_body as httpBody,
+  encodeBase64 as base64Encode,
+  getField,
+  isSuccessful as isHttpSuccess,
+  httpBody,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";

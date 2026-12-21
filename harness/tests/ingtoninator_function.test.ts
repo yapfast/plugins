@@ -1,4 +1,4 @@
-import { Builder, asString, includes, mapValue, occurrences, test, type Fake } from "../src/helpers";
+import { Builder, asString, includes, occurrences, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Ingtoninator on the wire: the typed draft holds `@Name` and `:name:` (the host turns them
@@ -6,7 +6,7 @@ import * as real from "../src/real";
 async function sent(fake: Fake, typed) {
   const room = real.room(real.GUILD, real.CHANNEL);
   const out = await fake.hook("message_pre_send", real.pre_send(room, typed, null));
-  return mapValue(asString(out?.changed?.draft?.body), String) ?? (() => typed)();
+  return asString(out?.changed?.draft?.body) ?? typed;
 }
 
 async function start(words) {

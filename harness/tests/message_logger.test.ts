@@ -7,7 +7,6 @@ import {
   base64,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   root,
@@ -90,7 +89,9 @@ function said(id, room, author, body) {
 async function logged(fake: Fake, id, room, author) {
   await fake.event("message_create", room, author, false, said(id, room, author, "hello"));
   await fake.event("message_delete", room, null, false, { id: id });
-  return (mapValue(fake.storage.log, (log) => asArray(log)) ?? []).some((entry) => entry.message === id);
+  return ((fake.storage.log == null ? null : asArray(fake.storage.log)) ?? []).some(
+    (entry) => entry.message === id,
+  );
 }
 
 function named(id) {
@@ -407,7 +408,7 @@ test("a_preview_arriving_is_not_an_edit", async () => {
   await fake.event("message_update", "discord:1:2", "42", false, message("300", link));
   const decoration = await fake.decorate("discord:1:2", "300", "42", link, false);
   assert(decoration == null, `no (edited) line: ${decoration}`);
-  assert(isEmpty(mapValue(fake.storage.log, (log) => asArray(log)) ?? []), `nothing logged`);
+  assert(isEmpty((fake.storage.log == null ? null : asArray(fake.storage.log)) ?? []), `nothing logged`);
   // The same message really edited is logged.
   const real: Record<string, any> = message("300", "dance, edited");
   real.edited = true;

@@ -36,9 +36,9 @@ function deleted(answer: Answer) {
   if (!host.boolean("report")) return;
   const why = refusal(answer);
   if (why == null) {
-    ui.toast_icon("Channel deleted", "trash");
+    ui.toastIcon("Channel deleted", "trash");
   } else {
-    ui.toast_icon(`Couldn't delete it: ${why}`, "close");
+    ui.toastIcon(`Couldn't delete it: ${why}`, "close");
   }
 }
 
@@ -67,7 +67,7 @@ function handleEvent({ kind, payload }: Event) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     shown = host.boolean("show_trash");
     if (shown) {
       draw();
@@ -95,13 +95,13 @@ register({
         ui.tree([
           ui.row([ui.title("Delete channel?")]),
           ui.row([ui.muted("This can't be undone.")]),
-          ui.dialog_buttons(["keep", "Cancel"], ["delete_yes", "Delete channel"], "danger"),
+          ui.dialogButtons(["keep", "Cancel"], ["delete_yes", "Delete channel"], "danger"),
         ]),
       );
       return;
     }
     if (input.kind !== "widget" || input.slot !== "dialog") return;
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
     const pending = asking;
     asking = undefined;
     if (pending != null && input.id === "delete_yes") deleteChannel(pending);

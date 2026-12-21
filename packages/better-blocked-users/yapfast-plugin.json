@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-blocked-users",
   "name": "Better Blocked Users",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "Search the people you blocked, open their profile without a prompt, copy their names and unblock them, from the plugin's page; a run of blocked messages folds into one line. A port of Equicord's BetterBlockedUsers.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

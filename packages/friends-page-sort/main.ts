@@ -1,34 +1,27 @@
+import { civilFromDays } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  cmp,
-  contains,
-  entry as mapEntry,
+  asArray,
+  asString,
+  asUnsigned,
+  compare,
   equal,
-  filter as filterValue,
-  format,
-  get as getField,
-  insert,
-  integer,
-  is_empty as isEmpty,
-  items as entriesOf,
-  keys as objectKeys,
-  len as lengthOf,
-  log_warn as logWarn,
-  map as mapValue,
-  remove,
-  retain,
-  strip_prefix as stripPrefix,
-  timers_after as timersAfter,
+  getField,
+  isEmpty,
+  logWarn,
+  filterInPlace,
+  stripPrefix,
+  after as timersAfter,
+  addUnique,
+  removeField,
+  setField,
 } from "../../kit/helpers";
 import { Clock, Host, getStored, numericSetting, putStored } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { PlaceMark, clear } from "../../kit/rail";
-import { person_id as personId } from "../../kit/text";
+import { personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const DAY_MS = 86_400_000.0;
 export const SETTLE_MS = 1500;
@@ -45,9 +38,9 @@ export function order(entries: Entry[], sort: string, reverse: boolean, favorite
       name: string;
       id: string;
     },
-  ) => cmp(a.name.toLowerCase(), b.name.toLowerCase()) || cmp(a.id, b.id);
+  ) => compare(a.name.toLowerCase(), b.name.toLowerCase()) || compare(a.id, b.id);
   list.sort((a, b) => {
-    const favorites = favoritesFirst ? cmp(b.favorite, a.favorite) : 0;
+    const favorites = favoritesFirst ? compare(b.favorite, a.favorite) : 0;
     let key;
     if (sort === "name") {
       const nextOrder = byName(a, b);
@@ -57,7 +50,7 @@ export function order(entries: Entry[], sort: string, reverse: boolean, favorite
         key = nextOrder;
       }
     } else if (sort === "status") {
-      const nextOrder = cmp(a.status, b.status);
+      const nextOrder = compare(a.status, b.status);
       key = (reverse ? -nextOrder : nextOrder) || byName(a, b);
     } else if (sort === "since") {
       key = unknownLast(a.since, b.since, reverse) || byName(a, b);
@@ -82,17 +75,7 @@ export function unknownLast(a: number | undefined, b: number | undefined, revers
 export function date(ms: number) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const days = Math.trunc(ms / 86_400_000);
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}`;
 }
 
@@ -108,23 +91,19 @@ export function length(days: number) {
   if (months < 12) return plural(months, "month");
   return plural(Math.trunc(months / 12), "year");
 }
-
 export function bare(person: string) {
   return personId(person);
 }
-
 export function statusRank(word: string) {
   if (word === "online") return 0;
   if (word === "idle") return 1;
   if (word === "dnd") return 2;
   return 3;
 }
-
 export type Mutual = {
   servers: string[];
   friends: number;
 };
-
 export type Entry = {
   id: string;
   name: string;
@@ -134,7 +113,6 @@ export type Entry = {
   mutual: number | undefined;
   favorite: boolean;
 };
-
 const host = new Host();
 let started = false;
 const clock = new Clock();
@@ -154,12 +132,11 @@ let resting = false;
 /** Lookup answers not yet written to storage (written every 10 and when the queue empties). */
 let answersUnsaved = 0;
 let settling = false;
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   clock.read();
   currentMutual = getStored(host, "mutual") ?? Object.create(null);
   currentFavorites = getStored(host, "favorites") ?? [];
@@ -167,7 +144,6 @@ function start() {
   askLists();
   page();
 }
-
 function askLists() {
   for (const [method, tag] of [
     ["people.friends", "friends"],
@@ -180,14 +156,13 @@ function askLists() {
     }
   }
 }
-
 function onEntries() {
   return Object.entries(currentNames).map(([id, name]) => ({
     id,
     name,
     since: currentSince[id],
     status: currentStatus[id] ?? 3,
-    mutual: mapValue(currentMutual[id], (mutual) => lengthOf(mutual.servers)),
+    mutual: currentMutual[id] == null ? undefined : currentMutual[id].servers.length,
     favorite: currentFavorites.includes(id) && host.boolean("add_favorized_category"),
   }));
 }
@@ -197,20 +172,20 @@ function draw() {
   const favoritesFirst = host.boolean("add_favorized_category");
   const entries = onEntries();
   const ranked = order(entries, sort, host.boolean("sort_reverse"), favoritesFirst);
-  const positions = Object.fromEntries([...ranked.entries()].map(([at, id]) => [asString(id), integer(at)]));
+  const positions = Object.fromEntries([...ranked.entries()].map(([at, id]) => [id, Math.trunc(at)]));
   const orderedAll = sort !== "yapfast";
   const now = clock.last();
   const seen: string[] = [];
   for (const entry of entries) {
-    insert(seen, entry.id);
+    addUnique(seen, entry.id);
     let mark = PlaceMark.friend(entry.id);
     if (orderedAll || entry.favorite) {
-      const at = getField(positions, asString(entry.id));
+      const at = getField(positions, entry.id);
       if (at != null) {
         mark = mark.withOrder(at);
       }
     }
-    if (host.boolean("add_hidden_category") && contains(currentHidden, entry.id)) {
+    if (host.boolean("add_hidden_category") && currentHidden.includes(entry.id)) {
       mark = mark.withHidden(true);
     }
     if (entry.favorite && host.boolean("favorite_badge")) {
@@ -231,7 +206,7 @@ function draw() {
       const mutualInfo = currentMutual[entry.id];
       if (mutualInfo != null) {
         const mutual = mutualInfo;
-        const count = lengthOf(mutual.servers);
+        const count = mutual.servers.length;
         mark = mark.badge(MemberBadge.create(count === 1 ? "1 server" : `${count} servers`, "muted"));
         const names = mutual.servers
           .map((id: string) => currentServers[id])
@@ -250,25 +225,23 @@ function draw() {
     const request = mark.request().payload;
     if (equal(getField(sent, entry.id), request)) continue;
     if (isEmpty(mark)) {
-      if (remove(sent, entry.id) != null) {
+      if (removeField(sent, entry.id) != null) {
         clear("Friend", entry.id).done();
       }
       continue;
     }
     mark.send();
-    insert(sent, entry.id, request);
+    setField(sent, entry.id, request);
   }
   const gone = Object.keys(sent).filter((id) => !seen.includes(id));
   for (const id of gone) {
     clear("Friend", id).done();
-    remove(sent, id);
+    delete sent[id];
   }
 }
-
 function wantsMutual() {
   return host.boolean("add_mutual_guild");
 }
-
 function fillQueue() {
   if (!wantsMutual()) {
     queue = [];
@@ -280,7 +253,6 @@ function fillQueue() {
   queue.push(...todo);
   pump();
 }
-
 function pump() {
   if (asking != null || resting) return;
   const person = queue.shift();
@@ -298,13 +270,13 @@ function pump() {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "friends") {
     if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
       const friends = answer.ok;
       currentNames = Object.create(null);
-      for (const friend of entriesOf(friends)) {
+      for (const friend of friends) {
+        if (!friend || typeof friend !== "object" || Array.isArray(friend)) continue;
         const id = asString(friend?.id);
         if (id == null) continue;
         const nextId = bare(id);
@@ -312,9 +284,9 @@ function handleReply(tag: string, answer: Answer) {
         const asU64 = asUnsigned(friend?.since);
         if (asU64 != null) {
           const since = asU64;
-          insert(currentSince, nextId, since);
+          setField(currentSince, nextId, since);
         }
-        insert(currentNames, nextId, name);
+        setField(currentNames, nextId, name);
       }
       draw();
       fillQueue();
@@ -325,11 +297,12 @@ function handleReply(tag: string, answer: Answer) {
   } else if (tag === "members") {
     if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
       const members = answer.ok;
-      for (const member of entriesOf(members)) {
+      for (const member of members) {
+        if (!member || typeof member !== "object" || Array.isArray(member)) continue;
         const entry = [asString(member?.person), asString(member?.presence)] as const;
         if (entry[0] != null && entry[1] != null) {
           const [person, word] = entry;
-          mapEntry(currentStatus, bare(person)).orInsertWith(() => statusRank(word));
+          currentStatus[bare(person)] ??= statusRank(word);
         }
       }
       draw();
@@ -355,16 +328,19 @@ function handleReply(tag: string, answer: Answer) {
     if (answer !== "unsupported" && "ok" in answer) {
       const profile = answer.ok;
       const servers =
-        mapValue(asArray(getField(profile, "mutual_servers")), (list) =>
-          list.map((server) => mapValue(asString(server?.id), bare)).filter((value) => value != null),
-        ) ?? [];
-      insert(currentMutual, person, {
+        asArray(getField(profile, "mutual_servers"))
+          ?.map((server) => {
+            const id = asString(server?.id);
+            return id == null ? undefined : bare(id);
+          })
+          .filter((value) => value != null) ?? [];
+      setField(currentMutual, person, {
         servers,
         friends: asUnsigned(getField(profile, "mutual_friends")) ?? 0,
       });
       const since = asUnsigned(getField(profile, "friend_since_ms"));
       if (since != null) {
-        mapEntry(currentSince, person).orInsert(since);
+        currentSince[person] ??= since;
       }
       answersUnsaved += 1;
       if (answersUnsaved >= 10 || queue.length === 0) {
@@ -377,7 +353,7 @@ function handleReply(tag: string, answer: Answer) {
       logWarn("people.profile is unsupported here; mutual servers need it");
       return;
     } else {
-      logWarn(`couldn't read a profile: ${format(answer, "?")}`);
+      logWarn(`couldn't read a profile: ${JSON.stringify(answer)}`);
     }
     if (queue.length !== 0) {
       resting = true;
@@ -387,7 +363,6 @@ function handleReply(tag: string, answer: Answer) {
     page();
   }
 }
-
 function toggle(action: string, target: string) {
   const person = bare(target);
   const name = currentNames[person];
@@ -397,18 +372,18 @@ function toggle(action: string, target: string) {
   }
   if (action === "favorite") {
     const was = currentFavorites.includes(person);
-    retain(currentFavorites, (id) => id !== person);
+    filterInPlace(currentFavorites, (id) => id !== person);
     if (!was) {
       currentFavorites.push(person);
-      retain(currentHidden, (id) => id !== person);
+      filterInPlace(currentHidden, (id) => id !== person);
     }
     ui.toast(was ? `${name} is not a favorite any more.` : `${name} is a favorite now.`);
   } else {
     const was = currentHidden.includes(person);
-    retain(currentHidden, (id) => id !== person);
+    filterInPlace(currentHidden, (id) => id !== person);
     if (!was) {
       currentHidden.push(person);
-      retain(currentFavorites, (id) => id !== person);
+      filterInPlace(currentFavorites, (id) => id !== person);
     }
     ui.toast(
       was
@@ -420,14 +395,12 @@ function toggle(action: string, target: string) {
   draw();
   page();
 }
-
 function save() {
   putStored(host, "favorites", currentFavorites);
   putStored(host, "hidden", currentHidden);
 }
-
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = [
     ui.row([
       ui.muted(
@@ -452,7 +425,7 @@ function page() {
     ]),
   );
   if (wantsMutual()) {
-    const done = filterValue(objectKeys(currentNames), (id) => Object.hasOwn(currentMutual, id)).count();
+    const done = Object.keys(currentNames).filter((id) => Object.hasOwn(currentMutual, id)).length;
     rows.push(
       ui.row([
         ui.setting(
@@ -466,20 +439,19 @@ function page() {
   if (shownFavorites.length !== 0) {
     const items = shownFavorites.map((id) =>
       ui.row([
-        ui.list_row("", currentNames[id], "", true, [ui.small(ui.secondary(`unfavorite:${id}`, "Remove"))]),
+        ui.listRow("", currentNames[id], "", true, [ui.small(ui.secondary(`unfavorite:${id}`, "Remove"))]),
       ]),
     );
     rows.push(...ui.group("Favorites", items));
   }
   if (shownHidden.length !== 0) {
     const items = shownHidden.map((id) =>
-      ui.row([ui.list_row("", currentNames[id], "", true, [ui.small(ui.secondary(`show:${id}`, "Show"))])]),
+      ui.row([ui.listRow("", currentNames[id], "", true, [ui.small(ui.secondary(`show:${id}`, "Show"))])]),
     );
     rows.push(...ui.group("Hidden friends", items));
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function handleResults(ctx: Batch) {
   start();
   clock.read();
@@ -494,7 +466,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   start();
   const kind = event.kind;
@@ -506,7 +477,7 @@ function handleEvent(event: Event) {
     const nextPerson = bare(person);
     const rank = statusRank(word);
     if (
-      !equal(insert(currentStatus, nextPerson, rank), rank) &&
+      !equal(setField(currentStatus, nextPerson, rank), rank) &&
       Object.hasOwn(currentNames, nextPerson) &&
       host.string("sort_by") === "status" &&
       !settling
@@ -518,7 +489,6 @@ function handleEvent(event: Event) {
     askLists();
   }
 }
-
 function handleTimer(tag: string) {
   start();
   clock.read();
@@ -530,7 +500,6 @@ function handleTimer(tag: string) {
     draw();
   }
 }
-
 register({
   activate() {
     start();
@@ -555,14 +524,14 @@ register({
       } else {
         const person = stripPrefix(id, "show:");
         if (person != null) {
-          retain(currentHidden, (hidden) => hidden !== person);
+          filterInPlace(currentHidden, (hidden) => hidden !== person);
           save();
           draw();
           page();
         } else {
           const person = stripPrefix(id, "unfavorite:");
           if (person != null) {
-            retain(currentFavorites, (favorite) => favorite !== person);
+            filterInPlace(currentFavorites, (favorite) => favorite !== person);
             save();
             draw();
             page();

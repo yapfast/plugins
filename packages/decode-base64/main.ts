@@ -2,16 +2,16 @@ import { post, register, type Answer, type Batch, type Event } from "@yapfast/sd
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  base64_decode as base64Decode,
+  asString,
+  decodeBase64 as base64Decode,
   clamp,
-  from_utf8 as fromUtf8,
-  get as getField,
-  is_control as isControl,
-  is_whitespace as isWhitespace,
-  object,
-  parse as parseInteger,
-  strip_prefix as stripPrefix,
+  decodeText as fromUtf8,
+  getField,
+  isControl,
+  isWhitespace,
+  isObject as object,
+  parseInteger,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
@@ -45,9 +45,9 @@ let found: string[] = [];
 
 function draw() {
   if (host.boolean("button")) {
-    ui.set_slot("message.actions", ui.tree([ui.row([ui.icon_button("decode", "eye", "Decode Base64")])]));
+    ui.setSlot("message.actions", ui.tree([ui.row([ui.iconButton("decode", "eye", "Decode Base64")])]));
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
 
@@ -88,7 +88,7 @@ function handleReply(answer: Answer) {
     rows.push(ui.row([ui.code(ui.clip(text, 1500))]));
   }
   rows.push(
-    ui.end_buttons(
+    ui.endButtons(
       found.map((_, i) => {
         const words = found.length > 1 ? `Copy Decoded Content ${i + 1}` : "Copy Decoded Content";
         return ui.primary(`copy${i}`, words);

@@ -5,7 +5,6 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   pending,
@@ -75,10 +74,10 @@ function drawn_fps(fake: Fake) {
   function find(value) {
     return (() => {
       const matchValue = value;
-      if (asObject(matchValue) != null && mapValue(matchValue.kind, asString) === "number") {
+      if (asObject(matchValue) != null && asString(matchValue.kind) === "number") {
         const map = matchValue;
         {
-          return mapValue(mapValue(map.value, asString), String);
+          return asString(map.value);
         }
       } else if (asObject(matchValue) != null) {
         const map = matchValue;

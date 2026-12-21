@@ -1,11 +1,7 @@
+import { civilFromDays } from "../../kit/calendar";
 import type { Json } from "@yapfast/sdk";
 import type { Host } from "../../kit/host";
-import {
-  as_str as asString,
-  get as getField,
-  parse as parseInteger,
-  rem_euclid as modulo,
-} from "../../kit/helpers";
+import { asString, getField, parseInteger, modulo } from "../../kit/helpers";
 
 export function nameIn(found: Json) {
   if (!found || typeof found !== "object" || Array.isArray(found)) return;
@@ -15,17 +11,7 @@ export function nameIn(found: Json) {
 export function stamp(unix: number, style: string, offsetMinutes: number) {
   const seconds = unix + offsetMinutes * 60;
   const [days, day] = [Math.floor(seconds / 86_400), modulo(seconds, 86_400)] as const;
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = modulo(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const date = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, date] = civilFromDays(days);
   const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
     Math.trunc(month - 1)
   ];

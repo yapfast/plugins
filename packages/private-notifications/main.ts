@@ -10,24 +10,21 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_bool as asBoolean,
-  as_str as asString,
+  asBoolean,
+  asString,
   clone,
   equal as deepEqual,
-  filter as filterValue,
-  has as hasField,
-  get as getField,
-  retain,
-  strip_prefix as stripPrefix,
-  timers_after as timersAfter,
+  hasField,
+  getField,
+  filterInPlace,
+  stripPrefix,
+  after as timersAfter,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, putStored } from "../../kit/host";
 import { Named, Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
-import { room_parts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const BEFORE = [
   [
     "Private notifications",
@@ -45,15 +42,16 @@ export const LEVELS = ["Show", "Text", "Sender", "Place", "None"];
 
 /** The server of a Discord room, none for a DM or a room Yapfast doesn't know. */
 export function serverOf(room: string) {
-  return filterValue(room_parts(room)?.[0], (server) => server !== "@me");
+  const matchedServer = roomParts(room)?.[0];
+  return matchedServer != null && matchedServer !== "@me" ? matchedServer : undefined;
 }
 
 /** Where a notification came from, as its title says it: Yapfast's title is `Name in #channel (Server)`, `Name in Group` or only `Name` for a DM. */
 export function placeOf(title: string, sender: string) {
   if (sender.length === 0) return "";
-  return (andThen(stripPrefix(title, sender), (rest) => stripPrefix(rest, " in ")) ?? "").trim();
+  const matchedRest = stripPrefix(title, sender);
+  return ((matchedRest == null ? undefined : stripPrefix(matchedRest, " in ")) ?? "").trim();
 }
-
 export function fill(template: string, title: string, sender: string, place: string) {
   let out = "";
   let rest = template;
@@ -98,7 +96,6 @@ export function rewritten(level: string, words: Words, title: string, sender: st
 export function dropsAvatar(level: string, hideAvatar: boolean) {
   return hideAvatar && LEVELS.indexOf(level) >= 2;
 }
-
 export function defaultWords(level: string) {
   if (level === "Text")
     return Object.assign(new Words(), {
@@ -123,7 +120,7 @@ export function decide(rules: Rules, own: string | undefined) {
   if (own != null) {
     nextLevel = own;
   } else {
-    const shared = filterValue(rules.sharing_level, (item) => rules.sharing);
+    const shared = rules.sharing_level != null && rules.sharing ? rules.sharing_level : undefined;
     if (shared != null) {
       nextLevel = LEVELS.indexOf(shared) > LEVELS.indexOf(rules.level) ? shared : rules.level;
     } else {
@@ -132,12 +129,10 @@ export function decide(rules: Rules, own: string | undefined) {
   }
   return nextLevel !== "Show" ? nextLevel : undefined;
 }
-
 export class Words {
   title = "";
   body = "";
 }
-
 export class Rules {
   enabled = false;
   level = "Show";
@@ -156,11 +151,9 @@ let video = false;
 
 /** What was hidden, for the toast, said once the hook is over. */
 let currentSaid: string[] = [];
-
 function sharing() {
   return streaming || (currentHost.boolean("also_camera") && video);
 }
-
 function readRules() {
   return Object.assign(new Rules(), {
     enabled: currentHost.boolean("enabled"),
@@ -183,7 +176,6 @@ function ownLevel(room: string) {
       lists.findIndex((list) => list.scope.servers.some((entry: { id: string }) => entry.id === server))
     ];
 }
-
 function wordsFor(level: string) {
   const suffix = level === "Text" ? "text" : level === "Sender" ? "sender" : "place";
   const title = `title_${suffix}`,
@@ -256,7 +248,6 @@ function answerToast(t: ToastPending) {
   }
   return changed;
 }
-
 function pickerFor(level: string) {
   const at = Math.max(
     0,
@@ -264,27 +255,28 @@ function pickerFor(level: string) {
   );
   return lists[at];
 }
-
 function labels(_level: string) {
-  return Object.assign(ScopeLabels.defaults(), {
+  return Object.assign(new ScopeLabels(), {
     servers: "Servers",
     channels: "Channels, DMs and people",
     empty_except: "None yet.",
     empty_only: "None yet.",
   });
 }
-
 function newLists() {
   lists = LEVELS.map((level) => {
-    const picker = ScopePicker.named(Level.list(level)).withLabels(labels(level)).withFixed(true);
+    const picker = new ScopePicker({
+      name: Level.list(level),
+      labels: labels(level),
+      fixed: true,
+    });
     picker.load(currentHost);
     return picker;
   });
 }
-
 function save(level: string) {
   const picker = pickerFor(level);
-  const entry = [picker.withName(), picker.scope] as const;
+  const entry = [picker.name, picker.scope] as const;
   const [name, scope] = entry;
   putStored(currentHost, name, scope);
 }
@@ -302,8 +294,8 @@ function onlyHere(keep: string) {
   for (const level of LEVELS.filter((level) => level !== keep)) {
     const list = pickerFor(level);
     const before = [list.scope.servers.length, list.scope.channels.length];
-    retain(list.scope.servers, (n) => !servers.includes(n.id));
-    retain(list.scope.channels, (n) => !channels.includes(n.id));
+    filterInPlace(list.scope.servers, (n) => !servers.includes(n.id));
+    filterInPlace(list.scope.channels, (n) => !channels.includes(n.id));
     if (!deepEqual(before, [list.scope.servers.length, list.scope.channels.length])) {
       save(level);
     }
@@ -352,9 +344,9 @@ function cycle(kind: string, id: string) {
     if (now != null) {
       const list = pickerFor(now);
       if (kind === "servers") {
-        retain(list.scope.servers, (n) => n.id !== id);
+        filterInPlace(list.scope.servers, (n) => n.id !== id);
       } else {
-        retain(list.scope.channels, (n) => n.id !== id);
+        filterInPlace(list.scope.channels, (n) => n.id !== id);
       }
       save(now);
     }
@@ -371,19 +363,17 @@ function cycle(kind: string, id: string) {
     return `Notifications from ${name} will ${Level.says(level)}`;
   } else return `Notifications from ${name} use the level in settings again`;
 }
-
 function say(words: string, icon: string) {
-  ui.toast_icon(words, icon);
+  ui.toastIcon(words, icon);
 }
 
 /** The level a place with none of its own has right now, or none while notifications show as Yapfast has them. */
 function effectiveLevel() {
   return decide(readRules(), undefined);
 }
-
 function draw() {
   if (!currentHost.boolean("show_button")) {
-    ui.clear_slot("composer");
+    ui.clearSlot("composer");
     return;
   }
   const rules = readRules();
@@ -396,14 +386,13 @@ function draw() {
   } else {
     words = `Notifications will ${Level.says(effective ?? "Show")}`;
   }
-  const button = ui.icon_button("toggle", "shield", words);
+  const button = ui.iconButton("toggle", "shield", words);
   if (effective == null) {
     button.tone = "danger";
     button.selected = true;
   }
-  ui.set_slot("composer", ui.tree([ui.row([button])]));
+  ui.setSlot("composer", ui.tree([ui.row([button])]));
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -420,7 +409,7 @@ function page() {
     const rewrittenValue = rewritten(level, words, "Bob in #general (Friends)", "Bob", "#general (Friends)");
     if (rewrittenValue != null) {
       const [title, body] = rewrittenValue;
-      rows.push(ui.row([ui.list_row("", title, body, false, [])]));
+      rows.push(ui.row([ui.listRow("", title, body, false, [])]));
     }
   }
   rows.push(ui.row([ui.divider()]));
@@ -466,15 +455,14 @@ function page() {
   rows.push(...lists[currentView].rows(`Notifications from the places below will ${Level.says(level)}.`));
   rows.push(
     ui.row([
-      ui.setting_with("Start over", "Takes every server, channel and DM off every list.", [
+      ui.settingWith("Start over", "Takes every server, channel and DM off every list.", [
         ui.secondary("reset", "Clear the lists"),
       ]),
     ]),
   );
   rows.push(...formSections(AFTER));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   const view = currentView;
   const host = currentHost;
@@ -485,10 +473,10 @@ function refreshPage() {
 /** One command: what it did. */
 function run(command: Command) {
   const said = [];
-  const nextValue = command.options.value;
-  if (nextValue != null) {
-    currentHost.set("enabled", nextValue);
-    said.push(nextValue ? "Private notifications are on" : "Private notifications are off");
+  const value = command.options.value;
+  if (value != null) {
+    currentHost.set("enabled", value);
+    said.push(value ? "Private notifications are on" : "Private notifications are off");
   }
   const level = Level.parse(asString(command.options.level) ?? "");
   if (level != null) {
@@ -508,7 +496,6 @@ function run(command: Command) {
     },
   };
 }
-
 function toggle() {
   const on = !currentHost.boolean("enabled");
   currentHost.set("enabled", on);
@@ -522,10 +509,9 @@ function voice(state: unknown) {
   streaming = asBoolean(getField(state, "streaming")) ?? false;
   video = asBoolean(getField(state, "video")) ?? false;
 }
-
 function activate(): undefined {
   currentHost.load(manifest);
-  currentHost.read_all();
+  currentHost.readAll();
   newLists();
   const reply = currentHost.ask("voice.state", {}, "voice");
   if (reply != null && hasField(reply, "ok")) {
@@ -535,7 +521,6 @@ function activate(): undefined {
   refreshPage();
   draw();
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   let redraw = false;
@@ -562,7 +547,6 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
@@ -575,15 +559,24 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleHook(hook: Hook) {
   let outcome;
   if (hook.hook === "notification_pre_show") {
     const notification = processAnswer(hook.subject.notification);
-    if (notification) outcome = { changed: { notification } };
+    if (notification)
+      outcome = {
+        changed: {
+          notification,
+        },
+      };
   } else if (hook.hook === "toast_pre_show") {
     const toast = answerToast(hook.subject.toast);
-    if (toast) outcome = { changed: { toast } };
+    if (toast)
+      outcome = {
+        changed: {
+          toast,
+        },
+      };
   }
   if (currentSaid.length) timersAfter(20, "said");
   return outcome ?? "unchanged";
@@ -591,15 +584,13 @@ function handleHook(hook: Hook) {
 function handleTimer(tag: string) {
   if (tag === "said") {
     for (const words of currentSaid.splice(0)) {
-      ui.toast_icon(words, "bell-off");
+      ui.toastIcon(words, "bell-off");
     }
   }
 }
-
 function handleCommand(command: Command) {
   return run(command);
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget") {
     const slot = input.slot;
@@ -654,7 +645,6 @@ function handleInput(input: Input): undefined {
     toggle();
   }
 }
-
 export class Level {
   static parse(text: string) {
     if (text === "show" || text === "full") return "Show";
@@ -701,7 +691,6 @@ export class Level {
     return `ov_${Level.withKey(kind)}`;
   }
 }
-
 register({
   activate,
   hook: handleHook,
@@ -713,7 +702,6 @@ register({
     for (const event of batch.events) handleEvent(event);
   },
 });
-
 function foundIndex(index: number) {
   return index < 0 ? undefined : index;
 }

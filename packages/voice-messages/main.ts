@@ -1,5 +1,5 @@
 import { call, post, register, setting, ui, type Recorded } from "@yapfast/sdk";
-import { reason as answerReason } from "../../kit/helpers";
+import { answerReason } from "../../kit/helpers";
 import { replies, value, settingsChanges } from "../../kit/replies";
 import * as uiLib from "../../kit/ui";
 
@@ -17,8 +17,8 @@ function draw() {
   }
   const button =
     capture?.kind === "recording"
-      ? uiLib.icon_button("record", "stop", "Stop recording")
-      : uiLib.icon_button("record", "mic", "Record a voice message");
+      ? uiLib.iconButton("record", "stop", "Stop recording")
+      : uiLib.iconButton("record", "mic", "Record a voice message");
   post("ui.set_slot", { slot: "composer", tree: ui.row(button) });
 }
 
@@ -34,9 +34,9 @@ function preview(room: string, { recording, duration_ms, stopped_by }: Recorded)
   const seconds = Math.ceil(duration_ms / 1000);
   const duration = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const cells = [
-    uiLib.enabled(uiLib.icon_button("heard", "mic", "Your recording"), false),
+    uiLib.enabled(uiLib.iconButton("heard", "mic", "Your recording"), false),
     uiLib.text(duration),
-    uiLib.at_end(uiLib.muted("Ready to send")),
+    uiLib.atEnd(uiLib.muted("Ready to send")),
   ];
   if (stopped_by === "length") cells.push(uiLib.muted("It stopped at the longest length you set."));
   uiLib.dialog(
@@ -45,7 +45,7 @@ function preview(room: string, { recording, duration_ms, stopped_by }: Recorded)
       uiLib.row([uiLib.secondary("again", "Start recording")]),
       uiLib.row([uiLib.caption("Preview")]),
       { framed: true, cells },
-      uiLib.end_buttons([uiLib.primary("send", "Send")]),
+      uiLib.endButtons([uiLib.primary("send", "Send")]),
     ]),
   );
 }
@@ -104,7 +104,7 @@ register({
       const { room, recording } = capture;
       capture = undefined;
       if (kind === "dismissed") return;
-      uiLib.clear_slot("dialog");
+      uiLib.clearSlot("dialog");
       if (id === "send") send(room, recording);
       if (id === "again") toggle(room);
     }

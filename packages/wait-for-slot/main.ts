@@ -1,7 +1,7 @@
 import { call, post, register, setting, ui } from "@yapfast/sdk";
-import { base64_encode as base64, http_body as readBody, reason as answerReason } from "../../kit/helpers";
+import { encodeBase64 as base64, httpBody as readBody, answerReason } from "../../kit/helpers";
 import { replies, value, settingsChanges } from "../../kit/replies";
-import { clip, toast_icon as toast } from "../../kit/ui";
+import { clip, toastIcon as toast } from "../../kit/ui";
 
 const soundUrl =
   "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/waitForSlot/notification.mp3";

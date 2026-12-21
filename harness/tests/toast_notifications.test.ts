@@ -8,7 +8,6 @@ import {
   must,
   ok,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -156,7 +155,7 @@ test("notify_for_is_picked_by_name_and_friends_in_servers_toast", async () => {
     author: { id: "777", name: "pal" },
   });
   assert(
-    someValue(fake.slots.toast, (toast) => includes(stringify(toast), "hi from a friend")),
+    fake.slots.toast != null && includes(stringify(fake.slots.toast), "hi from a friend"),
     `Friend Server Notifications is on`,
   );
   fake.keep_drawings("toast-notifications-page");

@@ -1,53 +1,39 @@
+import { ensureOwn } from "../../kit/collections";
+import { validIndex } from "../../kit/collections";
 import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asString,
+  asUnsigned,
   clone,
-  collect,
   contains,
-  discord_is_snowflake as discordIsSnowflake,
-  discord_snowflake_ms as discordSnowflakeMs,
-  ends_with as endsWith,
-  entry as kitEntry,
-  error as failure,
-  failed,
-  filter as filterValue,
-  format,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  http_body as httpBody,
+  discordIsSnowflake,
+  discordSnowflakeMs,
+  failure,
+  isFailure,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  hasField,
+  httpGet,
+  httpBody,
   hydrate,
-  insert,
-  integer,
-  is_empty as isEmpty,
-  iter as sequence,
-  json,
-  keys as kitKeys,
-  log_warn as logWarn,
-  map as mapValue,
-  nth,
-  ok as success,
-  otherwise,
-  parse as parseInteger,
-  position,
-  reason as answerReason,
-  remove,
-  retain,
-  sort_by_key as sortByKey,
-  split as splitText,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  trim_end_matches as trimEndMatches,
+  isEmpty,
+  parseJson as json,
+  logWarn,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  sortBy as sortByKey,
+  stripPrefix,
+  trimEndMatches,
   truncate,
+  setField,
+  removeField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, post, putStored } from "../../kit/host";
 import { AuthorBadge, DecorateRequest, Decoration, ProfileOpen, redecorate } from "../../kit/index";
-import { is_dm, person_id } from "../../kit/text";
+import { isDm, personId } from "../../kit/text";
 import * as tzLib from "./tz";
 import * as uiLib from "../../kit/ui";
 import { ZONES } from "./zones";
@@ -56,7 +42,7 @@ export const TICKS = 60;
 
 /** The bare Discord id of a person, whatever Yapfast wrapped it in. */
 export function bare(person: string) {
-  return person_id(person);
+  return personId(person);
 }
 export const OLD_ACCOUNT_KEY = "Discord";
 
@@ -66,7 +52,7 @@ export function sentAt(message: string) {
 }
 function readDatabase(body: string) {
   const entries = json(body);
-  if (failed(entries)) return failure("its list made no sense: " + entries.failure);
+  if (isFailure(entries)) return failure("its list made no sense: " + entries.failure);
   if (!entries || typeof entries !== "object") return failure("Missing timezone data");
   const database: Record<string, number> = Object.create(null);
   for (const [id, entry] of Object.entries(entries)) {
@@ -183,13 +169,15 @@ function withLook() {
 /** A person's zone: the database's or the one saved here, as the settings prefer. */
 function zoneOf(person: string) {
   const nextPerson = bare(person);
-  const saved = andThen(getField(currentSaved, nextPerson), (saved) => tzLib.find(saved.zone));
+  const matchedSaved = getField(currentSaved, nextPerson);
+  const saved = matchedSaved == null ? undefined : tzLib.find(matchedSaved.zone);
   const fromDatabase = () => {
     if (!host.boolean("use_database")) return;
-    return mapValue(getField(currentDatabase, nextPerson), (zone) => Number(zone));
+    const matchedZone = getField(currentDatabase, nextPerson);
+    return matchedZone == null ? undefined : Number(matchedZone);
   };
   if (host.boolean("prefer_database")) return fromDatabase() ?? saved;
-  return otherwise(saved, fromDatabase);
+  return saved ?? fromDatabase();
 }
 function nameOf(person: string) {
   const nextPerson = bare(person);
@@ -197,14 +185,12 @@ function nameOf(person: string) {
     const name = getField(names, nextPerson);
     if (name != null) return clone(name);
   }
-  const saved = filterValue(getField(currentSaved, nextPerson), (saved) => !isEmpty(saved.name));
+  const matchedSaved2 = getField(currentSaved, nextPerson);
+  const saved = matchedSaved2 != null && !isEmpty(matchedSaved2.name) ? matchedSaved2 : undefined;
   if (saved != null) {
     return clone(saved.name);
   }
-  const findResult = knownFriends.find((item) => {
-    const id = item[0];
-    return bare(id) === nextPerson;
-  });
+  const findResult = knownFriends.find(([id]) => bare(id) === nextPerson);
   if (findResult != null) {
     return findResult[1];
   }
@@ -225,7 +211,7 @@ function learnName(person: string) {
     const found = reply.ok;
     const name = asString(getField(found, "display_name")) ?? asString(getField(found, "name"));
     if (name != null) {
-      insert(names, key, name);
+      setField(names, key, name);
     }
   }
 }
@@ -233,7 +219,7 @@ function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   currentSaved = getStored(host, "zones") ?? Object.create(null);
   const askResult = host.ask("account.me", {}, "me");
   if (askResult != null && hasField(askResult, "ok")) {
@@ -244,7 +230,8 @@ function start() {
   const nextAskResult = host.ask("app.locale", {}, "locale");
   if (nextAskResult != null && hasField(nextAskResult, "ok")) {
     const locale = nextAskResult.ok;
-    systemZone = filterValue(asString(getField(locale, "time_zone")), (zone) => tzLib.find(zone) != null);
+    const matchedZone2 = asString(getField(locale, "time_zone"));
+    systemZone = matchedZone2 != null && tzLib.find(matchedZone2) != null ? matchedZone2 : undefined;
   }
   regions = tzLib.regions();
   loadDatabase();
@@ -254,9 +241,9 @@ function start() {
 /** A zone saved for yourself before the host sent the account's real id sits under "Discord": moved once to your id (one already saved there wins). */
 function moveOldOwnZone() {
   if (currentMe.length === 0 || currentMe === OLD_ACCOUNT_KEY || !discordIsSnowflake(currentMe)) return;
-  const removed = remove(currentSaved, OLD_ACCOUNT_KEY);
+  const removed = removeField(currentSaved, OLD_ACCOUNT_KEY);
   if (removed == null) return;
-  kitEntry(currentSaved, currentMe).orInsert(removed);
+  ensureOwn(currentSaved, currentMe, () => removed);
   putStored(host, "zones", currentSaved);
 }
 function loadDatabase() {
@@ -266,7 +253,7 @@ function loadDatabase() {
   }
   const kept = getStored(host, "database");
   if (kept != null) {
-    if (asUnsigned(kept?.table) === integer(ZONES.length)) {
+    if (asUnsigned(kept?.table) === Math.trunc(ZONES.length)) {
       currentDatabase = unpack(asString(kept?.data) ?? "");
       databaseAt = asUnsigned(kept?.at) ?? 0;
     }
@@ -284,9 +271,9 @@ function fetchDatabase() {
   const chosen = host.string("database_url");
   const base = trimEndMatches(chosen.trim(), "/");
   let url;
-  if (!startsWith(base, "https://")) {
+  if (!base.startsWith("https://")) {
     url = DATABASE;
-  } else if (endsWith(base, "/list")) {
+  } else if (base.endsWith("/list")) {
     url = base;
   } else {
     url = `${base}/list`;
@@ -312,7 +299,7 @@ function databaseReply(answer: Answer) {
   }
   if (response.status < 200 || response.status >= 300) return failure("it answered " + response.status);
   const bytes = httpBody(response);
-  if (failed(bytes)) return failure("its answer couldn't be read: " + bytes.failure);
+  if (isFailure(bytes)) return failure("its answer couldn't be read: " + bytes.failure);
   return readDatabase(fromUtf8Lossy(bytes));
 }
 function handleReply(tag: string, answer: Answer) {
@@ -320,7 +307,7 @@ function handleReply(tag: string, answer: Answer) {
     const entry = databaseReply(answer);
     const requested = refreshAsked;
     refreshAsked = false;
-    if (failed(entry)) {
+    if (isFailure(entry)) {
       databaseState = "Couldn't read the list: " + entry.failure + ".";
       if (requested) uiLib.toast("Timezones Failed to refresh!");
     } else {
@@ -360,14 +347,11 @@ function handleReply(tag: string, answer: Answer) {
           return [id, name];
         })
         .filter((item) => item != null);
-      sortByKey(knownFriends, (item) => {
-        const name = item[1];
-        return name.toLowerCase();
-      });
+      sortByKey(knownFriends, ([, name]) => name.toLowerCase());
       truncate(knownFriends, 64);
       drawPage();
     } else {
-      logWarn(`the friends list didn't come: ${format(answer, "?")}`);
+      logWarn(`the friends list didn't come: ${JSON.stringify(answer)}`);
     }
   }
 }
@@ -383,16 +367,16 @@ function sectionFor(person: string) {
 /** The section of each profile that opened lately, drawn for that person alone (`profile_open`); none for everyone. */
 function drawSection() {
   if (!host.boolean("profile_time")) {
-    uiLib.clear_slot("profile.section");
+    uiLib.clearSlot("profile.section");
     return;
   }
   for (const item of visible) {
     const person = item[0];
     const tree = sectionFor(person);
     if (tree != null) {
-      uiLib.set_slot_for("profile.section", person, tree);
+      uiLib.setSlotFor("profile.section", person, tree);
     } else {
-      uiLib.clear_slot_for("profile.section", person);
+      uiLib.clearSlotFor("profile.section", person);
     }
   }
 }
@@ -400,13 +384,10 @@ function drawSection() {
 function show(person: string) {
   learnName(person);
   const name = nameOf(person);
-  retain(visible, (item) => {
-    const shown = item[0];
-    return bare(shown) !== bare(person);
-  });
+  filterInPlace(visible, ([shown]) => bare(shown) !== bare(person));
   visible.push([person, name]);
   if (visible.length > 4) {
-    remove(visible, 0);
+    visible.shift();
   }
   if (ticks === 0) {
     post("timers.every", {
@@ -419,9 +400,11 @@ function show(person: string) {
 }
 function openPicker(person: string) {
   learnName(person);
-  const chosen = otherwise(zoneOf(person), () => andThen(systemZone, tzLib.find));
+  const chosen = zoneOf(person) ?? (systemZone == null ? undefined : tzLib.find(systemZone));
   const region =
-    andThen(chosen, (zone) => position(sequence(regions), (region) => contains(region.zones, zone))) ?? 0;
+    (chosen == null
+      ? undefined
+      : validIndex(regions.findIndex((region) => contains(region.zones, chosen)))) ?? 0;
   picker = Object.assign(new Picker(), {
     person,
     name: nameOf(person),
@@ -439,18 +422,18 @@ function drawPicker() {
     `${tzLib.name(zone)} (${tzLib.at(zone, Math.trunc(Math.trunc(now / 1000))).short})`;
   const zones =
     nextPicker.search.trim().length === 0
-      ? (mapValue(regions[nextPicker.region], (region) => clone(region.zones)) ?? "")
+      ? (regions[nextPicker.region]?.zones.slice() ?? [])
       : tzLib.search(nextPicker.search, OPTIONS);
   const nextChosen = nextPicker.chosen;
   if (nextChosen != null) {
     if (!contains(zones, nextChosen)) {
-      insert(zones, 0, nextChosen);
+      zones.unshift(nextChosen);
     }
   }
   truncate(zones, OPTIONS);
-  const options = collect(mapValue(sequence(zones), (zone) => option(zone)));
+  const options = zones.map(option);
   const nextOptions = options;
-  const chosen = mapValue(nextPicker.chosen, option) ?? "";
+  const chosen = (nextPicker.chosen == null ? undefined : option(nextPicker.chosen)) ?? "";
   const rows = [
     uiLib.row([uiLib.title("Timezones")]),
     uiLib.row([uiLib.heading("Select Timezone")]),
@@ -463,11 +446,11 @@ function drawPicker() {
   }
   rows.push(
     uiLib.row([
-      uiLib.at_end(uiLib.danger("remove", "Delete timezone")),
-      uiLib.at_end(uiLib.enabled(uiLib.primary("save", "Save"), nextPicker.chosen != null)),
+      uiLib.atEnd(uiLib.danger("remove", "Delete timezone")),
+      uiLib.atEnd(uiLib.enabled(uiLib.primary("save", "Save"), nextPicker.chosen != null)),
     ]),
   );
-  uiLib.dialog_about(nextPicker.person, uiLib.tree(rows));
+  uiLib.dialogAbout(nextPicker.person, uiLib.tree(rows));
 }
 function pickerInput(id: string, value: string) {
   const nextPicker = picker;
@@ -475,11 +458,11 @@ function pickerInput(id: string, value: string) {
   if (id === "search") {
     nextPicker.search = value;
   } else if (id === "zone") {
-    const name = splitText(value, " (").next() ?? value;
+    const name = value.split(" (")[0] ?? value;
     const zone = tzLib.find(name);
     if (zone != null) {
       nextPicker.chosen = zone;
-      const index = position(sequence(regions), (region) => contains(region.zones, zone));
+      const index = validIndex(regions.findIndex((region) => contains(region.zones, zone)));
       if (index != null) {
         nextPicker.region = index;
       }
@@ -490,7 +473,7 @@ function pickerInput(id: string, value: string) {
     const zone = entry[0];
     const person = entry[1];
     const name = entry[2];
-    insert(
+    setField(
       currentSaved,
       bare(person),
       Object.assign(new Saved(), {
@@ -513,24 +496,19 @@ function pickerInput(id: string, value: string) {
 function afterChange(person: string, said: string | undefined) {
   putStored(host, "zones", currentSaved);
   picker = undefined;
-  uiLib.clear_slot("dialog");
+  uiLib.clearSlot("dialog");
   if (said != null) {
     uiLib.toast(said);
   }
   redecorate();
-  if (
-    visible.some((item) => {
-      const shown = item[0];
-      return bare(shown) === bare(person);
-    })
-  ) {
+  if (visible.some(([shown]) => bare(shown) === bare(person))) {
     drawSection();
   }
   drawPage();
 }
 /** The plugin's page: the original's settings in its order, what it says about the database, then what this port adds. */
 function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Time", [
     form(["show_own", "twenty_four", "show_info", "message_time", "recipient_in_dms", "profile_time"]),
   ]);
@@ -560,7 +538,7 @@ function drawPage() {
   if (Object.keys(currentSaved).length === 0) {
     rows.push(
       uiLib.row([
-        uiLib.empty_state(
+        uiLib.emptyState(
           "clock",
           "No timezones set yet",
           "Right-click someone and choose Set local timezone, or pick a friend below.",
@@ -572,26 +550,16 @@ function drawPage() {
       const index = item[0];
       const person = item[1][0];
       const saved = item[1][1];
+      const matchedZone3 = tzLib.find(saved.zone);
       const short =
-        mapValue(tzLib.find(saved.zone), (zone) => describe(zone, now, look, systemZone)[0]) ?? "";
+        (matchedZone3 == null ? undefined : describe(matchedZone3, now, look, systemZone)[0]) ?? "";
       const name = saved.name.length === 0 ? person : saved.name;
       const sub = short.length === 0 ? saved.zone : `${saved.zone} · ${short}`;
-      const avatar =
-        clone(
-          andThen(
-            knownFriends.find((nextItem) => {
-              const id = nextItem[0];
-              return bare(id) === person;
-            }),
-            (nextItem) => {
-              const id = nextItem[0];
-              return getField(avatars, id);
-            },
-          ),
-        ) ?? "";
+      const matchedNextItem = knownFriends.find(([id]) => bare(id) === person);
+      const avatar = clone(matchedNextItem == null ? undefined : getField(avatars, matchedNextItem[0])) ?? "";
       rows.push(
         uiLib.row([
-          uiLib.list_row(avatar, name, sub, true, [
+          uiLib.listRow(avatar, name, sub, true, [
             uiLib.ghost(`change.${index}`, "Change"),
             uiLib.ghost(`forget.${index}`, "Delete"),
           ]),
@@ -606,16 +574,11 @@ function drawPage() {
       const [id, name] = item;
       return [name, clone(getField(avatars, id)) ?? ""];
     });
-    const chosen = knownFriends.some((item) => {
-      const name = item[1];
-      return name === pageFriend;
-    })
-      ? pageFriend
-      : options[0][0];
+    const chosen = knownFriends.some(([, name]) => name === pageFriend) ? pageFriend : options[0][0];
     rows.push(
       uiLib.row([
-        uiLib.setting_with("Set a friend's timezone", "", [
-          uiLib.picker_with_icons("friend", "", options, chosen),
+        uiLib.settingWith("Set a friend's timezone", "", [
+          uiLib.pickerWithIcons("friend", "", options, chosen),
           uiLib.small(uiLib.secondary("add", "Set")),
         ]),
       ]),
@@ -638,7 +601,7 @@ function drawPage() {
       uiLib.row([uiLib.setting("Your timezone", mine, uiLib.small(uiLib.secondary("own", "Set yours")))]),
     );
   }
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function pageInput(id: string, value: string) {
   if (id === "#opened") {
@@ -651,16 +614,7 @@ function pageInput(id: string, value: string) {
     pageFriend = value;
     drawPage();
   } else if (id === "add") {
-    const person = mapValue(
-      knownFriends.find((item) => {
-        const name = item[1];
-        return name === pageFriend;
-      }) ?? knownFriends[0],
-      (item) => {
-        const [nextId, name] = item;
-        return [nextId, name];
-      },
-    );
+    const person = knownFriends.find(([, name]) => name === pageFriend) ?? knownFriends[0];
     if (person != null) {
       const [nextPerson, name] = person;
       names[bare(nextPerson)] = name;
@@ -668,18 +622,18 @@ function pageInput(id: string, value: string) {
     }
   } else if (id === "own") {
     const me = currentMe;
-    kitEntry(names, me).orInsertWith(() => "you");
+    names[me] ??= "you";
     openPicker(me);
   } else if (id === "refresh") {
     refreshAsked = true;
     fetchDatabase();
     drawPage();
   } else {
-    const saved = (prefix: string) =>
-      andThen(
-        andThen(stripPrefix(id, prefix), (index) => success(parseInteger(index))),
-        (index) => clone(nth(kitKeys(currentSaved), index)),
-      );
+    const saved = (prefix: string) => {
+      const matchedIndex = stripPrefix(id, prefix);
+      const matchedIndex2 = matchedIndex == null ? undefined : parseInteger(matchedIndex);
+      return matchedIndex2 == null ? undefined : Object.keys(currentSaved)[matchedIndex2];
+    };
     const person = saved("change.");
     if (person != null) {
       openPicker(person);
@@ -696,9 +650,9 @@ function pageInput(id: string, value: string) {
 function decorate(request: DecorateRequest) {
   start();
   const author = bare(request.author);
-  const dm = is_dm(request.room);
+  const dm = isDm(request.room);
   if (dm && !request.own && author.length !== 0) {
-    const known = insert(dmOther, request.room, author);
+    const known = setField(dmOther, request.room, author);
     if (known == null && host.boolean("recipient_in_dms")) {
       redecorate();
     }
@@ -719,9 +673,9 @@ function decorate(request: DecorateRequest) {
   }
   const zone = zoneOf(person);
   if (zone == null) return;
-  const at = otherwise(sentAt(request.message), appNowMs);
+  const at = sentAt(request.message) ?? appNowMs();
   const [short, tip] = describe(zone, at, withLook(), systemZone);
-  return Decoration.author([AuthorBadge.create(short, "muted").tip(tip)]).intoAnswer();
+  return Decoration.author([AuthorBadge.create(short, "muted").tip(tip)]).toAnswer();
 }
 function handleResults(ctx: Batch) {
   start();

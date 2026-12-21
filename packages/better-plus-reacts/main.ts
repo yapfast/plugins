@@ -1,7 +1,7 @@
 import { register, post, type Answer } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { Host, integerSetting } from "../../kit/host";
-import { discord_Emoji_parse as parseEmoji, isMessage } from "../../kit/helpers";
+import { parseEmoji, isMessage } from "../../kit/helpers";
 import { toast } from "../../kit/ui";
 
 const host = new Host();
@@ -68,7 +68,7 @@ function history(tag: string, answer: Answer) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     for (const [tag, answer] of host.absorb(batch).replies) history(tag, answer);

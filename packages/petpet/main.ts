@@ -3,37 +3,30 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
   clamp,
   clone,
-  error as failure,
-  failed,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  integer,
-  is_control as isControl,
-  is_none_or as missingOrMatches,
-  is_string as isString,
-  map as mapValue,
-  parse as parseInteger,
-  reason as answerReason,
-  rsplit_once as rsplitOnce,
-  strip_prefix as stripPrefix,
-  timers_after as timersAfter,
-  trim_start_matches as trimStartMatches,
+  failure,
+  isFailure,
+  getField,
+  hasField,
+  httpGet,
+  isControl,
+  parseInteger,
+  answerReason,
+  splitLast as rsplitOnce,
+  stripPrefix,
+  after as timersAfter,
+  trimStartMatches,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { Maker, Shape, decode, type Options } from "./pet";
-import { person_id } from "../../kit/text";
+import { personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const MOST_BYTES = 740 * 1024;
 export const LEAST_SIDE = 16;
 export const MOST_SIDE = 1024;
@@ -74,25 +67,18 @@ export function isPicture(file: Json) {
 
 /** The newest picture among a page of messages, by their time. A message's first picture wins. */
 export function lastPicture(history: Json) {
-  let best = undefined;
+  let best: [number, string] | undefined;
   const historyItems = asArray(history);
   if (historyItems == null) return;
   for (const [order, message] of historyItems.entries()) {
-    const at = asUnsigned(message?.at) ?? integer(order);
-    const match = andThen(
-      andThen(asArray(message?.attachments), (files) =>
-        files.find((file) => isPicture(file) && isString(file?.media)),
-      ),
-      (file) => asString(getField(file, "media")),
+    const at = asUnsigned(message?.at) ?? Math.trunc(order);
+    const matchedFile = asArray(message?.attachments)?.find(
+      (file) => isPicture(file) && typeof file?.media === "string",
     );
+    const match = matchedFile == null ? undefined : asString(matchedFile?.media);
     if (match == null) continue;
     const media = match;
-    if (
-      missingOrMatches(best, (nextItem) => {
-        const when = nextItem[0];
-        return at >= when;
-      })
-    ) {
+    if (best == null || at >= best[0]) {
       best = [at, media];
     }
   }
@@ -128,7 +114,6 @@ export function cleanName(name: string) {
   if (fileName.toLowerCase().endsWith(".gif")) return fileName;
   return `${fileName}.gif`;
 }
-
 type Source =
   | "Me"
   | "Last"
@@ -136,7 +121,6 @@ type Source =
       variant: "Url" | "Person" | "Attachment";
       data: string;
     };
-
 export class Job {
   room = "";
   source: Source = "Me";
@@ -165,7 +149,6 @@ export class Job {
 const currentHost = new Host();
 let currentJob: Job | undefined = undefined;
 let currentMaker: Maker | undefined;
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = currentHost.ask(method, payload, tag);
   if (answer != null) {
@@ -224,7 +207,6 @@ function readOptions(command: Command):
   };
   return [side, options];
 }
-
 function begin(room: string, source: Source, side: number, options: Options) {
   const save = currentHost.string("deliver") === "save";
   currentJob = Object.assign(new Job(), {
@@ -245,7 +227,7 @@ function begin(room: string, source: Source, side: number, options: Options) {
   });
   currentMaker = undefined;
   if (currentHost.boolean("progress")) {
-    ui.toast_icon("Making your petpet…", "sparkles");
+    ui.toastIcon("Making your petpet…", "sparkles");
   }
   if (source === "Me") {
     ask("account.me", {}, "avatar");
@@ -254,7 +236,7 @@ function begin(room: string, source: Source, side: number, options: Options) {
     ask(
       "people.get",
       {
-        person: person_id(person),
+        person: personId(person),
       },
       "avatar",
     );
@@ -290,7 +272,6 @@ function begin(room: string, source: Source, side: number, options: Options) {
     );
   }
 }
-
 function findLink(url: string) {
   const nextUrl = url.trim();
   if (discordHost(nextUrl)) {
@@ -307,13 +288,11 @@ function findLink(url: string) {
     fail("only https:// links work");
   }
 }
-
 function fail(why: string) {
   currentJob = undefined;
   currentMaker = undefined;
-  ui.toast_icon(`Couldn't make the petpet: ${why}`, "close");
+  ui.toastIcon(`Couldn't make the petpet: ${why}`, "close");
 }
-
 function got(bytes: number[] | Uint8Array) {
   const nextJob = currentJob;
   if (nextJob == null) return;
@@ -321,7 +300,6 @@ function got(bytes: number[] | Uint8Array) {
   nextJob.phase = "Decode";
   timersAfter(STEP_MS, "step");
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (currentJob == null && tag !== "saved") return;
   let entry;
@@ -362,10 +340,8 @@ function handleReply(tag: string, answer: Answer) {
     const index = nextEntry[1];
     const files = asArray(getField(entry, "attachments")) ?? [];
     const file = getField(files, index);
-    const media = andThen(
-      filterValue(file, (nextFile) => isPicture(nextFile)),
-      (nextFile) => asString(nextFile?.media),
-    );
+    const matchedNextFile = file != null && isPicture(file) ? file : undefined;
+    const media = matchedNextFile == null ? undefined : asString(matchedNextFile?.media);
     if (media != null) {
       ask(
         "media.get",
@@ -391,7 +367,8 @@ function handleReply(tag: string, answer: Answer) {
       fail("there is no picture among the last 100 messages here");
     }
   } else if (tag === "media") {
-    const bytes = andThen(asString(getField(entry, "bytes_base64")), decode64);
+    const bytesBase64 = asString(getField(entry, "bytes_base64"));
+    const bytes = bytesBase64 == null ? undefined : decode64(bytesBase64);
     if (bytes != null) {
       got(bytes);
     } else {
@@ -411,7 +388,7 @@ function handleReply(tag: string, answer: Answer) {
     } else {
       const body = asUnsigned(getField(entry, "body_id"));
       if (body != null) {
-        const size = integer(asUnsigned(getField(entry, "bytes")) ?? 0);
+        const size = Math.trunc(asUnsigned(getField(entry, "bytes")) ?? 0);
         if (size > MOST_FETCHED) {
           post("http.release", {
             body,
@@ -431,7 +408,8 @@ function handleReply(tag: string, answer: Answer) {
       }
     }
   } else if (tag === "read") {
-    const match = andThen(asString(getField(entry, "data_base64")), decode64);
+    const dataBase64 = asString(getField(entry, "data_base64"));
+    const match = dataBase64 == null ? undefined : decode64(dataBase64);
     if (match == null) return fail("couldn't read the link's file");
     const chunk = match;
     const nextJob = currentJob;
@@ -454,31 +432,37 @@ function handleReply(tag: string, answer: Answer) {
       timersAfter(STEP_MS, "read");
     }
   } else if (tag === "attached") {
-    const note = andThen(currentJob, (job) =>
-      mapValue(job.shrunk_from, (from) => [from, getField(job.options, "resolution")]),
-    );
+    const note =
+      currentJob == null
+        ? undefined
+        : currentJob.shrunk_from == null
+          ? undefined
+          : [currentJob.shrunk_from, getField(currentJob.options, "resolution")];
     currentJob = undefined;
     if (note != null) {
       const [from, now] = note;
-      ui.toast_icon(
+      ui.toastIcon(
         `Sent at ${now} × ${now} instead of ${from} × ${from}: a bigger GIF is more than one send carries.`,
         "check",
       );
     }
   } else if (tag === "saved") {
-    const note = andThen(currentJob, (job) =>
-      mapValue(job.shrunk_from, (from) => [from, getField(job.options, "resolution")]),
-    );
+    const note =
+      currentJob == null
+        ? undefined
+        : currentJob.shrunk_from == null
+          ? undefined
+          : [currentJob.shrunk_from, getField(currentJob.options, "resolution")];
     currentJob = undefined;
     if (getField(entry, "saved") === true) {
       if (note != null) {
         const [from, now] = note;
-        ui.toast_icon(
+        ui.toastIcon(
           `Saved at ${now} × ${now} instead of ${from} × ${from}: a bigger GIF is more than one save carries.`,
           "check",
         );
       } else {
-        ui.toast_icon("Saved the petpet", "check");
+        ui.toastIcon("Saved the petpet", "check");
       }
     }
   }
@@ -515,12 +499,11 @@ function refused(tag: string, reason: string) {
     fail(reason);
   }
 }
-
 function readMore() {
   const match = currentJob?.reading;
   if (match == null) return;
   const body = getField(match, 0);
-  const offset = mapValue(currentJob, (job) => job.bytes.length) ?? 0;
+  const offset = currentJob?.bytes.length ?? 0;
   ask(
     "http.read",
     {
@@ -549,11 +532,11 @@ function step() {
     }
     nextJob.decoder = undefined;
     const picture = frame.value;
-    if (!failed(picture)) {
+    if (!isFailure(picture)) {
       currentMaker = Maker.create(picture, clone(nextJob.options));
       nextJob.phase = "Make";
       timersAfter(STEP_MS, "step");
-    } else if (failed(picture)) {
+    } else if (isFailure(picture)) {
       const why = picture.failure;
       fail(why);
     }
@@ -561,11 +544,11 @@ function step() {
     const nextMaker = currentMaker;
     if (nextMaker == null) return;
     const gif = nextMaker.step();
-    if (!failed(gif) && gif == null) {
+    if (!isFailure(gif) && gif == null) {
       timersAfter(STEP_MS, "step");
-    } else if (!failed(gif) && gif != null) {
+    } else if (!isFailure(gif) && gif != null) {
       made(gif);
-    } else if (failed(gif)) {
+    } else if (isFailure(gif)) {
       const why = gif.failure;
       fail(why);
     }
@@ -601,7 +584,6 @@ function made(gif: Uint8Array) {
   nextJob.gif = gif;
   handOver();
 }
-
 function handOver() {
   const nextJob = currentJob;
   if (nextJob == null) return;
@@ -633,9 +615,9 @@ function handOver() {
 
 /** A menu row's pick: `room` is the conversation open when it was chosen (the menu's input names it). */
 function startMenu(source: Source, room: string | undefined) {
-  if (currentJob != null) return ui.toast_icon("Still making the last petpet", "clock");
-  const match = filterValue(room, (roomId) => roomId.length !== 0);
-  if (match == null) return ui.toast_icon("Open the conversation first", "close");
+  if (currentJob != null) return ui.toastIcon("Still making the last petpet", "clock");
+  const match = room != null && room.length !== 0 ? room : undefined;
+  if (match == null) return ui.toastIcon("Open the conversation first", "close");
   const command = {
     name: "petpet",
     options: {},
@@ -645,22 +627,19 @@ function startMenu(source: Source, room: string | undefined) {
   if (!("failure" in optionsValue)) {
     const [side, options] = optionsValue;
     begin(match, source, side, options);
-  } else if (failed(optionsValue)) {
+  } else if (isFailure(optionsValue)) {
     const why = optionsValue.failure;
-    ui.toast_icon(why, "close");
+    ui.toastIcon(why, "close");
   }
 }
-
 function activate(): undefined {
   currentHost.load(manifest);
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of currentHost.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "step") {
     step();
@@ -668,7 +647,6 @@ function handleTimer(tag: string) {
     readMore();
   }
 }
-
 function handleCommand(command: Command) {
   if (command.name !== "petpet") return "none";
   if (currentJob != null)
@@ -727,7 +705,6 @@ function handleCommand(command: Command) {
   begin(room, source, side, options);
   return "none";
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu") {
     const action = input.action;
@@ -753,7 +730,6 @@ function handleInput(input: Input): undefined {
     handOver();
   }
 }
-
 register({
   activate,
   command: handleCommand,

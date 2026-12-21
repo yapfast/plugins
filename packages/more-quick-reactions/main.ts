@@ -25,14 +25,14 @@ function draw() {
     return row;
   });
   if (host.boolean("bar") && bar.length !== 0) {
-    ui.set_slot("message.actions", ui.tree([ui.row(bar)]));
+    ui.setSlot("message.actions", ui.tree([ui.row(bar)]));
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
   if (host.boolean("menu") && menu.length !== 0) {
-    ui.set_slot("menu.message", ui.tree(menu.map((button) => ui.row([button]))));
+    ui.setSlot("menu.message", ui.tree(menu.map((button) => ui.row([button]))));
   } else {
-    ui.clear_slot("menu.message");
+    ui.clearSlot("menu.message");
   }
 }
 

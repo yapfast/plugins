@@ -1,38 +1,25 @@
+import { encodeUtf8 } from "@yapfast/sdk";
 import { register, type Fields, type Outcome } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_bytes as asBytes,
-  bytes as getBytes,
-  char_indices as charIndices,
-  chars,
-  checked_sub as checkedSub,
+  utf8Bytes as asBytes,
+  indexedCharacters as charIndices,
   contains,
   dedup,
-  ends_with as endsWith,
-  failed,
-  filter as filterValue,
+  endsWith,
+  isFailure,
   find as findItem,
-  format,
-  from_str_radix as fromStrRadix,
-  from_utf8 as fromUtf8,
-  from_utf8_lossy as fromUtf8Lossy,
+  parseRadix as fromStrRadix,
+  decodeText as fromUtf8,
+  decodeLossy as fromUtf8Lossy,
   hydrate,
-  is_alphanumeric as isAlphanumeric,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_digit as isAsciiDigit,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  items,
-  last,
-  len as lengthOf,
-  map as mapValue,
-  map_or as mapOr,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  take_while as takeWhile,
-  trim_end_matches as trimEndMatches,
+  isAlphanumeric,
+  isAsciiAlphanumeric,
+  isEmpty,
+  isWhitespace,
+  splitOnce,
+  stripPrefix,
+  trimEndMatches,
   truncate,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
@@ -40,26 +27,25 @@ import { DecorateRequest, redecorate } from "../../kit/index";
 export const DEFAULT_EMOJI_SIZE = 48;
 export const DEFAULT_STICKER_SIZE = 160;
 export const MAX_LINKS = 16;
-
 export function emojiIn(target: string) {
   const at = findItem(target, "/emojis/");
   if (at == null) return;
   const rest = target.slice(at + "/emojis/".length, undefined);
-  const digits = takeWhile(getBytes(rest), isAsciiDigit).count();
+  const digits = rest.match(/^\d+/)?.[0].length ?? 0;
   if (digits === 0) return;
   const after = rest.slice(digits);
-  const ext = ["png", "webp", "gif"].find((ext) =>
-    matchesValue(stripPrefix(after, "."), (tail) => tail.startsWith(ext)),
-  );
+  const ext = ["png", "webp", "gif"].find((ext) => {
+    const matchedTail = stripPrefix(after, ".");
+    return matchedTail != null && matchedTail.startsWith(ext);
+  });
   if (ext == null) return;
   return [rest.slice(0, digits), ext === "gif"];
 }
-
 export function stickerIn(target: string) {
   const at = findItem(target, "/stickers/");
   if (at == null) return;
   const rest = target.slice(at + "/stickers/".length, undefined);
-  const digits = takeWhile(getBytes(rest), isAsciiDigit).count();
+  const digits = rest.match(/^\d+/)?.[0].length ?? 0;
   return digits > 0 && rest.slice(digits).startsWith(".") ? rest.slice(0, digits) : undefined;
 }
 
@@ -75,7 +61,6 @@ export function param(target: string, key: string) {
     if (name === key) return decode(value);
   }
 }
-
 export function decode(value: string) {
   const bytes = asBytes(value);
   const out = [];
@@ -90,7 +75,7 @@ export function decode(value: string) {
       if (byte != null) {
         out.push(byte);
         at += 2;
-      } else if (failed(byte)) {
+      } else if (isFailure(byte)) {
         out.push("%".charCodeAt(0));
       }
     } else {
@@ -153,7 +138,7 @@ export function links(content: string) {
         written: address,
         target: address,
       });
-      at += Math.max(lengthOf(address), 1);
+      at += Math.max(address.length, 1);
       continue;
     }
     at++;
@@ -176,19 +161,17 @@ export function hyperlinkOnly(content: string, nextLinks: Link[]) {
 
 /** A custom emoji's name as Discord's markup takes it: letters, digits and `_`, at least two; `FakeNitroEmoji` otherwise, as the original falls back. */
 export function emojiName(name: string | undefined) {
-  return (
-    filterValue(
-      mapValue(name, (nextName) =>
-        Array.from(nextName)
+  const matchedNextName =
+    name == null
+      ? undefined
+      : Array.from(name)
           .filter((c) => isAsciiAlphanumeric(c) || c === "_")
           .slice(0, 32)
-          .join(""),
-      ),
-      (nextName) => nextName.length >= 2,
-    ) ?? "FakeNitroEmoji"
+          .join("");
+  return (
+    (matchedNextName != null && matchedNextName.length >= 2 ? matchedNextName : undefined) ?? "FakeNitroEmoji"
   );
 }
-
 export function transform(content: string, receive: Receive) {
   const out = new Transform();
   if (!receive.emojis && !receive.stickers) return out;
@@ -229,7 +212,7 @@ export function transform(content: string, receive: Receive) {
 
 /** The original's `getWordBoundary`: a space when the character at `at` isn't whitespace (or the text's edge). */
 export function wordBoundary(text: string, at: number | undefined) {
-  const match = andThen(at, (nextAt) => chars(text.slice(nextAt)).next());
+  const match = at == null ? undefined : Array.from(text.slice(at))[0];
   if (match != null && !isWhitespace(match)) {
     return " ";
   } else {
@@ -254,10 +237,9 @@ export function stickerLink(id: string, name: string, gif: boolean, size: number
   const ext = gif ? "gif" : "png";
   return `https://media.discordapp.net/stickers/${id}.${ext}?size=${size}&name=${encode(name)}&lossless=true`;
 }
-
 export function encode(value: string) {
   let out = "";
-  for (const byte of items(getBytes(value))) {
+  for (const byte of encodeUtf8(value)) {
     if (
       (byte >= "A".charCodeAt(0) && byte <= "Z".charCodeAt(0)) ||
       (byte >= "a".charCodeAt(0) && byte <= "z".charCodeAt(0)) ||
@@ -271,7 +253,7 @@ export function encode(value: string) {
     } else if (byte === " ".charCodeAt(0)) {
       out += "+";
     } else {
-      out += `%${format(byte, "02X")}`;
+      out += `%${Number(byte).toString(16).toUpperCase().padStart(2, "0")}`;
     }
   }
   return out;
@@ -281,21 +263,16 @@ export function encode(value: string) {
 export function swapEmoji(text: string, markup: string, link: string) {
   const offset = findItem(text, markup);
   if (offset == null) return text;
+  const matchedAt = offset < 1 ? undefined : offset - 1;
   const before = wordBoundary(
     text,
-    mapValue(checkedSub(offset, 1), (at) =>
-      mapOr(last(charIndices(text.slice(0, offset))), at, (item) => item[0]),
-    ),
+    matchedAt == null ? undefined : (charIndices(text.slice(0, offset))?.at(-1)?.[0] ?? matchedAt),
   );
-  const after = wordBoundary(
-    text,
-    filterValue(offset + markup.length, (end) => end < text.length),
-  );
+  const matchedEnd = offset + markup.length;
+  const after = wordBoundary(text, matchedEnd != null && matchedEnd < text.length ? matchedEnd : undefined);
   return `${text.slice(0, offset)}${before}${link}${after}${text.slice(offset + markup.length, undefined)}`;
 }
-
 const host = new Host();
-
 function onReceive() {
   return {
     emojis: host.boolean("transform_emojis"),
@@ -303,7 +280,6 @@ function onReceive() {
     compound: host.boolean("transform_compound_sentence"),
   };
 }
-
 function decorate(request: DecorateRequest) {
   const found = transform(request.body_raw, onReceive());
   if (isEmpty(found)) return;
@@ -322,18 +298,15 @@ function decorate(request: DecorateRequest) {
   }
   return answer;
 }
-
 export type Receive = {
   emojis: boolean;
   stickers: boolean;
   compound: boolean;
 };
-
 export type Link = {
   /** The link as written: the address, or the whole `[text](address)`. */ written: string;
   target: string;
 };
-
 export class Transform {
   replace: [string, string][] = [];
   hide_links: string[] = [];
@@ -342,14 +315,13 @@ export class Transform {
     return this.replace.length === 0 && this.hide_links.length === 0 && this.sticker_links.length === 0;
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   hook(): Outcome {
     return "unchanged";

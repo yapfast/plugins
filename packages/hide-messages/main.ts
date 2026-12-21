@@ -24,19 +24,19 @@ function save() {
 
 function draw() {
   if (!host.boolean("hide_popover_button")) {
-    ui.set_slot(
+    ui.setSlot(
       "message.actions",
-      ui.tree([ui.row([ui.tip(ui.icon_button("hide", "eye-off", "Hide"), "Hide")])]),
+      ui.tree([ui.row([ui.tip(ui.iconButton("hide", "eye-off", "Hide"), "Hide")])]),
     );
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
 
 register({
   activate({ state }) {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     if (state == null) removeStored(host, "hidden");
     else {
       const hidden = getStored(host, "hidden");

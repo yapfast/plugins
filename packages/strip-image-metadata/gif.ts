@@ -1,17 +1,7 @@
 import { NETSCAPE, ANIMEXTS, XMP_DATA, GIF } from "../../kit/markers";
-import {
-  extend_from_slice as appendBytes,
-  chunks,
-  integer,
-  len as lengthOf,
-  get as getField,
-  range,
-  equal,
-  error as failure,
-} from "../../kit/helpers";
+import { appendBytes, chunks, integerValue, equal, failure } from "../../kit/helpers";
 import { Options, Found } from "./filter";
 import { hasLocation } from "./xmp";
-
 export const READ_MOST = 1 << 20;
 
 /** The bytes of a run of sub-blocks, without their sizes. */
@@ -27,17 +17,15 @@ export function payload(nextBlocks: number[]) {
   }
   return out;
 }
-
 export function blocks(data: number[]) {
   const out = [];
   for (const part of chunks(data, 255)) {
-    out.push(integer(lengthOf(part)));
+    out.push(integerValue(part.length));
     appendBytes(out, part);
   }
   out.push(0);
   return out;
 }
-
 export class Gif {
   options = new Options();
   state:
@@ -76,7 +64,7 @@ export class Gif {
   app(out: number[]) {
     const ext = this.chunk;
     this.chunk = [];
-    const id = getField(ext, range(3, 14)) ?? "";
+    const id = (ext.length >= 14 ? ext.slice(3, 14) : undefined) ?? "";
     const plays = equal(id, NETSCAPE) || equal(id, ANIMEXTS);
     const isXmp = equal(id, XMP_DATA);
     if (plays) {

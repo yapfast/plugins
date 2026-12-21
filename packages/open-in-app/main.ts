@@ -1,14 +1,7 @@
+import { encodeUtf8 } from "@yapfast/sdk";
 import { register, type Batch, type Hook } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  all,
-  as_str as asString,
-  bytes,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_some_and as matchesValue,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-} from "../../kit/helpers";
+import { isAsciiAlphanumeric, splitOnce, stripPrefix } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import * as ui from "../../kit/ui";
 
@@ -21,14 +14,14 @@ export function appLink(url: string) {
     const rest = stripPrefix(path, "https://open.spotify.com/");
     if (rest != null) {
       const nextParts = parts(rest);
-      if (matchesValue(nextParts?.[0], (first) => first.startsWith("intl-"))) {
+      if (nextParts?.[0] != null && (nextParts?.[0]).startsWith("intl-")) {
         nextParts.shift();
       }
       const kinds = ["track", "album", "artist", "playlist", "user", "episode", "show", "prerelease"];
       if (
         nextParts.length >= 2 &&
-        kinds.includes(asString(nextParts[0])) &&
-        all(bytes(nextParts[1]), (b) => isAsciiAlphanumeric(b))
+        kinds.includes(nextParts[0]) &&
+        encodeUtf8(nextParts[1]).every((b) => isAsciiAlphanumeric(b))
       )
         return ["spotify", "Open in Spotify", `spotify:${nextParts[0]}:${nextParts[1]}`];
       return;
@@ -53,11 +46,11 @@ export function appLink(url: string) {
     const rest = stripPrefix(path, host);
     if (rest != null) {
       const nextParts = parts(rest);
-      if (matchesValue(nextParts?.[0], (first) => first === "browse")) {
+      if (nextParts?.[0] != null && nextParts?.[0] === "browse") {
         nextParts.shift();
       }
       const kinds = ["track", "album", "artist", "playlist", "user", "video", "mix"];
-      if (nextParts.length >= 2 && kinds.includes(asString(nextParts[0])))
+      if (nextParts.length >= 2 && kinds.includes(nextParts[0]))
         return ["tidal", "Open in Tidal", `tidal://${nextParts[0]}/${nextParts[1]}`];
     }
   }
@@ -65,11 +58,11 @@ export function appLink(url: string) {
     const rest = stripPrefix(path, host);
     if (rest != null) {
       const nextParts = parts(rest);
-      if (matchesValue(nextParts?.[0], (first) => first.length === 2)) {
+      if (nextParts?.[0] != null && (nextParts?.[0]).length === 2) {
         nextParts.shift();
       }
       const kinds = ["album", "artist", "playlist", "song", "curator"];
-      if (nextParts.length >= 2 && kinds.includes(asString(nextParts[0])))
+      if (nextParts.length >= 2 && kinds.includes(nextParts[0]))
         return ["apple", "Open in Apple Music", `itunes://music.apple.com/us/${nextParts.join("/")}`];
     }
   }
@@ -91,30 +84,27 @@ export function appLink(url: string) {
   }
   const name = stripPrefix(url, "https://t.me/");
   if (name != null) {
-    if (!!name?.length && all(bytes(name), (b) => isAsciiAlphanumeric(b) || b === "_".charCodeAt(0)))
+    if (!!name?.length && encodeUtf8(name).every((b) => isAsciiAlphanumeric(b) || b === "_".charCodeAt(0)))
       return ["telegram", "Open in Telegram", `tg://resolve?domain=${name}`];
   }
 }
 
 /** The settings page: the manifest's switches, grouped. */
 export function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Music", [form(["spotify", "tidal", "apple"])]);
   rows.push(...ui.group("Games", [form(["steam", "epic", "roblox"])]));
   rows.push(...ui.group("Other apps", [form(["vrcx", "telegram"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 const currentHost = new Host();
-
 function activate(): undefined {
   currentHost.load(manifest);
   page();
 }
-
 function handleResults(ctx: Batch) {
   currentHost.absorb(ctx);
 }
-
 function handleHook({ subject }: Hook) {
   if (!("link" in subject)) return "unchanged";
   const { url } = subject.link;
@@ -133,7 +123,6 @@ function handleHook({ subject }: Hook) {
     },
   };
 }
-
 register({
   activate,
   hook: handleHook,

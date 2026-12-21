@@ -8,7 +8,6 @@ import {
   must,
   ok,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -297,10 +296,8 @@ test("bots_and_people_and_places", async () => {
   assert(plain(await fake.decorate(ROOM, "d:1", "123456789012345678", "bonjour le monde", false)));
   await fake.tick("drain");
   assert(isEmpty(fake.called_with("http.fetch")));
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "left as written")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue = fake.toasts.at(-1);
+  assert(matchedValue != null && includes(matchedValue, "left as written"), `${inspect(fake.toasts)}`);
   await fake.menu("person", "discord:123456789012345678");
   assert(isEmpty(must(asArray(fake.storage.people?.people))));
   // A channel from its menu goes on the list, which leaves it out.
@@ -432,6 +429,7 @@ test("the_page_has_sections_the_pickers_and_a_forget_button", async () => {
   await fake.set_widget("settings.page", "lang.target", "Spanish", "");
   assert.deepEqual(fake.last("settings.set"), { key: "target_language", value: "es" });
   await fake.click("settings.page", "clear", "");
-  assert(someValue(fake.toasts.at(-1), (t) => includes(t, "Forgot")));
+  const matchedValue2 = fake.toasts.at(-1);
+  assert(matchedValue2 != null && includes(matchedValue2, "Forgot"));
   fake.assert_clean();
 });

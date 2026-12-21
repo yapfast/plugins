@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.silence-users",
   "name": "Silence Users",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Silences the pop-ups and sounds of chosen people's messages without blocking them: pick the people by name or from their menu, whether it is every notification or only their mentions of you, whether DMs count too, and which servers, channels and DMs it covers. A port of Equicord's SilenceUsers.",
   "authors": [
     "6gah"

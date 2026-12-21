@@ -1,4 +1,4 @@
-import { Builder, asString, must, ok, someValue, test, type Fake } from "../src/helpers";
+import { Builder, asString, must, ok, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 import { inspect } from "node:util";
@@ -40,12 +40,14 @@ test("the_last_message_asked_at_start_is_the_line_with_its_age", async () => {
   assert.deepEqual(fake.last("messages.history").limit, 1);
   const mark = must(makeMark(fake), "the DM is marked");
   assert.deepEqual(mark?.line, "Ann: see you at 8", `${mark}`);
+  const matchedText = asString(mark?.badges?.[0]?.text);
   assert(
-    someValue(
-      asString(mark?.badges?.[0]?.text),
-      (text) =>
-        text.endsWith("m") || text.endsWith("h") || text.endsWith("d") || text.endsWith("mo") || text.endsWith("y"),
-    ),
+    matchedText != null &&
+      (matchedText.endsWith("m") ||
+        matchedText.endsWith("h") ||
+        matchedText.endsWith("d") ||
+        matchedText.endsWith("mo") ||
+        matchedText.endsWith("y")),
     `${mark}`,
   );
   assert(

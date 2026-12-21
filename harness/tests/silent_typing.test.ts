@@ -3,12 +3,10 @@ import {
   asArray,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   pending,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -51,19 +49,15 @@ function withheld(outcome) {
 
 // The last value the plugin wrote to one of its settings.
 function last_set(fake: Fake, key) {
-  return (
-    mapValue(
-      fake
-        .called_with("settings.set")
-        .toReversed()
-        .find((call) => call.key === key),
-      (call) => structuredClone(call.value),
-    ) ?? null
-  );
+  const matchedCall = fake
+    .called_with("settings.set")
+    .toReversed()
+    .find((call) => call.key === key);
+  return structuredClone(matchedCall?.value ?? null);
 }
 
 function button(fake: Fake) {
-  return mapValue(fake.slots.composer, (tree) => stringify(tree)) ?? "";
+  return (fake.slots.composer == null ? null : stringify(fake.slots.composer)) ?? "";
 }
 
 test("it_starts_with_no_settings_and_hides_typing_everywhere", async () => {
@@ -162,10 +156,8 @@ test("the_button_flips_the_channel_the_server_or_everything", async () => {
       !includes(button(fake), "selected"),
     `${button(fake)}`,
   );
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "shown in #general")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue = fake.toasts.at(-1);
+  assert(matchedValue != null && includes(matchedValue, "shown in #general"), `${inspect(fake.toasts)}`);
   await fake.click("composer", "toggle", ROOM);
   assert.deepEqual(fake.storage.scope?.channels, []);
   assert(withheld(await typing(fake, ROOM)));
@@ -174,18 +166,14 @@ test("the_button_flips_the_channel_the_server_or_everything", async () => {
   await fake.click("composer", "toggle", ROOM);
   assert.deepEqual(fake.storage.scope?.servers?.[0]?.name, "Fox Den");
   assert(!withheld(await typing(fake, ROOM)) && !withheld(await typing(fake, "discord:10:99")));
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "Fox Den")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue2 = fake.toasts.at(-1);
+  assert(matchedValue2 != null && includes(matchedValue2, "Fox Den"), `${inspect(fake.toasts)}`);
   // With the server listed a channel click says so and changes nothing.
   await fake.change({ click: "channel" });
   await fake.click("composer", "toggle", ROOM);
   assert.deepEqual(fake.storage.scope?.channels, []);
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "server")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue3 = fake.toasts.at(-1);
+  assert(matchedValue3 != null && includes(matchedValue3, "server"), `${inspect(fake.toasts)}`);
   // Everywhere.
   await fake.change({ click: "global" });
   await fake.click("composer", "toggle", ROOM);
@@ -197,10 +185,8 @@ test("the_button_flips_the_channel_the_server_or_everything", async () => {
   await open(fake, DM, "Ann");
   await fake.change({ click: "server" });
   await fake.click("composer", "toggle", DM);
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "no server")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue4 = fake.toasts.at(-1);
+  assert(matchedValue4 != null && includes(matchedValue4, "no server"), `${inspect(fake.toasts)}`);
   fake.assert_clean();
 });
 

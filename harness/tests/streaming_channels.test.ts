@@ -1,4 +1,4 @@
-import { Builder, asString, isEmpty, mapValue, noneOr, ok, test, type Fake } from "../src/helpers";
+import { Builder, asString, isEmpty, ok, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // streaming-channels in the helper: a channel or category marked from its menu hides (row and messages) only while
 // the trigger holds; the settings change what hides; Unmark on the page takes a mark back.
@@ -35,7 +35,7 @@ function hidden_rows(fake: Fake) {
   return fake
     .called_with("ui.mark_row")
     .filter((m) => m.hidden === true)
-    .map((m) => mapValue(asString(m.room), String))
+    .map((m) => asString(m.room))
     .filter((x) => x != null);
 }
 
@@ -82,10 +82,7 @@ test("settings_change_what_hides", async () => {
   assert(isEmpty(hidden_rows(fake)), `rows stay`);
   const out = await fake.decorate(ROOM, "d:1400000000000000050", "1400000000000000009", "x", false);
   assert.deepEqual(out?.hide, true);
-  assert(
-    noneOr(out?.collapse, (c) => c === false),
-    `${out}`,
-  );
+  assert((out?.collapse ?? false) === false, `${out}`);
 });
 
 test("unmark_on_the_page_takes_the_mark_back", async () => {

@@ -2,30 +2,26 @@ import { post, register, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  Pattern,
-  as_array as asArray,
-  as_str as asString,
-  has as hasField,
-  is_ok_and as isOkAnd,
-  map as mapValue,
+  compileRegex,
+  asArray,
+  asString,
+  hasField,
   message as getMessage,
-  split as splitText,
-  split_once as splitOnce,
-  trim_start_matches as trimStartMatches,
+  splitOnce,
+  trimStartMatches,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { person_id as personId } from "../../kit/text";
+import { personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** Whether `body` matches the pattern, ignoring case; a pattern that doesn't compile matches nothing. */
 export function matches(pattern: string, body: string) {
   if (pattern.trim().length === 0) return false;
-  return isOkAnd(
-    new Pattern(pattern).caseInsensitive(true).build(),
-    (re: { isMatch(text: string): boolean }) => re.isMatch(body),
-  );
+  const regex = compileRegex(pattern, {
+    ignoreCase: true,
+  });
+  return regex instanceof RegExp && regex.test(body);
 }
-
 export function readable(raw: string) {
   return raw.replace(/<([^<>\s]{1,79})>/g, (markup, inner: string) => {
     if (inner.startsWith("@&")) return "@role";
@@ -36,7 +32,6 @@ export function readable(raw: string) {
     return name ? ":" + name + ":" : markup;
   });
 }
-
 export function opens(url: string) {
   const nextUrl = url.trim();
   if (nextUrl.toLowerCase().includes("fortnite")) return "Fortnite";
@@ -53,9 +48,8 @@ export function opens(url: string) {
   if (mode === "battlenet") return "Battle.net";
   if (mode === "origin2") return "the EA app";
   if (mode === "uplay") return "Ubisoft Connect";
-  return (splitText(trimStartMatches(rest, "/"), ["/", "?", "#"]).next() || undefined) ?? "a link";
+  return (trimStartMatches(rest, "/").split(/[/?#]/)[0] || undefined) ?? "a link";
 }
-
 const host = new Host();
 let room = "";
 /** The people blocked on Discord, by their bare id: the original skips them. */
@@ -68,12 +62,14 @@ function refresh() {
     keep(list);
   }
 }
-
 function keep(list: unknown) {
   blocked = [
     ...new Set(
       (asArray(list) ?? [])
-        .map((one) => mapValue(asString(one?.id), (id) => personId(id)))
+        .map((one) => {
+          const id = asString(one?.id);
+          return id == null ? undefined : personId(id);
+        })
         .filter((value) => value != null),
     ),
   ];
@@ -85,7 +81,6 @@ function handleResults(ctx: Batch) {
     if (tag === "blocked" && answer !== "unsupported" && "ok" in answer) keep(answer.ok);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     room = event.room ?? "";
@@ -98,11 +93,11 @@ function handleEvent(event: Event) {
       if (!message.author.own && blocked.includes(personId(message.author.id))) return;
       const who = message.author.display_name ?? message.author.name;
       const url = host.string("url");
-      ui.set_slot(
+      ui.setSlot(
         "toast",
         ui.tree([
           ui.row([
-            ui.list_row(
+            ui.listRow(
               "",
               ui.clip(`${who}: ${readable(message.body.trim())}`, 80),
               `Opens ${opens(url)}`,
@@ -115,7 +110,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -131,7 +125,7 @@ register({
             url: url.trim(),
           });
         }
-        ui.clear_slot("toast");
+        ui.clearSlot("toast");
       }
     }
   },

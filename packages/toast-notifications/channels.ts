@@ -1,28 +1,18 @@
 import type { Host } from "../../kit/host";
 import type { Answer, Json } from "@yapfast/sdk";
 import {
-  append,
-  as_str as asString,
+  asString,
   clone,
   contains,
-  equal,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  is_empty as isEmpty,
-  items,
-  map as mapValue,
-  ok as success,
-  otherwise,
-  parse as parseInteger,
-  remove,
+  getField,
+  hasField,
+  isEmpty,
+  parseInteger,
   split as splitText,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  take,
+  stripPrefix,
   trim,
 } from "../../kit/helpers";
-import { room_parts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const SERVERS_TAG = "channels.servers";
 export const OPTIONS = 64;
@@ -30,10 +20,10 @@ export const OPTIONS = 64;
 /** The ids a string setting holds, split as the original splits them. */
 export function ids(value: string) {
   const out: string[] = [];
-  for (const id of items(
-    filterValue(mapValue(splitText(value, [",", " ", "\n"]), trim), (id) => !isEmpty(id)),
-  )) {
-    if (!out.some((known) => equal(known, id))) {
+  for (const id of splitText(value, [",", " ", "\n"])
+    .map(trim)
+    .filter((id) => id.length !== 0)) {
+    if (!out.some((known) => known === id)) {
       out.push(id);
     }
   }
@@ -42,7 +32,7 @@ export function ids(value: string) {
 
 /** A room id's channel part (`discord:1:2` is `2`). */
 export function channelOf(room: string) {
-  return mapValue(room_parts(room), (item) => item[1]) ?? room;
+  return roomParts(room)?.[1] ?? room;
 }
 
 /** Writes a list back into its setting. */
@@ -101,7 +91,8 @@ export class Channels {
       if (entry[0] != null && entry[1] != null) {
         const [id, name] = entry;
         this.server_names[id] = name;
-        const icon = filterValue(asString(server?.icon), (icon) => startsWith(icon, "https://"));
+        const matchedIcon = asString(server?.icon);
+        const icon = matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined;
         if (icon != null) {
           this.server_icons[id] = icon;
         }
@@ -139,7 +130,7 @@ export class Channels {
     );
   }
   offered(list: string, taken: string[]) {
-    const find = mapValue(getField(this.finding, list), (find) => find.trim().toLowerCase()) ?? "";
+    const find = getField(this.finding, list)?.trim().toLowerCase() ?? "";
     const matching = this.candidates
       .filter((c) => !taken.includes(c.id))
       .filter((c) => isEmpty(find) || contains(c.name.toLowerCase(), find));
@@ -161,7 +152,7 @@ export class Channels {
       const channel = this.named(id);
       rows.push(
         uiLib.row([
-          uiLib.list_row(channel.icon, channel.name, "", false, [
+          uiLib.listRow(channel.icon, channel.name, "", false, [
             uiLib.ghost(`${list}.remove.${index}`, "Remove"),
           ]),
         ]),
@@ -186,14 +177,15 @@ export class Channels {
       );
     } else {
       const options = free.map((c) => [c.name, c.icon]);
-      const chosen = otherwise(
-        clone(filterValue(getField(this.choosing, list), (chosen) => free.some((c) => c.name === chosen))),
-        () => free[0].name,
-      );
+      const matchedChosen = getField(this.choosing, list);
+      const chosen =
+        clone(
+          matchedChosen != null && free.some((c) => c.name === matchedChosen) ? matchedChosen : undefined,
+        ) ?? free[0].name;
       rows.push(
         uiLib.row([
-          uiLib.setting_with("Add a channel", "", [
-            uiLib.picker_with_icons(`${list}.pick`, "", options, chosen),
+          uiLib.settingWith("Add a channel", "", [
+            uiLib.pickerWithIcons(`${list}.pick`, "", options, chosen),
             uiLib.small(uiLib.secondary(`${list}.add`, "Add")),
           ]),
         ]),
@@ -226,17 +218,17 @@ export class Channels {
       if (value1 == null) return;
       const pick = value1.id;
       let out = clone(taken);
-      out = append(out, pick);
+      out.push(pick);
       return out;
     } else {
       const suffix1 = stripPrefix(rest, "remove.");
       if (suffix1 == null) return;
-      const index = success(parseInteger(suffix1));
+      const index = parseInteger(suffix1);
       if (index == null) return;
       return index < taken.length
         ? (() => {
             const out = clone(taken);
-            remove(out, index);
+            out.splice(index, 1);
             return out;
           })()
         : undefined;
@@ -245,6 +237,8 @@ export class Channels {
 
   /** Whether a search changed, so the page wants drawing again. */
   takeRedraw() {
-    return take(this.redraw, (next) => (this.redraw = next));
+    const previousRedraw = this.redraw;
+    this.redraw = false;
+    return previousRedraw;
   }
 }

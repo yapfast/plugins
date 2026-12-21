@@ -1,38 +1,32 @@
+import { validIndex } from "../../kit/collections";
 import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  chars as characters,
-  from_u32 as fromU32,
-  has as hasField,
-  integer as integerValue,
-  is_alphabetic as isAlphabetic,
-  is_alphanumeric as isAlphanumeric,
-  is_some_and as matchesValue,
-  last,
-  position as findPosition,
-  retain,
-  rsplit,
-  trim_matches as trimMatches,
+  hasField,
+  integerValue,
+  isAlphabetic,
+  isAlphanumeric,
+  filterInPlace,
+  trimMatches,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, putStored } from "../../kit/host";
 import { Request } from "../../kit/request";
 import { RowMark, clear } from "../../kit/rows";
-import { Labels, Named, Picker } from "../../kit/scope";
+import { Named, Picker } from "../../kit/scope";
 import * as ui from "../../kit/ui";
-
 export const SECTIONS = [["What to clean", ["emoji", "bars", "small_caps", "categories", "direct"]]];
 export const SMALL_CAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 
 /** A letter or digit written in a fancy style, as plain ASCII (what NFKC does to them), else `undefined`. */
 export function plain(c: string) {
   const n = integerValue(c);
-  const at = findPosition(characters(SMALL_CAPS), (small) => small === c);
+  const at = validIndex(Array.from(SMALL_CAPS).findIndex((small) => small === c));
   if (at != null) {
     return String.fromCodePoint("a".charCodeAt(0) + Math.trunc(at));
   }
-  if (n >= 0xff01 && n <= 0xff5e) return fromU32(n - 0xff01 + 0x21);
+  if (n >= 0xff01 && n <= 0xff5e) return String.fromCodePoint(n - 0xff01 + 0x21);
   if (n >= 0x1d400 && n <= 0x1d6a3) {
     const at = (n - 0x1d400) % 52;
     return at < 26
@@ -71,7 +65,6 @@ export function pictographic(c: string) {
     (codePoint >= 0x1f000 && codePoint <= 0x1faff)
   );
 }
-
 export function asciiPrintable(c: string) {
   return c >= " " && c <= "~";
 }
@@ -87,13 +80,18 @@ export function clean(name: string, voice: boolean, rules: Rules) {
     const kept: string[] = [];
     let at = 0;
     while (at < chars.length) {
-      const [c, previous] = [chars[at], last(kept)];
+      const [c, previous] = [chars[at], kept?.at(-1)];
       if (pictographic(c)) {
-        if (matchesValue(previous, (p) => !asciiPrintable(p) && !isAlphanumeric(p))) {
+        if (previous != null && !asciiPrintable(previous) && !isAlphanumeric(previous)) {
           kept.pop();
         }
         at += 1;
-        if (matchesValue(chars[at], (n) => !asciiPrintable(n) && !isAlphanumeric(n) && !pictographic(n))) {
+        if (
+          chars[at] != null &&
+          !asciiPrintable(chars[at]) &&
+          !isAlphanumeric(chars[at]) &&
+          !pictographic(chars[at])
+        ) {
           at += 1;
         }
         continue;
@@ -130,24 +128,21 @@ export function clean(name: string, voice: boolean, rules: Rules) {
   if (!cleaned?.length) return name;
   return cleaned;
 }
-
 export type Rules = {
   emoji: boolean;
   bars: boolean;
   small_caps: boolean;
 };
-
 const host = new Host();
-const scope = Picker.defaults().withLabels(
-  Object.assign(Labels.defaults(), {
+const scope = new Picker({
+  labels: {
     mode: "Where names are cleaned",
     except: "Everywhere except these",
     only: "Only in these",
-  }),
-);
+  },
+});
 /** The rows renamed now (a room id or a category id). */
 let marked: string[] = [];
-
 function readRules(): Rules {
   return {
     emoji: host.boolean("emoji"),
@@ -155,7 +150,6 @@ function readRules(): Rules {
     small_caps: host.boolean("small_caps"),
   };
 }
-
 function page(): undefined {
   const rows = formSections(SECTIONS);
   rows.push(
@@ -163,7 +157,7 @@ function page(): undefined {
       "A channel on the second list keeps its name as it is. Right-click a channel and choose Keep original name to add it.",
     ),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 /** Renames every channel and category of the sidebar whose cleaned name differs, and puts back the rest. */
 function apply() {
@@ -201,22 +195,21 @@ function toggle(room: string) {
   const channels = scope.scope.channels;
   const listed = channels.some((channel) => channel.id === room);
   if (cleaned === allow) {
-    retain(channels, (channel) => channel.id !== room);
+    filterInPlace(channels, (channel) => channel.id !== room);
   } else if (!listed) {
     channels.push(
       Object.assign(new Named(), {
         id: room,
-        name: rsplit(room, ":").next() ?? room,
+        name: room.split(":").reverse()[0] ?? room,
         icon: "",
       }),
     );
   }
-  putStored(host, scope.withName(), scope.scope);
+  putStored(host, scope.name, scope.scope);
   ui.toast(cleaned ? "Keeping this channel's name as it is" : "Cleaning this channel's name again");
   apply();
   page();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   let redraw = answers.touched();
@@ -228,15 +221,13 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleEvent() {
   apply();
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     scope.load(host);
     apply();
     page();

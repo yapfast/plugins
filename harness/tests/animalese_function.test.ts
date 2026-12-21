@@ -1,4 +1,4 @@
-import { Builder, asString, isEmpty, mapValue, must, ok, size, test, type Fake } from "../src/helpers";
+import { Builder, asString, isEmpty, must, ok, size, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Animalese, function test with the real host's live message shape: raw Discord
@@ -15,7 +15,8 @@ async function sound(fake: Fake, parts, author, bot) {
   const view = real.message(room, real.MESSAGE, author, "Alice", parts);
   view.author.bot = bot;
   await fake.event("message_create", room, author, author === real.ME, view);
-  return mapValue(fake.called_with("audio.play").pop(), (call) => must(asString(call.sound_base64)));
+  const matchedCall = fake.called_with("audio.play").pop();
+  return matchedCall == null ? null : must(asString(matchedCall.sound_base64));
 }
 
 test("raw_text_is_babbled_as_the_original_reads_it", async () => {

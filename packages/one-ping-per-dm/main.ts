@@ -2,22 +2,19 @@ import { register, type Batch, type Event, type Hook, type NotificationPending }
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_bool as asBoolean,
-  discord_message_id as discordMessageId,
-  discord_person_id as discordPersonId,
-  discord_snowflake_ms as discordSnowflakeMs,
-  filter as filterValue,
-  get as getField,
-  insert,
-  remove,
+  asBoolean,
+  discordMessageId,
+  discordPersonId,
+  discordSnowflakeMs,
+  getField,
+  removeField,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { notification as hooksNotification } from "../../kit/hooks";
 import { Host, getStored, integerSetting, putStored } from "../../kit/host";
-import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
+import { Picker as PeoplePicker } from "../../kit/people";
 import * as ui from "../../kit/ui";
-
 export const KEPT = 300;
 export const SECTIONS = [
   ["Which DMs", ["channel_to_affect"]],
@@ -53,14 +50,14 @@ export function affected(rules: Rules, n: NotificationPending) {
 const host = new Host();
 
 /** People whose messages always ping. */
-const always = PeoplePicker.named("always")
-  .withFixed(true)
-  .withLabels(
-    Object.assign(PeopleLabels.defaults(), {
-      list: "Always ping for",
-      empty_only: "Nobody yet. Add someone here or from their menu's Always ping for this person.",
-    }),
-  );
+const always = new PeoplePicker({
+  name: "always",
+  fixed: true,
+  labels: {
+    list: "Always ping for",
+    empty_only: "Nobody yet. Add someone here or from their menu's Always ping for this person.",
+  },
+});
 
 /** The conversations that pinged and haven't been opened since, with the time (ms) of the message that did. */
 let pinged: Record<string, number> = Object.create(null);
@@ -70,7 +67,6 @@ let open = "";
 
 /** Whether the window has focus; a conversation on screen is only being read while it does. */
 let focused = true;
-
 function readRules() {
   return Object.assign(new Rules(), {
     which: host.string("channel_to_affect"),
@@ -79,16 +75,14 @@ function readRules() {
     forget_ms: Math.trunc(Math.max(integerSetting(host, "forget_after"), 0)) * 60_000,
   });
 }
-
 function page() {
   const rows = formSections(SECTIONS);
   const picker = always;
   rows.push(
     ...picker.rows("People whose messages always ping, even in a conversation that has pinged already."),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function keep() {
   const rooms = Object.keys(pinged);
   if (rooms.length > KEPT) {
@@ -103,33 +97,33 @@ function notification(n: NotificationPending) {
   const rules = readRules();
   if (!affected(rules, n) || !n.show) return "unchanged";
   if (n.room === open && focused) {
-    if (remove(pinged, n.room) != null) {
+    if (removeField(pinged, n.room) != null) {
       keep();
     }
     return "unchanged";
   }
-  const at = andThen(discordMessageId(n.message), discordSnowflakeMs) ?? 0;
-  const last = filterValue(
-    getField(pinged, n.room),
-    (last) => !(rules.forget_ms > 0 && Math.max(0, at - last) > rules.forget_ms),
-  );
+  const matchedValue = discordMessageId(n.message);
+  const at = (matchedValue == null ? undefined : discordSnowflakeMs(matchedValue)) ?? 0;
+  const matchedLast = getField(pinged, n.room);
+  const last =
+    matchedLast != null && !(rules.forget_ms > 0 && Math.max(0, at - matchedLast) > rules.forget_ms)
+      ? matchedLast
+      : undefined;
   const exempt = always.listed(discordPersonId(n.author)) || pingsAnyway(rules, n);
-  const match = filterValue(last, (item) => !exempt);
+  const match = last != null && !exempt ? last : undefined;
   if (match != null) return hooksNotification(n).keepBack();
   if (last == null) {
-    insert(pinged, n.room, at);
+    setField(pinged, n.room, at);
     keep();
   }
   return "unchanged";
 }
-
 function activate(): undefined {
   host.load(manifest);
   pinged = getStored(host, "pinged") ?? Object.create(null);
   always.load(host);
   page();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = answers.touched();
@@ -142,30 +136,27 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     const room = event.room ?? "";
-    if (remove(pinged, room) != null) {
+    if (removeField(pinged, room) != null) {
       keep();
     }
     open = room;
   }
   if (event.kind === "app_focus") {
     focused = asBoolean(getField(event.payload, "focused")) ?? true;
-    if (focused && remove(pinged, open) != null) {
+    if (focused && removeField(pinged, open) != null) {
       keep();
     }
   }
 }
-
 function handleHook(hook: Hook) {
   const n = hook.hook === "notification_pre_show" ? hook.subject.notification : undefined;
   if (n != null) {
     return notification(n);
   } else return "unchanged";
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu" && input.action === "always") {
     const target = input.target;
@@ -193,7 +184,6 @@ function handleInput(input: Input): undefined {
     }
   }
 }
-
 export class Rules {
   which = "";
   mentions = false;
@@ -202,7 +192,6 @@ export class Rules {
   /** Milliseconds after which a conversation pings again; 0 = only when opened. */
   forget_ms = 0;
 }
-
 register({
   activate,
   hook: handleHook,

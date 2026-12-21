@@ -1,18 +1,10 @@
 import { call, register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  clamp,
-  has as hasField,
-  is_finite as isFinite,
-  parse as parseInteger,
-  reason as answerReason,
-  split_whitespace as splitWhitespace,
-} from "../../kit/helpers";
+import { clamp, hasField, parseInteger, answerReason, splitWhitespace } from "../../kit/helpers";
 import { Host, getStored, integerSetting, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-import { Resolution, go_live as goLive, stop_live as stopLive } from "../../kit/voice";
-
+import { Resolution, goLive, stopLive } from "../../kit/voice";
 export const RESOLUTIONS = [
   ["480", "480p"],
   ["720", "720p"],
@@ -35,7 +27,7 @@ export function presets(text: string, max: number) {
 export function typedFps(text: string, max: number) {
   const value = parseInteger(text.trim());
   if (value == null) return;
-  if (!isFinite(value)) return;
+  if (!Number.isFinite(value)) return;
   return Math.trunc(clamp(Math.trunc(Math.round(value)), 1, Math.trunc(clamp(max, 1, 120))));
 }
 
@@ -44,7 +36,6 @@ export function streaming() {
   const answer = call("voice.state");
   return answer !== "unsupported" && "ok" in answer && answer.ok?.streaming === true;
 }
-
 const host = new Host();
 let dialog = false;
 let currentResolution = "";
@@ -52,21 +43,16 @@ let currentFps = 0;
 
 /** A Go live on its way: Yapfast hasn't answered the share (or the stop before it) yet, as when it asks the person first. A second click waits. */
 let starting = false;
-
 function maxFps() {
   return Math.trunc(clamp(integerSetting(host, "max_fps"), 1, 120));
 }
 
 /** The resolutions the settings offer; never none. */
 function getOffered() {
-  const shown = RESOLUTIONS.filter((item) => {
-    const value = item[0];
-    return host.boolean(`show_${value}`);
-  });
+  const shown = RESOLUTIONS.filter(([value]) => host.boolean(`show_${value}`));
   if (shown.length === 0) return RESOLUTIONS;
   return shown;
 }
-
 function startPick() {
   const remembered = host.boolean("remember") ? getStored(host, "last") : undefined;
   const [resolution, fps] = remembered ?? [
@@ -75,42 +61,31 @@ function startPick() {
   ];
   currentFps = clamp(fps, 1, maxFps());
   currentResolution = Resolution.parse(resolution) != null ? resolution : "1080";
-  if (
-    !getOffered().some((item) => {
-      const value = item[0];
-      return value === currentResolution;
-    })
-  ) {
+  if (!getOffered().some(([value]) => value === currentResolution)) {
     currentResolution = getOffered()[0][0];
   }
 }
-
 function draw() {
-  const button = ui.tree([ui.row([ui.icon_button("open", "sparkles", "Stream quality")])]);
+  const button = ui.tree([ui.row([ui.iconButton("open", "sparkles", "Stream quality")])]);
   const selectedButton = host.string("button");
   if (selectedButton === "panel") {
-    ui.set_slot("voice.panel", button);
-    ui.clear_slot("call.actions");
+    ui.setSlot("voice.panel", button);
+    ui.clearSlot("call.actions");
   } else if (selectedButton === "call") {
-    ui.set_slot("call.actions", button);
-    ui.clear_slot("voice.panel");
+    ui.setSlot("call.actions", button);
+    ui.clearSlot("voice.panel");
   } else {
-    ui.clear_slot("voice.panel");
-    ui.clear_slot("call.actions");
+    ui.clearSlot("voice.panel");
+    ui.clearSlot("call.actions");
   }
   if (dialog) {
     drawDialog();
   }
 }
-
 function drawDialog() {
   const offered = getOffered();
   const labels = offered.map((item) => item[1]);
-  const current =
-    offered.find((item) => {
-      const value = item[0];
-      return value === currentResolution;
-    })?.[1] ?? "";
+  const current = offered.find(([value]) => value === currentResolution)?.[1] ?? "";
   const max = maxFps();
   const rows = [
     ui.row([ui.title("Stream quality")]),
@@ -151,21 +126,19 @@ function drawDialog() {
       ]),
     );
   }
-  rows.push(ui.end_buttons([ui.primary("golive", nextStreaming ? "Restart live" : "Go live")]));
+  rows.push(ui.endButtons([ui.primary("golive", nextStreaming ? "Restart live" : "Go live")]));
   ui.dialog(ui.tree(rows));
 }
-
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Frame rate", [form(["max_fps", "fps_presets"])]);
   rows.push(
     ...ui.group("Resolutions", [form(["show_480", "show_720", "show_1080", "show_1440", "show_source"])]),
   );
   rows.push(...ui.group("Starting pick", [form(["default_resolution", "default_fps", "remember"])]));
   rows.push(...ui.group("Button", [form(["button"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function live() {
   if (starting || Resolution.parse(currentResolution) == null) return;
   if (streaming()) {
@@ -178,7 +151,6 @@ function live() {
   }
   start();
 }
-
 function start() {
   const resolution = Resolution.parse(currentResolution);
   if (resolution == null) {
@@ -211,23 +183,19 @@ function wentLive(answer: Answer) {
       putStored(host, "last", [currentResolution, currentFps]);
     }
     dialog = false;
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
   } else if (hasField(answer, "denied") || hasField(answer, "error")) {
     const reason = answerReason(answer);
     ui.toast(`Couldn't go live: ${reason}`);
   }
 }
-
 function widget(id: string, value: string) {
   if (id === "open") {
     startPick();
     dialog = true;
     drawDialog();
   } else if (id === "resolution") {
-    const match = getOffered().find((item) => {
-      const label = item[1];
-      return label === value;
-    });
+    const match = getOffered().find(([, label]) => label === value);
     if (match != null) {
       const entry = match[0];
       currentResolution = entry;
@@ -241,14 +209,13 @@ function widget(id: string, value: string) {
   } else if (id === "golive") {
     live();
   } else if (id === "preset") {
-    const fps = parseInteger(splitWhitespace(value).next() ?? "");
+    const fps = parseInteger(splitWhitespace(value)[0] ?? "");
     if (fps != null) {
       currentFps = clamp(fps, 1, maxFps());
       drawDialog();
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -262,11 +229,10 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     draw();
   },
   input(input: Input) {

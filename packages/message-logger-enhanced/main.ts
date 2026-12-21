@@ -12,44 +12,35 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
+  readJson,
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
+  asArray,
+  asInteger,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
   clamp,
-  clipboard_write as clipboardWrite,
+  clipboardWrite,
   clone,
-  cmp,
-  failed,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
+  compare,
+  isFailure,
+  getField,
+  hasField,
   hydrate,
-  insert,
-  integer,
   isMessage,
-  is_some_and as matchesValue,
-  json_from_slice as jsonFromSlice,
-  json_to_string as jsonToString,
-  map as mapOptional,
-  map_or as mapOr,
-  ok as success,
-  parse as parseInteger,
-  partition_point as partitionPoint,
-  reason as answerReason,
-  remove,
-  retain,
-  rsplit_once as rsplitOnce,
-  sort_by_key as sortByKey,
-  split as splitText,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  to_string as stringify,
-  trim_start_matches as trimStartMatches,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  splitLast as rsplitOnce,
+  sortBy as sortByKey,
+  splitOnce,
+  stripPrefix,
+  stringify,
+  trimStartMatches,
   truncate,
+  setField,
+  removeValue,
+  addUnique,
 } from "../../kit/helpers";
 import { diff, row as diffRow } from "./diff";
 import { formSections } from "../../kit/form";
@@ -60,11 +51,10 @@ import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people
 import { type Subject, Muted, shouldIgnore } from "./rules";
 import { Named, Labels as ScopeLabels, Picker as ScopePicker } from "../../kit/scope";
 import { Splitter } from "./split";
-import { is_dm, room_parts, server_id } from "../../kit/text";
+import { isDm, roomParts, serverId } from "../../kit/text";
 import { localText } from "./time";
 import * as ui from "../../kit/ui";
 import { View, confirm, draw, history as viewHistory, messageId, nodes } from "./view";
-
 export const SEEN_MAX = 5000;
 export const MOST_KEPT = 5000;
 export const LOG_BYTES = 8 << 20;
@@ -138,7 +128,6 @@ function byteLength(text: string) {
   }
   return bytes;
 }
-
 export function exportParts(log: Rec[]) {
   const wrapper = byteLength(closeFile(""));
   let bytes = wrapper;
@@ -162,7 +151,6 @@ export function exportParts(log: Rec[]) {
   parts.push([closeFile(body), count]);
   return parts;
 }
-
 export function closeFile(records: string) {
   return `{\n  \"messages\": [\n${records}\n  ]\n}`;
 }
@@ -185,12 +173,10 @@ export function saidOfRec(rec: Rec) {
     strict: false,
   };
 }
-
 export class RoomInfo {
   name = "";
   dm = false;
 }
-
 export class Reading {
   body = 0;
   offset = 0;
@@ -198,7 +184,6 @@ export class Reading {
   found: Rec[] = [];
   skipped = 0;
 }
-
 const scopeLabels = Object.assign(new ScopeLabels(), {
   mode: "",
   except: "",
@@ -208,9 +193,8 @@ const scopeLabels = Object.assign(new ScopeLabels(), {
   empty_except: "None yet.",
   empty_only: "None yet.",
 });
-
 const peopleLabels = () =>
-  Object.assign(PeopleLabels.defaults(), {
+  Object.assign(new PeopleLabels(), {
     mode: "",
     list: "Users",
     add: "Add a user",
@@ -218,7 +202,6 @@ const peopleLabels = () =>
     empty_except: "None yet.",
     empty_only: "None yet.",
   });
-
 const host = new Host();
 
 /** The log, oldest first, read in `activate` (`undefined` while it could not be read). */
@@ -242,22 +225,43 @@ const opened: string[] = [];
 /** People seen writing, offered to the people pickers. */
 const peopleSeen: Record<string, [string, string]> = Object.create(null);
 const fed: string[] = [];
-const whiteScope = ScopePicker.named("white_scope").withLabels(clone(scopeLabels)).withFixed(true);
-const blackScope = ScopePicker.named("black_scope").withLabels(scopeLabels).withFixed(false);
-const whitePeople = PeoplePicker.named("white_people").withLabels(peopleLabels()).withFixed(true);
-const blackPeople = PeoplePicker.named("black_people").withLabels(peopleLabels()).withFixed(false);
+const whiteScope = new ScopePicker({
+  name: "white_scope",
+  labels: clone(scopeLabels),
+  fixed: true,
+});
+const blackScope = new ScopePicker({
+  name: "black_scope",
+  labels: scopeLabels,
+  fixed: false,
+});
+const whitePeople = new PeoplePicker({
+  name: "white_people",
+  labels: peopleLabels(),
+  fixed: true,
+});
+const blackPeople = new PeoplePicker({
+  name: "black_people",
+  labels: peopleLabels(),
+  fixed: false,
+});
 let tab = "Deleted";
 let currentFilter = "";
 let offset = 0;
 let selected: string | undefined = undefined;
 let currentDrawn: string[] = [];
 let windowOpen = false;
-
 type ClearTarget =
   | "All"
   | "Page"
-  | { variant: "Visible"; data: string[] }
-  | { variant: "Room"; data: string };
+  | {
+      variant: "Visible";
+      data: string[];
+    }
+  | {
+      variant: "Room";
+      data: string;
+    };
 let clearing: ClearTarget | undefined;
 
 /** Rows left out of view for good or until a restart, by message id. */
@@ -276,19 +280,15 @@ const hiding: string[] = [];
 let offsetMinutes = 0;
 let lastCleanup = 0;
 let currentReading: Reading | undefined = undefined;
-
 function enabled(key: string) {
   return host.boolean(key);
 }
-
 function withLog() {
   return currentLog ?? [];
 }
-
 function logMut() {
   return (currentLog ??= []);
 }
-
 function find(id: string) {
   const index = withLog().findIndex((rec) => rec.id === id);
   if (index >= 0) return index;
@@ -302,7 +302,7 @@ function loadLog() {
   for (let index = 0; index < count; index++) {
     const piece = getStored(host, `logs.${index}`);
     if (!Array.isArray(piece)) return;
-    written.push(jsonToString(piece) ?? "");
+    written.push(JSON.stringify(piece) ?? "");
     log.push(
       ...piece.map((r: Rec) =>
         hydrate(new Rec(), {
@@ -355,14 +355,16 @@ function flush() {
   saveDue = false;
   const nextLog = currentLog;
   if (nextLog == null) return;
-  const sizes = nextLog.map((rec) => mapOr(jsonToString(rec), 0, (text) => byteLength(text) + 1));
+  const sizes = nextLog.map((rec) => {
+    const matchedText = JSON.stringify(rec);
+    return matchedText == null ? 0 : byteLength(matchedText) + 1;
+  });
   const dropped = [];
   while (sizes.reduce((total, value) => total + value, 0) > LOG_BYTES && nextLog.length > 1) {
     const cut = Math.max(Math.trunc(nextLog.length / 10), 1);
     dropped.push(...nextLog.splice(0, cut));
     sizes.splice(0, cut);
   }
-
   for (const rec of dropped) {
     forgetFiles(rec);
   }
@@ -380,7 +382,7 @@ function flush() {
   }
   for (const [index, [from, to]] of pieces.entries()) {
     const piece = nextLog.slice(from, to);
-    const text = jsonToString(piece) ?? "";
+    const text = JSON.stringify(piece) ?? "";
     if (written[index] !== text) {
       putStored(host, `logs.${index}`, piece);
       if (index < written.length) {
@@ -394,7 +396,7 @@ function flush() {
     removeStored(host, `logs.${index}`);
   }
   truncate(written, pieces.length);
-  putStored(host, "logs.n", integer(pieces.length));
+  putStored(host, "logs.n", Math.trunc(pieces.length));
 }
 
 /** How many records the log keeps: Message Limit, 0 being as many as fit. */
@@ -411,8 +413,9 @@ function upsert(rec: Rec) {
   if (at >= 0) {
     log[at] = rec;
   } else {
-    const at = partitionPoint(log, (old: Rec) => old.at <= rec.at);
-    log.splice(at, 0, rec);
+    const at = log.findIndex((old) => old.at > rec.at);
+    if (at < 0) log.push(rec);
+    else log.splice(at, 0, rec);
   }
 }
 
@@ -424,7 +427,7 @@ function trimAndSave(now: number) {
     const cutoff = Math.max(0, now - minutes * 60_000);
     const preserve = enabled("preserve_current_channel") ? current : undefined;
     const gone: Rec[] = [];
-    retain(logMut(), (rec) => {
+    filterInPlace(logMut(), (rec) => {
       const old = rec.server() != null && rec.at < cutoff && preserve !== rec.room;
       if (old) {
         gone.push(rec);
@@ -454,13 +457,9 @@ function forgetFiles(rec: Rec) {
   for (const key of keys) {
     removeStored(host, key);
   }
-  retain(index, (item) => {
-    const key = item[0];
-    return !keys.includes(key);
-  });
+  filterInPlace(index, ([key]) => !keys.includes(key));
   putStored(host, "files", index);
 }
-
 function getRules() {
   const ids = (scope: ScopePicker, people: PeoplePicker) => ({
     servers: scope.scope.servers.map((named) => named.id),
@@ -515,7 +514,8 @@ function serversAnswered(answer: Answer) {
       const name = serverName;
       serverNames[id] = name;
     }
-    const iconUrl = filterValue(asString(server?.icon), (icon) => icon.startsWith("https://"));
+    const matchedIcon = asString(server?.icon);
+    const iconUrl = matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined;
     if (iconUrl != null) {
       const icon = iconUrl;
       serverIcons[id] = icon;
@@ -548,16 +548,12 @@ function serverLabel(id: string) {
   }
   const channels = [];
   for (const [room, info] of Object.entries(currentRooms)) {
-    if (
-      matchesValue(room_parts(room), (nextItem) => {
-        const server = nextItem[0];
-        return server === id;
-      })
-    ) {
+    const matchedNextItem = roomParts(room);
+    if (matchedNextItem != null && matchedNextItem[0] === id) {
       channels.push(info);
     }
   }
-  channels.sort((a, b) => cmp(a.name, b.name));
+  channels.sort((a, b) => compare(a.name, b.name));
   const first = channels[0];
   if (first != null) {
     return `Server with #${first.name}`;
@@ -583,7 +579,6 @@ function loadRooms() {
     };
   }
 }
-
 function roomLabel(room: string) {
   const info = currentRooms[room];
   return info?.dm ? info.name + "'s DMs" : (info?.name ?? "");
@@ -592,21 +587,19 @@ function roomLabel(room: string) {
 /** Where a message was, as Enhanced's Show Where Message Is From says it. */
 function placeOf(rec: Rec) {
   const info = currentRooms[rec.room];
-  if (info == null)
-    return (
-      mapOptional(
-        andThen(rec.server(), (server) => serverNames[server]),
-        (server) => `From ${server}`,
-      ) ?? ""
-    );
+  if (info == null) {
+    const id = rec.server();
+    const server = id == null ? undefined : serverNames[id];
+    return server == null ? "" : `From ${server}`;
+  }
   if (info.dm) return `From ${info.name}'s DMs`;
-  const resolved = andThen(rec.server(), (server) => serverNames[server]);
+  const matchedServer = rec.server();
+  const resolved = matchedServer == null ? undefined : serverNames[matchedServer];
   if (resolved != null) {
     const server = resolved;
     return `From #${info.name} in ${server}`;
   } else return `From #${info.name}`;
 }
-
 function clockOffset() {
   const reply = host.ask("app.locale", {}, "locale");
   if (reply != null && hasField(reply, "ok")) {
@@ -614,7 +607,6 @@ function clockOffset() {
     offsetMinutes = asInteger(getField(locale, "utc_offset_minutes")) ?? 0;
   }
 }
-
 function remember(id: string, said: Said) {
   if (
     said.author.length !== 0 &&
@@ -630,7 +622,7 @@ function remember(id: string, said: Said) {
   } else {
     nextLimit = Math.min(limit, SEEN_MAX);
   }
-  if (insert(seen, id, said) == null) {
+  if (setField(seen, id, said) == null) {
     order.push(id);
   }
   while (order.length > nextLimit) {
@@ -643,7 +635,7 @@ function remember(id: string, said: Said) {
 
 /** Whether a message is remembered, and whether by Enhanced's own cache (a DM, a whitelisted id, or the setting) rather than because its conversation is one Yapfast has open. */
 function cacheClass(said: Said) {
-  const [server] = room_parts(said.room) ?? ["", ""];
+  const [server] = roomParts(said.room) ?? ["", ""];
   const nextServer = server === "@me" ? "" : server;
   const on = (
     list: {
@@ -655,10 +647,9 @@ function cacheClass(said: Said) {
     whitePeople.listed(said.author) ||
     on(whiteScope.scope.channels, said.room) ||
     on(whiteScope.scope.servers, nextServer);
-  if (is_dm(said.room) || enabled("cache_messages_from_servers") || whitelisted) return true;
+  if (isDm(said.room) || enabled("cache_messages_from_servers") || whitelisted) return true;
   if (current === said.room || opened.includes(said.room)) return false;
 }
-
 function handleCreate(message: MessageView) {
   const said = Said.of(message);
   const strict = cacheClass(said);
@@ -667,13 +658,13 @@ function handleCreate(message: MessageView) {
     remember(message.id, said);
   }
 }
-
 function handleUpdate(event: Event, message: MessageView) {
   const id = message.id;
   const now = Said.of(message);
   const known = clone(seen[id]);
-  const record = mapOptional(find(id), (at) => clone(withLog()[at]));
-  const before = clone(known) ?? mapOptional(record, saidOfRec);
+  const matchedAt = find(id);
+  const record = matchedAt == null ? undefined : clone(withLog()[matchedAt]);
+  const before = clone(known) ?? (record == null ? undefined : saidOfRec(record));
   if (before == null) {
     const strict = cacheClass(now);
     if (strict != null) {
@@ -721,19 +712,19 @@ function handleUpdate(event: Event, message: MessageView) {
   trimAndSave(at);
   redecorate();
 }
-
 function handleDelete(event: Event<"message_delete">) {
   if (!("id" in event.payload)) return;
   const { id, message } = event.payload;
   const loaded = message ? Said.of(message) : undefined;
   const fromCache = loaded == null;
-  const record = mapOptional(find(id), (at) => clone(withLog()[at]));
-  const strict = matchesValue(seen[id], (said) => said.strict);
-  const said = loaded ?? clone(seen[id]) ?? mapOptional(record, saidOfRec);
+  const matchedAt2 = find(id);
+  const record = matchedAt2 == null ? undefined : clone(withLog()[matchedAt2]);
+  const strict = seen[id]?.strict ?? false;
+  const said = loaded ?? clone(seen[id]) ?? (record == null ? undefined : saidOfRec(record));
   delete seen[id];
   if (said == null) return;
   said.strict = strict;
-  if (remove(hiding, id)) {
+  if (removeValue(hiding, id)) {
     if (!hidden.includes(id)) hidden.push(id);
     redecorate();
     return;
@@ -787,7 +778,6 @@ function handleDelete(event: Event<"message_delete">) {
     drawLog();
   }
 }
-
 function keepFiles(id: string, said: Said, rec: Rec) {
   const most = Math.trunc(clamp(integerSetting(host, "attachment_size_limit_kb"), 1, 700)) * 1024;
   const wanted = host
@@ -797,11 +787,7 @@ function keepFiles(id: string, said: Said, rec: Rec) {
     .filter((ext) => (ext?.length ?? 0) > 0);
   const index: [string, number][] = getStored(host, "files") ?? [];
   for (const [number, file] of said.files.entries()) {
-    const ext =
-      mapOptional(rsplitOnce(file.name, "."), (nextItem) => {
-        const ext = nextItem[1];
-        return ext.toLowerCase();
-      }) ?? "";
+    const ext = rsplitOnce(file.name, ".")?.[1].toLowerCase() ?? "";
     if ((wanted.length !== 0 && !wanted.includes(ext)) || file.bytes > most || !file.media?.length) continue;
     const reply = host.ask(
       "media.get",
@@ -833,24 +819,22 @@ function keepFiles(id: string, said: Said, rec: Rec) {
     removeStored(host, old);
     for (const other of logMut()) {
       for (const file of other.files) {
-        if (file.kept === asString(old)) {
+        if (file.kept === old) {
           file.kept = undefined;
         }
       }
     }
     for (const file of rec.files) {
-      if (file.kept === asString(old)) {
+      if (file.kept === old) {
         file.kept = undefined;
       }
     }
   }
   putStored(host, "files", index);
 }
-
 function pageSize() {
   return Math.trunc(clamp(integerSetting(host, "messages_to_display_at_once"), 1, 1000));
 }
-
 function openLog(filter: string) {
   currentFilter = filter;
   tab = "Deleted";
@@ -861,7 +845,6 @@ function openLog(filter: string) {
   clockOffset();
   drawLog();
 }
-
 function drawLog() {
   let drawn;
   const places = Object.assign(new Places(), {
@@ -869,11 +852,7 @@ function drawLog() {
     servers: serverNames,
   });
   const place = (rec: Rec) => placeOf(rec);
-  const avatar = (person: string) =>
-    mapOptional(peopleSeen[person], (item) => {
-      const avatar = item[1];
-      return avatar;
-    }) ?? "";
+  const avatar = (person: string) => peopleSeen[person]?.[1] ?? "";
   const view = Object.assign(new View(), {
     tab,
     filter: currentFilter,
@@ -891,7 +870,6 @@ function drawLog() {
   currentDrawn = drawn.ids;
   ui.dialog(drawn.tree);
 }
-
 function recAt(row: string) {
   const index = parseInteger(row);
   if (index == null) return;
@@ -903,7 +881,7 @@ function recAt(row: string) {
 /** Removes the records `gone` says, and the pictures kept for them. */
 function removeWhere(gone: (value: Rec) => boolean) {
   const taken: Rec[] = [];
-  retain(logMut(), (rec) => {
+  filterInPlace(logMut(), (rec) => {
     const go = gone(rec);
     if (go) {
       taken.push(rec);
@@ -912,7 +890,7 @@ function removeWhere(gone: (value: Rec) => boolean) {
   });
   const count = taken.length;
   for (const rec of taken) {
-    remove(hidden, rec.id);
+    removeValue(hidden, rec.id);
     forgetFiles(rec);
   }
   if (count > 0) {
@@ -920,7 +898,6 @@ function removeWhere(gone: (value: Rec) => boolean) {
   }
   return count;
 }
-
 function clearAll() {
   const keys = getStored(host, "files") ?? [];
   for (const item of keys) {
@@ -938,7 +915,6 @@ function clearAll() {
   hidden = [];
   cleared = [];
 }
-
 function askClear(what: ClearTarget) {
   let body;
   if (typeof what === "object" && what.variant === "Visible") {
@@ -956,7 +932,6 @@ function askClear(what: ClearTarget) {
   clearing = what;
   ui.dialog(confirm(body ?? ""));
 }
-
 function clearConfirmed() {
   const what = clearing;
   clearing = undefined;
@@ -973,18 +948,17 @@ function clearConfirmed() {
   } else if (what === "Page") {
     clearAll();
     redecorate();
-    ui.clear_slot("dialog");
-    ui.toast_icon("Cleared message log database and cache.", "trash");
+    ui.clearSlot("dialog");
+    ui.toastIcon("Cleared message log database and cache.", "trash");
   } else if (what?.variant === "Room") {
     const room = what.data;
     const count = removeWhere((rec) => rec.room === room);
     redecorate();
-    ui.clear_slot("dialog");
-    ui.toast_icon(`Cleared ${count} logs`, "trash");
+    ui.clearSlot("dialog");
+    ui.toastIcon(`Cleared ${count} logs`, "trash");
   }
   banner();
 }
-
 function windowInput(id: string, value: string) {
   if (id === "tab") {
     tab = Status.of_tab(value);
@@ -1018,7 +992,7 @@ function windowInput(id: string, value: string) {
     const previous = clearing;
     clearing = undefined;
     if (previous === "Page" || (typeof previous === "object" && previous?.variant === "Room")) {
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
     } else {
       drawLog();
     }
@@ -1028,7 +1002,7 @@ function windowInput(id: string, value: string) {
     if (row != null) {
       const rec = recAt(row);
       if (rec == null) return;
-      selected = selected === asString(rec.id) ? undefined : rec.id;
+      selected = selected === rec.id ? undefined : rec.id;
     } else {
       const rest = stripPrefix(id, "save.");
       if (rest != null) return saveFile(rest);
@@ -1045,15 +1019,14 @@ function windowInput(id: string, value: string) {
   }
   drawLog();
 }
-
 function saveFile(rest: string) {
-  const parts = splitText(rest, ".");
-  const entry = [parts.next(), parseInteger(parts.next() ?? "")] as const;
+  const parts = rest.split(".");
+  const entry = [parts[0], parseInteger(parts[1] ?? "")] as const;
   if (!(entry[0] != null && entry[1] != null)) return;
   const [row, number] = entry;
   const rec = recAt(row);
   if (rec == null) return;
-  const key = getField(rec.files, number)?.kept;
+  const key = rec.files[number]?.kept;
   if (key == null) return;
   {
     const file = getStored(host, key);
@@ -1085,13 +1058,13 @@ function act(rest: string, value: string) {
     if (reply != null && (hasField(reply, "denied") || hasField(reply, "error"))) {
       ui.toast("Couldn't jump to that message");
     } else {
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
     }
     windowOpen = false;
   } else if (what === "profile") {
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
     windowOpen = false;
-    ui.open_profile(rec.author, rec.server());
+    ui.openProfile(rec.author, rec.server());
   } else if (what === "copy") {
     let text;
     if (value === "Content") {
@@ -1109,9 +1082,9 @@ function act(rest: string, value: string) {
     }
     if (!text?.length) return ui.toast("Nothing to copy");
     const copied = clipboardWrite(text);
-    if (!failed(copied)) {
-      ui.toast_icon("Copied to clipboard", "check");
-    } else if (failed(copied)) {
+    if (!isFailure(copied)) {
+      ui.toastIcon("Copied to clipboard", "check");
+    } else if (isFailure(copied)) {
       ui.toast("Couldn't copy that");
     }
   } else if (what === "delete") {
@@ -1125,7 +1098,6 @@ function act(rest: string, value: string) {
 function partName(index: number, count: number, extension: string) {
   return "message-logger-logs-idb" + (count > 1 ? "-" + (index + 1) : "") + "." + extension;
 }
-
 function saveParts(): [[string, number][], string] {
   if (host.string("export_format") === "text") {
     const parts: [string, number][] = [];
@@ -1152,7 +1124,6 @@ function saveParts(): [[string, number][], string] {
     return [exportParts(withLog()), "json"];
   }
 }
-
 function exportLogs() {
   clockOffset();
   if (withLog().length === 0) return ui.toast("There are no logs to export");
@@ -1173,7 +1144,7 @@ function exportLogs() {
     const index = item[0];
     const count = item[1][1];
     return ui.row([
-      ui.list_row("", `Part ${index + 1} of ${parts.length}`, `${count} logs`, false, [
+      ui.listRow("", `Part ${index + 1} of ${parts.length}`, `${count} logs`, false, [
         ui.secondary(`export.part.${index}`, "Save"),
       ]),
     ]);
@@ -1189,12 +1160,11 @@ function exportLogs() {
   all.push(...rows);
   ui.dialog(ui.tree(all));
 }
-
 function savePart(part: string) {
   const index = parseInteger(part);
   if (index == null) return;
   const [parts, ext] = saveParts();
-  const stored = getField(parts, index);
+  const stored = parts[index];
   if (stored == null) return;
   const [text, count] = stored;
   host.ask(
@@ -1206,7 +1176,6 @@ function savePart(part: string) {
     `export.saved.${count}`,
   );
 }
-
 function startImport() {
   const answer = host.ask(
     "files.open",
@@ -1220,7 +1189,6 @@ function startImport() {
     importReply("import.opened", answer);
   }
 }
-
 function importReply(tag: string, answer: Answer) {
   let entry;
   if (hasField(answer, "ok")) {
@@ -1290,9 +1258,10 @@ function importChunk(value: Json) {
   if (nextReading == null) return false;
   const piece = base64Decode(getField(value, "data_base64"));
   if (!piece) return false;
-  nextReading.offset += integer(piece.length);
+  nextReading.offset += Math.trunc(piece.length);
   for (const text of nextReading.splitter.feed(piece)) {
-    const rec = andThen(success(jsonFromSlice(text)), (entry) => fromEquicord(entry));
+    const matchedEntry = readJson(text);
+    const rec = matchedEntry == null ? undefined : fromEquicord(matchedEntry);
     if (rec != null) {
       nextReading.found.push(rec);
     } else {
@@ -1310,7 +1279,6 @@ function importChunk(value: Json) {
   }
   return true;
 }
-
 function finishImport() {
   const reading = currentReading;
   currentReading = undefined;
@@ -1327,18 +1295,17 @@ function finishImport() {
   }
   const ids: string[] = [];
   const before = withLog().length;
-  retain(logMut(), (rec) => insert(ids, rec.id));
+  filterInPlace(logMut(), (rec) => addUnique(ids, rec.id));
   added -= before - withLog().length;
-  logMut().sort((a, b) => cmp(a.at, b.at) || cmp(a.id, b.id));
+  logMut().sort((a, b) => compare(a.at, b.at) || compare(a.id, b.id));
   if (added === 0) return ui.toast("No messages found in log file");
   trimAndSave(0);
   redecorate();
-  ui.toast_icon(`Successfully imported ${added} logs`, "check");
+  ui.toastIcon(`Successfully imported ${added} logs`, "check");
   if (windowOpen) {
     drawLog();
   }
 }
-
 function feedPeople() {
   for (const [id, [name, avatar]] of Object.entries(peopleSeen)) {
     if (fed.includes(id)) continue;
@@ -1347,7 +1314,6 @@ function feedPeople() {
     fed.push(id);
   }
 }
-
 function refreshPickers() {
   feedPeople();
   whiteScope.refresh(host);
@@ -1355,7 +1321,6 @@ function refreshPickers() {
   whitePeople.refresh(host);
   blackPeople.refresh(host);
 }
-
 function drawPage() {
   const list = (title: string, note: string, groups: Row[][]) => {
     const rows = [ui.row([ui.caption(title)]), ui.row([ui.muted(note)])];
@@ -1389,7 +1354,7 @@ function drawPage() {
     rows.push(...formSections([SECTIONS[2], SECTIONS[3]]));
     rows.push(ui.row([ui.caption("Logs")]));
     rows.push(
-      ui.end_buttons([
+      ui.endButtons([
         ui.secondary("export", "Export logs"),
         ui.secondary("import", "Import logs"),
         ui.danger("clear", "Clear logs"),
@@ -1417,9 +1382,8 @@ function drawPage() {
     );
     rows = build(white, black);
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function pageInput(id: string, value: string) {
   if (id === "#opened") {
     refreshPickers();
@@ -1463,19 +1427,19 @@ function applyLook() {
 
 /** Collapse Deleted: a strip over the conversation says how many deleted messages are folded away, and opens them. */
 function banner() {
-  const room = filterValue(current, (item) => enabled("collapse_deleted"));
-  if (room == null) return ui.clear_slot("banner");
+  const room = current != null && enabled("collapse_deleted") ? current : undefined;
+  if (room == null) return ui.clearSlot("banner");
   const count = withLog().filter(
     (rec) => rec.room === room && rec.status !== "Edited" && !hidden.includes(rec.id),
   ).length;
-  if (count === 0) return ui.clear_slot("banner");
+  if (count === 0) return ui.clearSlot("banner");
   const open = expanded.includes(room);
   const words = `${count} deleted message${count === 1 ? "" : "s"} ${open ? "shown" : "collapsed"}`;
-  ui.set_slot(
+  ui.setSlot(
     "banner",
     ui.tree([
       ui.row([
-        ui.with_icon(ui.text(words), "trash"),
+        ui.withIcon(ui.text(words), "trash"),
         ui.small(ui.secondary("banner.toggle", open ? "Hide" : "Show")),
         ui.small(ui.ghost("banner.logs", "Open logs")),
       ]),
@@ -1518,8 +1482,7 @@ function messageInfo(target: string) {
     "message",
   );
   if (!(reply != null && hasField(reply, "ok"))) return;
-  const found = reply.ok;
-  const message = success(found);
+  const message = reply.ok;
   if (!isMessage(message)) return;
   const said = Said.of(message);
   return {
@@ -1545,7 +1508,7 @@ function namedFor(kind: string, id: string, who: Msg | undefined) {
     };
   if (kind === "Channel") {
     const info = currentRooms[id];
-    const [server] = room_parts(id) ?? ["", ""];
+    const [server] = roomParts(id) ?? ["", ""];
     let nextName;
     if (info != null && info.dm) {
       nextName = info.name;
@@ -1608,13 +1571,13 @@ function toggleList(white: boolean, kind: string, id: string, who: Msg | undefin
       return scope.scope.channels;
     }
     if (listed) {
-      retain(pick(kind, targetScope), (entry) => entry.id !== id);
+      filterInPlace(pick(kind, targetScope), (entry) => entry.id !== id);
     } else {
-      retain(pick(kind, otherScope), (entry) => entry.id !== id);
+      filterInPlace(pick(kind, otherScope), (entry) => entry.id !== id);
       pick(kind, targetScope).push(new Named(id, named?.name ?? id, named?.icon));
     }
-    putStored(host, targetScope.withName(), targetScope.scope);
-    putStored(host, otherScope.withName(), otherScope.scope);
+    putStored(host, targetScope.name, targetScope.scope);
+    putStored(host, otherScope.name, otherScope.scope);
   }
   const list = white ? "whitelist" : "blacklist";
   const opposite = white ? "blacklist" : "whitelist";
@@ -1629,7 +1592,6 @@ function toggleList(white: boolean, kind: string, id: string, who: Msg | undefin
   ui.toast(words);
   drawPage();
 }
-
 function removeMessage(target: string, permanent: boolean) {
   const at = find(target);
   if (at == null) return ui.toast("Nothing was logged for that message");
@@ -1673,7 +1635,7 @@ function hideFromLoggers(target: string) {
       (hasField(edited, "denied") || hasField(edited, "error") || edited === "unsupported")
     )
   ) {
-    remove(hiding, msg.id);
+    removeValue(hiding, msg.id);
     return ui.toast("Couldn't change the message, so it was left alone");
   }
   const deleted = host.ask(
@@ -1690,17 +1652,22 @@ function hideFromLoggers(target: string) {
       (hasField(deleted, "denied") || hasField(deleted, "error") || deleted === "unsupported")
     )
   ) {
-    remove(hiding, msg.id);
+    removeValue(hiding, msg.id);
     ui.toast("Couldn't delete the message");
   }
 }
-
 function menu(action: string, target: string) {
   if (action === "open-logs") {
     openLog("");
   } else if (action === "history") {
-    const versions = mapOptional(find(target), (at) => withLog()[at].edits.map((edit) => edit.body)) ?? [];
-    const now = seen[target]?.body ?? mapOptional(find(target), (at) => withLog()[at].body);
+    const matchedAt3 = find(target);
+    const versions =
+      (matchedAt3 == null ? undefined : withLog()[matchedAt3].edits.map((edit) => edit.body)) ?? [];
+    let now = seen[target]?.body;
+    if (now == null) {
+      const at = find(target);
+      if (at != null) now = withLog()[at].body;
+    }
     ui.dialog(viewHistory(versions, now));
   } else if (action === "m_remove_temp") {
     removeMessage(target, false);
@@ -1743,11 +1710,11 @@ function menu(action: string, target: string) {
       data: target,
     });
   } else if (action === "s_open") {
-    openLog(`server:${server_id(target)}`);
+    openLog(`server:${serverId(target)}`);
   } else if (action === "s_black") {
-    toggleList(false, "Server", server_id(target), undefined);
+    toggleList(false, "Server", serverId(target), undefined);
   } else if (action === "s_white") {
-    toggleList(true, "Server", server_id(target), undefined);
+    toggleList(true, "Server", serverId(target), undefined);
   } else if (action === "u_open") {
     openLog(`user:${target}`);
   } else if (action === "u_black") {
@@ -1791,44 +1758,41 @@ function editsDecoration(rec: Rec, now: string) {
   if (mode === "line") {
     const last = versions.at(-1);
     if (last == null) return;
-    return Decoration.annotation(`Before the edit: ${last}`, "muted").intoAnswer();
+    return Decoration.annotation(`Before the edit: ${last}`, "muted").toAnswer();
   } else if (mode === "card") {
     const rows = [ui.row([ui.caption("Earlier versions")])];
     rows.push(...lines(versions));
-    return Decoration.card(ui.tree(rows)).intoAnswer();
+    return Decoration.card(ui.tree(rows)).toAnswer();
   } else {
-    return Decoration.card(ui.tree(lines(versions))).intoAnswer();
+    return Decoration.card(ui.tree(lines(versions))).toAnswer();
   }
 }
-
 function decorate(request: DecorateRequest) {
   const id = request.message;
   if (hidden.includes(id))
     return Object.assign(new Decoration(), {
       hide: true,
-    }).intoAnswer();
+    }).toAnswer();
   const at = find(id);
   if (at == null) return;
   const rec = withLog()[at];
   if (rec.status !== "Edited" && enabled("collapse_deleted") && !expanded.includes(rec.room))
     return Object.assign(new Decoration(), {
       hide: true,
-    }).intoAnswer();
+    }).toAnswer();
   if (cleared.includes(id)) return;
   return editsDecoration(rec, request.body);
 }
-
 function handleTimer(tag: string) {
   if (tag === "save") {
     flush();
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
   for (const [tag, answer] of answers.replies) {
-    const selectedTag = asString(tag);
+    const selectedTag = tag;
     if (selectedTag === "servers") {
       redraw = serversAnswered(answer) || redraw;
     } else if (selectedTag === "import.opened" || selectedTag === "import.read") {
@@ -1852,7 +1816,7 @@ function handleResults(ctx: Batch) {
     }
   }
   for (const key of answers.settings) {
-    const selectedKey = asString(key);
+    const selectedKey = key;
     if (
       selectedKey === "delete_style" ||
       selectedKey === "strike_deleted" ||
@@ -1890,7 +1854,6 @@ function handleResults(ctx: Batch) {
     drawPage();
   }
 }
-
 function handleEvent(event: Event) {
   if (!ensureLog()) return;
   if (event.kind === "message_create" || event.kind === "message_update") {
@@ -1905,7 +1868,7 @@ function handleEvent(event: Event) {
   } else if (event.kind === "room_selected") {
     const room = event.room ?? asString(getField(event.payload, "id"));
     if (room != null) {
-      retain(opened, (known) => known !== room);
+      filterInPlace(opened, (known) => known !== room);
       opened.push(room);
       while (opened.length > OPENED) {
         opened.shift();
@@ -1936,7 +1899,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleInput(input: Input) {
   if (!ensureLog()) return ui.toast("Couldn't read the log just now. Try again in a moment.");
   if (input.kind === "dismissed" && input.slot === "dialog") {
@@ -1958,20 +1920,19 @@ function handleInput(input: Input) {
       if (id === "banner.toggle") {
         const room = current;
         if (room != null) {
-          if (!remove(expanded, room)) {
+          if (!removeValue(expanded, room)) {
             if (!expanded.includes(room)) expanded.push(room);
           }
         }
         redecorate();
         banner();
       } else if (id === "banner.logs") {
-        const filter = mapOptional(current, (room) => `channel:${room}`) ?? "";
+        const filter = (current == null ? undefined : `channel:${current}`) ?? "";
         openLog(filter);
       }
     }
   }
 }
-
 export class Places {
   rooms: Record<string, RoomInfo> = Object.create(null);
   servers: Record<string, string> = Object.create(null);
@@ -1982,7 +1943,6 @@ export class Places {
     return this.servers[server];
   }
 }
-
 export interface Msg {
   id: string;
   room: string;
@@ -1990,7 +1950,6 @@ export interface Msg {
   name: string;
   avatar: string;
 }
-
 export class Kind {
   static word(kind: string) {
     if (kind === "Server") return "Server";
@@ -1998,14 +1957,13 @@ export class Kind {
     if (kind === "User") return "User";
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     currentLog = loadLog();
     whiteScope.load(host);
     blackScope.load(host);

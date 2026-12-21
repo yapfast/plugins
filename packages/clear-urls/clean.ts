@@ -1,51 +1,38 @@
+import { partitionBy } from "../../kit/collections";
 import {
-  OnceCell,
-  Pattern,
-  as_bytes as utf8Bytes,
-  as_str as asString,
-  clone,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  failed,
-  filter as filterValue,
-  from_str_radix as parseRadix,
-  from_utf8 as fromUtf8,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  insert,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_hexdigit as isAsciiHexdigit,
-  is_some_and as matchesValue,
-  items,
-  iter as sequence,
-  json,
-  map as mapValue,
-  map_or as mapOr,
-  object,
-  ok as success,
-  partition,
-  pattern as compilePattern,
-  replace as replaceText,
-  retain,
-  rsplit,
-  split as splitText,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  zip,
+  compileRegex,
+  utf8Bytes,
+  isFailure,
+  parseRadix,
+  decodeText as fromUtf8,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  isAsciiAlphanumeric,
+  isHexDigit as isAsciiHexdigit,
+  parseJson as json,
+  isObject as object,
+  filterInPlace,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
 import RULES from "./rules.json" with { type: "text" };
 export { RULES };
 
 /** Compile a case-insensitive rule, ignoring unsupported patterns. */
-export function compile(source: string) {
-  return success(new Pattern(source).caseInsensitive(true).build());
+export function compile(source: string, global = false) {
+  const regex = compileRegex(source, {
+    ignoreCase: true,
+    global,
+  });
+  return regex instanceof RegExp ? regex : undefined;
 }
 
 /** Extract the hostname without credentials, port or the www prefix. */
 export function hostOf(base: string) {
-  const rest = mapOr(splitOnce(base, "://"), base, (item) => item[1]);
-  const authority = splitText(rest, ["/", "?", "#"]).next() ?? "";
-  const host = rsplit(authority, "@").next() ?? "";
-  const nextHost = (splitText(host, ":").next() ?? "").toLowerCase();
+  const rest = splitOnce(base, "://")?.[1] ?? base;
+  const authority = rest.split(/[/?#]/)[0] ?? "";
+  const host = authority.split("@").reverse()[0] ?? "";
+  const nextHost = (host.split(":")[0] ?? "").toLowerCase();
   return stripPrefix(nextHost, "www.") ?? nextHost;
 }
 
@@ -84,9 +71,8 @@ export function decode(text: string) {
   }
   return fromUtf8Lossy(out);
 }
-
 export function paramName(part: string) {
-  return mapOr(splitOnce(part, "="), part, (item) => item[0]);
+  return splitOnce(part, "=")?.[0] ?? part;
 }
 
 /** Mends the two ways a pasted link goes wrong, as LinkCleaner does. */
@@ -131,8 +117,12 @@ export function cleanText(
   skipCode: boolean,
 ): [string, number, string[]] {
   if (!text.includes("http")) return [text, 0, []];
-  const pattern = cleaner.links ?? compilePattern("https?://[^\\s<>]+");
-  if (failed(pattern)) return [text, 0, []];
+  const pattern =
+    cleaner.links ??
+    compileRegex("https?://[^\\s<>]+", {
+      global: true,
+    });
+  if (isFailure(pattern)) return [text, 0, []];
   let out = "";
   let changed = 0;
   const removed = [];
@@ -143,31 +133,29 @@ export function cleanText(
       continue;
     }
     let last = 0;
-    for (const found of pattern.findIter(piece)) {
-      out += piece.slice(last, found.start());
+    for (const found of piece.matchAll(pattern)) {
+      out += piece.slice(last, found.index);
       seen += 1;
       if (seen > MOST_LINKS) {
-        out += asString(found);
-        last = found.$end();
+        out += found[0];
+        last = found.index + found[0].length;
         continue;
       }
-      const outcome = cleaner.clean(asString(found), options);
-      if (outcome.changed(asString(found))) {
+      const outcome = cleaner.clean(found[0], options);
+      if (outcome.changed(found[0])) {
         changed += 1;
         removed.push(...outcome.removed);
       }
       out += outcome.url;
-      last = found.$end();
+      last = found.index + found[0].length;
     }
     out += piece.slice(last);
   }
   return [out, changed, removed];
 }
-
 export type Data = {
   providers: Record<string, Provider>;
 };
-
 export type Provider = {
   url_pattern: string;
   rules: string[];
@@ -176,13 +164,11 @@ export type Provider = {
   exceptions: string[];
   redirections: string[];
 };
-
 export type Param = {
   site: string;
   name: string;
   regex: boolean;
 };
-
 export type Options = {
   /** Also remove the referral and affiliate tags ClearURLs lists apart. */ referral: boolean /** Open redirect links (`google.com/url?q=...`) to where they lead. */;
   redirects: boolean /** Mend `?a?b` and `youtu.be/x&t=1` before cleaning, as LinkCleaner does. */;
@@ -191,7 +177,6 @@ export type Options = {
   keep: Param[];
   custom: Param[];
 };
-
 export class Outcome {
   url = "";
 
@@ -201,13 +186,8 @@ export class Outcome {
     return this.url !== original;
   }
 }
-
 export class Many {
-  constructor(
-    private patterns: {
-      isMatch(text: string): boolean;
-    }[],
-  ) {}
+  constructor(private patterns: RegExp[]) {}
   static create(sources: string[]) {
     if (sources.length === 0) return new Many([]);
     const joined = sources.map((source) => `(?:${source})`).join("|");
@@ -217,10 +197,9 @@ export class Many {
     } else return new Many(sources.map((source) => compile(source)).filter((value) => value != null));
   }
   isMatch(text: string) {
-    return this.patterns.some((regex) => regex.isMatch(text));
+    return this.patterns.some((regex) => regex.test(text));
   }
 }
-
 export class Names {
   literals: string[] = [];
   patterns = new Many([]);
@@ -230,7 +209,7 @@ export class Names {
         literals: [],
         patterns: Many.create(rules),
       });
-    const [plain, patterns] = partition(sequence(rules), (rule: string) =>
+    const [plain, patterns] = partitionBy(rules, (rule: string) =>
       Array.from(rule).every((c) => isAsciiAlphanumeric(c) || c === "_" || c === "-"),
     );
     const anchored = patterns.map((rule) => `^(?:${rule})$`);
@@ -243,23 +222,21 @@ export class Names {
     return this.literals.includes(name.toLowerCase()) || this.patterns.isMatch(name);
   }
 }
-
-export class Built {
-  url = new OnceCell();
-  exceptions = new OnceCell();
-  rules = new OnceCell();
-  referral = new OnceCell();
-  raw = new OnceCell();
-  redirections = new OnceCell();
-}
-
+type Built = {
+  url?: ReturnType<typeof compile> | null;
+  exceptions?: Many;
+  rules?: Names;
+  referral?: Names;
+  raw?: RegExp[];
+  redirections?: RegExp[];
+};
 export class Cleaner {
   providers: Provider[] = [];
   built: Built[] = [];
 
   /** The person's own regular-expression parameters, compiled once. */
   cache: Record<string, ReturnType<typeof compile>> = Object.create(null);
-  links?: ReturnType<typeof compilePattern>;
+  links?: ReturnType<typeof compileRegex>;
 
   /** A rule must match the whole name of a parameter (ClearURLs' own way), not anywhere in it as in Vencord. */
   whole = false;
@@ -285,8 +262,10 @@ export class Cleaner {
       rules: p.rules ?? [],
       redirections: p.redirections ?? [],
     }));
-    const built = providers.map((item) => new Built());
-    const links = compilePattern("https?://[^\\s<`]+[^<`.,:;\"'>)|\\]\\s]");
+    const built = providers.map((item) => ({}) as Built);
+    const links = compileRegex("https?://[^\\s<`]+[^<`.,:;\"'>)|\\]\\s]", {
+      global: true,
+    });
     return Object.assign(new Cleaner(), {
       providers,
       built,
@@ -320,43 +299,46 @@ export class Cleaner {
     return this.providers.reduce((total, provider) => total + provider.rules.length, 0);
   }
   urlRegex(index: number) {
-    return this.built[index].url.getOrInit(() => compile(this.providers[index].url_pattern));
+    const site = this.built[index];
+    if (site.url === undefined) site.url = compile(this.providers[index].url_pattern) ?? null;
+    return site.url ?? undefined;
   }
   exceptions(index: number) {
-    return this.built[index].exceptions.getOrInit(() => Many.create(this.providers[index].exceptions));
+    return (this.built[index].exceptions ??= Many.create(this.providers[index].exceptions));
   }
   rules(index: number) {
-    return this.built[index].rules.getOrInit(() => Names.create(this.providers[index].rules, this.whole));
+    return (this.built[index].rules ??= Names.create(this.providers[index].rules, this.whole));
   }
   referral(index: number) {
-    return this.built[index].referral.getOrInit(() =>
-      Names.create(this.providers[index].referral_marketing, this.whole),
-    );
+    return (this.built[index].referral ??= Names.create(
+      this.providers[index].referral_marketing,
+      this.whole,
+    ));
   }
   raw(index: number) {
-    return this.built[index].raw.getOrInit(() =>
-      this.providers[index].raw_rules.map((rule) => compile(rule)).filter((value) => value != null),
-    );
+    return (this.built[index].raw ??= this.providers[index].raw_rules
+      .map((rule) => compile(rule, true))
+      .filter((value) => value != null));
   }
   redirections(index: number) {
-    return this.built[index].redirections.getOrInit(() =>
-      this.providers[index].redirections.map((rule) => compile(rule)).filter((value) => value != null),
-    );
+    return (this.built[index].redirections ??= this.providers[index].redirections
+      .map((rule) => compile(rule))
+      .filter((value) => value != null));
   }
 
   /** The person's own regular expression for a parameter name, compiled once. */
   regex(source: string) {
     const found = this.cache[source];
-    if (found != null) return clone(found);
+    if (found != null) return found;
     const built = compile(`^(?:${source})$`);
-    insert(this.cache, source, clone(built));
+    this.cache[source] = built;
     return built;
   }
   paramHits(param: Param, host: string, name: string) {
     if (param.name.trim().length === 0 || !siteCovers(param.site, host)) return false;
     const nextName = name.trim();
-    if (param.regex) return matchesValue(this.regex(param.name.trim()), (regex) => regex.isMatch(nextName));
-    return eqIgnoreAsciiCase(param.name.trim(), nextName);
+    if (param.regex) return this.regex(param.name.trim())?.test(nextName) ?? false;
+    return param.name.trim().toLowerCase() === nextName.toLowerCase();
   }
 
   /** Takes the parameters `drop` says yes to out of `params`. */
@@ -367,9 +349,9 @@ export class Cleaner {
     host: string,
     drop: (raw: string, decoded: string) => boolean,
   ) {
-    retain(params, (part) => {
+    filterInPlace(params, (part) => {
       const raw = paramName(part);
-      const decoded = decode(replaceText(raw, "+", " "));
+      const decoded = decode(raw.replaceAll("+", " "));
       if (keep.some((param) => this.paramHits(param, host, decoded))) return true;
       if (drop(raw, decoded)) {
         removed.push(decoded);
@@ -413,7 +395,7 @@ export class Cleaner {
       const drop = (raw: string, decoded: string) =>
         rules.hits(raw) ||
         rules.hits(decoded) ||
-        matchesValue(referral, (names) => names.hits(raw) || names.hits(decoded));
+        (referral != null && (referral.hits(raw) || referral.hits(decoded)));
       const queryParams = link.query;
       if (queryParams != null) {
         this.strip(queryParams, removed, options.keep, host, drop);
@@ -424,8 +406,10 @@ export class Cleaner {
       }
       if (this.providers[index].raw_rules.length !== 0) {
         let text = link.render();
-        for (const [regex, source] of zip(sequence(this.raw(index)), this.providers[index].raw_rules)) {
-          const cut = regex.replaceAll(text, "");
+        for (const [regex, source] of this.raw(index)
+          .slice(0, this.providers[index].raw_rules.length)
+          .map((value, index) => [value, this.providers[index].raw_rules[index]] as const)) {
+          const cut = text.replace(regex, "");
           if (cut !== text) {
             removed.push(source);
             text = cut;
@@ -465,10 +449,8 @@ export class Cleaner {
 
   /** Whether the provider covers this link: its pattern matches and no exception does. */
   matches(index: number, url: string) {
-    return (
-      matchesValue(this.urlRegex(index), (regex) => regex.isMatch(url)) &&
-      !this.exceptions(index).isMatch(url)
-    );
+    const matchedRegex = this.urlRegex(index);
+    return matchedRegex != null && matchedRegex.test(url) && !this.exceptions(index).isMatch(url);
   }
 
   /** Where a redirect link leads, when the person wants it opened. */
@@ -477,18 +459,16 @@ export class Cleaner {
     const url = link.render();
     for (let index = 0; index < this.providers.length; index++) {
       if (this.providers[index].redirections.length === 0 || !this.matches(index, url)) continue;
-      for (const regex of items(this.redirections(index))) {
-        const target = mapValue(
-          mapValue(regex.captures(url), (caps) => getField(caps, 1)),
-          (found) => decode(String(found)),
-        );
+      for (const regex of this.redirections(index)) {
+        const matchedCaps = regex.exec(url) ?? undefined;
+        const matchedFound = matchedCaps == null ? undefined : getField(matchedCaps, 1);
+        const target = matchedFound == null ? undefined : decode(String(matchedFound));
         if (target == null) continue;
         if (target.startsWith("http://") || target.startsWith("https://")) return target;
       }
     }
   }
 }
-
 export class Link {
   base = "";
   query: string[] | undefined = undefined;
@@ -512,7 +492,7 @@ export class Link {
   }
   render() {
     let out = this.base;
-    const match = filterValue(this.query, (query) => query.length !== 0);
+    const match = this.query != null && this.query.length !== 0 ? this.query : undefined;
     if (match != null) {
       out += "?";
       out += match.join("&");

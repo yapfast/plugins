@@ -2,7 +2,7 @@ import { register, post, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { showForm } from "../../kit/form";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
-import { is_dm } from "../../kit/text";
+import { isDm } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 export const SECTIONS = [
@@ -51,7 +51,7 @@ let sequence = 0;
 function remember(message: MessageView) {
   const { room, id, body, at, author, attachments } = message;
   // Cache reads outside the send hook, which only has a few milliseconds.
-  if (author.own) host.read_all();
+  if (author.own) host.readAll();
   if (latest.size > 200 && !latest.has(room)) latest.clear();
   latest.set(room, {
     id,
@@ -66,7 +66,7 @@ register({
   activate() {
     host.load(manifest);
     showForm(undefined, SECTIONS);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     for (const [tag, answer] of host.absorb(batch).replies) {
@@ -93,7 +93,7 @@ register({
     const { room } = draft;
     const last = latest.get(room);
     if (!last?.own || draft.attachments?.length || !draft.body.trim()) return "unchanged";
-    if (!host.boolean(is_dm(room) ? "dms" : "servers")) return "unchanged";
+    if (!host.boolean(isDm(room) ? "dms" : "servers")) return "unchanged";
     if (draft.reply_to != null && !host.boolean("replies")) return "unchanged";
     if (last.files && !host.boolean("attachments")) return "unchanged";
     if (appNowMs() - last.at > Math.max(integerSetting(host, "window"), 1) * 1000 || needsWiring(draft.body))

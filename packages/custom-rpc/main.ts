@@ -2,23 +2,19 @@ import { register, type Batch, type Command, type Event, type Json } from "@yapf
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  chars as characters,
+  asArray,
+  asInteger,
+  asString,
   equal,
-  get as getField,
-  has as hasField,
-  joinText,
-  parse as parseInteger,
-  reason as answerReason,
-  rem_euclid as modulo,
-  retain,
-  starts_with as startsWith,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  modulo,
+  filterInPlace,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const PROFILE_KEYS = [
   "kind",
   "app_id",
@@ -65,7 +61,6 @@ export function localMidnight(nowMs: number, offsetMinutes: number) {
   const local = Math.trunc(nowMs) + offsetMinutes * 60_000;
   return Math.trunc(Math.max(Math.trunc(nowMs) - modulo(local, day), 0));
 }
-
 export function activity(get: (key: string) => string, started: number, midnight: number) {
   const name = get("name");
   if (!name.trim()?.length) return;
@@ -90,7 +85,7 @@ export function activity(get: (key: string) => string, started: number, midnight
       "https://youtube.com/",
       "https://www.youtube.com/",
     ];
-    if (streams.some((start) => startsWith(url, start))) {
+    if (streams.some((start) => url.startsWith(start))) {
       out.url = url;
     } else {
       out.kind = "playing";
@@ -110,7 +105,7 @@ export function activity(get: (key: string) => string, started: number, midnight
   if (appOk) {
     out.application_id = nextApp;
   }
-  const timer = asString(get("timer"));
+  const timer = get("timer");
   if (timer === "since_start" && started > 0) {
     out.start_ms = started;
   } else if (timer === "time" && midnight > 0) {
@@ -149,7 +144,7 @@ export function activity(get: (key: string) => string, started: number, midnight
 export function preview(nextActivity: Json) {
   const text = (key: string) => asString(getField(nextActivity, key)) ?? "";
   let verb;
-  const kind = asString(text("kind"));
+  const kind = text("kind");
   if (kind === "streaming") {
     verb = "Streaming";
   } else if (kind === "listening") {
@@ -171,7 +166,7 @@ export function preview(nextActivity: Json) {
   const picture = large.startsWith("https://") ? large : "";
   const cells = [
     ui.muted(`${verb} ${text("name")}`),
-    ui.list_row(picture, text("name"), lines.join("\n"), false, []),
+    ui.listRow(picture, text("name"), lines.join("\n"), false, []),
   ];
   const buttons = (asArray(getField(nextActivity, "buttons")) ?? []).map((button, i) =>
     ui.enabled(ui.secondary(`preview.button${i}`, asString(button?.label) ?? ""), false),
@@ -181,9 +176,7 @@ export function preview(nextActivity: Json) {
   }
   return ui.card(cells);
 }
-
 const currentHost = new Host();
-
 let currentStarted = 0;
 let currentShown: Json | undefined;
 /** Minutes east of UTC, from app.locale. */
@@ -191,7 +184,6 @@ let currentOffsetMinutes = 0;
 /** Vencord's RPC profiles, kept in storage; the settings are the selected one's fields. */
 let currentProfiles: Profile[] = [];
 let currentSelected = "";
-
 function apply() {
   if (currentStarted === 0 && currentHost.string("timer") === "since_start") return;
   const host = currentHost;
@@ -219,7 +211,6 @@ function snapshot() {
   }
   return values;
 }
-
 function saveProfiles() {
   putStored(currentHost, "profiles", currentProfiles);
   putStored(currentHost, "selected", currentSelected);
@@ -262,7 +253,7 @@ function select(id: string) {
   const selected = currentProfiles.find((p) => p.id === id);
   if (selected == null) return;
   for (const key of PROFILE_KEYS) {
-    const wanted = getField(selected.values, key) ?? currentHost.default_of(key);
+    const wanted = getField(selected.values, key) ?? currentHost.defaultFor(key);
     if (wanted != null && !equal(currentHost.setting(key), wanted)) {
       currentHost.set(key, wanted);
     }
@@ -272,13 +263,12 @@ function select(id: string) {
   apply();
   page();
 }
-
 function addProfile() {
   const id = `p${appNowMs()}`;
   // New profiles store default pairs until the first settings snapshot.
   const values: [string, Json][] = [];
   for (const key of PROFILE_KEYS) {
-    const value = currentHost.default_of(key);
+    const value = currentHost.defaultFor(key);
     if (value != null) values.push([key, value]);
   }
   keepInProfile();
@@ -289,7 +279,6 @@ function addProfile() {
   });
   select(id);
 }
-
 function profileInput(id: string, value: string) {
   if (id === "profile.pick") {
     const names = profileNames(currentProfiles);
@@ -304,7 +293,7 @@ function profileInput(id: string, value: string) {
     const selected = currentSelected;
     const profile = currentProfiles.find((p) => p.id === selected);
     if (profile != null) {
-      profile.label = joinText(characters(value).take(64));
+      profile.label = Array.from(value).slice(0, 64).join("");
       saveProfiles();
     }
   } else if (id === "profile.delete") {
@@ -314,13 +303,13 @@ function profileInput(id: string, value: string) {
       ui.tree([
         ui.row([ui.title("Delete profile")]),
         ui.row([ui.muted(`Delete \"${match.label}\"?`)]),
-        ui.dialog_buttons(["profile.cancel", "Cancel"], ["profile.confirm", "Delete"], "danger"),
+        ui.dialogButtons(["profile.cancel", "Cancel"], ["profile.confirm", "Delete"], "danger"),
       ]),
     );
   } else if (id === "profile.confirm") {
     const selected = currentSelected;
-    retain(currentProfiles, (p) => p.id !== selected);
-    ui.clear_slot("dialog");
+    filterInPlace(currentProfiles, (p) => p.id !== selected);
+    ui.clearSlot("dialog");
     const first = currentProfiles?.[0]?.id;
     if (first != null) {
       currentSelected = "";
@@ -331,7 +320,7 @@ function profileInput(id: string, value: string) {
       page();
     }
   } else if (id === "profile.cancel") {
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
   }
 }
 /** Vencord's Profile select (with Add profile), the profile's name and Delete profile. */
@@ -375,7 +364,7 @@ function page() {
   ]) {
     rows.push(ui.row([ui.text(line)]));
   }
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   rows.push(form(["on"]));
   rows.push(...ui.group("Profile", profileRows()));
   const shown = activity((key: string) => currentHost.string(key), Math.max(currentStarted, 1), 0);
@@ -400,9 +389,8 @@ function page() {
   rows.push(...ui.group("Images", [form(["large_image", "large_text", "small_image", "small_text"])]));
   rows.push(...ui.group("Buttons", [form(["button1", "url1", "button2", "url2"])]));
   rows.push(...ui.group("Time", [form(["timer", "start", "end"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function handleResults(batch: Batch) {
   const answers = currentHost.absorb(batch);
   const touched = answers.touched();
@@ -425,7 +413,6 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (currentStarted === 0) {
     currentStarted = event.at;
@@ -433,13 +420,11 @@ function handleEvent(event: Event) {
     apply();
   }
 }
-
 export type Profile = {
   id: string;
   label: string;
   values: Record<string, Json> | [string, Json][];
 };
-
 register({
   activate() {
     currentHost.load(manifest);

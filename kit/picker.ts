@@ -20,11 +20,11 @@ export class PickerOptions {
     return new PickerOptions();
   }
   gifPick(pick: string) {
-    this.gif_pick = h.enumName(pick);
+    this.gif_pick = h.wireName(pick);
     return this;
   }
   stickerPick(pick: string) {
-    this.sticker_pick = h.enumName(pick);
+    this.sticker_pick = h.wireName(pick);
     return this;
   }
   hideUnavailable(hide: boolean) {
@@ -37,7 +37,7 @@ export class PickerOptions {
     return this;
   }
   withSuggest(suggest: string) {
-    this.suggest = h.enumName(suggest);
+    this.suggest = h.wireName(suggest);
     return this;
   }
   favouritesFirst(first: boolean) {

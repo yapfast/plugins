@@ -1,31 +1,26 @@
+import { daysFromCivil } from "../../kit/calendar";
 import { register, post, type Answer, type Batch, type Command } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_i64 as asInteger,
+  asInteger,
   clamp,
-  clone,
-  div_euclid as divEuclid,
-  error as failure,
-  failed,
-  get as getField,
-  has as hasField,
-  insert,
-  is_ascii_digit as isAsciiDigit,
-  is_some_and as matchesValue,
-  parse as parseInteger,
-  reason as answerReason,
-  rem_euclid as remEuclid,
-  remove,
-  retain,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
+  failure,
+  isFailure,
+  getField,
+  hasField,
+  isAsciiDigit,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  sortBy as sortByKey,
+  stripPrefix,
+  setField,
+  removeField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
-import { is_dm } from "../../kit/text";
+import { isDm } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const LONGEST_MS = 3_600_000;
 export const SPACING_MS = 2_000;
 export const RETRY_MS = 30_000;
@@ -43,15 +38,6 @@ export function nextAllowed(queue: Item[], fired: [number, string][], now: numbe
 }
 
 /** Days since 1970-01-01 for a civil date. */
-export function daysFromCivil(y: number, m: number, d: number) {
-  const y2 = y - Number(m <= 2);
-  const era = divEuclid(y2, 400);
-  const yoe = remEuclid(y2, 400);
-  const doy = Math.trunc((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1;
-  const doe = yoe * 365 + Math.trunc(yoe / 4) - Math.trunc(yoe / 100) + doy;
-  return era * 146_097 + doe - 719_468;
-}
-
 function clock(text: string) {
   const [hour, minute, ...extra] = text
     .trim()
@@ -61,7 +47,6 @@ function clock(text: string) {
     return;
   return (hour * 60 + minute) * 60_000;
 }
-
 export function parseWhen(text: string, now: number, offsetMinutes: number) {
   const input = text.trim().toLowerCase();
   const shift = offsetMinutes * 60_000;
@@ -114,7 +99,7 @@ export function parseWhen(text: string, now: number, offsetMinutes: number) {
 
 /** Where a message goes, for its card: a plugin has no read of a channel's name without `servers.read`, so it says what kind of conversation. */
 export function roomWords(room: string) {
-  if (is_dm(room)) return "In a direct message";
+  if (isDm(room)) return "In a direct message";
   return "In a channel";
 }
 
@@ -123,7 +108,6 @@ export function plural(n: number, unit: string) {
   if (n === 1) return `1 ${unit}`;
   return `${n} ${unit}s`;
 }
-
 export function whenWords(at: number, now: number) {
   const secs = Math.trunc(Math.max(0, at - now) / 1000);
   if (secs >= 0 && secs <= 59) return `in ${plural(secs, "second")}`;
@@ -132,7 +116,6 @@ export function whenWords(at: number, now: number) {
     return `in ${plural(Math.trunc(secs / 3600), "hour")} ${plural(Math.trunc((secs % 3600) / 60), "minute")}`;
   return `in ${plural(Math.trunc(secs / 86_400), "day")} ${plural(Math.trunc((secs % 86_400) / 3600), "hour")}`;
 }
-
 export class Item {
   n = 0;
   room = "";
@@ -161,11 +144,9 @@ let currentDialog:
       when: string;
       text: string;
     } = "None";
-
 function loadQueue(): Item[] {
   return getStored(host, "queue") ?? [];
 }
-
 function keep(queue: Item[]) {
   sortByKey(queue, (item) => [item.at, item.n]);
   putStored(host, "queue", queue);
@@ -181,7 +162,6 @@ function arm(queue: Item[]) {
     });
     return;
   }
-
   const wait = clamp(Math.max(0, first.at - appNowMs()), 1000, LONGEST_MS);
   post("timers.after", {
     interval_ms: wait,
@@ -195,7 +175,7 @@ function sendDue() {
   const grace = Math.trunc(Math.max(integerSetting(host, "grace"), 0)) * 60_000;
   const queue = loadQueue();
   let dropped = 0;
-  retain(queue, (item) => {
+  filterInPlace(queue, (item) => {
     const late = item.at + grace < now;
     dropped += Number(late);
     return !late;
@@ -207,12 +187,9 @@ function sendDue() {
   }
   const most = Math.trunc(clamp(integerSetting(host, "per_minute"), 1, 5));
   const minute = Math.trunc(now / 60_000);
-  retain(currentFired, (item) => {
-    const at = item[0];
-    return at === minute;
-  });
+  filterInPlace(currentFired, ([at]) => at === minute);
   const allowed = nextAllowed(queue, currentFired, now, most);
-  if (allowed == null && matchesValue(queue?.[0], (item) => item.at <= now)) {
+  if (allowed == null && queue?.[0] != null && (queue?.[0]).at <= now) {
     putStored(host, "queue", queue);
     post("timers.after", {
       interval_ms: 60_000 - (now % 60_000) + 50,
@@ -221,7 +198,7 @@ function sendDue() {
     return;
   }
   if (allowed != null) {
-    const item = remove(queue, allowed);
+    const item = queue.splice(allowed, 1)[0];
     currentFired.push([minute, item.room]);
     putStored(host, "queue", queue);
     const tag = `sent:${item.n}`;
@@ -236,7 +213,7 @@ function sendDue() {
     if (answer != null) {
       sent(item, answer);
     } else {
-      insert(sending, tag, item);
+      setField(sending, tag, item);
     }
     const nextQueue = loadQueue();
     const first = nextQueue?.[0];
@@ -261,12 +238,9 @@ function sendDue() {
 /** The composer's calendar button. */
 function draw() {
   if (host.boolean("button")) {
-    ui.set_slot(
-      "composer",
-      ui.tree([ui.row([ui.icon_button("schedule", "calendar", "Schedule a message")])]),
-    );
+    ui.setSlot("composer", ui.tree([ui.row([ui.iconButton("schedule", "calendar", "Schedule a message")])]));
   } else {
-    ui.clear_slot("composer");
+    ui.clearSlot("composer");
   }
 }
 
@@ -284,10 +258,8 @@ function localOffsetMinutes() {
 /** Adds a message to the queue; the words to answer with when it can't. */
 function add(room: string, when: string, text: string) {
   const now = appNowMs();
-  const parseWhenValue = parseWhen(when, now, localOffsetMinutes());
-  if (parseWhenValue == null)
-    return failure("I couldn't read that time. Try 10m, 1h30m, 18:30 or 2026-12-24 09:00.");
-  const at = parseWhenValue;
+  const at = parseWhen(when, now, localOffsetMinutes());
+  if (at == null) return failure("I couldn't read that time. Try 10m, 1h30m, 18:30 or 2026-12-24 09:00.");
   if (at <= now) return failure("That time has passed.");
   const queue = loadQueue();
   const n = queue.reduce((max, item) => Math.max(max, item.n), 0) + 1;
@@ -312,7 +284,7 @@ function showList() {
   if (!queue?.length) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "calendar",
           "No scheduled messages",
           "Schedule one with /schedule or the calendar button beside the message box.",
@@ -324,7 +296,7 @@ function showList() {
     const sub = `${roomWords(item.room)} · ${whenWords(item.at, now)}`;
     rows.push(
       ui.row([
-        ui.list_row("", ui.clip(item.text, 80), sub, false, [
+        ui.listRow("", ui.clip(item.text, 80), sub, false, [
           ui.small(ui.danger(`cancel.${item.n}`, "Remove")),
         ]),
       ]),
@@ -335,7 +307,7 @@ function showList() {
     buttons.push(ui.danger("clear", "Clear all"));
   }
   buttons.push(ui.primary("close", "Close"));
-  rows.push(ui.end_buttons(buttons));
+  rows.push(ui.endButtons(buttons));
   currentDialog = "List";
   ui.dialog(ui.tree(rows));
 }
@@ -345,9 +317,8 @@ function showForm(room: string) {
   const form = typeof currentDialog === "string" ? undefined : currentDialog;
   drawForm(room, form?.specific ?? false, form?.when ?? "", form?.text ?? "", "");
 }
-
 function drawForm(room: string, specific: boolean, when: string, text: string, error: string) {
-  const place = is_dm(room) ? "a direct message" : "this channel";
+  const place = isDm(room) ? "a direct message" : "this channel";
   const rows = [
     ui.row([ui.title("Schedule Message")]),
     ui.card([ui.text(`Scheduling for: **${place}**`)]),
@@ -361,7 +332,7 @@ function drawForm(room: string, specific: boolean, when: string, text: string, e
   if (error.length !== 0) {
     rows.push(ui.row([ui.toned(ui.text(error), "danger")]));
   }
-  rows.push(ui.end_buttons([ui.secondary("cancel", "Cancel"), ui.primary("schedule", "Schedule")]));
+  rows.push(ui.endButtons([ui.secondary("cancel", "Cancel"), ui.primary("schedule", "Schedule")]));
   ui.dialog(ui.tree(rows));
   currentDialog = {
     variant: "Form",
@@ -396,21 +367,21 @@ function dialogInput(id: string, value: string) {
       const said =
         !nextSpecific && [...nextWhen.trim()].every((c) => isAsciiDigit(c)) && !!nextWhen.trim()?.length
           ? `${nextWhen.trim()}m`
-          : clone(nextWhen);
+          : nextWhen;
       let error;
       if (!nextText.trim()?.length) {
         error = "Please type the message to schedule.";
       } else {
-        const done = add(nextRoom, said, clone(nextText));
-        if (!failed(done)) {
+        const done = add(nextRoom, said, nextText);
+        if (!isFailure(done)) {
           currentDialog = "None";
-          ui.clear_slot("dialog");
+          ui.clearSlot("dialog");
           ui.toast(done);
           error = undefined;
-        } else if (failed(done) && nextSpecific) {
+        } else if (isFailure(done) && nextSpecific) {
           const why = done.failure;
           error = why;
-        } else if (failed(done)) {
+        } else if (isFailure(done)) {
           error = "Please enter a valid delay (minimum 1 minute).";
         }
       }
@@ -420,21 +391,22 @@ function dialogInput(id: string, value: string) {
       }
     } else if (id === "cancel") {
       currentDialog = "None";
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
     }
   } else if (dialog === "List") {
     let queue = loadQueue();
     if (id === "close") {
       currentDialog = "None";
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       return;
     }
     if (id === "clear") {
       queue = [];
     } else {
-      const n = andThen(stripPrefix(id, "cancel."), (n) => parseInteger(n));
+      const matchedValue = stripPrefix(id, "cancel.");
+      const n = matchedValue == null ? undefined : parseInteger(matchedValue);
       if (n != null) {
-        retain(queue, (item) => item.n !== n);
+        filterInPlace(queue, (item) => item.n !== n);
       } else {
         return;
       }
@@ -472,26 +444,23 @@ function sent(item: Item, answer: Answer) {
   queue.push(item);
   keep(queue);
 }
-
 function activate(): undefined {
   host.load(manifest);
   draw();
   sendDue();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
     draw();
   }
   for (const [tag, answer] of answers.replies) {
-    const item = remove(sending, tag);
+    const item = removeField(sending, tag);
     if (item != null) {
       sent(item, answer);
     }
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget" && input.slot === "composer" && input.id === "schedule") {
     const subject = input.subject;
@@ -508,13 +477,11 @@ function handleInput(input: Input): undefined {
     currentDialog = "None";
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "due") {
     sendDue();
   }
 }
-
 function handleCommand({ name, room, options }: Command) {
   if (name === "schedule") {
     if (!room)
@@ -526,7 +493,7 @@ function handleCommand({ name, room, options }: Command) {
     const { when, text } = options;
     if (typeof when !== "string" || typeof text !== "string") return "none";
     const result = add(room, when, text);
-    return failed(result)
+    return isFailure(result)
       ? {
           failed: {
             message: result.failure,
@@ -556,7 +523,6 @@ function handleCommand({ name, room, options }: Command) {
     },
   };
 }
-
 register({
   activate,
   input: handleInput,
@@ -566,7 +532,6 @@ register({
     for (const tag of batch.timers ?? []) handleTimer(tag);
   },
 });
-
 function foundIndex(index: number) {
   return index < 0 ? undefined : index;
 }

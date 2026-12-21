@@ -1,35 +1,31 @@
 import type { Answer, Json } from "@yapfast/sdk";
 import { getStored, putStored, type Host } from "../../kit/host";
 import {
-  as_array as asArray,
-  as_str as asString,
+  asArray,
+  asString,
   clone,
-  cmp,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  map as mapValue,
-  parse as parseInteger,
-  remove,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  compare,
+  getField,
+  hasField,
+  parseInteger,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
-import { ids_in } from "../../kit/settings";
-import { discord_id, room_parts } from "../../kit/text";
+import { idsIn } from "../../kit/settings";
+import { discordId, roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const MOST = 100;
 export const OPTIONS = 64;
 
 /** An id as the lists compare it: a Discord id's digits, however Yapfast wrote it. */
 export function plain(id: string) {
-  return discord_id(id) ?? id;
+  return discordId(id) ?? id;
 }
 
 /** The old manifest list's rows (typed ids) as entries. */
 export function fromRows(rows: Json) {
   const named = (text: string) =>
-    ids_in(text).map((id) =>
+    idsIn(text).map((id) =>
       Object.assign(new Named(), {
         name: id,
         id,
@@ -49,9 +45,7 @@ export function fromRows(rows: Json) {
   );
   return entries;
 }
-
 export const TAGS = ["kn.me", "kn.friends", "kn.members", "kn.rooms", "kn.servers"];
-
 export class Named {
   toJSON() {
     const result: Partial<this> = {
@@ -70,7 +64,6 @@ export class Named {
   kind = "";
   icon = "";
 }
-
 export class Entry {
   find = "";
   ignore_case = false;
@@ -91,7 +84,6 @@ export class Entry {
     });
   }
 }
-
 export class Editor {
   entries: Entry[] = [];
   open: number | undefined = undefined;
@@ -145,7 +137,8 @@ export class Editor {
       if (raw == null) return;
       const id = plain(raw);
       const name = asString(getField(item, "display_name")) ?? asString(getField(item, "name")) ?? id;
-      const icon = filterValue(asString(getField(item, "avatar")), (a) => a.startsWith("https://")) ?? "";
+      const avatar = asString(getField(item, "avatar"));
+      const icon = (avatar != null && avatar.startsWith("https://") ? avatar : undefined) ?? "";
       return Object.assign(new Named(), {
         id,
         name,
@@ -172,11 +165,12 @@ export class Editor {
       this.servers = (asArray(value) ?? [])
         .map((server) => {
           if (typeof server?.id !== "string" || typeof server?.name !== "string") return;
+          const icon = asString(server?.icon);
           return Object.assign(new Named(), {
             id: server.id,
             name: server.name,
             kind: "server",
-            icon: filterValue(asString(server?.icon), (i) => i.startsWith("https://")) ?? "",
+            icon: (icon != null && icon.startsWith("https://") ? icon : undefined) ?? "",
           });
         })
         .filter((value) => value != null);
@@ -202,7 +196,7 @@ export class Editor {
   seenPerson(person: Named) {
     if (person.id.length === 0 || this.people.some((known) => known.id === person.id)) return false;
     if (this.people.length >= 500) {
-      remove(this.people, 0);
+      this.people.shift();
     }
     this.people.push(person);
     return true;
@@ -210,14 +204,14 @@ export class Editor {
   build() {
     const serverName = (id: string) => this.servers.find((server) => server.id === id)?.name;
     const candidates = this.people.slice();
-    candidates.sort((a, b) => cmp(a.name.toLowerCase(), b.name.toLowerCase()));
+    candidates.sort((a, b) => compare(a.name.toLowerCase(), b.name.toLowerCase()));
     for (const room of this.rooms) {
       if (!room || typeof room !== "object" || Array.isArray(room)) continue;
       if (room?.dm === true) continue;
       const entry = [asString(room?.id), asString(room?.server)] as const;
       if (!(entry[0] != null && entry[1] != null)) continue;
       const [id, server] = entry;
-      const channel = room_parts(id)?.[1] ?? id;
+      const channel = roomParts(id)?.[1] ?? id;
       const name = asString(room?.name) ?? channel;
       let label;
       const nextServer = serverName(server);
@@ -237,7 +231,7 @@ export class Editor {
       );
     }
     const servers = this.servers.slice();
-    servers.sort((a, b) => cmp(a.name.toLowerCase(), b.name.toLowerCase()));
+    servers.sort((a, b) => compare(a.name.toLowerCase(), b.name.toLowerCase()));
     candidates.push(...servers);
     this.candidates = candidates;
   }
@@ -256,7 +250,7 @@ export class Editor {
     } else if (known == null) return clone(named);
   }
   offered(key: string, taken: Named[]) {
-    const find = mapValue(this.finding[key], (f) => f.trim().toLowerCase()) ?? "";
+    const find = this.finding[key]?.trim().toLowerCase() ?? "";
     const matching = this.candidates
       .filter((c) => !taken.some((t) => t.id === c.id))
       .filter((c) => !find?.length || c.name.toLowerCase().includes(find));
@@ -276,7 +270,7 @@ export class Editor {
     for (const [at, named] of taken.entries()) {
       const shown = this.withShown(named) ?? named;
       let sub;
-      const kind = asString(shown.kind);
+      const kind = shown.kind;
       if (kind === "person") {
         sub = "Person";
       } else if (kind === "channel") {
@@ -288,7 +282,7 @@ export class Editor {
       }
       rows.push(
         ui.row([
-          ui.list_row(shown.icon, shown.name, sub, shown.kind === "person", [
+          ui.listRow(shown.icon, shown.name, sub, shown.kind === "person", [
             ui.ghost(`kw.${key}.remove.${at}`, "Remove"),
           ]),
         ]),
@@ -314,18 +308,13 @@ export class Editor {
     } else {
       const options = free.map((c) => [Editor.option(c), c.icon]);
       const chosen =
-        clone(
-          filterValue(this.choosing[key], (chosen) =>
-            options.some((item) => {
-              const name = item[0];
-              return name === chosen;
-            }),
-          ),
-        ) ?? options[0][0];
+        (this.choosing[key] != null && options.some(([name]) => name === this.choosing[key])
+          ? this.choosing[key]
+          : undefined) ?? options[0][0];
       rows.push(
         ui.row([
-          ui.setting_with("Add", "", [
-            ui.picker_with_icons(`kw.${key}.pick`, "", options, chosen),
+          ui.settingWith("Add", "", [
+            ui.pickerWithIcons(`kw.${key}.pick`, "", options, chosen),
             ui.small(ui.secondary(`kw.${key}.add`, "Add")),
           ]),
         ]),
@@ -346,7 +335,7 @@ export class Editor {
     if (this.entries.length === 0) {
       rows.push(
         ui.row([
-          ui.empty_state(
+          ui.emptyState(
             "search",
             "No keywords yet",
             "Add a keyword entry, then a word or a regular expression to be told about.",
@@ -359,12 +348,12 @@ export class Editor {
       if (this.open !== index) {
         const find = !entry.find?.length ? "No keyword yet" : entry.find;
         const sub = `${title} · Whitelist ${entry.whitelist.length} · Blacklist ${entry.blacklist.length}`;
-        rows.push(ui.row([ui.list_row("", find, sub, false, [ui.ghost(`kw.${index}.open`, "Edit")])]));
+        rows.push(ui.row([ui.listRow("", find, sub, false, [ui.ghost(`kw.${index}.open`, "Edit")])]));
         continue;
       }
       const part = [
         ui.row([
-          ui.setting_with(title, "", [
+          ui.settingWith(title, "", [
             ui.small(ui.ghost(`kw.${index}.close`, "Close")),
             ui.small(ui.ghost(`kw.${index}.delete`, "Delete")),
           ]),
@@ -425,7 +414,7 @@ export class Editor {
       this.open = undefined;
       return "Redraw";
     } else if (what === "delete") {
-      remove(this.entries, parsedIndex);
+      this.entries.splice(parsedIndex, 1);
       this.open = undefined;
       return "Changed";
     } else if (what === "find") {
@@ -457,17 +446,16 @@ export class Editor {
       } else if (action === "add") {
         const chosen = this.choosing[key];
         const [free] = this.offered(key, taken);
-        const pick = mapValue(free.find((c) => Editor.option(c) === chosen) ?? free[0], (c) => clone(c));
+        const matchedValue3 = free.find((c) => Editor.option(c) === chosen) ?? free[0];
+        const pick = matchedValue3 == null ? undefined : clone(matchedValue3);
         if (pick == null) return "None";
         changed.push(pick);
       } else {
-        const match = filterValue(
-          parseInteger(stripPrefix(action, "remove.") ?? ""),
-          (at) => at < changed.length,
-        );
+        const matchedAt = parseInteger(stripPrefix(action, "remove.") ?? "");
+        const match = matchedAt != null && matchedAt < changed.length ? matchedAt : undefined;
         if (match == null) return "None";
         const at = match;
-        remove(changed, at);
+        changed.splice(at, 1);
       }
       if (list === "white") {
         this.entries[parsedIndex].whitelist = changed;

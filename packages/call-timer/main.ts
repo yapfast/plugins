@@ -1,13 +1,12 @@
 import { post, register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { as_array as asArray, as_str as asString, equal, rotate_left as rotateLeft } from "../../kit/helpers";
+import { asArray, asString } from "../../kit/helpers";
 import { Clock, Host } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { RowMark } from "../../kit/rows";
-import { room_parts as roomParts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const MOST_PER_TICK = 500;
 export const MOST_TRACKED = 3500;
 
@@ -26,11 +25,11 @@ export function format(ms: number, style: string, seconds: boolean) {
   if (seconds) parts.push(unit(Math.trunc(ms / 1000) % 60, "s"));
   return parts.join(human ? " " : ":");
 }
-
-type Seen = { since: number; key: string };
-
+type Seen = {
+  since: number;
+  key: string;
+};
 const host = new Host();
-
 const clock = new Clock();
 /** Everyone timed, by voice channel and person, as the sidebar names them. */
 const currentSeen = new Map<string, Seen>();
@@ -39,12 +38,10 @@ let ticking = false;
 let cursor = 0;
 /** Rows to take the badge from, waiting for a tick with calls to spare. */
 const gone: [string, string][] = [];
-
 function interval() {
   if (host.boolean("show_seconds")) return 1000;
   return 5000;
 }
-
 function arm() {
   if (currentSeen.size) {
     post("timers.cancel", {
@@ -74,7 +71,7 @@ function mark(room: string, person: string, now: number) {
   const seen = currentSeen.get(`${room},${person}`);
   if (seen == null) return false;
   const [badge, key] = makeBadge(seen.since, now);
-  if (equal(seen.key, key)) return false;
+  if (seen.key === key) return false;
   RowMark.person(room, person).badge(badge).send();
   seen.key = key;
   return true;
@@ -86,7 +83,10 @@ function came(room: string, person: string, at: number) {
   const key = `${room},${person}`;
   if (!currentSeen.has(key)) {
     if (currentSeen.size >= MOST_TRACKED) return;
-    currentSeen.set(key, { since: at, key: "" });
+    currentSeen.set(key, {
+      since: at,
+      key: "",
+    });
   }
   if (!ticking) {
     arm();
@@ -117,7 +117,7 @@ function tick(now: number) {
   keys.sort();
   if (keys.length === 0) return;
   const start = cursor % keys.length;
-  rotateLeft(keys, start);
+  keys.push(...keys.splice(0, start));
   let at = 0;
   for (const [room, person] of keys) {
     if (sent >= MOST_PER_TICK) break;
@@ -143,14 +143,12 @@ function withRooms(list: Json[]) {
     }
   }
 }
-
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Format", [form(["format", "show_seconds"])]);
   rows.push(...ui.group("Everyone in a voice channel", [form(["show_without_hover"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "rooms" && answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
     const list = answer.ok;
@@ -159,7 +157,6 @@ function handleReply(tag: string, answer: Answer) {
     tick(now);
   }
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   const touched = answers.touched();
@@ -175,14 +172,12 @@ function handleResults(batch: Batch) {
     tick(now);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "tick") {
     const now = clock.read();
     tick(now);
   }
 }
-
 function handleEvent({ at, kind, own, payload }: Event) {
   clock.see(at);
   if (own || (kind !== "voice_join" && kind !== "voice_leave") || !("person" in payload)) return;
@@ -190,11 +185,10 @@ function handleEvent({ at, kind, own, payload }: Event) {
   else went(payload.room, payload.person);
   tick(at);
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     const answer = host.ask("rooms.list", {}, "rooms");
     if (answer != null) {
       handleReply("rooms", answer);

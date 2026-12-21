@@ -3,45 +3,30 @@ import { GIF8, RIFF, WEBP } from "../../kit/markers";
 import { post, register, type Answer, type Batch, type Cell, type Event, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_slice as asSlice,
-  as_str as asString,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
+  asArray,
+  asString,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
   bitAnd,
-  chars,
-  discord_Emoji_parse as parseEmoji,
-  discord_emoji_url as discordEmojiUrl,
+  parseEmoji,
+  discordEmojiUrl,
   emojiMarkup,
   equal,
-  filter as filterValue,
-  filter_map as filterMap,
-  get as getField,
-  has as hasField,
-  insert,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_whitespace as isAsciiWhitespace,
-  is_empty as isEmpty,
-  items,
-  joinText,
-  len as lengthOf,
-  map as mapValue,
-  map_or as mapOr,
-  map_or_else as mapOrElse,
-  parse as parseInteger,
-  reason as answerReason,
-  remove,
-  rsplit,
-  rsplit_once as getRsplitOnce,
-  sort_by_key as sortByKey,
-  split as splitText,
-  split_whitespace as splitWhitespace,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
+  getField,
+  hasField,
+  isAsciiAlphanumeric,
+  isAsciiWhitespace,
+  parseInteger,
+  answerReason,
+  splitLast as getRsplitOnce,
+  sortBy as sortByKey,
+  splitWhitespace,
+  startsWith,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, putStored } from "../../kit/host";
-import { discord_id as discordId, room_parts as roomParts, server_id as serverId } from "../../kit/text";
+import { discordId, roomParts, serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const EMOJI_BYTES = 256 << 10;
 export const STICKER_BYTES = 512 << 10;
@@ -56,19 +41,15 @@ export function customEmoji(key: string): [string, string, boolean] | undefined 
   if (id == null) return;
   return [id, emoji.name.split("~")[0] ?? emoji.name, emoji.animated];
 }
-
 export function emojiFile(id: string, animated: boolean) {
   return discordEmojiUrl(id, animated);
 }
-
 export function emojiLink(id: string, animated: boolean) {
   return `${emojiFile(id, animated)}?size=128&quality=lossless`;
 }
-
 export function stickerFile(id: string, ext: string) {
   return `https://media.discordapp.net/stickers/${id}.${ext}`;
 }
-
 export function stickerLink(id: string) {
   return `${stickerFile(id, "png")}?size=512&lossless=true`;
 }
@@ -91,7 +72,7 @@ export function emojiName(name: string) {
     })
     .slice(0, 32)
     .join("");
-  while (chars(out).count() < 2) {
+  while (Array.from(out).length < 2) {
     out += "_";
   }
   return out;
@@ -100,7 +81,7 @@ export function emojiName(name: string) {
 /** A sticker's name: 2 to 30 characters. */
 export function stickerName(name: string) {
   let out = Array.from(name.trim()).slice(0, 30).join("");
-  while (chars(out).count() < 2) {
+  while (Array.from(out).length < 2) {
     out += "_";
   }
   return out;
@@ -108,14 +89,18 @@ export function stickerName(name: string) {
 
 /** A file's name without its extension, as a name to start from. */
 export function stem(file: string) {
-  const nextFile = splitText(file, ["?", "#"]).next() ?? file;
-  const filename = rsplit(nextFile, "/").next() ?? nextFile;
+  const nextFile = file.split(/[?#]/)[0] ?? file;
+  const filename = nextFile.split("/").reverse()[0] ?? nextFile;
   return getRsplitOnce(filename, ".")?.[0] ?? filename;
 }
 
 /** A server's initials, as Discord draws a server with no icon. */
 export function acronym(name: string) {
-  return joinText(filterMap(splitWhitespace(name), (word) => chars(word).next()).take(6));
+  return splitWhitespace(name)
+    .map((word) => Array.from(word)[0])
+    .filter((value) => value != null)
+    .slice(0, 6)
+    .join("");
 }
 export const ADMINISTRATOR = 1 << 3;
 export const MANAGE_EXPRESSIONS = 1 << 30;
@@ -136,9 +121,8 @@ export function iconAddress(icon: string) {
     icon.length > 2000
   )
     return;
-  return `${splitText(icon, ["?", "#"]).next() ?? icon}?size=64`;
+  return `${icon.split(/[?#]/)[0] ?? icon}?size=64`;
 }
-
 export class Job {
   kind: string | undefined = undefined;
   title = "";
@@ -158,7 +142,6 @@ export class Job {
   /** The server a clone went to, for the answer's words. */
   target = "";
 }
-
 const host = new Host();
 let currentJob = new Job();
 let currentRoom = "";
@@ -172,13 +155,11 @@ let askedAt = 0;
 let saving = false;
 /** The clone dialog is on screen; once closed, late answers don't reopen it. */
 let shown = false;
-
 function toast(text: string) {
   if (host.boolean("toasts")) {
     ui.toast(text);
   }
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
@@ -188,24 +169,24 @@ function ask(method: string, payload: Json, tag: string) {
 /** The servers of a `servers.list` answer, by name; their icons and whether the account may add expressions there are kept beside. */
 function learnServers(list: Json[]) {
   const servers: [string, string][] = [];
-  for (const server of items(list)) {
+  for (const server of list) {
+    if (!server || typeof server !== "object" || Array.isArray(server)) continue;
     const id = asString(server?.id);
     if (id == null) continue;
-    const match = andThen(asString(server?.icon), iconAddress);
+    const icon = asString(server?.icon);
+    const match = icon == null ? undefined : iconAddress(icon);
     if (match != null) {
       const icon = match;
-      insert(icons, id, icon);
+      setField(icons, id, icon);
     }
-    const may = andThen(asString(server?.permissions), mayAddExpressions);
+    const permissions = asString(server?.permissions);
+    const may = permissions == null ? undefined : mayAddExpressions(permissions);
     if (may != null) {
-      insert(mayAdd, id, may);
+      setField(mayAdd, id, may);
     }
     servers.push([id, asString(server?.name) ?? "Server"]);
   }
-  sortByKey(servers, (item) => {
-    const name = item[1];
-    return name.toLowerCase();
-  });
+  sortByKey(servers, ([, name]) => name.toLowerCase());
   return servers;
 }
 /** Servers in the order the dialog shows them. */
@@ -216,7 +197,6 @@ function orderedServers() {
   if (index <= 0) return currentServers;
   return [currentServers[index], ...currentServers.slice(0, index), ...currentServers.slice(index + 1)];
 }
-
 function start(job: Job) {
   askedAt = appNowMs();
   currentJob = job;
@@ -229,7 +209,6 @@ function start(job: Job) {
   draw();
   fetchNext();
 }
-
 function fetchNext() {
   if (currentJob.tries.length === 0) {
     currentJob.busy = false;
@@ -243,7 +222,7 @@ function fetchNext() {
     draw();
     return;
   }
-  const url = remove(currentJob.tries, 0);
+  const url = currentJob.tries.shift()!;
   ask(
     "media.get",
     {
@@ -252,12 +231,12 @@ function fetchNext() {
     "media",
   );
 }
-
 function gotMedia(answer: Answer) {
   let bytes;
   if (answer !== "unsupported" && "ok" in answer) {
     const value = answer.ok;
-    bytes = andThen(asString(getField(value, "bytes_base64")), base64Decode);
+    const bytesBase64 = asString(getField(value, "bytes_base64"));
+    bytes = bytesBase64 == null ? undefined : base64Decode(bytesBase64);
   } else if (hasField(answer, "denied") || hasField(answer, "error")) {
     const reason = answerReason(answer);
     currentJob.status = `Couldn't read the picture: ${reason}`;
@@ -277,14 +256,14 @@ function gotMedia(answer: Answer) {
   } else if ((detected != null && detected === "webp") || detected == null) {
     currentJob.status = "That file isn't a PNG, JPEG or GIF, which is what Discord takes.";
     return fetchNext();
-  } else if (detected != null && lengthOf(entry) > cap) {
+  } else if (detected != null && entry.length > cap) {
     const ext = detected;
-    currentJob.status = `The ${ext.toUpperCase()} is ${Math.ceil(lengthOf(entry) / 1024)} KB; Discord takes ${cap === EMOJI_BYTES ? "emoji" : "stickers"} up to ${Math.trunc(cap / 1024)} KB.`;
+    currentJob.status = `The ${ext.toUpperCase()} is ${Math.ceil(entry.length / 1024)} KB; Discord takes ${cap === EMOJI_BYTES ? "emoji" : "stickers"} up to ${Math.trunc(cap / 1024)} KB.`;
     return fetchNext();
   } else if (detected != null) {
     const ext = detected;
     currentJob.ext = ext;
-    currentJob.status = `${ext.toUpperCase()}, ${Math.ceil(lengthOf(entry) / 1024)} KB. Pick a server to add it to.`;
+    currentJob.status = `${ext.toUpperCase()}, ${Math.ceil(entry.length / 1024)} KB. Pick a server to add it to.`;
     currentJob.bytes = entry;
     currentJob.tries = [];
     currentJob.busy = false;
@@ -299,14 +278,13 @@ function gotMedia(answer: Answer) {
   }
   draw();
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "media") {
     gotMedia(answer);
   } else if (tag === "servers") {
     if (answer !== "unsupported" && "ok" in answer) {
       const value = answer.ok;
-      currentServers = learnServers(mapOr(asArray(value), [], asSlice));
+      currentServers = learnServers(asArray(value) ?? []);
       draw();
     } else if (answer === "unsupported") {
       ask(
@@ -321,16 +299,12 @@ function handleReply(tag: string, answer: Answer) {
     if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
       const rooms = answer.ok;
       const servers: [string, string][] = [];
-      for (const room of items(rooms)) {
-        const server = filterValue(asString(room?.server), (s) => s !== "@me");
+      for (const room of rooms) {
+        if (!room || typeof room !== "object" || Array.isArray(room)) continue;
+        const rawServer = asString(room?.server);
+        const server = rawServer != null && rawServer !== "@me" ? rawServer : undefined;
         if (server == null) continue;
-        if (
-          servers.some((nextItem) => {
-            const id = nextItem[0];
-            return id === server;
-          })
-        )
-          continue;
+        if (servers.some(([id]) => id === server)) continue;
         const channels = rooms
           .filter((r) => getField(r, "server") === server)
           .map((r) => asString(getField(r, "name")))
@@ -350,14 +324,15 @@ function handleReply(tag: string, answer: Answer) {
     }
     const message = answer.ok;
     const index = parseInteger(currentJob.link) ?? 0;
-    const file = getField(message, "attachments")[index];
+    const file = getField(message, "attachments")?.[index];
     const address = asString(file?.media) ?? asString(file?.url) ?? "";
-    if (isEmpty(address)) {
+    if (address.length === 0) {
       currentJob.busy = false;
       currentJob.status = "That picture has no address Yapfast can read.";
       return draw();
     }
-    const name = mapValue(asString(file?.name), stem) ?? "picture";
+    const rawName = asString(file?.name);
+    const name = (rawName == null ? undefined : stem(rawName)) ?? "picture";
     currentJob.name = currentJob.kind === "Emoji" ? emojiName(name) : stickerName(name);
     currentJob.link = address;
     currentJob.tries = [address];
@@ -389,7 +364,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function draw() {
   const job = currentJob;
   const nextKind = job.kind;
@@ -427,7 +401,7 @@ function draw() {
   }
   const ready = job.bytes != null;
   const servers = orderedServers();
-  if (isEmpty(servers)) {
+  if (servers.length === 0) {
     rows.push(ui.row([ui.spinner("Your servers are loading")]));
   } else {
     const cells = [...servers.slice(0, MOST_SERVERS).entries()]
@@ -468,10 +442,9 @@ function draw() {
     buttons.push(ui.small(ui.secondary("open", "Open link")));
   }
   buttons.push(ui.small(ui.secondary("save", "Save file")));
-  rows.push(ui.end_buttons(buttons));
+  rows.push(ui.endButtons(buttons));
   ui.dialog(ui.tree(rows));
 }
-
 function save() {
   const nextBytes = currentJob.bytes;
   if (nextBytes == null) {
@@ -487,7 +460,6 @@ function save() {
   saving = true;
   ask("files.save", payload, "saved");
 }
-
 function cloneTo(index: number) {
   const servers = orderedServers();
   const selectedServer = index < MOST_SERVERS ? servers[index] : undefined;
@@ -530,7 +502,6 @@ function cloneTo(index: number) {
     );
   }
 }
-
 function copy(link: string) {
   if (link.length === 0) return;
   post("clipboard.write", {
@@ -542,7 +513,6 @@ function copy(link: string) {
 function openRoom() {
   return currentRoom;
 }
-
 function menu(action: string, target: string) {
   if (action === "emoji" || action === "emoji-copy") {
     const customEmojiResult = customEmoji(target);
@@ -577,11 +547,7 @@ function menu(action: string, target: string) {
     start(
       Object.assign(new Job(), {
         kind: "Sticker",
-        title: mapOrElse(
-          known,
-          () => "Clone the sticker",
-          (nextName) => `Clone the sticker ${nextName}`,
-        ),
+        title: known == null ? "Clone the sticker" : `Clone the sticker ${known}`,
         tries: [stickerFile(id, "png"), stickerFile(id, "gif"), `${stickerFile(id, "png")}?size=320`],
         link: stickerLink(id),
         name: stickerName(name),
@@ -610,7 +576,6 @@ function menu(action: string, target: string) {
     );
   }
 }
-
 function dialogInput(id: string, value: string) {
   if (id === "name") {
     currentJob.name = value;
@@ -641,13 +606,11 @@ function dialogInput(id: string, value: string) {
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of host.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
@@ -659,7 +622,7 @@ function handleEvent(event: Event) {
         if (Object.keys(names).length > 2000) {
           names = Object.create(null);
         }
-        insert(names, id, name);
+        setField(names, id, name);
       }
     }
     if (currentRoom.length === 0) {
@@ -673,7 +636,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);

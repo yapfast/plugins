@@ -1,13 +1,11 @@
-export type Names = { channel(room: string): string | undefined; server(id: string): string | undefined };
+export type Names = {
+  channel(room: string): string | undefined;
+  server(id: string): string | undefined;
+};
 import type { Rec } from "./model";
-import {
-  abs_diff as absDiff,
-  is_some_and as matchesValue,
-  trim_start_matches as trimStartMatches,
-} from "../../kit/helpers";
+import { trimStartMatches } from "../../kit/helpers";
 import { bareId } from "./model";
 import { parseIso } from "./time";
-
 export const KEYS = [
   "server",
   "guild",
@@ -31,7 +29,6 @@ type Filter = {
   value: string;
   negate: boolean;
 };
-
 export function parseWord(word: string): Filter | undefined {
   const trimmed = word.trim();
   const negate = trimmed.startsWith("!");
@@ -46,7 +43,6 @@ export function parseWord(word: string): Filter | undefined {
       negate,
     };
 }
-
 export function tokenize(query: string) {
   const filters: Filter[] = [];
   const words: string[] = [];
@@ -61,9 +57,7 @@ export function tokenize(query: string) {
     words,
   };
 }
-
 export const LINK = ["http://", "https://", "www."];
-
 export function containsCi(haystack: string, needle: string) {
   return haystack.toLowerCase().includes(needle.toLowerCase());
 }
@@ -92,11 +86,14 @@ export function doesMatch(filter: Filter, rec: Rec, names: Names) {
     if (name == null) return server === value;
     return server === value || containsCi(name, value);
   } else if (key === "before") {
-    return matchesValue(parseIso(value), (at) => rec.at < at);
+    const matchedAt = parseIso(value);
+    return matchedAt != null && rec.at < matchedAt;
   } else if (key === "after") {
-    return matchesValue(parseIso(value), (at) => rec.at > at);
+    const matchedAt2 = parseIso(value);
+    return matchedAt2 != null && rec.at > matchedAt2;
   } else if (key === "around" || key === "near" || key === "during") {
-    return matchesValue(parseIso(value), (at) => absDiff(rec.at, at) < 24 * 3_600_000);
+    const matchedAt3 = parseIso(value);
+    return matchedAt3 != null && Math.abs(rec.at - matchedAt3) < 24 * 3_600_000;
   } else if (key === "has") {
     if (value === "attachment") return (rec.files?.length ?? 0) > 0;
     if (value === "image") return rec.files.some((file) => file.isImage());

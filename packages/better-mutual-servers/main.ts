@@ -1,53 +1,34 @@
+import { civilFromDays } from "../../kit/calendar";
 import { register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asInteger,
+  asString,
+  asUnsigned,
   clamp,
-  entry as entryFor,
-  equal,
-  error as failure,
-  failed,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
-  integer as integerValue,
-  pop_front as popFront,
-  reason as answerReason,
-  rsplit_once as rsplitOnce,
-  saturating_add_signed as saturatingAddSigned,
-  sort_by_key as sortByKey,
-  split as splitText,
-  strip_prefix as stripPrefix,
+  failure,
+  isFailure,
+  getField,
+  hasField,
+  answerReason,
+  splitLast as rsplitOnce,
+  sortBy as sortByKey,
+  stripPrefix,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting } from "../../kit/host";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const PAGE = 18;
 
 /** `3 Mar 2024` for Unix milliseconds, shifted by `offset_minutes`. */
 export function date(ms: number, offsetMinutes: number) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const days = Math.floor((Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60) / 86_400);
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}`;
 }
 
@@ -59,13 +40,12 @@ export function iconSrc(address: string) {
     address.length > 2000
   )
     return;
-  const bare = splitText(address, ["?", "#"]).next() ?? address;
+  const bare = address.split(/[?#]/)[0] ?? address;
   return `${bare}?size=64`;
 }
-
 export function serverRows(shared: Shared, options: Options, colours: Record<string, number> | undefined) {
-  const icon = options.icons ? (andThen(shared.icon, iconSrc) ?? "") : "";
-  const server = ui.list_row(icon, shared.name, "", false, []);
+  const icon = options.icons ? ((shared.icon == null ? undefined : iconSrc(shared.icon)) ?? "") : "";
+  const server = ui.listRow(icon, shared.name, "", false, []);
   if (options.icons) {
     server.width = 32;
   }
@@ -74,27 +54,22 @@ export function serverRows(shared: Shared, options: Options, colours: Record<str
   const roleLine = [];
   const member = shared.member;
   if (member != null)
-    if (member != null && failed(member)) {
+    if (member != null && isFailure(member)) {
       const why = member.failure;
       line.push(ui.tip(ui.muted("Couldn't be read"), why));
-    } else if (member != null && !failed(member)) {
+    } else if (member != null && !isFailure(member)) {
       const [joined, roles] = member;
       if (options.joined && joined != null)
         line.push(ui.muted(`Joined ${date(joined, options.offset_minutes)}`));
       const shown = Math.min(roles.length, options.max_roles);
       const hidden = roles.slice(shown);
       for (const [index, role] of roles.slice(0, shown).entries()) {
-        const colour = filterValue(
-          andThen(colours, (nextColours) => getField(nextColours, role)),
-          (colour) => colour !== 0,
-        );
+        const matchedColour = colours == null ? undefined : getField(colours, role);
+        const colour = matchedColour != null && matchedColour !== 0 ? matchedColour : undefined;
         const last = index + 1 === shown && !!hidden?.length;
         const label = last ? `${role} +${hidden.length}` : role;
         const cell = options.dots
-          ? ui.swatch(
-              andThen(colour, (nextColour) => `#${nextColour.toString(16).padStart(6, "0")}`) ?? "",
-              label,
-            )
+          ? ui.swatch((colour == null ? undefined : `#${colour.toString(16).padStart(6, "0")}`) ?? "", label)
           : ui.muted(label);
         roleLine.push(last ? ui.tip(cell, hidden.join(", ")) : cell);
       }
@@ -126,7 +101,7 @@ export function order(servers: Shared[], how: string) {
   } else if (how === "joined") {
     sortByKey(servers, (shared) => {
       const member = shared.member;
-      if (member != null && !failed(member) && member[0] != null) {
+      if (member != null && !isFailure(member) && member[0] != null) {
         const joined = member[0];
         return joined;
       } else {
@@ -136,7 +111,7 @@ export function order(servers: Shared[], how: string) {
   } else if (how === "roles") {
     sortByKey(servers, (shared) => {
       const member = shared.member;
-      if (member != null && !failed(member)) {
+      if (member != null && !isFailure(member)) {
         const roles = member[1];
         return MAX - roles.length;
       } else {
@@ -149,18 +124,20 @@ export const SECTIONS = [
   ["The list", ["sort", "icons"]],
   ["Join dates and roles", ["joined", "dots", "max_roles"]],
 ];
-
 export function drawPage() {
   showForm(undefined, SECTIONS);
 }
-
 export type Shared = {
   id: string;
   name: string /** Its icon's address on Discord's CDN, when it has one. */;
   icon: string | undefined /** `undefined` until asked; then the join date and roles, or why not. */;
-  member: [number | undefined, string[]] | { failure: string } | undefined;
+  member:
+    | [number | undefined, string[]]
+    | {
+        failure: string;
+      }
+    | undefined;
 };
-
 export type Options = {
   max_roles: number;
   joined: boolean;
@@ -168,7 +145,6 @@ export type Options = {
   icons: boolean;
   offset_minutes: number;
 };
-
 export type Look = {
   person: string;
   name: string;
@@ -178,7 +154,6 @@ export type Look = {
   queue: string[];
   asking: boolean;
 };
-
 const host = new Host();
 let started = false;
 let currentLook: Look | undefined;
@@ -187,7 +162,6 @@ const serverIcons: Record<string, string> = Object.create(null);
 /** Each server's roles' colours, by role name. */
 const currentColours: Record<string, Record<string, number>> = Object.create(null);
 let currentOffsetMinutes = 0;
-
 function readOptions(): Options {
   return {
     max_roles: Math.trunc(clamp(integerSetting(host, "max_roles"), 0, 250)),
@@ -197,7 +171,6 @@ function readOptions(): Options {
     offset_minutes: currentOffsetMinutes,
   };
 }
-
 function start() {
   if (started) return;
   started = true;
@@ -209,7 +182,6 @@ function start() {
   }
   drawPage();
 }
-
 function show(person: string) {
   let name;
   const reply = host.ask(
@@ -260,7 +232,7 @@ function next() {
   const nextLook = currentLook;
   if (nextLook == null) return;
   if (nextLook.asking) return;
-  const server = popFront(nextLook.queue);
+  const server = nextLook.queue.shift();
   if (server == null) return;
   nextLook.asking = true;
   const tag = `member:${nextLook.person}:${server}`;
@@ -303,7 +275,6 @@ function queuePage() {
     .map((shared) => shared.id);
   next();
 }
-
 function handleReply(tag: string, answer: Answer) {
   const words = (nextAnswer: Answer) => {
     if (nextAnswer === "unsupported") return "This Yapfast can't read profiles yet (people.profile).";
@@ -314,7 +285,7 @@ function handleReply(tag: string, answer: Answer) {
       const reason = answerReason(nextAnswer);
       return reason;
     } else {
-      return `${format(nextAnswer, "?")}`;
+      return `${JSON.stringify(nextAnswer)}`;
     }
   };
   if (tag === "servers") {
@@ -339,7 +310,7 @@ function handleReply(tag: string, answer: Answer) {
       for (const shared of match) {
         const name = serverNames[shared.id];
         if (name != null) {
-          if (!equal(name, shared.name)) {
+          if (!(name === shared.name)) {
             shared.name = name;
             renamed = true;
           }
@@ -365,7 +336,7 @@ function handleReply(tag: string, answer: Answer) {
           const entry = [asString(role?.name), asUnsigned(role?.colour)] as const;
           if (entry[0] != null && entry[1] != null) {
             const [name, colour] = entry;
-            entryFor(colours, name).orInsert(integerValue(colour));
+            colours[name] ??= Math.trunc(colour);
           }
         }
       }
@@ -433,7 +404,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function draw() {
   const nextLook = currentLook;
   if (nextLook == null) return;
@@ -456,7 +426,7 @@ function draw() {
     } else if (nextServers != null && nextServers.length === 0) {
       rows.push(
         ui.row([
-          ui.empty_state("users", "No servers in common", "You and they aren't in any of the same servers."),
+          ui.emptyState("users", "No servers in common", "You and they aren't in any of the same servers."),
         ]),
       );
     } else if (nextServers != null) {
@@ -476,11 +446,11 @@ function draw() {
         });
       }
       if (page > 0) {
-        foot.push(ui.at_end(ui.small(ui.secondary("previous", "Previous"))));
+        foot.push(ui.atEnd(ui.small(ui.secondary("previous", "Previous"))));
       }
       if (page + 1 < pages) {
         foot.push(
-          ui.at_end(
+          ui.atEnd(
             ui.small(ui.secondary("more", `Next ${Math.min(sorted.length - (page + 1) * PAGE, PAGE)}`)),
           ),
         );
@@ -490,18 +460,16 @@ function draw() {
       }
     }
   }
-  ui.dialog_about(nextLook.person, ui.tree(rows));
+  ui.dialogAbout(nextLook.person, ui.tree(rows));
 }
-
 function turn(by: number) {
   const nextLook = currentLook;
   if (nextLook != null) {
-    nextLook.page = saturatingAddSigned(nextLook.page, by);
+    nextLook.page = Math.max(0, nextLook.page + by);
   }
   queuePage();
   draw();
 }
-
 function handleResults(batch: Batch) {
   start();
   const answers = host.absorb(batch);
@@ -512,7 +480,6 @@ function handleResults(batch: Batch) {
     handleReply(tag, answer);
   }
 }
-
 register({
   activate() {
     start();

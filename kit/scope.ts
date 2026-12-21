@@ -1,8 +1,18 @@
-import { room_parts } from "./text";
+import { roomParts } from "./text";
 import type { Answer } from "@yapfast/sdk";
-import { getStored, putStored, type Host } from "./host";
+import { putStored, type Host } from "./host";
 import { value } from "./replies";
-import { addChoice, byName, icon, isRecord, listHeader, modeRows, removeAt } from "./choices";
+import {
+  ListPicker,
+  type PickerOptions,
+  addChoice,
+  byName,
+  icon,
+  isRecord,
+  listHeader,
+  modeRows,
+  removeAt,
+} from "./choices";
 import * as ui from "./ui";
 export const EXCEPT = "Everywhere except these";
 export const ONLY = "Only in these";
@@ -16,12 +26,7 @@ export class Labels {
   channels = "Channels and DMs";
   empty_except = "None yet, so it works in all of them.";
   empty_only = "None yet. It works nowhere until you add one.";
-
-  static defaults() {
-    return new Labels();
-  }
 }
-
 type List = "servers" | "channels";
 export class Named {
   constructor(
@@ -30,7 +35,11 @@ export class Named {
     public icon = "",
   ) {}
   toJSON() {
-    return { id: this.id, name: this.name, icon: this.icon || undefined };
+    return {
+      id: this.id,
+      name: this.name,
+      icon: this.icon || undefined,
+    };
   }
 }
 export class Scope {
@@ -38,49 +47,38 @@ export class Scope {
   servers: Named[] = [];
   channels: Named[] = [];
   covers(room: string) {
-    const server = room_parts(room)?.[0];
+    const server = roomParts(room)?.[0];
     const listed =
       this.channels.some((channel) => channel.id === room) ||
       (server != null && server !== "@me" && this.servers.some((s) => s.id === server));
     return listed === this.allow;
   }
-  listMut(list: string) {
+  editableList(list: string) {
     if (list === "servers" || list === "channels") return this[list];
   }
   list(list: string) {
     return list === "servers" ? this.servers : this.channels;
   }
 }
-
-export class Picker {
+export class Picker extends ListPicker<Labels> {
   private servers = new Map<string, Named>();
-  private candidates: Record<List, Named[]> = { servers: [], channels: [] };
+  private candidates: Record<List, Named[]> = {
+    servers: [],
+    channels: [],
+  };
   private rooms: unknown[] = [];
-  private choosing = { servers: "", channels: "" };
-  private finding = { servers: "", channels: "" };
+  private choosing = {
+    servers: "",
+    channels: "",
+  };
+  private finding = {
+    servers: "",
+    channels: "",
+  };
   scope = new Scope();
-  loaded = false;
-  redraw = false;
-  labels = Labels.defaults();
-  fixed?: boolean;
-  constructor(public name = "scope") {}
-  static defaults() {
-    return new Picker();
-  }
-  static named(name: string) {
-    return new Picker(name);
-  }
-  withLabels(labels: Labels) {
-    this.labels = labels;
-    return this;
-  }
-  withFixed(allow: boolean) {
-    this.fixed = allow;
-    this.scope.allow = allow;
-    return this;
-  }
-  withName() {
-    return this.name;
+  constructor(options: PickerOptions<Labels> = {}) {
+    super("scope", new Labels(), options);
+    this.scope.allow = options.fixed ?? options.initialAllow ?? false;
   }
   serversTag() {
     return this.name + ".servers";
@@ -94,27 +92,25 @@ export class Picker {
     this.build();
     return true;
   }
-
   load(host: Host) {
-    if (this.loaded) return;
-    this.loaded = true;
-    const saved = getStored(host, this.name);
-    if (isRecord(saved)) {
-      if (typeof saved.allow === "boolean") this.scope.allow = saved.allow;
+    this.loadList(host, this.scope, (saved) => {
       if (Array.isArray(saved.servers)) this.scope.servers = saved.servers;
       if (Array.isArray(saved.channels)) this.scope.channels = saved.channels;
-    }
-    if (this.fixed != null) this.scope.allow = this.fixed;
+    });
   }
-
   refresh(host: Host) {
-    const reply = host.ask("rooms.list", { limit: 400 }, this.name + ".rooms");
+    const reply = host.ask(
+      "rooms.list",
+      {
+        limit: 400,
+      },
+      this.name + ".rooms",
+    );
     const rooms = reply && value(reply);
     this.rooms = Array.isArray(rooms) ? rooms : [];
     const servers = host.ask("servers.list", {}, this.serversTag());
     if (!servers || !this.serversAnswered(servers)) this.build();
   }
-
   private build() {
     const servers = Array.from(this.servers.values()).sort(byName);
     const unnamed = new Set<string>();
@@ -136,9 +132,11 @@ export class Picker {
       const label = server?.name ? "#" + name + " · " + server.name : "#" + name;
       channels.push(new Named(room.id, label, server?.icon));
     }
-    this.candidates = { servers, channels: channels.concat(dms) };
+    this.candidates = {
+      servers,
+      channels: channels.concat(dms),
+    };
   }
-
   serversAnswered(answer: Answer) {
     const data = value(answer);
     if (!Array.isArray(data)) return false;
@@ -158,16 +156,10 @@ export class Picker {
     const found = this.candidates[list].find((c) => c.id === id);
     if (found) return new Named(found.id, found.name, found.icon);
   }
-
   private offered(list: List) {
     const search = this.finding[list].trim().toLowerCase();
     const taken = new Set(this.scope[list].map((item) => item.id));
     return this.candidates[list].filter((c) => !taken.has(c.id) && c.name.toLowerCase().includes(search));
-  }
-  takeRedraw() {
-    const pending = this.redraw;
-    this.redraw = false;
-    return pending;
   }
   rows(what: string) {
     const { name, labels, scope } = this;
@@ -179,7 +171,7 @@ export class Picker {
       rows.push(...listHeader(labels[list], entries.length, labels, scope.allow));
       for (const [index, entry] of entries.entries()) {
         const button = ui.ghost(`${name}.remove.${list}.${index}`, "Remove");
-        rows.push(ui.row([ui.list_row(entry.icon, entry.name, "", list === "servers", [button])]));
+        rows.push(ui.row([ui.listRow(entry.icon, entry.name, "", list === "servers", [button])]));
       }
       const free = this.offered(list);
       const search = this.finding[list];
@@ -199,7 +191,6 @@ export class Picker {
     }
     return rows;
   }
-
   handleInput(host: Host, id: string, value: string) {
     if (!id.startsWith(this.name + ".")) return false;
     const rest = id.slice(this.name.length + 1);

@@ -1,29 +1,20 @@
 import type { Fields, Json, MessageView } from "@yapfast/sdk";
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
   clone,
-  filter as filterValue,
-  format,
-  get as getField,
-  is_some_and as matchesValue,
-  map_or as mapOr,
-  rsplit_once as rsplitOnce,
-  split as splitText,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  getField,
+  splitLast as rsplitOnce,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
-import { room_parts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import { iso, localText, parseIso } from "./time";
-
 export function hasExtension(name: string, wanted: string[]) {
-  return matchesValue(rsplitOnce(name, "."), (item) => {
-    const ext = item[1];
-    return wanted.includes(asString(ext.toLowerCase()));
-  });
+  const matchedValue = rsplitOnce(name, ".");
+  return matchedValue != null && wanted.includes(matchedValue[1].toLowerCase());
 }
 
 /** Discord's raw text (`<@id>`, `<:name:id>`, `<t:..>`: what a live message holds) as words a person reads, for every place the log shows a message's text. */
@@ -39,7 +30,6 @@ export function plainWords(text: string) {
     return original;
   });
 }
-
 export function isZero(n: number) {
   return n === 0;
 }
@@ -56,7 +46,7 @@ export function avatarHash(url: string) {
   const parts = splitOnce(tail, "/");
   if (parts == null) return;
   const file = parts[1];
-  return splitText(file, [".", "?"]).next() || undefined;
+  return file.split(/[.?]/)[0] || undefined;
 }
 
 /** Equicord's record for `rec`: what its Export logs writes, so its Import logs reads this plugin's file. */
@@ -175,6 +165,8 @@ export function fromEquicord(entry: Json) {
     status = "Edited";
   }
   if (status === "Edited" && edits.length === 0) return;
+  const deletedTimestamp = asString(message?.deletedTimestamp);
+  const matchedNextId = asString(message?.webhookId);
   return Object.assign(new Rec(), {
     id: `d:${id}`,
     room: `discord:${server}:${channel}`,
@@ -186,9 +178,9 @@ export function fromEquicord(entry: Json) {
     body: asString(message?.content) ?? "",
     at,
     edits,
-    deleted_at: andThen(asString(message?.deletedTimestamp), parseIso) ?? 0,
+    deleted_at: (deletedTimestamp == null ? undefined : parseIso(deletedTimestamp)) ?? 0,
     bot: asBoolean(author?.bot) ?? false,
-    webhook: matchesValue(asString(message?.webhookId), (nextId) => (nextId?.length ?? 0) > 0),
+    webhook: matchedNextId != null && (matchedNextId?.length ?? 0) > 0,
     mentions_me: ghost,
     files: (asArray(message?.attachments) ?? []).map((file) =>
       Object.assign(new FileRef(), {
@@ -206,13 +198,8 @@ export function fromEquicord(entry: Json) {
 export function line(rec: Rec, offsetMinutes: number) {
   const when = localText(rec.at, offsetMinutes);
   const files =
-    rec.files.length === 0
-      ? ""
-      : ` with files ${format(
-          rec.files.map((file) => file.name),
-          "?",
-        )}`;
-  const edits = rec.edits.map((edit) => `\n    was: ${format(edit.body, "?")}`).join("");
+    rec.files.length === 0 ? "" : ` with files ${JSON.stringify(rec.files.map((file) => file.name))}`;
+  const edits = rec.edits.map((edit) => `\n    was: ${JSON.stringify(edit.body)}`).join("");
   let what;
   const status = rec.status;
   if (status === "Deleted") {
@@ -222,9 +209,8 @@ export function line(rec: Rec, offsetMinutes: number) {
   } else if (status === "Edited") {
     what = "edited";
   }
-  return `[${when}] ${rec.name} in ${rec.room} ${what}: ${format(rec.body, "?")}${files}${edits}`;
+  return `[${when}] ${rec.name} in ${rec.room} ${what}: ${JSON.stringify(rec.body)}${files}${edits}`;
 }
-
 export class FileRef {
   toJSON() {
     const result: Partial<this> = {
@@ -256,7 +242,6 @@ export class FileRef {
     return this.content_type.startsWith("video") || hasExtension(this.name, ["mp4", "webm", "mov", "mkv"]);
   }
 }
-
 export class Said {
   room = "";
   author = "";
@@ -282,7 +267,8 @@ export class Said {
       author: author.id,
       name: (author.display_name || undefined) ?? author.name,
       username: author.name,
-      avatar: filterValue(author.avatar, (avatar) => avatar.startsWith("https://")) ?? "",
+      avatar:
+        (author.avatar != null && author.avatar.startsWith("https://") ? author.avatar : undefined) ?? "",
       body: !message.body_raw?.length ? message.body : message.body_raw,
       at: message.at,
       bot: author.bot,
@@ -302,12 +288,10 @@ export class Said {
     });
   }
 }
-
 export class Edit {
   at = 0;
   body = "";
 }
-
 export class Rec {
   toJSON() {
     const result: Partial<Rec> = {
@@ -367,13 +351,13 @@ export class Rec {
 
   /** The channel and server it was in: a room is `discord:<server>:<channel>`. */
   channel() {
-    return mapOr(room_parts(this.room), this.room, (item) => item[1]);
+    return roomParts(this.room)?.[1] ?? this.room;
   }
   server() {
-    return filterValue(room_parts(this.room)?.[0], (server) => server !== "@me");
+    const matchedServer = roomParts(this.room)?.[0];
+    return matchedServer != null && matchedServer !== "@me" ? matchedServer : undefined;
   }
 }
-
 function statusName(s: string) {
   const labels: Record<string, string> = {
     Deleted: "DELETED",
@@ -382,7 +366,6 @@ function statusName(s: string) {
   };
   return labels[s] ?? s;
 }
-
 export class Status {
   /** The tab's words: Deleted, Edited, Ghost Pinged. */
   static tab(entry: string) {

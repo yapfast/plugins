@@ -2,31 +2,27 @@ import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
+  asString,
   clone,
   contains,
   equal,
   find as findIndex,
-  get as getField,
-  has as hasField,
+  getField,
+  hasField,
   hydrate,
-  insert,
-  is_some_and as matchesValue,
   records,
-  remove as removeEntry,
-  replace as replaceText,
-  rsplit,
-  strip_prefix as stripPrefix,
+  stripPrefix,
+  addUnique,
+  removeField,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
 import { DecorateRequest, Decoration, TextSwap, redecorate } from "../../kit/index";
-import { MemberBadge, own_colour as ownColour } from "../../kit/look";
+import { MemberBadge, ownColour } from "../../kit/look";
 import { Request } from "../../kit/request";
 import { RowMark as rowsRowMark, clear } from "../../kit/rows";
 import * as ui from "../../kit/ui";
-
 export const SECTIONS = [
   ["Look", ["change_channel_icon", "add_original_tooltip"]],
   ["Change channels in", ["channel_list", "mentions"]],
@@ -110,16 +106,14 @@ export function swaps(bodyRaw: string, names: Record<string, string>) {
   }
   return replacements;
 }
-
 export function channelNumber(room: string) {
-  return rsplit(room, ":").next() ?? room;
+  return room.split(":").reverse()[0] ?? room;
 }
 
 /** A widget id takes no `@`: a room id as its last part, and which kind of row it was. */
 export function widgetId(item: string) {
-  return replaceText(item, "@", "_");
+  return item.replaceAll("@", "_");
 }
-
 export class Edit {
   name = "";
   colour = "";
@@ -156,7 +150,6 @@ export class Edit {
     return parts.join(" \u{b7} ");
   }
 }
-
 export type Item = {
   id: string;
   name: string;
@@ -164,14 +157,12 @@ export type Item = {
   parent: string | undefined /** Where it is, for the page's picker ("Lantern", "Direct messages"). */;
   place: string;
 };
-
 export type Opts = {
   list: boolean /** The # mark in the colour after the name (the original's Change Color of Channel Icon). */;
   colour: boolean /** The name itself in the colour, and a category's heading (ui.mark_row colour, host-r20). */;
   name_colour: boolean;
   tooltip: boolean;
 };
-
 const host = new Host();
 let currentItems: Item[] = [];
 /** Whom the open window edits, and what it holds so far. */
@@ -180,23 +171,18 @@ let confirming = false;
 let marked: string[] = [];
 let currentPicked = "";
 let pageOpen = false;
-
 function loadEdits(): Record<string, Edit> {
   return records(getStored(host, "edits"), Edit);
 }
-
 function save(edits: Record<string, Edit>) {
   putStored(host, "edits", edits);
 }
-
 function findItem(id: string) {
   return currentItems.find((item) => item.id === id);
 }
-
 function nameOf(id: string) {
   return (findItem(id)?.name || undefined) ?? "The channel";
 }
-
 function onOpts(): Opts {
   return {
     list: host.boolean("channel_list"),
@@ -230,7 +216,7 @@ function onList() {
   const seen: string[] = [];
   for (const room of list) {
     if (!room || typeof room !== "object" || Array.isArray(room)) continue;
-    const entry = [asString(room?.id), asString(room?.name)] as const;
+    const entry = [room?.id, room?.name] as const;
     if (!(entry[0] != null && entry[1] != null)) continue;
     const [id, name] = entry;
     const direct = room?.dm === true;
@@ -238,15 +224,13 @@ function onList() {
       id,
       name,
       category: false,
-      parent: asString(room?.category_id),
-      place: direct
-        ? "Direct messages"
-        : (clone(andThen(asString(room?.server), (nextId) => getField(servers, nextId))) ?? "A server"),
+      parent: room?.category_id,
+      place: direct ? "Direct messages" : (getField(servers, room?.server ?? "") ?? "A server"),
     });
-    const nextEntry = [asString(room?.category_id), asString(room?.category_name)] as const;
+    const nextEntry = [room?.category_id, room?.category_name] as const;
     if (nextEntry[0] != null && nextEntry[1] != null) {
       const [category, label] = nextEntry;
-      if (insert(seen, category)) {
+      if (addUnique(seen, category)) {
         items.push({
           id: category,
           name: label,
@@ -266,9 +250,9 @@ function apply() {
   const now: string[] = [];
   for (const mark of marks) {
     if (mark.send()) {
-      const id = asString(mark.room);
+      const id = mark.room;
       if (id != null) {
-        insert(now, id);
+        addUnique(now, id);
       }
     }
   }
@@ -280,14 +264,12 @@ function apply() {
   marked = now;
   redecorate();
 }
-
 function labelOf(item: Item) {
   const same =
     currentItems.filter((other) => other.name === item.name && other.category === item.category).length > 1;
   if (same) return `${item.name} · ${item.place}`;
   return item.category ? `${item.name} · Category` : item.name;
 }
-
 function page() {
   const edits = loadEdits();
   const rows = [
@@ -304,7 +286,7 @@ function page() {
   if (changed.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "pencil",
           "No channel changed yet",
           "Pick one below, or right-click a channel and choose Local channel settings.",
@@ -313,11 +295,12 @@ function page() {
     );
   }
   for (const [id, edit] of changed) {
-    const name = andThen(findItem(id), labelOf) ?? `Channel ${channelNumber(id)}`;
+    const matchedValue = findItem(id);
+    const name = (matchedValue == null ? undefined : labelOf(matchedValue)) ?? `Channel ${channelNumber(id)}`;
     const wid = widgetId(id);
     rows.push(
       ui.row([
-        ui.list_row("", name, edit.summary(), false, [
+        ui.listRow("", name, edit.summary(), false, [
           ui.small(ui.ghost(`open.${wid}`, "Edit")),
           ui.small(ui.ghost(`remove.${wid}`, "Remove")),
         ]),
@@ -326,11 +309,12 @@ function page() {
   }
   if (currentItems.length !== 0) {
     const options = currentItems.map((item) => [labelOf(item), ""]);
-    const value = andThen(findItem(currentPicked), labelOf) ?? "";
+    const matchedValue2 = findItem(currentPicked);
+    const value = (matchedValue2 == null ? undefined : labelOf(matchedValue2)) ?? "";
     rows.push(ui.row([ui.caption("Edit a channel")]));
     rows.push(
       ui.row([
-        ui.picker_with_icons("pick", "Channel, category or DM", options, value),
+        ui.pickerWithIcons("pick", "Channel, category or DM", options, value),
         ui.primary("edit_picked", "Edit"),
       ]),
     );
@@ -346,7 +330,7 @@ function page() {
       ]),
     );
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 /** The window: the name over the header, a name field, a colour and, on a category, whether it colours its channels. */
 function dialog() {
@@ -354,7 +338,7 @@ function dialog() {
   if (editing == null) return;
   const [id, edit] = editing;
   const original = nameOf(id);
-  const category = matchesValue(findItem(id), (item) => item.category) || categoryTarget(id);
+  const category = (findItem(id)?.category ?? false) || categoryTarget(id);
   const rows = [
     ui.row([ui.title(category ? "Local category settings" : "Local channel settings")]),
     ui.row([ui.muted(original)]),
@@ -374,14 +358,13 @@ function dialog() {
     rows.push(ui.row([ui.toggle("inherit", "Colour its channels the same", edit.inherit)]));
     rows.push(ui.row([ui.muted("A channel with no colour of its own takes this one.")]));
   }
-  rows.push(ui.end_buttons([ui.danger("reset", "Reset"), ui.primary("save", "Save")]));
+  rows.push(ui.endButtons([ui.danger("reset", "Reset"), ui.primary("save", "Save")]));
   ui.dialog(ui.tree(rows));
 }
 /** A menu's category target is a `discord:<server>:<id>` the list may not hold yet. */
 function categoryTarget(id: string) {
   return currentItems.some((item) => item.category && item.id === id);
 }
-
 function open(id: string, category: boolean) {
   if (id.length === 0) return;
   confirming = false;
@@ -408,30 +391,26 @@ function open(id: string, category: boolean) {
   currentEditing = [id, edit];
   dialog();
 }
-
 function remove(id: string) {
   const edits = loadEdits();
-  const had = removeEntry(edits, id) != null;
+  const had = removeField(edits, id) != null;
   if (had) {
     save(edits);
     apply();
   }
   return had;
 }
-
 function redraw() {
   if (pageOpen) {
     page();
   }
 }
-
 function idOfWidget(wid: string) {
   return (
     currentItems.find((item) => widgetId(item.id) === wid)?.id ??
     Object.keys(loadEdits()).find((id) => widgetId(id) === wid)
   );
 }
-
 function decorate(request: DecorateRequest) {
   if (!host.boolean("mentions") || !request.body_raw.includes("<#")) return;
   const names: Record<string, string> = Object.create(null);
@@ -442,28 +421,25 @@ function decorate(request: DecorateRequest) {
   const replace = swaps(request.body_raw, names);
   return Object.assign(new Decoration(), {
     replace,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 function handleResults(batch: Batch) {
   if (host.absorb(batch).touched()) {
     apply();
     page();
   }
 }
-
 function handleEvent() {
   onList();
   apply();
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     onList();
     apply();
     page();
@@ -492,7 +468,7 @@ register({
         currentPicked = currentItems.find((item) => labelOf(item) === value)?.id ?? "";
       } else if (id === "edit_picked") {
         const picked = currentPicked;
-        const category = matchesValue(findItem(picked), (item) => item.category);
+        const category = findItem(picked)?.category ?? false;
         open(picked, category);
       } else if (id === "reset_all") {
         currentEditing = undefined;
@@ -501,7 +477,7 @@ register({
           ui.tree([
             ui.row([ui.title("Reset all")]),
             ui.row([ui.text("Are you sure you want to reset all Channels?")]),
-            ui.dialog_buttons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
+            ui.dialogButtons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
           ]),
         );
       } else {
@@ -509,7 +485,7 @@ register({
         if (wid != null) {
           const room = idOfWidget(wid);
           if (room != null) {
-            const category = matchesValue(findItem(room), (item) => item.category);
+            const category = findItem(room)?.category ?? false;
             open(room, category);
           }
         } else {
@@ -526,7 +502,7 @@ register({
     } else if (input.kind === "widget" && input.slot === "dialog" && confirming) {
       const id = input.id;
       confirming = false;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       if (id === "reset_all_yes") {
         save(Object.create(null));
         apply();
@@ -541,7 +517,7 @@ register({
       if (id === "name") {
         edit.name = value;
       } else if (id === "colour") {
-        const colour = ui.hex_colour(value);
+        const colour = ui.hexColour(value);
         if (colour != null) {
           edit.colour = colour;
         } else if (value.trim().length === 0) {
@@ -555,13 +531,13 @@ register({
         const edits = loadEdits();
         const saved = id === "save" && !nextEdit.isEmpty();
         if (saved) {
-          insert(edits, nextRoom, nextEdit);
+          setField(edits, nextRoom, nextEdit);
         } else {
-          removeEntry(edits, nextRoom);
+          delete edits[nextRoom];
         }
         save(edits);
         currentEditing = undefined;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
         apply();
         page();
         const name = nameOf(nextRoom);

@@ -1,11 +1,10 @@
 import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { Pattern, escapePattern, failed, hydrate, map_err as mapErr, ok as success } from "../../kit/helpers";
+import { compileRegex, escapePattern, isFailure, hydrate } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import * as ui from "../../kit/ui";
-
 export function split(list: string) {
   const out = [];
   let current = "";
@@ -54,73 +53,69 @@ export function compile(value: string, regex: boolean, caseSensitive: boolean, e
   } else {
     source = escapePattern(value);
   }
-  return mapErr(new Pattern(source).caseInsensitive(!caseSensitive).build(), (why: string) => why);
+  return compileRegex(source, {
+    ignoreCase: !caseSensitive,
+  });
 }
-
 const host = new Host();
 /** The patterns that compiled, and the key they were compiled from. */
-let patterns: Pattern[] = [];
-
+let patterns: RegExp[] = [];
 let currentKey: string | undefined;
 let probe = "";
-
 function rebuild() {
   const key = `${host.string("words")}|${host.boolean("regex")}|${host.boolean("case")}|${host.boolean("exact")}`;
   if (currentKey === key) return;
   patterns = split(host.string("words"))
-    .map((word) => success(compile(word, host.boolean("regex"), host.boolean("case"), host.boolean("exact"))))
-    .filter((value) => value != null);
+    .map((word) => compile(word, host.boolean("regex"), host.boolean("case"), host.boolean("exact")))
+    .filter((value) => value instanceof RegExp);
   currentKey = key;
 }
 /** The settings in the original's order, with its Regex Helper card between Use Regex and Case Sensitive while Use Regex is on. */
 function page() {
   const regex = host.boolean("regex");
   const caseSensitive = host.boolean("case");
-  const rows = [ui.row([ui.settings_form(["words", "regex"])])];
+  const rows = [ui.row([ui.settingsForm(["words", "regex"])])];
   if (regex) {
     rows.push(ui.row([ui.heading("Regex Helper")]));
     rows.push(ui.row([ui.input("probe", "Input to test...", probe)]));
     const words = split(host.string("words"));
     if (words.length === 0) {
-      rows.push(ui.row([ui.code("No patterns configured"), ui.at_end(ui.badge("Warning", "warning"))]));
+      rows.push(ui.row([ui.code("No patterns configured"), ui.atEnd(ui.badge("Warning", "warning"))]));
     }
     for (const word of words) {
       const pattern = compile(word, regex, caseSensitive, host.boolean("exact"));
-      const [state, tone] = failed(pattern)
+      const [state, tone] = isFailure(pattern)
         ? [ui.clip(pattern.failure, 60), "danger"]
-        : pattern.isMatch(probe)
+        : pattern.test(probe)
           ? ["Matches", "success"]
           : ["No match", "muted"];
-      rows.push(ui.row([ui.code(word), ui.at_end(ui.badge(state, tone))]));
+      rows.push(ui.row([ui.code(word), ui.atEnd(ui.badge(state, tone))]));
     }
   }
-  rows.push(ui.row([ui.settings_form(["case", "exact", "own"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(ui.row([ui.settingsForm(["case", "exact", "own"])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function decorate(request: DecorateRequest) {
   if (request.own && !host.boolean("own")) return;
   rebuild();
-  if (request.body.length === 0 || !patterns.some((re) => re.isMatch(request.body))) return;
+  if (request.body.length === 0 || !patterns.some((re) => re.test(request.body))) return;
   return Object.assign(new Decoration(), {
     hide: true,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 function handleResults(batch: Batch) {
   if (host.absorb(batch).touched()) {
     page();
     redecorate();
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     page();
   },
   input(input: Input) {

@@ -6,7 +6,6 @@ import {
   asString,
   includes,
   isEmpty,
-  noneOr,
   ok,
   size as sizeOf,
   test,
@@ -56,7 +55,8 @@ function host_problem(set) {
       }
     }
   }
-  if (noneOr(asString(set.name), (n) => isEmpty(n.trim()) || Array.from(n).length > 128)) {
+  const matchedValue = asString(set.name);
+  if (matchedValue == null || isEmpty(matchedValue.trim()) || Array.from(matchedValue).length > 128) {
     return "name";
   }
   {
@@ -82,7 +82,12 @@ function host_problem(set) {
         return "two buttons at most";
       }
       for (const b of buttons) {
-        if (noneOr(asString(b.label), (l) => isEmpty(l.trim())) || !(asString(b.url) ?? "").startsWith("https://")) {
+        const matchedValue2 = asString(b.label);
+        if (
+          matchedValue2 == null ||
+          isEmpty(matchedValue2.trim()) ||
+          !(asString(b.url) ?? "").startsWith("https://")
+        ) {
           return "a button opens an https address";
         }
       }

@@ -1,44 +1,29 @@
+import { firstMatch } from "../../kit/collections";
 import { register, type Answer, type Batch, type Command, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
-  chain,
+  readJson,
+  asArray,
+  asString,
   clone,
-  collect,
-  contains,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  extended,
-  failed as kitFailed,
-  filter as filterValue,
-  find_map as findMap,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  http_HttpRequest_post as httpPost,
+  isFailure as kitFailed,
+  getField,
+  hasField,
+  httpGet,
+  httpPost,
   hydrate,
-  insert,
-  is_some_and as matchesValue,
-  iter as sequence,
-  json,
-  keys,
-  len as lengthOf,
-  map as mapValue,
-  ok as success,
-  otherwise,
-  remove,
-  replacen,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  to_string as toString,
+  replaceFirst,
+  stripPrefix,
+  stringify as toString,
   truncate,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, httpBodyText, post, putStored, settingField, settingRows } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import * as languagesLib from "./languages";
-import { url_encode } from "../../kit/text";
+import { urlEncode } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const SECTIONS = [
   ["Service", ["service", "deepl_key", "kagi_session", "backup"]],
@@ -55,30 +40,21 @@ export const SHOWN = 64;
 export const DETECT = "Detect language";
 export function languageOptions(auto: boolean, find: string, current: string) {
   const nextFind = find.trim().toLowerCase();
-  const all = chain(sequence(auto ? ["auto", DETECT] : undefined), sequence(languagesLib.LANGUAGES));
-  const shown = collect(
-    mapValue(
-      filterValue(all, (item) => {
-        const [code, name] = item;
-        return (
-          nextFind.length === 0 || contains(name.toLowerCase(), nextFind) || code.toLowerCase() === nextFind
-        );
-      }),
-      (item) => {
-        const [code, name] = item;
-        return [code, name];
-      },
-    ),
-  );
-  if (
-    current.length !== 0 &&
-    !shown.some((item) => {
-      const code = item[0];
-      return eqIgnoreAsciiCase(code, current);
+  const all = auto ? [["auto", DETECT], ...languagesLib.LANGUAGES] : languagesLib.LANGUAGES;
+  const shown = all
+    .filter((item) => {
+      const [code, name] = item;
+      return (
+        nextFind.length === 0 || name.toLowerCase().includes(nextFind) || code.toLowerCase() === nextFind
+      );
     })
-  ) {
+    .map((item) => {
+      const [code, name] = item;
+      return [code, name];
+    });
+  if (current.length !== 0 && !shown.some(([code]) => code.toLowerCase() === current.toLowerCase())) {
     const name = current === "auto" ? DETECT : languagesLib.name(current);
-    insert(shown, 0, [current, name]);
+    shown.unshift([current, name]);
   }
   truncate(shown, SHOWN);
   return shown;
@@ -87,20 +63,14 @@ export function languageOptions(auto: boolean, find: string, current: string) {
 /** The code of a dropdown's chosen name. */
 export function languageCode(auto: boolean, name: string) {
   if (auto && name === DETECT) return "auto";
-  return mapValue(
-    languagesLib.LANGUAGES.find((item) => {
-      const known = item[1];
-      return known === name;
-    }),
-    (item) => item[0],
-  );
+  return languagesLib.LANGUAGES.find(([, known]) => known === name)?.[0];
 }
 export const KEPT = 500;
 
 /** Google's request for `text`. */
 export function google(text: string, from: string, to: string) {
   return httpGet(
-    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${url_encode(from)}&tl=${url_encode(to)}&dt=t&dj=1&source=input&q=${url_encode(text)}`,
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${urlEncode(from)}&tl=${urlEncode(to)}&dt=t&dj=1&source=input&q=${urlEncode(text)}`,
   );
 }
 
@@ -111,9 +81,9 @@ export function deepl(text: string, from: string, to: string, key: string) {
 
 /** DeepL's request at `host`: Pro's api.deepl.com or Free's api-free.deepl.com. */
 export function deeplAt(text: string, from: string, to: string, key: string, host: string) {
-  let body = `text=${url_encode(text)}&target_lang=${url_encode(to.toUpperCase())}`;
+  let body = `text=${urlEncode(text)}&target_lang=${urlEncode(to.toUpperCase())}`;
   if (from !== "auto" && from.length !== 0) {
-    body += `&source_lang=${url_encode(from.toUpperCase())}`;
+    body += `&source_lang=${urlEncode(from.toUpperCase())}`;
   }
   return httpPost(`https://${host}/v2/translate`)
     .withHeader("Authorization", `DeepL-Auth-Key ${key.trim()}`)
@@ -153,11 +123,11 @@ export function protect(text: string, prefixes: string[]) {
 export function restore(text: string, excepts: string[], prefixes: string[]) {
   let out = text;
   for (const [n, word] of excepts.entries()) {
-    const bare = findMap(sequence(prefixes), (prefix) => stripPrefix(word, prefix)) ?? word;
+    const bare = firstMatch(prefixes, (prefix) => stripPrefix(word, prefix)) ?? word;
     const mark = `{{${n}}}`;
     const found = [mark, `{{ ${n} }}`, `｛｛${n}｝｝`].find((m) => out.includes(m));
     if (found != null) {
-      out = replacen(out, found, bare, 1);
+      out = replaceFirst(out, found, bare, 1);
     } else {
       out += " ";
       out += bare;
@@ -176,26 +146,15 @@ export function withOriginal(translation: string, original: string, spoiler: boo
 /** `draft` with a language prefix ($fr) taken off, and that language. */
 export function languagePrefix(draft: string, prefixes: [string, string][]) {
   const trimmed = draft.trim();
-  return mapValue(
-    prefixes
-      .filter((item) => {
-        const [prefix, language] = item;
-        return prefix.length !== 0 && language.length !== 0;
-      })
-      .find((item) => {
-        const prefix = item[0];
-        return trimmed.startsWith(prefix);
-      }),
-    (item) => {
-      const [prefix, language] = item;
-      return [trimmed.slice(prefix.length, undefined).trim(), language];
-    },
-  );
+  const match = prefixes.find(([prefix, language]) => prefix && language && trimmed.startsWith(prefix));
+  if (!match) return;
+  const [prefix, language] = match;
+  return [trimmed.slice(prefix.length).trim(), language];
 }
 
 /** The translation and the language it was from, out of any service's answer. */
 export function readAnswer(body: string) {
-  const value = success(json(body));
+  const value = readJson(body);
   if (value == null) return;
   {
     const text = asString(value?.translation);
@@ -252,8 +211,8 @@ function send(asked: Asked, purpose: any) {
   if (asked.original.trim().length === 0) return false;
   const from = languagesLib.code(asked.from);
   let request;
-  const textValue = asked.service;
-  if (textValue === "deepl" || textValue === "deepl_pro") {
+  const service = asked.service;
+  if (service === "deepl" || service === "deepl_pro") {
     const key = currentHost.string("deepl_key");
     if (key.trim().length === 0) {
       uiLib.toast("Add your DeepL API key in the plugin's settings to translate");
@@ -264,7 +223,7 @@ function send(asked: Asked, purpose: any) {
     } else {
       request = deepl(asked.sent, from, asked.to, key);
     }
-  } else if (textValue === "kagi") {
+  } else if (service === "kagi") {
     const session = currentHost.string("kagi_session");
     if (session.trim().length === 0) {
       uiLib.toast("Add your Kagi session token in the plugin's settings to translate");
@@ -304,11 +263,11 @@ function translated(purpose: any, text: string, from: string) {
   } else if (purpose?.variant === "Message") {
     const id = purpose.data;
     const kept = getStored(currentHost, "kept") ?? Object.create(null);
-    insert(kept, clone(id), [nextText, from]);
-    while (lengthOf(kept) > KEPT) {
-      const first = keys(kept).next();
+    setField(kept, clone(id), [nextText, from]);
+    while (Object.keys(kept).length > KEPT) {
+      const first = Object.keys(kept)[0];
       if (first != null) {
-        remove(kept, first);
+        delete kept[first];
       }
     }
     putStored(currentHost, "kept", kept);
@@ -336,35 +295,18 @@ function dialog(text: string, from: string, to: string, original: string) {
 function page() {
   let rows = formSections(SECTIONS.slice(0, 1));
   const languages = [uiLib.row([uiLib.input("lang.find", "Search languages", search)])];
-  for (const item of LANGUAGE_KEYS) {
-    const key = item[0];
-    const label = item[1];
-    const description = item[2];
-    const auto = item[3];
+  for (const [key, label, description, auto] of LANGUAGE_KEYS) {
     const current = currentHost.string(key);
     const options = languageOptions(auto, search, current);
-    const names = options.map((nextItem) => {
-      const name = nextItem[1];
-      return name;
-    });
-    const chosen =
-      mapValue(
-        options.find((nextItem) => {
-          const code = nextItem[0];
-          return eqIgnoreAsciiCase(code, current);
-        }),
-        (nextItem) => {
-          const name = nextItem[1];
-          return name;
-        },
-      ) ?? "";
+    const names = options.map(([, name]) => name);
+    const chosen = options.find(([code]) => code.toLowerCase() === current.toLowerCase())?.[1] ?? "";
     languages.push(
       uiLib.row([uiLib.setting(label, description, uiLib.dropdown(`lang.${key}`, "", names, chosen))]),
     );
   }
-  rows = extended(rows, uiLib.group("Languages", languages));
-  rows = extended(rows, formSections(SECTIONS.slice(1)));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  rows = rows.concat(uiLib.group("Languages", languages));
+  rows = rows.concat(formSections(SECTIONS.slice(1)));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 /** A widget of the settings page was used. */
 function pageInput(id: string, value: string) {
@@ -385,20 +327,20 @@ function pageInput(id: string, value: string) {
 function draw() {
   if (currentHost.boolean("button")) {
     const to = languagesLib.name(currentHost.string("draft_to"));
-    uiLib.set_slot(
+    uiLib.setSlot(
       "composer",
-      uiLib.tree([uiLib.row([uiLib.icon_button("draft", "translate", `Translate my draft into ${to}`)])]),
+      uiLib.tree([uiLib.row([uiLib.iconButton("draft", "translate", `Translate my draft into ${to}`)])]),
     );
   } else {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
   }
   if (currentHost.boolean("hover_button")) {
-    uiLib.set_slot(
+    uiLib.setSlot(
       "message.actions",
-      uiLib.tree([uiLib.row([uiLib.icon_button("translate", "translate", "Translate")])]),
+      uiLib.tree([uiLib.row([uiLib.iconButton("translate", "translate", "Translate")])]),
     );
   } else {
-    uiLib.clear_slot("message.actions");
+    uiLib.clearSlot("message.actions");
   }
 }
 function decorate(request: DecorateRequest) {
@@ -407,7 +349,7 @@ function decorate(request: DecorateRequest) {
   const entry = getField(kept, request.message);
   if (entry == null) return;
   const [text, from] = entry;
-  return Decoration.annotation(`${text} (translated from ${languagesLib.name(from)})`, "muted").intoAnswer();
+  return Decoration.annotation(`${text} (translated from ${languagesLib.name(from)})`, "muted").toAnswer();
 }
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = currentHost.ask(method, payload, tag);
@@ -438,10 +380,7 @@ function handleReply(tag: string, answer: Answer) {
         settingField(row, "prefix"),
         settingField(row, "language"),
       ]);
-      const [nextDraft, to] = otherwise(languagePrefix(draft, prefixes), () => [
-        draft,
-        currentHost.string("draft_to"),
-      ]);
+      const [nextDraft, to] = languagePrefix(draft, prefixes) ?? [draft, currentHost.string("draft_to")];
       getRequest(nextDraft, to, {
         variant: "Draft",
         data: room,
@@ -462,16 +401,12 @@ function handleReply(tag: string, answer: Answer) {
       return;
     }
     failed = "the service's answer couldn't be read";
-  } else if (
-    !kitFailed(response) &&
-    response[0] === 401 &&
-    matchesValue(getField(sources, tag), (asked) => asked.service === "kagi")
-  ) {
+  } else if (!kitFailed(response) && response[0] === 401 && getField(sources, tag)?.service === "kagi") {
     failed = "invalid or expired Kagi session token";
   } else if (
     !kitFailed(response) &&
     response[0] === 403 &&
-    matchesValue(getField(sources, tag), (asked) => startsWith(asked.service, "deepl"))
+    getField(sources, tag)?.service.startsWith("deepl")
   ) {
     failed = "invalid DeepL API key or version";
   } else if (!kitFailed(response)) {
@@ -482,7 +417,8 @@ function handleReply(tag: string, answer: Answer) {
     failed = String(why);
   }
   const backup = currentHost.string("backup");
-  const first = matchesValue(getField(sources, tag), (asked) => asked.service !== backup);
+  const matchedAsked = getField(sources, tag);
+  const first = matchedAsked != null && matchedAsked.service !== backup;
   if (first && tryBackup(tag, parsed)) return;
   uiLib.toast(`Couldn't translate: ${failed}`);
 }

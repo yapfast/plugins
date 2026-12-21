@@ -1,3 +1,4 @@
+import { validIndex } from "../../kit/collections";
 import {
   post,
   register,
@@ -10,27 +11,22 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_i64 as asInteger,
-  as_str as asString,
-  error as failure,
-  get as getField,
-  has as hasField,
-  is_err as isErr,
-  is_string as isString,
-  iter as sequence,
+  isFailure,
+  asArray,
+  asBoolean,
+  asInteger,
+  asString,
+  failure,
+  getField,
+  hasField,
   message as messageFromEvent,
-  position as findPosition,
-  remove,
-  strip_prefix as stripPrefix,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import { Picker, SERVERS_TAG } from "../../kit/scope";
 import { Lookup, nameIn, readable } from "./tags";
-import { discord_id as discordId, is_dm as isDm, room_parts as roomParts } from "../../kit/text";
+import { discordId, isDm, roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KEPT = 64;
 
 /** Whether a message is offered, and why not when it isn't. */
@@ -61,7 +57,6 @@ export function words(message: MessageView, place: string, preview: boolean, nam
   if (preview && said.length !== 0) return `${who}: ${ui.clip(said, 140)}`;
   return `New message from ${who}.`;
 }
-
 export type Rules = {
   /** `notify`: mentions of you and DMs; `all`: every message. */ which: string /** Also offer while Yapfast isn't in front (its own notification covers that). */;
   when_away: boolean;
@@ -69,13 +64,11 @@ export type Rules = {
   skip_bots: boolean /** Seconds one conversation stays quiet after an offer. */;
   quiet_secs: number;
 };
-
 export type Now = {
   focused: boolean /** The conversation on screen. */;
   open: string;
   at: number;
 };
-
 export class Muted {
   servers: string[] = [];
   channels: string[] = [];
@@ -102,9 +95,8 @@ export class Muted {
     return this.servers.some((muted) => muted === server) || this.channels.some((muted) => muted === channel);
   }
 }
-
 const host = new Host();
-const picker = Picker.defaults();
+const picker = new Picker();
 let focused = false;
 let open = "";
 let currentMuted = new Muted();
@@ -117,7 +109,6 @@ let next = 0;
 const currentNames: Record<string, string> = Object.create(null);
 /** Minutes the local clock is east of UTC, for a date in a message. */
 let offset = 0;
-
 function readRules(): Rules {
   return {
     which: host.string("which"),
@@ -127,14 +118,12 @@ function readRules(): Rules {
     quiet_secs: Math.trunc(Math.max(integerSetting(host, "quiet"), 0)),
   };
 }
-
 function askMuted() {
   const answer = host.ask("servers.list", {}, SERVERS_TAG);
   if (answer != null) {
     servers(answer);
   }
 }
-
 function servers(answer: Answer) {
   if (answer !== "unsupported" && "ok" in answer) {
     const list = answer.ok;
@@ -142,14 +131,12 @@ function servers(answer: Answer) {
   }
   picker.serversAnswered(answer);
 }
-
 function locale(answer: Answer) {
   if (answer !== "unsupported" && "ok" in answer) {
     const value = answer.ok;
     offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
   }
 }
-
 function findPlace(room: string) {
   if (isDm(room)) return "";
   const reply = host.ask(
@@ -159,14 +146,13 @@ function findPlace(room: string) {
     },
     "room",
   );
-  if (reply != null && hasField(reply, "ok") && isString(getField(reply.ok, "name"))) {
+  if (reply != null && hasField(reply, "ok") && typeof getField(reply.ok, "name") === "string") {
     const found = reply.ok;
     return `#${asString(getField(found, "name")) ?? ""}`;
   } else {
     return "";
   }
 }
-
 function onOffer(message: MessageView) {
   const now: Now = {
     focused,
@@ -174,7 +160,8 @@ function onOffer(message: MessageView) {
     at: message.at > 0 ? message.at : appNowMs(),
   };
   if (!picker.scope.covers(message.room)) return;
-  if (isErr(offered(message, readRules(), now, currentMuted, getField(currentLast, message.room)))) return;
+  if (isFailure(offered(message, readRules(), now, currentMuted, getField(currentLast, message.room))))
+    return;
   currentLast[message.room] = now.at;
   next += 1;
   const id = `jump-${next}`;
@@ -187,18 +174,15 @@ function onOffer(message: MessageView) {
   const preview = host.boolean("preview");
   const lookup = new Lookup(host, currentNames, roomParts(message.room)?.[0], offset);
   const text = words(message, place, preview, lookup);
-  ui.toast_full(text, "message", message.room, id);
+  ui.toastFull(text, "message", message.room, id);
   offers.push([id, message.room, message.id]);
   if (offers.length > KEPT) {
-    remove(offers, 0);
+    offers.shift();
   }
 }
 /** The person clicked an offer: Yapfast has opened its conversation, and the click lets this plugin show the message. */
 function clicked(id: string) {
-  const index = findPosition(sequence(offers), (item) => {
-    const offer = item[0];
-    return offer === id;
-  });
+  const index = validIndex(offers.findIndex(([offer]) => offer === id));
   if (index == null) return;
   const removed = offers.splice(index, 1)[0];
   const room = removed[1];
@@ -211,7 +195,6 @@ function clicked(id: string) {
     });
   }
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -222,19 +205,17 @@ function page() {
   ];
   rows.push(
     ...ui.group("Which messages", [
-      ui.row([ui.settings_form(["which", "muted", "bots", "quiet", "when_away"])]),
+      ui.row([ui.settingsForm(["which", "muted", "bots", "quiet", "when_away"])]),
     ]),
   );
-  rows.push(...ui.group("The offer", [ui.row([ui.settings_form(["preview", "jump"])])]));
+  rows.push(...ui.group("The offer", [ui.row([ui.settingsForm(["preview", "jump"])])]));
   rows.push(...picker.rows("Offer messages from"));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(host);
   page();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, answer] of answers.replies) {
@@ -260,13 +241,11 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "mutes") {
     askMuted();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "message_create") {
     const message = messageFromEvent(event);
@@ -284,11 +263,10 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     picker.load(host);
     focused = true;
     askMuted();

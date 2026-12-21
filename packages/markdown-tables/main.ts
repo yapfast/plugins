@@ -1,20 +1,14 @@
+import { leadingItems } from "../../kit/collections";
 import { register, type Batch, type Message } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  chars as dataChars,
-  filter as filterValue,
-  get as getField,
-  len_utf8 as utf8Length,
-  remove,
-  repeat,
+  asString,
   replace as replaceText,
-  resize,
-  strip_prefix as stripPrefix,
-  strip_suffix as stripSuffix,
-  take_while as takeWhile,
-  trim_start_matches as trimStartMatches,
+  stripPrefix,
+  stripSuffix,
+  trimStartMatches,
+  removeValue,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { Decoration, TextSwap, redecorate } from "../../kit/index";
@@ -24,41 +18,35 @@ import * as ui from "../../kit/ui";
 export function bare(id: string) {
   return stripPrefix(id, "e:") ?? id;
 }
-
 export function escapedAt(chars: string[], index: number) {
   let start = index;
   while (start > 0 && chars[start - 1] === "\\") start--;
   return (index - start) % 2 === 1;
 }
-
 export function hasUnescapedPipe(line: string) {
   const chars = [...line];
   return chars.some((char, index) => char === "|" && !escapedAt(chars, index));
 }
-
 export function hasPipe(line: string) {
   const chars = [...line];
   let escaped = 0;
   return chars.some((char, index) => char === "|" && (!escapedAt(chars, index) || ++escaped >= 2));
 }
-
 export function fenceOpen(line: string) {
   const rest = trimStartMatches(line, " ");
   if (line.length - rest.length > 3) return;
-  const c = filterValue(dataChars(rest).next(), (c) => c === "`" || c === "~");
+  const matchedValue = Array.from(rest)[0];
+  const c = matchedValue != null && (matchedValue === "`" || matchedValue === "~") ? matchedValue : undefined;
   if (c == null) return;
-  const n = takeWhile(dataChars(rest), (x) => x === c).count();
+  const n = leadingItems(Array.from(rest), (x) => x === c).length;
   return n >= 3 ? ([c, n] as const) : undefined;
 }
-
 export function indentedCode(line: string) {
   return line.startsWith("    ") || line.startsWith("\t");
 }
-
 export function tableLine(line: string) {
   return line.trim().length !== 0 && !indentedCode(line) && fenceOpen(line) == null && hasPipe(line);
 }
-
 export function stripOuter(line: string) {
   const chars = [...line.trim()];
   const start = Number(chars[0] === "|");
@@ -68,7 +56,6 @@ export function stripOuter(line: string) {
   }
   return chars.slice(start, end);
 }
-
 export function outerPipes(line: string) {
   const t = line.trim();
   return (t.startsWith("|") || t.startsWith("\\|")) && (t.endsWith("|") || t.endsWith("\\|"));
@@ -76,14 +63,14 @@ export function outerPipes(line: string) {
 
 /** A line's cells, split on pipes that are not escaped. */
 export function cells(line: string) {
-  const source = hasUnescapedPipe(line) ? line : replaceText(line, "\\|", "|");
+  const source = hasUnescapedPipe(line) ? line : line.replaceAll("\\|", "|");
   const row = stripOuter(source);
   const out = [];
   let current = "";
   let i = 0;
   while (i < row.length) {
     const c = row[i];
-    if (c === "\\" && getField(row, i + 1) === "|" && !escapedAt(row, i)) {
+    if (c === "\\" && row[i + 1] === "|" && !escapedAt(row, i)) {
       current += "|";
       i += 2;
       continue;
@@ -99,7 +86,6 @@ export function cells(line: string) {
   out.push(current.trim());
   return out;
 }
-
 export function alignment(cell: string) {
   const c = cell.trim();
   const inner = stripPrefix(c, ":") ?? c;
@@ -111,32 +97,28 @@ export function alignment(cell: string) {
   if (left) return "Left";
   return right ? "Right" : "None";
 }
-
 export function separator(line: string) {
   if (!tableLine(line)) return;
   const found = cells(line);
   if (found.length < 2) return;
   return found.map((cell) => alignment(cell) ?? "None");
 }
-
 export function fit(nextCells: string[], width: number) {
-  resize(nextCells, width, "");
+  while (nextCells.length < width) nextCells.push("");
+  nextCells.length = width;
   return nextCells;
 }
-
 export function nextContent(lines: string[], from: number, fenced: boolean[]) {
   for (let i = from; i < lines.length; i++) {
     if (fenced[i]) return;
     if (lines[i].trim()) return i;
   }
 }
-
 export function canContinue(lines: string[], at: number | undefined, fenced: boolean[]) {
   if (at == null) return false;
   if (fenced[at] || !tableLine(lines[at]) || separator(lines[at]) != null) return false;
   return at + 1 >= lines.length || fenced[at + 1] || separator(lines[at + 1]) == null;
 }
-
 export function fenceMask(lines: string[]) {
   const mask = Array.from(
     {
@@ -157,15 +139,14 @@ export function fenceMask(lines: string[]) {
       const [c, n] = entry;
       mask[i] = true;
       const t = line.trimStart();
-      const run = takeWhile(dataChars(t), (x) => x === c).count();
-      if (run >= n && !t.slice(run * utf8Length(c)).trim()?.length) {
+      const run = leadingItems(Array.from(t), (x) => x === c).length;
+      if (run >= n && !t.slice(run * c.length).trim()?.length) {
         open = undefined;
       }
     }
   }
   return mask;
 }
-
 export function tableAt(lines: string[], at: number, fenced: boolean[]): [Table, number] | undefined {
   if (
     at + 1 >= lines.length ||
@@ -221,7 +202,6 @@ export function tableAt(lines: string[], at: number, fenced: boolean[]): [Table,
     cursor,
   ];
 }
-
 export function looseAt(lines: string[], at: number, fenced: boolean[]): [Table, number] | undefined {
   if (fenced[at] || !tableLine(lines[at]) || !outerPipes(lines[at])) return;
   const width = cells(lines[at]).length;
@@ -271,7 +251,6 @@ export function tables(body: string) {
   }
   return out;
 }
-
 export function pieces(lines: string[], table: Table, whole: boolean) {
   const parts: string[] = [];
   for (const line of lines.slice(table.first, table.last + 1)) {
@@ -290,22 +269,19 @@ export function pieces(lines: string[], table: Table, whole: boolean) {
   }
   return parts;
 }
-
 export function plain(cell: string) {
-  return replaceText(replaceText(cell, ["*", "_", "`", "~"], ""), "\n", " ");
+  return replaceText(cell, ["*", "_", "`", "~"], "").replaceAll("\n", " ");
 }
-
 export function cut(cell: string, most: number) {
   if ([...cell].length > most) return `${[...cell].slice(0, Math.max(0, most - 1)).join("")}…`;
   return cell;
 }
-
 export function pad(cell: string, width: number, align: string) {
   const gap = Math.max(0, width - [...cell].length);
-  if (align === "Right") return `${repeat(" ", gap)}${cell}`;
+  if (align === "Right") return `${" ".repeat(gap)}${cell}`;
   if (align === "Center")
-    return `${repeat(" ", Math.trunc(gap / 2))}${cell}${repeat(" ", gap - Math.trunc(gap / 2))}`;
-  return `${cell}${repeat(" ", gap)}`;
+    return `${" ".repeat(Math.trunc(gap / 2))}${cell}${" ".repeat(gap - Math.trunc(gap / 2))}`;
+  return `${cell}${" ".repeat(gap)}`;
 }
 
 /** The table as aligned columns in a code block, honouring the alignments. Rows are left out (and counted) to stay inside what one swap can show. */
@@ -331,7 +307,7 @@ export function aligned(table: Table, rows: number, most: number) {
   for (const [n, row] of grid.entries()) {
     out.push(line(row));
     if (n === 0 && table.header.length !== 0) {
-      const rule = widths.map((w) => repeat("-", w));
+      const rule = widths.map((w) => "-".repeat(w));
       out.push(`|-${rule.join("-|-")}-|`);
     }
   }
@@ -340,30 +316,26 @@ export function aligned(table: Table, rows: number, most: number) {
   }
   let block = `\`\`\`\n${out.join("\n")}\n\`\`\``;
   while ([...block].length > TextSwap.TO_CHARS && out.length > 3) {
-    remove(out, Math.max(0, out.length - 2));
+    out.splice(Math.max(0, out.length - 2), 1);
     block = `\`\`\`\n${out.join("\n")}\n\`\`\``;
   }
   return block;
 }
-
 const host = new Host();
 
 /** Messages switched to Raw with the Table / Raw control. */
 const currentRaw: string[] = [];
-
 function handleResults(ctx: Batch) {
   if (host.absorb(ctx).touched()) {
     redecorate();
   }
 }
-
 export class Row {
   message = "";
   body = "";
   body_raw = "";
   own = false;
 }
-
 export interface Table {
   header: string[];
   aligns: string[];
@@ -371,7 +343,6 @@ export interface Table {
   first: number;
   last: number;
 }
-
 register({
   decorate(row: Message) {
     const rawText = asString(row.body_raw) || row.body;
@@ -421,7 +392,7 @@ register({
       const shown = Math.min(Math.min(table.rows.length, allowedRows), fits);
       const strip = (cell: string) => {
         if (plainCells) return plain(cell);
-        return replaceText(cell, "\n", " ");
+        return cell.replaceAll("\n", " ");
       };
       const header = table.header.slice(0, width).map(strip);
       const body = table.rows.slice(0, shown).map((r) => r.slice(0, width).map(strip));
@@ -445,11 +416,11 @@ register({
     return Object.assign(new Decoration(), {
       tree,
       replace: swaps,
-    }).intoAnswer();
+    }).toAnswer();
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   input(input: Input) {
     if (input.kind !== "widget") return;
@@ -462,7 +433,7 @@ register({
     if (value === "Raw") {
       if (!currentRaw.includes(message)) currentRaw.push(message);
     } else {
-      remove(currentRaw, message);
+      removeValue(currentRaw, message);
     }
     redecorate();
   },

@@ -1,27 +1,21 @@
+import { ensureOwn } from "../../kit/collections";
 import { call, register, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  abs_diff as absDiff,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
+  asArray,
+  asBoolean,
+  asString,
   clamp,
-  entry as entryFor,
   equal,
-  get as getField,
-  is_finite as isFinite,
-  is_some_and as matchesValue,
-  parse as parseInteger,
-  retain,
-  rsplit,
-  split as splitText,
-  trim_end_matches as trimEndMatches,
+  getField,
+  parseInteger,
+  filterInPlace,
+  trimEndMatches,
 } from "../../kit/helpers";
 import { Host, getStored, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-import { MAX_PERCENT, set_volume as setVolume, volume as voiceVolume } from "../../kit/voice";
-
+import { MAX_PERCENT, setVolume, volume as voiceVolume } from "../../kit/voice";
 export const NORMAL = 100;
 export const STREAM_NORMAL = 54;
 
@@ -33,26 +27,24 @@ export function normal(stream: boolean) {
 
 /** Whether two slider readings are the same volume (the host rounds). */
 export function same(a: number, b: number) {
-  return absDiff(a, b) <= 1;
+  return Math.abs(a - b) <= 1;
 }
 
 /** A person id without a `discord:` prefix. */
 export function bare(id: string) {
-  return rsplit(id, ":").next() ?? id;
+  return id.split(":").reverse()[0] ?? id;
 }
 
 /** What a field's text says, as a volume Yapfast takes: rounded, 0 to 400. */
 export function parse(text: string) {
   const n = parseInteger(trimEndMatches(text.trim(), "%").trim());
   if (n == null) return;
-  return isFinite(n) ? Math.trunc(clamp(Math.round(n), 0.0, Number(MAX_PERCENT))) : undefined;
+  return Number.isFinite(n) ? Math.trunc(clamp(Math.round(n), 0.0, Number(MAX_PERCENT))) : undefined;
 }
-
 export function key(person: string, stream: boolean) {
   if (stream) return `${person}/stream`;
   return person;
 }
-
 export class Saved {
   toJSON() {
     const result: Partial<this> = {
@@ -65,21 +57,18 @@ export class Saved {
   user: number | undefined = undefined;
   stream: number | undefined = undefined;
 }
-
 export type Dialog = {
   person: string;
   name: string;
   stream: boolean;
   percent: number;
 };
-
 const host = new Host();
 let saved: Record<string, Saved> = Object.create(null);
 /** What was set (or found as it should be) in this call, with the percent: `person` or `person/stream`. */
 let applied: Record<string, number> = Object.create(null);
 let currentRoom: string | undefined;
 let currentDialog: Dialog | undefined;
-
 function onOpen(person: string, stream: boolean) {
   const nextPerson = bare(person);
   const volume = voiceVolume(nextPerson, stream);
@@ -96,14 +85,12 @@ function onOpen(person: string, stream: boolean) {
   };
   draw();
 }
-
 function nameOf(person: string) {
   const state = call("voice.state");
   if (state !== "unsupported" && "ok" in state)
     return state.ok?.people?.find(({ id }) => bare(id) === person)?.name ?? "This person";
   return "This person";
 }
-
 function draw() {
   const nextDialog = currentDialog;
   if (nextDialog == null) return;
@@ -116,14 +103,14 @@ function draw() {
       ),
     ]),
     ui.row([ui.number("percent", "Volume (%)", Number(nextDialog.percent), 0.0, Number(MAX_PERCENT), 1.0)]),
-    ui.row([ui.at_end(ui.button("reset", "Reset")), ui.at_end(ui.primary("done", "Done"))]),
+    ui.row([ui.atEnd(ui.button("reset", "Reset")), ui.atEnd(ui.primary("done", "Done"))]),
   ];
-  ui.dialog_about(nextDialog.person, ui.tree(rows));
+  ui.dialogAbout(nextDialog.person, ui.tree(rows));
 }
 /** Sets it now and keeps it (the default is nothing to keep). */
 function apply(person: string, stream: boolean, percent: number) {
   setVolume(person, stream, percent).done();
-  const entry = entryFor(saved, person).orInsertWith(() => new Saved());
+  const entry = ensureOwn(saved, person, () => new Saved());
   entry[stream ? "stream" : "user"] = percent === normal(stream) ? undefined : percent;
   if (equal(entry, new Saved())) {
     delete saved[person];
@@ -131,7 +118,6 @@ function apply(person: string, stream: boolean, percent: number) {
   applied[key(person, stream)] = percent;
   putStored(host, "saved", saved);
 }
-
 function dialogInput(id: string, value: string) {
   const dialog = currentDialog;
   if (dialog == null) return;
@@ -154,7 +140,7 @@ function dialogInput(id: string, value: string) {
     draw();
   } else if (id === "done") {
     currentDialog = undefined;
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
   }
 }
 /** The call changed: set saved volumes again for whoever is newly there. */
@@ -173,12 +159,7 @@ function onCall(call: Json) {
       return [bare(id), asBoolean(p?.streaming) ?? false] as const;
     })
     .filter((value) => value != null);
-  retain(applied, (k, item) =>
-    people.some((nextItem) => {
-      const id = nextItem[0];
-      return equal(bare(splitText(k, "/").next() ?? k), id);
-    }),
-  );
+  filterInPlace(applied, (k, item) => people.some(([id]) => bare(k.split("/")[0] ?? k) === id));
   for (const [id, streaming] of people) {
     for (const stream of [false, true]) {
       if (stream && !streaming) continue;
@@ -190,7 +171,7 @@ function onCall(call: Json) {
       const percent = nextEntry;
       if (Object.hasOwn(applied, k)) continue;
       const now = voiceVolume(id, stream)?.percent;
-      if (matchesValue(now, (nextNow) => !same(nextNow, normal(stream)) && !same(nextNow, percent))) {
+      if (now != null && !same(now, normal(stream)) && !same(now, percent)) {
         forget(id, stream);
         continue;
       }
@@ -214,21 +195,18 @@ function forget(person: string, stream: boolean) {
   }
   putStored(host, "saved", saved);
 }
-
 function handleResults(batch: Batch) {
   host.absorb(batch);
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "voice_state") {
     onCall(event.payload);
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     saved = getStored(host, "saved") ?? Object.create(null);
   },
   input(input: Input) {

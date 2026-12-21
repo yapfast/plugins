@@ -1,36 +1,25 @@
+import { ensureOwn } from "../../kit/collections";
 import { register, type Answer, type Batch, type Person } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_object as asObject,
-  as_str as asString,
+  readJson,
+  asObject,
+  asString,
   clone,
   contains,
-  dictionary,
-  entry as kitEntry,
-  failed,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  http_body as httpBody,
-  insert,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  iter as sequence,
-  json_from_slice as jsonFromSlice,
-  log_warn as logWarn,
-  map as mapValue,
-  ok as success,
-  otherwise,
-  parse as parseInteger,
-  remove,
-  retain,
-  split_once as splitOnce,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  to_owned as toOwned,
+  isFailure,
+  getField,
+  hasField,
+  httpGet,
+  httpBody,
+  isEmpty,
+  logWarn,
+  parseInteger,
+  filterInPlace,
+  splitOnce,
+  startsWith,
+  setField,
 } from "../../kit/helpers";
 import {
   Host,
@@ -41,10 +30,10 @@ import {
   settingField,
   settingRows,
 } from "../../kit/host";
-import { refresh_identity } from "../../kit/index";
+import { refreshIdentity } from "../../kit/index";
 import * as peopleLib from "../../kit/people";
 import { migrate } from "../../kit/settings";
-import { discord_id, is_snowflake } from "../../kit/text";
+import { discordId, isSnowflake } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const DATABASE = "https://userpfp.github.io/UserPFP/source/data.json";
 export const IMAGES = "https://raw.githubusercontent.com/UserPFP/img/main/Avatars/";
@@ -53,20 +42,14 @@ export const SUPPORT = "https://ko-fi.com/coolesding";
 
 /** An address as kept: just the extension for the database's usual shape. */
 export function pack(id: string, url: string) {
-  const usual = andThen(
-    andThen(stripPrefix(url, IMAGES), (rest) => splitOnce(rest, "/")),
-    (item) => {
-      const [first, rest] = item;
-      const suffix = stripPrefix(rest, id);
-      if (suffix == null) return;
-      const name = stripPrefix(suffix, ".");
-      if (name == null) return;
-      return startsWith(id, first) && !isEmpty(name) && !contains(name, "/") && !contains(name, "?")
-        ? name
-        : undefined;
-    },
-  );
-  return otherwise(usual, () => url);
+  if (!url.startsWith(IMAGES)) return url;
+  const parts = splitOnce(url.slice(IMAGES.length), "/");
+  if (!parts) return url;
+  const [first, rest] = parts;
+  const prefix = id + ".";
+  if (!id.startsWith(first) || !rest.startsWith(prefix)) return url;
+  const extension = rest.slice(prefix.length);
+  return extension && !/[/?]/.test(extension) ? extension : url;
 }
 
 /** The address a packed entry stands for. */
@@ -77,21 +60,20 @@ export function unpack(id: string, packed: string) {
 
 /** The database's JSON, packed. */
 export function readDatabase(body: number[] | Uint8Array) {
-  const value = success(jsonFromSlice(body));
+  const value = readJson(body);
   if (value == null) return;
   const avatars = asObject(value?.avatars);
   if (avatars == null) return;
-  return dictionary(
-    mapValue(
-      filterValue(sequence(avatars), (item) => {
+  return Object.fromEntries(
+    Object.entries(avatars)
+      .filter((item) => {
         const [id, url] = item;
-        return is_snowflake(id) && matchesValue(asString(url), (u) => startsWith(u, "https://"));
+        return isSnowflake(id) && asString(url)?.startsWith("https://");
+      })
+      .map((item) => {
+        const [id, url] = item;
+        return [id, pack(id, asString(url) ?? "")];
       }),
-      (item) => {
-        const [id, url] = item;
-        return [clone(id), pack(id, asString(url) ?? "")];
-      },
-    ),
   );
 }
 
@@ -110,15 +92,15 @@ let currentOriginal = "";
 /** Their name, for the preview's initials. */
 let currentUser = "";
 /** The people with an avatar of your own, by name with their picture (the addresses are in storage `local`). */
-const currentAvatars = peopleLib.Picker.named("avatars")
-  .withLabels(
-    Object.assign(peopleLib.Labels.defaults(), {
-      list: "Avatars of your own",
-      add: "Set an avatar for",
-      empty_except: "Nobody yet. Pick someone below, or choose Set avatar in a person's menu.",
-    }),
-  )
-  .withFixed(false);
+const currentAvatars = new peopleLib.Picker({
+  name: "avatars",
+  labels: {
+    list: "Avatars of your own",
+    add: "Set an avatar for",
+    empty_except: "Nobody yet. Pick someone below, or choose Set avatar in a person's menu.",
+  },
+  fixed: false,
+});
 function withDb() {
   if (currentDb == null) {
     currentDb = getStored(host, "db") ?? Object.create(null);
@@ -127,17 +109,14 @@ function withDb() {
 }
 function mine(id: string) {
   const local = getStored(host, "local") ?? Object.create(null);
-  const url = filterValue(getField(local, id), (url) => startsWith(url, "https://"));
+  const matchedUrl = getField(local, id);
+  const url = matchedUrl != null && startsWith(matchedUrl, "https://") ? matchedUrl : undefined;
   if (url != null) {
     return clone(url);
   }
-  return filterValue(
-    mapValue(
-      settingRows(host, "mine").find((row) => discord_id(settingField(row, "person")) === id),
-      (row) => settingField(row, "url"),
-    ),
-    (url) => url.startsWith("https://"),
-  );
+  const matchedRow = settingRows(host, "mine").find((row) => discordId(settingField(row, "person")) === id);
+  const matchedUrl2 = matchedRow == null ? undefined : settingField(matchedRow, "url");
+  return matchedUrl2 != null && matchedUrl2.startsWith("https://") ? matchedUrl2 : undefined;
 }
 function maybeFetch() {
   if (fetching || !host.boolean("database")) return;
@@ -158,7 +137,7 @@ function arrived(answer: Answer) {
   fetching = false;
   if (!hasField(answer, "ok")) return;
   const value = answer.ok;
-  if (failed(value)) return;
+  if (isFailure(value)) return;
   if (getField(value, "status") !== 200) {
     logWarn(`UserPFP: the database answered ${getField(value, "status")}`);
     return;
@@ -176,7 +155,7 @@ function arrived(answer: Answer) {
   putStored(host, "db", database);
   putStored(host, "db_at", appNowMs());
   currentDb = database;
-  refresh_identity(undefined);
+  refreshIdentity(undefined);
 }
 /** The original's Custom Avatar window: Original → Local, the address under "Enter PNG/GIF URL", and Delete (when one is set) and Save. */
 function drawDialog() {
@@ -219,37 +198,38 @@ function drawDialog() {
     buttons.push(uiLib.danger("delete", "Delete"));
   }
   buttons.push(uiLib.primary("save", "Save"));
-  rows.push(uiLib.end_buttons(buttons));
+  rows.push(uiLib.endButtons(buttons));
   uiLib.dialog(uiLib.tree(rows));
 }
 function personAnswered(answer: Answer) {
   if (hasField(answer, "ok")) {
     const person = answer.ok;
     currentUser = asString(getField(person, "display_name")) ?? asString(getField(person, "name")) ?? "";
+    const matchedAvatar = asString(getField(person, "avatar"));
     currentOriginal =
-      filterValue(asString(getField(person, "avatar")), (avatar) => startsWith(avatar, "https://")) ?? "";
+      (matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined) ?? "";
   }
 }
 /** The plugin's page: the original's about notice and buttons, the settings, then the people with avatars of your own. */
 function drawPage() {
   const rows = [
     uiLib.row([uiLib.muted("Using the set avatar feature is local only meaning only you see it change.")]),
-    uiLib.end_buttons([
-      uiLib.link_button("join", "Join UserPFP server"),
+    uiLib.endButtons([
+      uiLib.linkButton("join", "Join UserPFP server"),
       uiLib.secondary("support", "Support UserPFP here"),
     ]),
   ];
-  rows.push(...uiLib.group("Database", [uiLib.row([uiLib.settings_form(["database", "hours", "own"])])]));
+  rows.push(...uiLib.group("Database", [uiLib.row([uiLib.settingsForm(["database", "hours", "own"])])]));
   rows.push(
     ...currentAvatars.rows(
       "Used before the database. Pick a person to give them an avatar; Remove takes it away.",
     ),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 /** Once: the old typed-ID list's rows join your avatars; then the picker lists exactly the people who have one. */
 function settleAvatars() {
-  migrate(host, "mine", "mine_rows", toOwned);
+  migrate(host, "mine", "mine_rows");
   const local = getStored(host, "local") ?? Object.create(null);
   let changed = false;
   const rows = getStored(host, "mine_rows");
@@ -257,10 +237,10 @@ function settleAvatars() {
     for (const row of rows) {
       const person = asString(row?.person) ?? "";
       const url = (asString(row?.url) ?? "").trim();
-      const id = discord_id(person.trim());
+      const id = discordId(person.trim());
       if (id != null) {
-        if (startsWith(url, "https://")) {
-          kitEntry(local, id).orInsertWith(() => url);
+        if (url.startsWith("https://")) {
+          ensureOwn(local, id, () => url);
         }
       }
     }
@@ -269,7 +249,7 @@ function settleAvatars() {
     changed = true;
   }
   const before = currentAvatars.people.people.length;
-  retain(currentAvatars.people.people, (person) => hasField(local, person.id));
+  filterInPlace(currentAvatars.people.people, (person) => hasField(local, person.id));
   for (const id of Object.keys(local)) {
     if (!currentAvatars.listed(id)) {
       currentAvatars.people.people.push(
@@ -308,7 +288,7 @@ function edit(id: string) {
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
-    refresh_identity(undefined);
+    refreshIdentity(undefined);
   }
   for (const [tag, answer] of answers.replies) {
     if (tag === "db") {
@@ -323,7 +303,7 @@ function handleResults(ctx: Batch) {
 }
 register({
   identity(request: Person) {
-    const id = discord_id(request.person);
+    const id = discordId(request.person);
     if (id == null) return;
     const url = mine(id);
     if (url != null)
@@ -341,7 +321,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     withDb();
     currentAvatars.load(host);
     settleAvatars();
@@ -350,7 +330,7 @@ register({
   input(input: Input) {
     if (input.kind === "menu" && input.action === "set") {
       const target = input.target;
-      const id = discord_id(target) ?? target;
+      const id = discordId(target) ?? target;
       edit(id);
     } else if (input.kind === "widget" && input.slot === "settings.page") {
       const id = input.id;
@@ -368,18 +348,18 @@ register({
           "open",
         );
       } else {
-        const before = currentAvatars.people.people.map((person) => clone(person.id));
+        const before = currentAvatars.people.people.map((person) => person.id);
         if (currentAvatars.handleInput(host, id, value)) {
-          const now = currentAvatars.people.people.map((person) => clone(person.id));
-          const added = clone(now.find((nextId) => !contains(before, nextId)));
+          const now = currentAvatars.people.people.map((person) => person.id);
+          const added = now.find((nextId) => !before.includes(nextId));
           if (added != null) {
             currentAvatars.remove(host, added);
             edit(added);
           } else {
             const local = getStored(host, "local") ?? Object.create(null);
-            retain(local, (person, item) => contains(now, person));
+            filterInPlace(local, (person, item) => contains(now, person));
             putStored(host, "local", local);
-            refresh_identity(undefined);
+            refreshIdentity(undefined);
           }
           drawPage();
         } else if (currentAvatars.takeRedraw()) {
@@ -401,16 +381,16 @@ register({
             uiLib.toast("Couldn't save: the address must start with https://");
             return;
           }
-          insert(local, person, url);
+          setField(local, person, url);
           currentAvatars.addFromMenu(host, person, "");
         } else {
-          remove(local, person);
+          delete local[person];
           currentAvatars.remove(host, person);
         }
         putStored(host, "local", local);
         currentEditing = undefined;
-        uiLib.clear_slot("dialog");
-        refresh_identity(undefined);
+        uiLib.clearSlot("dialog");
+        refreshIdentity(undefined);
         drawPage();
       }
     } else if (input.kind === "dismissed" && input.slot === "dialog") {

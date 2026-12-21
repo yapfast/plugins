@@ -1,36 +1,23 @@
+import { firstMatch } from "../../kit/collections";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  any as some,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asString,
+  asUnsigned,
   clone,
-  collect,
-  contains,
-  ends_with as endsWith,
   equal,
-  filter as filterValue,
-  find_map as findMap,
-  format as kitFormat,
-  get as getField,
-  has as hasField,
-  integer,
-  is_empty as isEmpty,
-  map as mapValue,
-  reason as answerReason,
-  rsplit,
-  rsplit_once as rsplitOnce,
-  split as splitText,
-  split_once as splitOnce,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
+  getField,
+  hasField,
+  answerReason,
+  splitLast as rsplitOnce,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host } from "../../kit/host";
-import { room_parts, server_id } from "../../kit/text";
+import { roomParts, serverId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const PICTURE_SIDE = 512;
 export const BANNER_HEIGHT = 205;
@@ -38,11 +25,11 @@ export const BANNER_HEIGHT = 205;
 /** Whether a Discord CDN address is a moving picture: an `a_` hash, a GIF, or the `animated=true` the originals look for. */
 export function isAnimated(url: string) {
   const [path, query] = splitOnce(url, "?") ?? [url, ""];
-  const file = rsplit(path, "/").next() ?? "";
+  const file = path.split("/").reverse()[0] ?? "";
   return (
-    startsWith(file, "a_") ||
-    endsWith(file, ".gif") ||
-    some(splitText(query, "&"), (part) => part === "animated=true")
+    file.startsWith("a_") ||
+    file.endsWith(".gif") ||
+    query.split("&").some((part) => part === "animated=true")
   );
 }
 
@@ -58,7 +45,7 @@ export function restyled(url: string, format: string, animatedFormat: string, si
     (() => {
       const [, ext] = rsplitOnceResult;
       return (
-        !contains(ext, "/") &&
+        !ext.includes("/") &&
         !!(ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "webp" || ext === "gif")
       );
     })()
@@ -68,9 +55,7 @@ export function restyled(url: string, format: string, animatedFormat: string, si
   } else {
     nextPath = path;
   }
-  const parts = collect(
-    filterValue(splitText(query, "&"), (part) => !isEmpty(part) && !startsWith(part, "size=")),
-  );
+  const parts = query.split("&").filter((part) => part.length !== 0 && !part.startsWith("size="));
   const nextSize = `size=${size}`;
   parts.push(nextSize);
   return `${nextPath}?${parts.join("&")}`;
@@ -79,19 +64,22 @@ export function restyled(url: string, format: string, animatedFormat: string, si
 /** The file type and size an address names, for a line under the picture. */
 export function describe(url: string) {
   const [path, query] = splitOnce(url, "?") ?? [url, ""];
-  const kind = (rsplit(path, ".").next() ?? "").toUpperCase();
-  const size = findMap(splitText(query, "&"), (part) => stripPrefix(part, "size="));
+  const kind = (path.split(".").reverse()[0] ?? "").toUpperCase();
+  const size = firstMatch(query.split("&"), (part) => stripPrefix(part, "size="));
   if (size != null) {
     return `${kind}, ${size} px`;
   }
   return kind;
 }
 export function hex(colour: number) {
-  return `#${kitFormat(colour & 0xff_ffff, "06x")}`;
+  return `#${Number(colour & 0xff_ffff)
+    .toString(16)
+    .padStart(6, "0")}`;
 }
 export function nameOf(value: Json) {
+  const displayName = asString(getField(value, "display_name"));
   return (
-    filterValue(asString(getField(value, "display_name")), (n) => !isEmpty(n)) ??
+    (displayName != null && displayName.length !== 0 ? displayName : undefined) ??
     asString(getField(value, "name")) ??
     "They"
   );
@@ -120,10 +108,8 @@ function openRoom() {
 }
 function currentServer() {
   openRoom();
-  return filterValue(
-    mapValue(room_parts(room), (item) => item[0]),
-    (server) => server !== "@me",
-  );
+  const matchedServer = roomParts(room)?.[0];
+  return matchedServer != null && matchedServer !== "@me" ? matchedServer : undefined;
 }
 function fullOf(url: string) {
   const size = host.boolean("full_size") ? "4096" : host.string("size");
@@ -155,7 +141,7 @@ function start(action: string, target: string) {
     };
     ask("people.profile", payload, "banner");
   } else if (action === "icon") {
-    ask("servers.list", {}, `icon:${server_id(target)}`);
+    ask("servers.list", {}, `icon:${serverId(target)}`);
   }
 }
 function handleReply(tag: string, answer: Answer) {
@@ -178,7 +164,8 @@ function handleReply(tag: string, answer: Answer) {
   const [kind, subject] = splitOnce(tag, ":") ?? [tag, ""];
   if (kind === "avatar") {
     const name = nameOf(entry);
-    const url = filterValue(asString(getField(entry, "avatar")), (a) => !isEmpty(a));
+    const avatar = asString(getField(entry, "avatar"));
+    const url = avatar != null && avatar.length !== 0 ? avatar : undefined;
     if (url != null) {
       offer(`${name}'s avatar`, url, undefined);
     } else {
@@ -201,7 +188,8 @@ function handleReply(tag: string, answer: Answer) {
     }
   } else if (kind === "member") {
     const [base, name] = clone(baseUrl);
-    const url = filterValue(asString(getField(entry, "avatar")), (a) => !isEmpty(a) && !equal(a, base));
+    const avatar = asString(getField(entry, "avatar"));
+    const url = avatar != null && avatar.length !== 0 && !equal(avatar, base) ? avatar : undefined;
     if (url != null) {
       offer(`${name}'s server avatar`, url, undefined);
     } else {
@@ -209,8 +197,10 @@ function handleReply(tag: string, answer: Answer) {
     }
   } else if (kind === "banner") {
     const name = nameOf(entry);
-    const url = filterValue(asString(getField(entry, "banner")), (b) => !isEmpty(b));
-    const colour = mapValue(asUnsigned(getField(entry, "accent")), (c) => integer(c));
+    const banner = asString(getField(entry, "banner"));
+    const url = banner != null && banner.length !== 0 ? banner : undefined;
+    const accent = asUnsigned(getField(entry, "accent"));
+    const colour = accent == null ? undefined : Math.trunc(accent);
     let nextColour;
     const textValue = host.string("banner_colour");
     if (textValue === "always") {
@@ -233,12 +223,10 @@ function handleReply(tag: string, answer: Answer) {
       say(`${name} has no banner to show`);
     }
   } else if (kind === "icon") {
-    const found = andThen(asArray(entry), (all) => all.find((s) => equal(asString(s?.id), subject)));
-    const name = andThen(found, (s) => asString(s?.name)) ?? "This server";
-    const url = filterValue(
-      andThen(found, (s) => asString(s?.icon)),
-      (i) => !isEmpty(i),
-    );
+    const found = asArray(entry)?.find((s) => equal(asString(s?.id), subject));
+    const name = (found == null ? undefined : asString(found?.name)) ?? "This server";
+    const matchedValue6 = found == null ? undefined : asString(found?.icon);
+    const url = matchedValue6 != null && matchedValue6.length !== 0 ? matchedValue6 : undefined;
     if (url != null) {
       offer(`${name}'s icon`, url, undefined);
     } else {
@@ -275,7 +263,10 @@ function act() {
       getWindow();
     }
   } else if (asStrResult === "copy") {
-    const text = currentView.full.length === 0 ? (mapValue(currentView.colour, hex) ?? "") : currentView.full;
+    const text =
+      currentView.full.length === 0
+        ? ((currentView.colour == null ? undefined : hex(currentView.colour)) ?? "")
+        : currentView.full;
     if (!copy(text)) {
       getWindow();
     }
@@ -340,7 +331,7 @@ function getWindow() {
     buttons.push(uiLib.primary("open", "Open full size"));
   }
   if (buttons.length !== 0) {
-    rows.push(uiLib.end_buttons(buttons));
+    rows.push(uiLib.endButtons(buttons));
   }
   uiLib.dialog(uiLib.tree(rows));
 }
@@ -380,7 +371,7 @@ register({
           say("Yapfast couldn't copy the link");
         }
       } else if (id === "copy_colour") {
-        const text = mapValue(currentView.colour, hex) ?? "";
+        const text = (currentView.colour == null ? undefined : hex(currentView.colour)) ?? "";
         if (!copy(text)) {
           say("Yapfast couldn't copy the colour");
         }

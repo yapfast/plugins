@@ -7,7 +7,6 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   range,
@@ -481,8 +480,8 @@ test("the_biggest_gif_steps_fit_a_quarter_of_a_second", async () => {
   // A picture at the edge of what is read, a GIF at the edge of what is made:
   // the helper faults a plugin whose call runs past its quarter of a second,
   // so a run of steps with no fault is the proof. The test samples the first 60 ticks by default.
-  const picture = mapValue(process.env.PETPET_PICTURE, (v) => Number(v)) ?? 1400;
-  const ticks = mapValue(process.env.PETPET_TICKS, (v) => Number(v)) ?? 60;
+  const picture = (process.env.PETPET_PICTURE == null ? null : Number(process.env.PETPET_PICTURE)) ?? 1400;
+  const ticks = (process.env.PETPET_TICKS == null ? null : Number(process.env.PETPET_TICKS)) ?? 60;
   // Over a frame's 1 MiB, so it comes by a link and is read in pieces.
   const png = face(picture, false, 0);
   if (!process.env.PETPET_PICTURE) assert(png.byteLength > 1 << 20);

@@ -1,3 +1,5 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
+import { ensureOwn } from "../../kit/collections";
 import {
   register,
   type Answer,
@@ -10,40 +12,18 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  call_send as callHost,
-  checked_sub as checkedSub,
-  clear as kitClear,
+  asArray,
+  asInteger,
+  asString,
+  send as callHost,
   clone,
-  div_euclid as divEuclid,
-  drain,
-  entry as kitEntry,
   equal,
-  extend,
-  failed,
-  filter_map as filterMap,
-  format,
-  get as getField,
-  get_mut as getMutableField,
-  has as hasField,
-  is_empty as isEmpty,
-  items,
-  iter as sequence,
-  last,
-  len as lengthOf,
-  map as mapValue,
-  map_or as mapOr,
-  min_by_key as minByKey,
-  otherwise,
-  range,
-  rem_euclid as remEuclid,
-  remove,
-  retain,
-  take,
-  unique,
+  isFailure,
+  getField,
+  hasField,
+  isEmpty,
+  modulo as remEuclid,
+  filterInPlace,
 } from "../../kit/helpers";
 import { Host, getStored, integerSetting, putStored } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
@@ -64,10 +44,7 @@ export function changes(before: Call, after: Call) {
   if (!equal(before.room, after.room)) {
     if (after.room != null) {
       out.push(["Join", "You", "Joined the channel", true]);
-      for (const [id, p] of Object.entries(after.people).filter((nextItem) => {
-        const p = nextItem[1];
-        return !p.own;
-      })) {
+      for (const [id, p] of Object.entries(after.people).filter(([, p]) => !p.own)) {
         out.push(["Join", name(p, id), "Was already in the channel", false]);
       }
     }
@@ -79,18 +56,13 @@ export function changes(before: Call, after: Call) {
     if (was == null) {
       out.push(["Join", who, "Joined the channel", p.own]);
     } else {
-      for (const nextItem of [
+      for (const [kind, now, then, on, off] of [
         ["Mute", p.muted, was.muted, "Muted", "Unmuted"],
         ["Mute", p.deafened, was.deafened, "Deafened", "Undeafened"],
         ["Server", p.server_muted, was.server_muted, "Server muted", "Server unmuted"],
         ["Camera", p.video, was.video, "Turned on camera", "Turned off camera"],
         ["Stream", p.streaming, was.streaming, "Started screensharing", "Stopped screensharing"],
       ]) {
-        const kind = nextItem[0];
-        const now = nextItem[1];
-        const then = nextItem[2];
-        const on = nextItem[3];
-        const off = nextItem[4];
         if (!equal(now, then)) {
           out.push([kind, who, now ? on : off, p.own]);
         }
@@ -110,7 +82,7 @@ export function clock(ms: number, offset: number) {
   const secs = Math.trunc(Math.trunc(ms / 1000)) + offset * 60;
   const day = remEuclid(secs, 86_400);
   const [hour, minute] = [Math.trunc(day / 3600), Math.trunc((day % 3600) / 60)] as const;
-  return `${hour % 12 === 0 ? 12 : hour % 12}:${format(minute, "02")} ${hour < 12 ? "AM" : "PM"}`;
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${twoDigits(minute)} ${hour < 12 ? "AM" : "PM"}`;
 }
 
 /** The picture that goes with what an entry says, as Yapfast's own icons: arrows for joins and leaves, a slashed microphone or speaker, a camera, a screen. */
@@ -126,7 +98,7 @@ export function eventIcon(what: string) {
 
 /** How far into the call an entry is, as the original words it (`formatElapsedTime`): `start of call`, `12m into the call`, `1h 2m into the call`. */
 export function elapsed(start: number, at: number) {
-  const value = checkedSub(at, start);
+  const value = at < start ? undefined : at - start;
   if (value == null) return;
   const minutes = Math.trunc(value / 60_000);
   return (() => {
@@ -144,21 +116,11 @@ export function elapsed(start: number, at: number) {
 
 /** The date over a day's entries, as the original's separators write it (JavaScript's `toDateString`): `Mon Nov 23 2026`. */
 export function date(ms: number, offset: number) {
-  const days = divEuclid(Math.trunc(Math.trunc(ms / 1000)) + offset * 60, 86_400);
-  const z = days + 719_468;
-  const era = divEuclid(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const days = Math.floor((Math.trunc(Math.trunc(ms / 1000)) + offset * 60) / 86_400);
+  const [year, month, day] = civilFromDays(days);
   const DAYS = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${DAYS[Math.trunc(remEuclid(days, 7))]} ${MONTHS[Math.trunc(month - 1)]} ${format(day, "02")} ${year}`;
+  return `${DAYS[Math.trunc(remEuclid(days, 7))]} ${MONTHS[Math.trunc(month - 1)]} ${twoDigits(day)} ${year}`;
 }
 export class Person {
   name = "";
@@ -213,7 +175,7 @@ function offsetMinutes() {
   if (host.boolean("system_time")) {
     for (const method of ["app.locale", "app.version"] as const) {
       const response = callHost(method);
-      if (!failed(response) && hasField(response, "ok")) {
+      if (!isFailure(response) && hasField(response, "ok")) {
         const minutes = asInteger(getField(response.ok, "utc_offset_minutes"));
         if (minutes != null) return minutes;
       }
@@ -245,26 +207,27 @@ function handleReply(tag: string, answer: Answer) {
   const entry = [tag, answer] as const;
   if (entry[0] === "blocked" && hasField(entry[1], "ok") && Array.isArray(entry[1].ok)) {
     const people = entry[1].ok;
-    blocked = unique(filterMap(sequence(people), (person) => asString(getField(person, "id"))));
-    const call = take(currentCall, (next) => (currentCall = next));
-    currentCall = seen(call);
+    blocked = [
+      ...new Set(people.map((person) => asString(getField(person, "id"))).filter((value) => value != null)),
+    ];
+    currentCall = seen(currentCall);
   }
 }
 /** The call as the log sees it: without the people you blocked when Ignore Blocked Users is on, so their joins and changes aren't logged. */
 function seen(call: Call) {
   if (host.boolean("ignore_blocked")) {
-    retain(call.people, (id, person) => person.own || !blocked.includes(id));
+    filterInPlace(call.people, (id, person) => person.own || !blocked.includes(id));
   }
   return call;
 }
 /** The settings page: the original's settings, then the port's own. */
 function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Logging", [
     form(["joins", "server", "camera", "stream", "ignore_blocked", "system_time", "offset"]),
   ]);
   rows.push(...uiLib.group("Added in this port", [form(["mutes", "self", "most"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function getLogs() {
   return getStored(host, "logs") ?? Object.create(null);
@@ -272,33 +235,32 @@ function getLogs() {
 /** The original's log: "<channel> logs", each entry a row with the person and what they did, the time at its end, a date over each day, and Clear logs at the bottom. */
 function show(room: string | undefined) {
   const logs = getLogs();
-  const nextRoom = otherwise(room, () => getStored(host, "last"));
-  const resolved = andThen(nextRoom, (room19) => mapValue(getField(logs, room19), (log) => [room19, log]));
-  if (resolved == null)
+  const nextRoom = room ?? getStored(host, "last");
+  const log = nextRoom == null ? undefined : getField(logs, nextRoom);
+  if (log == null || nextRoom == null)
     return {
       notice: {
         text: "Nothing logged yet: join a voice channel first",
       },
     };
-  const room21 = resolved[0];
-  const name = resolved[1][0];
-  const entries = resolved[1][1].map((data: Fields) => ({
+  const name = log[0];
+  const entries = log[1].map((data: Fields) => ({
     variant: data.length === 3 ? "Full" : "Line",
     data,
   }));
-  shown = room21;
+  shown = nextRoom;
   const offset = offsetMinutes();
   const SHOWN = 70;
   const tree = [uiLib.row([uiLib.title(`${name} logs`)])];
-  if (lengthOf(entries) > SHOWN) {
-    tree.push(uiLib.row([uiLib.muted(`The newest ${SHOWN} of ${lengthOf(entries)} entries`)]));
+  if (entries.length > SHOWN) {
+    tree.push(uiLib.row([uiLib.muted(`The newest ${SHOWN} of ${entries.length} entries`)]));
   }
   if (isEmpty(entries)) {
-    tree.push(uiLib.row([uiLib.empty_state("", "No logs to display.", "")]));
+    tree.push(uiLib.row([uiLib.emptyState("", "No logs to display.", "")]));
   }
   let day = "";
   let start = undefined;
-  for (const item of items(entries.slice(0, Math.max(0, lengthOf(entries) - SHOWN)))) {
+  for (const item of entries.slice(0, Math.max(0, entries.length - SHOWN))) {
     if (item?.variant === "Full") {
       const at = item.data[0];
       const who = item.data[1];
@@ -308,7 +270,7 @@ function show(room: string | undefined) {
       }
     }
   }
-  for (const entry of items(entries.slice(Math.max(0, lengthOf(entries) - SHOWN), undefined))) {
+  for (const entry of entries.slice(Math.max(0, entries.length - SHOWN), undefined)) {
     const at = Entry.at(entry);
     const today = date(at, offset);
     if (today !== day) {
@@ -333,21 +295,21 @@ function show(room: string | undefined) {
     }
     const stamp = uiLib.text(clock(at, offset));
     let time;
-    const into = andThen(start, (nextStart) => elapsed(nextStart, at));
+    const into = start == null ? undefined : elapsed(start, at);
     if (into != null) {
-      time = uiLib.at_end(
-        uiLib.grid(1, [uiLib.at_end(clone(stamp)), uiLib.at_end(uiLib.small(uiLib.muted(into)))]),
+      time = uiLib.atEnd(
+        uiLib.grid(1, [uiLib.atEnd(clone(stamp)), uiLib.atEnd(uiLib.small(uiLib.muted(into)))]),
       );
     } else {
-      time = uiLib.at_end(stamp);
+      time = uiLib.atEnd(stamp);
     }
     const icon = uiLib.glyph(eventIcon(what), "muted");
-    const line = uiLib.list_row("", who, what, true, [time, icon]);
+    const line = uiLib.listRow("", who, what, true, [time, icon]);
     line.width = 32;
     line.small = true;
     tree.push(uiLib.row([line]));
   }
-  tree.push(uiLib.end_buttons([uiLib.danger("clear", "Clear logs")]));
+  tree.push(uiLib.endButtons([uiLib.danger("clear", "Clear logs")]));
   uiLib.dialog(uiLib.tree(tree));
   return "none";
 }
@@ -356,9 +318,9 @@ function clear() {
   const copy = shown;
   if (copy == null) return;
   const logs = getLogs();
-  const log = getMutableField(logs, copy);
+  const log = getField(logs, copy);
   if (log != null) {
-    log[1] = kitClear(log[1]);
+    log[1] = [];
     putStored(host, "logs", logs);
   }
   show(copy);
@@ -377,63 +339,46 @@ function handleEvent(event: Event) {
   const after = seen(Call.read(event.payload));
   if ((after.room != null) !== (currentCall.room != null)) {
     if (after.room != null) {
-      uiLib.set_slot(
+      uiLib.setSlot(
         "call.actions",
-        uiLib.tree([uiLib.row([uiLib.icon_button("logs", "file", "Voice channel logs")])]),
+        uiLib.tree([uiLib.row([uiLib.iconButton("logs", "file", "Voice channel logs")])]),
       );
     } else {
-      uiLib.clear_slot("call.actions");
+      uiLib.clearSlot("call.actions");
     }
   }
   const found = changes(currentCall, after);
   currentCall = after;
-  const cloneResult = currentCall.room;
-  if (cloneResult == null) return;
-  const lines = found
-    .filter((item) => {
-      const kind = item[0];
-      const own = item[3];
-      return wanted(kind, own);
-    })
-    .map((item) => {
-      const who = item[1];
-      const what = item[2];
-      return [who, what];
-    });
+  const room = currentCall.room;
+  if (room == null) return;
+  const lines = found.filter(([kind, , , own]) => wanted(kind, own));
   if (lines.length === 0) return;
   const logs = getLogs();
   const most = Math.trunc(Math.max(integerSetting(host, "most"), 20));
   const at = event.at;
-  const entry = kitEntry(logs, cloneResult).orInsertWith(() => [currentCall.name, []]);
+  const entry = ensureOwn(logs, room, (): [string, [number, string, string][]] => [currentCall.name, []]);
   entry[0] = currentCall.name;
-  extend(
-    entry[1],
-    mapValue(sequence(lines), (item) => {
-      const [who, what] = item;
-      return [at, who, what];
-    }),
-  );
-  const over = Math.max(0, lengthOf(entry[1]) - most);
-  drain(entry[1], range(0, over));
-  while (lengthOf(logs) > CHANNELS) {
-    const oldest = mapValue(
-      minByKey(sequence(logs), (item) => {
-        const entries = item[1][1];
-        return mapOr(last(entries), 0, (entry) => entry[0]);
-      }),
-      (item) => {
-        const k = item[0];
-        return clone(k);
-      },
-    );
-    if (oldest != null && oldest !== cloneResult) {
-      remove(logs, oldest);
+  for (const [, who, what] of lines) entry[1].push([at, who, what]);
+  const over = Math.max(0, entry[1].length - most);
+  entry[1].splice(0, over);
+  while (Object.keys(logs).length > CHANNELS) {
+    let oldest: string | undefined;
+    let earliest = Infinity;
+    for (const room of Object.keys(logs)) {
+      const last = logs[room][1].at(-1)?.[0] ?? 0;
+      if (last < earliest) {
+        oldest = room;
+        earliest = last;
+      }
+    }
+    if (oldest != null && oldest !== room) {
+      delete logs[oldest];
     } else {
       break;
     }
   }
   putStored(host, "logs", logs);
-  putStored(host, "last", cloneResult);
+  putStored(host, "last", room);
 }
 export class Entry {
   static at(kind: any) {

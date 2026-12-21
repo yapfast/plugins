@@ -1,18 +1,6 @@
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  as_str as asString,
-  contains_key as containsKey,
-  equal as deepEqual,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  hydrate,
-  insert,
-  is_none_or as missingOrMatches,
-  map as mapValue,
-  remove,
-} from "../../kit/helpers";
+import { asString, equal as deepEqual, getField, hasField, hydrate, setField } from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
 import {
   AuthorBadge,
@@ -20,31 +8,28 @@ import {
   Decoration,
   MemberRequest,
   redecorate,
-  redecorate_members,
+  redecorateMembers,
 } from "../../kit/index";
 import { BadgeLook, MemberBadge } from "../../kit/look";
 import { PlaceMark, clear } from "../../kit/rail";
-import { person_id } from "../../kit/text";
+import { personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const FRESH_MS = 120_000;
 export const RETRY_MS = 5_000;
 export const KEPT = 2_000;
-
 export function read(entry: Json) {
   const identifier = asString(getField(entry, "id"));
   if (identifier == null) return;
-  const id = person_id(identifier);
+  const id = personId(identifier);
   const seen = Object.create(null);
   for (const platform of Platform.ALL) {
     const status = asString(getField(entry, "platforms")?.[Platform.withKey(platform) ?? ""]);
     if (status != null) {
-      insert(seen, platform, Status.parse(status));
+      setField(seen, platform, Status.parse(status));
     }
   }
   return [id, seen];
 }
-
 export class Rules {
   desktop = false;
   mobile = false;
@@ -71,7 +56,7 @@ export class Rules {
 
   /** The colour of do not disturb's badges when it has one of its own. */
   withColour(status: string) {
-    return filterValue(this.dnd_colour, (item) => this.by_status && status === "Dnd");
+    return this.dnd_colour != null && this.by_status && status === "Dnd" ? this.dnd_colour : undefined;
   }
 
   /** The platforms that show, with their status. */
@@ -85,7 +70,8 @@ export class Rules {
       .map(([platform, status]) => {
         const tip = `${Platform.long(platform)} (${Status.word(status)})`;
         const tone = this.tone(status);
-        const icon = filterValue(Platform.withIcon(platform), (nextItem) => this.style !== "Words");
+        const matchedNextItem = Platform.withIcon(platform);
+        const icon = matchedNextItem != null && this.style !== "Words" ? matchedNextItem : undefined;
         const words = icon != null && this.style === "Icons" ? "" : Platform.word(platform);
         let badge = AuthorBadge.create(words, tone).tip(tip).withLook(this.look);
         const colour = this.withColour(status);
@@ -120,7 +106,7 @@ export class Rules {
     return icon != null ? badge.withIcon(icon) : badge;
   }
   memberBadge(seen: Record<string, string>) {
-    return this.memberMark(seen)?.intoAnswer();
+    return this.memberMark(seen)?.toAnswer();
   }
 
   /** The tooltip of the member list's and friends page's badge: one line per platform. */
@@ -141,7 +127,6 @@ let asked: Record<string, number> = Object.create(null);
 /** Friends marked on the friends page. */
 let friends: string[] = [];
 let started = false;
-
 function readRules() {
   const style = host.string("style");
   return Object.assign(new Rules(), {
@@ -150,7 +135,7 @@ function readRules() {
     web: host.boolean("show_web"),
     console: host.boolean("show_console"),
     by_status: host.boolean("by_status"),
-    dnd_colour: !host.boolean("dnd_follow_theme") ? ui.hex_colour(host.string("dnd_colour")) : undefined,
+    dnd_colour: !host.boolean("dnd_follow_theme") ? ui.hexColour(host.string("dnd_colour")) : undefined,
     style: style === "words" ? "Words" : style === "icons" ? "Icons" : "Both",
     look: BadgeLook.parse(host.string("look")) ?? "Tint",
   });
@@ -160,12 +145,15 @@ function readRules() {
 function ask(people: string[], tag: string) {
   const now = appNowMs();
   const wanted = people
-    .filter((id) => missingOrMatches(getField(asked, id), (at) => Math.max(0, now - at) >= RETRY_MS))
+    .filter((id) => {
+      const matchedAt = getField(asked, id);
+      return matchedAt == null || Math.max(0, now - matchedAt) >= RETRY_MS;
+    })
     .map(asString)
     .slice(0, 200);
   if (wanted.length === 0) return;
   for (const id of wanted) {
-    insert(asked, id, now);
+    setField(asked, id, now);
   }
   if (Object.keys(asked).length > KEPT * 2) {
     asked = Object.create(null);
@@ -195,11 +183,8 @@ function arrived(answer: Answer) {
     if (Object.keys(currentSeen).length >= KEPT) {
       currentSeen = Object.create(null);
     }
-    changed =
-      missingOrMatches(insert(currentSeen, id, [now, seen]), (nextItem) => {
-        const before = nextItem[1];
-        return !deepEqual(before, seen);
-      }) || changed;
+    const matchedNextItem2 = setField(currentSeen, id, [now, seen]);
+    changed = matchedNextItem2 == null || !deepEqual(matchedNextItem2[1], seen) || changed;
   }
   return changed;
 }
@@ -207,17 +192,12 @@ function arrived(answer: Answer) {
 /** Where `id` is signed in, asking again when it is stale. */
 function lookup(id: string) {
   const now = appNowMs();
-  const stale = missingOrMatches(getField(currentSeen, id), (item) => {
-    const at = item[0];
-    return Math.max(0, now - at) >= FRESH_MS;
-  });
+  const matchedValue = getField(currentSeen, id);
+  const stale = matchedValue == null || Math.max(0, now - matchedValue[0]) >= FRESH_MS;
   if (stale) {
     ask([id], "platforms");
   }
-  return mapValue(getField(currentSeen, id), (item) => {
-    const seen = item[1];
-    return seen;
-  });
+  return getField(currentSeen, id)?.[1];
 }
 
 /** The friends page's marks: every friend with a client shown gets a badge, the others lose theirs. */
@@ -226,7 +206,8 @@ function markFriends() {
   const on = host.boolean("friends");
   for (const id of friends) {
     const seen = currentSeen[id]?.[1] ?? {};
-    const badge = filterValue(rules.memberMark(seen), (nextItem) => on);
+    const matchedNextItem3 = rules.memberMark(seen);
+    const badge = matchedNextItem3 != null && on ? matchedNextItem3 : undefined;
     if (badge != null) {
       PlaceMark.friend(id).badge(badge).withTooltip(rules.withTooltip(seen)).send();
     } else {
@@ -234,7 +215,6 @@ function markFriends() {
     }
   }
 }
-
 function loadFriends() {
   if (host.boolean("friends")) {
     host.ask("people.friends", {}, "friends");
@@ -242,49 +222,44 @@ function loadFriends() {
     markFriends();
   }
 }
-
 function redraw() {
   redecorate();
-  redecorate_members();
+  redecorateMembers();
 }
-
 function member(request: MemberRequest) {
   if (!host.boolean("list") || (request.bot && !host.boolean("show_bots"))) return;
-  const id = person_id(request.member);
+  const id = personId(request.member);
   const seen = lookup(id);
   if (seen == null) return;
   return readRules().memberBadge(seen);
 }
-
 function decorate(request: DecorateRequest) {
   if (!host.boolean("messages")) return;
-  const id = person_id(request.author);
+  const id = personId(request.author);
   const seen = lookup(id);
   if (seen == null) return;
-  return Decoration.author(readRules().authorBadges(seen)).intoAnswer();
+  return Decoration.author(readRules().authorBadges(seen)).toAnswer();
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   if (!started) {
     started = true;
     loadFriends();
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let changed = answers.touched();
   for (const [tag, answer] of answers.replies) {
-    const replyTag = asString(tag);
+    const replyTag = tag;
     if (replyTag === "friends") {
       if (hasField(answer, "ok") && Array.isArray(answer.ok)) {
         const list = answer.ok;
         const ids = list
           .map((friend) => asString(getField(friend, "id")))
           .filter((value) => value != null)
-          .map((id) => person_id(id))
+          .map((id) => personId(id))
           .slice(0, 200);
         friends = [...new Set(ids)];
         ask(ids, "platforms");
@@ -302,19 +277,17 @@ function handleResults(ctx: Batch) {
     redraw();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind !== "presence") return;
   const person = asString(getField(event.payload, "person"));
   if (person != null) {
-    const nextPerson = person_id(person);
-    if (containsKey(currentSeen, nextPerson) || friends.includes(nextPerson)) {
-      remove(asked, nextPerson);
+    const nextPerson = personId(person);
+    if (Object.hasOwn(currentSeen, nextPerson) || friends.includes(nextPerson)) {
+      delete asked[nextPerson];
       ask([nextPerson], "platforms");
     }
   }
 }
-
 export class Platform {
   static ALL = ["Desktop", "Mobile", "Web", "Console"];
   static withKey(kind: string) {
@@ -356,7 +329,6 @@ export class Platform {
     if (kind === "Console") return "show_console";
   }
 }
-
 export class Status {
   static parse(word: string) {
     if (word === "idle") return "Idle";
@@ -376,7 +348,6 @@ export class Status {
     return "accent";
   }
 }
-
 register({
   member_decorate(request) {
     return member(hydrate(new MemberRequest(), request));

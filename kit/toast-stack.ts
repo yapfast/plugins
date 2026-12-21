@@ -1,6 +1,6 @@
 import { post, type Json } from "@yapfast/sdk";
 import * as ui from "./ui";
-import { room_parts, server_id } from "./text";
+import { roomParts, serverId } from "./text";
 
 type Toast = {
   avatar?: string;
@@ -32,14 +32,14 @@ export class ToastStack {
       if (!server || typeof server !== "object" || Array.isArray(server)) continue;
       const { id, name, icon } = server;
       if (typeof id === "string" && typeof name === "string")
-        this.servers.set(server_id(id), [
+        this.servers.set(serverId(id), [
           name,
           typeof icon === "string" && icon.startsWith("https://") ? icon : "",
         ]);
     }
   }
   serverOf(room: string) {
-    const parts = room_parts(room);
+    const parts = roomParts(room);
     if (parts) return this.servers.get(parts[0]);
   }
   rememberRoom(room: string, name: string) {
@@ -62,7 +62,7 @@ export class ToastStack {
   draw(now: number, keepMs: number) {
     this.entries = this.entries.filter((entry) => now - entry.at < keepMs);
     if (!this.entries.length) {
-      ui.clear_slot("toast");
+      ui.clearSlot("toast");
       return;
     }
     const rows = [];
@@ -72,11 +72,11 @@ export class ToastStack {
     } of this.entries) {
       if (rows.length) rows.push(ui.row([ui.divider()]));
       const image = avatar?.startsWith("https://") ? avatar : "";
-      const toast = ui.list_choice("open." + n, image, title, line, true, false);
+      const toast = ui.listChoice("open." + n, image, title, line, true, false);
       toast.width = 40;
       rows.push(ui.row([toast]));
     }
-    ui.set_slot("toast", ui.tree(rows));
+    ui.setSlot("toast", ui.tree(rows));
   }
   open(id: string) {
     if (!/^open\.\d+$/.test(id)) return false;

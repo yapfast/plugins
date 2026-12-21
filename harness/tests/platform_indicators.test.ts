@@ -1,18 +1,4 @@
-import {
-  Builder,
-  asArray,
-  asString,
-  includes,
-  isEmpty,
-  mapValue,
-  must,
-  noneOr,
-  ok,
-  pending,
-  size,
-  someValue,
-  test,
-} from "../src/helpers";
+import { Builder, asArray, asString, includes, isEmpty, must, ok, pending, size, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 import { ALICE, BOB } from "../src/real";
@@ -39,7 +25,7 @@ function builder() {
 }
 
 function texts(decoration) {
-  return mapValue(asArray(decoration?.author), (list) => list.map((badge) => asString(badge?.text) ?? "")) ?? [];
+  return asArray(decoration?.author)?.map((badge) => asString(badge?.text) ?? "") ?? [];
 }
 
 test("an_author_gets_one_badge_per_platform_in_the_status_tone", async () => {
@@ -52,7 +38,10 @@ test("an_author_gets_one_badge_per_platform_in_the_status_tone", async () => {
   assert(
     fake
       .called_with("people.platforms")
-      .some((call) => someValue(asArray(call.people), (people) => includes(people, ALICE))),
+      .some((call) => {
+      const matchedPeople = asArray(call.people);
+      return matchedPeople != null && includes(matchedPeople, ALICE);
+    }),
   );
   fake.keep_drawings("platform-indicators");
   fake.assert_clean();
@@ -96,7 +85,8 @@ test("the_icon_style_is_an_icon_alone_for_web", async () => {
   const fake = await builder().setting("style", "icons").start();
   const decoration = await fake.decorate(ROOM, "d:1", BOB, "hi", false);
   assert.deepEqual(decoration?.author?.[0]?.icon, "globe", `${decoration}`);
-  assert(noneOr(asString(decoration?.author?.[0]?.text), isEmpty));
+  const value = asString(decoration?.author?.[0]?.text);
+  assert(value == null || isEmpty(value));
 });
 
 test("friends_are_marked_on_the_friends_page", async () => {

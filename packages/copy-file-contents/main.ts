@@ -3,42 +3,31 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
-  chunks_exact as chunksExact,
-  collect,
-  contains,
-  error as failure,
-  failed,
-  format,
-  from_be_bytes as fromBeBytes,
-  from_le_bytes as fromLeBytes,
-  from_utf16 as fromUtf16,
-  from_utf8 as fromUtf8,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  has as hasField,
-  integer as integerValue,
-  is_char_boundary as isCharBoundary,
-  json_to_string as jsonToString,
-  map as mapValue,
-  map_err as mapErr,
-  map_or as mapOr,
-  parse as parseInteger,
-  reason as answerReason,
-  replace as replaceText,
-  rfind,
-  strip_prefix as stripPrefix,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
+  fullChunks as chunksExact,
+  failure,
+  isFailure,
+  fromBigEndian as fromBeBytes,
+  fromLittleEndian as fromLeBytes,
+  decodeUtf16 as fromUtf16,
+  decodeText as fromUtf8,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  hasField,
+  isCodePointBoundary as isCharBoundary,
+  parseInteger,
+  answerReason,
+  findLastIndex,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const MOST_READ = Math.trunc(((1 << 20) - 4096) / 4) * 3;
 export const MOST_COPIED = (1 << 20) - 16 * 1024 - 256;
-
 export const TEXT = [
   "txt",
   "md",
@@ -223,19 +212,24 @@ export function extensions(list: string) {
 }
 
 /** A file's bytes as text: UTF-8 (a byte order mark dropped), UTF-16 with its byte order mark, or what `binary` says for anything else. */
-export function decoded(bytes: number[] | Uint8Array, binary: string): string | { failure: string } {
+export function decoded(
+  bytes: number[] | Uint8Array,
+  binary: string,
+):
+  | string
+  | {
+      failure: string;
+    } {
   {
     const rest = stripPrefix(bytes, [0xef, 0xbb, 0xbf]);
     if (rest != null) return decoded(rest, binary);
   }
   const utf = (rest: number[] | Uint8Array, big: boolean) => {
-    const units = collect(
-      mapValue(chunksExact(rest, 2), (pair) => {
-        if (big) return fromBeBytes([pair[0], pair[1]]);
-        return fromLeBytes([pair[0], pair[1]]);
-      }),
-    );
-    return mapErr(fromUtf16(units), (item: unknown) => "it says it's UTF-16 but isn't");
+    const units = chunksExact(rest, 2).map((pair) => {
+      if (big) return fromBeBytes([pair[0], pair[1]]);
+      return fromLeBytes([pair[0], pair[1]]);
+    });
+    return fromUtf16(units);
   };
   {
     const rest = stripPrefix(bytes, [0xff, 0xfe]);
@@ -246,11 +240,11 @@ export function decoded(bytes: number[] | Uint8Array, binary: string): string | 
     if (rest != null) return utf(rest, true);
   }
   const text = fromUtf8(bytes);
-  if (!failed(text) && !contains(text, "\0")) {
+  if (!isFailure(text) && !text.includes("\0")) {
     return text;
   } else {
     if (binary === "Refuse") return failure("it isn't text");
-    if (binary === "Lossy") return replaceText(fromUtf8Lossy(bytes), "\0", "");
+    if (binary === "Lossy") return fromUtf8Lossy(bytes).replaceAll("\0", "");
     if (binary === "Base64") return base64Encode(bytes);
     return failure("it isn't text");
   }
@@ -259,18 +253,16 @@ export function decoded(bytes: number[] | Uint8Array, binary: string): string | 
 /** 1.4 MB style sizes. */
 export function sized(bytes: number) {
   if (bytes >= 0 && bytes <= 1023) return `${bytes} B`;
-  if (bytes >= 1024 && bytes <= 1_048_575) return `${format(bytes / 1024.0, ".1")} KB`;
-  return `${format(bytes / 1_048_576.0, ".1")} MB`;
+  if (bytes >= 1024 && bytes <= 1_048_575) return `${Number(bytes / 1024.0).toFixed(1)} KB`;
+  return `${Number(bytes / 1_048_576.0).toFixed(1)} MB`;
 }
 
 /** How many bytes `text` takes as a `clipboard.write` payload's JSON. */
 export function payloadSize(text: string) {
-  return mapOr(
-    jsonToString({
+  return (
+    JSON.stringify({
       text,
-    }),
-    MAX,
-    (out) => out.length,
+    })?.length ?? MAX
   );
 }
 
@@ -295,20 +287,18 @@ export function fitting(text: string) {
     cut -= 1;
   }
   const start = text.slice(0, cut);
-  const line = rfind(start, "\n");
+  const line = findLastIndex(start, "\n");
   if (line != null && line > Math.trunc(cut / 2)) {
     return text.slice(0, line + 1);
   } else {
     return start;
   }
 }
-
 export type File = {
   name: string;
   bytes: number;
   media: string;
 };
-
 const host = new Host();
 let currentRoom = "";
 /** The text files of the message the menu was about. */
@@ -317,12 +307,11 @@ let files: File[] = [];
 let ready: [string, string] | undefined;
 /** The page: the manifest's settings in groups. */
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Which files", [form(["extensions", "any_file", "binary"])]);
   rows.push(...ui.group("Copying", [form(["preview", "unix_lines", "toast"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function onBinary() {
   const binary = host.string("binary");
   if (binary === "lossy") return "Lossy";
@@ -333,7 +322,6 @@ function onBinary() {
 function openRoom() {
   return currentRoom;
 }
-
 function onStart(message: string) {
   const room = openRoom();
   const answer = host.ask(
@@ -348,7 +336,6 @@ function onStart(message: string) {
     handleReply("message", answer);
   }
 }
-
 function listed(message: Json) {
   const more = extensions(host.string("extensions"));
   const every = host.boolean("any_file");
@@ -379,7 +366,7 @@ function listed(message: Json) {
     for (const [index, file] of files.entries()) {
       rows.push(
         ui.row([
-          ui.list_row("", ui.clip(file.name, 120), sized(file.bytes), false, [
+          ui.listRow("", ui.clip(file.name, 120), sized(file.bytes), false, [
             ui.ghost(`file.${index}`, "Copy"),
           ]),
         ]),
@@ -388,7 +375,6 @@ function listed(message: Json) {
     ui.dialog(ui.tree(rows));
   }
 }
-
 function read(index: number) {
   const file = files[index];
   if (file == null) return;
@@ -417,13 +403,13 @@ function read(index: number) {
     handleReply(tag, answer);
   }
 }
-
 function got(index: number, answer: Answer) {
   const name = files[index]?.name ?? "";
   let bytes;
   if (answer !== "unsupported" && "ok" in answer) {
     const value = answer.ok;
-    bytes = mapValue(asString(getField(value, "bytes_base64")), base64Decode);
+    const bytesBase64 = asString(getField(value, "bytes_base64"));
+    bytes = bytesBase64 == null ? undefined : base64Decode(bytesBase64);
   } else if (
     (answer !== "unsupported" && "denied" in answer) ||
     (answer !== "unsupported" && "error" in answer)
@@ -440,14 +426,14 @@ function got(index: number, answer: Answer) {
     return;
   }
   const text = decoded(entry, onBinary());
-  if (failed(text)) {
+  if (isFailure(text)) {
     const why = text.failure;
     ui.toast(`Couldn't copy ${name}: ${why}; the plugin's settings can copy such files too`);
     return;
   }
   let nextText = text;
   if (host.boolean("unix_lines")) {
-    nextText = replaceText(nextText, "\r\n", "\n");
+    nextText = nextText.replaceAll("\r\n", "\n");
   }
   if (host.boolean("preview")) {
     show(name, nextText, false);
@@ -487,19 +473,18 @@ function show(name: string, text: string, tooBig: boolean) {
     rows.push(
       ui.row([
         ui.muted(
-          `File too large to copy whole: the first ${sized(integerValue(part))} of ${sized(text.length)} fit in one copy from a plugin.`,
+          `File too large to copy whole: the first ${sized(Math.trunc(part))} of ${sized(text.length)} fit in one copy from a plugin.`,
         ),
       ]),
     );
-    footer.push(ui.at_end(ui.icon_button("copy.ready", "copy", "Copy the first part")));
+    footer.push(ui.atEnd(ui.iconButton("copy.ready", "copy", "Copy the first part")));
   } else {
-    footer.push(ui.at_end(ui.icon_button("copy.ready", "copy", "Copy File Contents")));
+    footer.push(ui.atEnd(ui.iconButton("copy.ready", "copy", "Copy File Contents")));
   }
   rows.push(ui.row(footer));
   ready = [name, text];
   ui.dialog(ui.tree(rows));
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "message") {
     if (answer !== "unsupported" && "ok" in answer) {
@@ -524,19 +509,16 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function handleResults(batch: Batch) {
   for (const [tag, answer] of host.absorb(batch).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 register({
   activate() {
     host.load(manifest);

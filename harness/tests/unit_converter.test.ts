@@ -1,4 +1,4 @@
-import { Builder, asString, includes, noneOr, ok, size, stringify, test } from "../src/helpers";
+import { Builder, asString, includes, ok, size, stringify, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // Unit Converter in the helper: the hover bar button, the command and the line under a message.
@@ -51,10 +51,7 @@ test("every_message_with_units_when_asked_to", async () => {
     "ran 6.22mi",
   );
   const none = await fake.decorate("discord:1:2", "d:2", "7", "bought 5 lb", false);
-  assert(
-    noneOr(none?.annotation, (a) => a == null),
-    `imperial stays: ${none}`,
-  );
+  assert(none?.annotation == null || none?.annotation == null, `imperial stays: ${none}`);
   fake.assert_clean();
 });
 
@@ -78,10 +75,7 @@ test("the_old_kinds_line_becomes_switches_once", async () => {
     "ran 6.22mi",
   );
   const none = await fake.decorate("discord:1:2", "d:2", "7", "bought 5 kg", false);
-  assert(
-    noneOr(none?.annotation, (a) => a == null),
-    `weights are off now: ${none}`,
-  );
+  assert(none?.annotation == null || none?.annotation == null, `weights are off now: ${none}`);
   assert(includes(page, '"segmented"') && includes(page, '"Metric"'), `My units is segmented: ${page}`);
   await fake.set_widget("settings.page", "seg.to", "Metric", "");
   assert.deepEqual(fake.last("settings.set"), { key: "to", value: "metric" });

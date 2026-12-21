@@ -6,12 +6,10 @@ import {
   base64,
   includes,
   isEmpty,
-  mapValue,
   must,
   occurrences,
   ok,
   size,
-  someValue,
   stringify,
   test,
   tree_fits,
@@ -87,9 +85,8 @@ function images(tree) {
       if (asObject(matchValue) != null) {
         const map = matchValue;
         {
-          const chain =
-            someValue(map.kind, (kind) => kind === "button") && someValue(map.icon, (icon) => icon === "chain");
-          if (chain || someValue(map.kind, (kind) => kind === "image")) {
+          const chain = map.kind != null && map.kind === "button" && map.icon != null && map.icon === "chain";
+          if (chain || (map.kind != null && map.kind === "image")) {
             found.push(value);
           }
           Object.values(map).forEach((inner) => walk(inner, found));
@@ -138,7 +135,7 @@ function glyphs(tree) {
       if (asObject(matchValue) != null) {
         const map = matchValue;
         {
-          if (someValue(map.kind, (kind) => kind === "button") && someValue(map.icon, (icon) => icon === "chain")) {
+          if (map.kind != null && map.kind === "button" && map.icon != null && map.icon === "chain") {
             found.push(value);
           }
           Object.values(map).forEach((inner) => walk(inner, found));
@@ -193,10 +190,9 @@ test("the_defaults_read_a_card_at_once_and_leave_the_full_profile_to_yapfast", a
   assert(logos[1]?.selected == null);
   assert.deepEqual(logos[0]?.tooltip, "Steam: ada_s (verified) \u{b7} Click to copy");
   // Every logo is in one row, so the host wraps them to the card's own width (no rows of a guessed width).
-  const logo_rows = mapValue(
-    asArray(shown.rows),
-    (rows) => rows.filter((row) => includes(stringify(row), "asset:assets/services")).length,
-  );
+  const logo_rows = asArray(shown.rows)?.filter((row) =>
+    includes(stringify(row), "asset:assets/services"),
+  ).length;
   assert.deepEqual(logo_rows, 1, `${shown}`);
   assert.deepEqual(logos[1]?.tooltip, "GitHub: ada-l \u{b7} Click to open");
   assert(includes(words(shown), "Connections"));

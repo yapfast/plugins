@@ -2,54 +2,37 @@ import { register, type Answer, type Batch, type Person } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  contains,
-  range,
-  is_alphanumeric as isAlphanumeric,
-  is_whitespace as isWhitespace,
-  is_control as isControl,
-  take,
-  error as failure,
+  isAlphanumeric,
+  isWhitespace,
+  isControl,
+  failure,
   find as findItem,
-  rfind,
-  is_empty as isEmpty,
-  requireValue,
-  ok_or_else as okOrElse,
-  propagate,
-  map as mapValue,
-  chars,
-  as_str as asString,
+  findLastIndex,
+  isEmpty,
+  asString,
   equal,
-  contains_key as hasKey,
-  len as lengthOf,
-  clear,
-  insert,
-  filter as filterValue,
-  entry as mapEntry,
-  remove,
-  get as getField,
-  as_bool as asBoolean,
-  is_object as isObject,
-  and_then as andThen,
-  as_array as asArray,
-  is_some_and as matchesValue,
-  otherwise,
+  getField,
+  asBoolean,
+  isRecord as isObject,
+  asArray,
   clone,
-  ok as success,
-  failed,
-  retain,
-  joinText,
-  strip_prefix as stripPrefix,
-  split_once as splitOnce,
-  parse as parseInteger,
+  isFailure,
+  filterInPlace,
+  stripPrefix,
+  splitOnce,
+  parseInteger,
+  setField,
+  removeField,
+  addUnique,
+  removeValue,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
-import { refresh_identity as refreshIdentity } from "../../kit/index";
+import { refreshIdentity } from "../../kit/index";
 import { Identity } from "../../kit/look";
-import { Picker, Labels, Person as peoplePerson } from "../../kit/people";
-import { discord_id as discordId } from "../../kit/text";
+import { Picker, Person as peoplePerson } from "../../kit/people";
+import { discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const DEFAULT_TEMPLATE = "{custom, friend, nick} [{display}] (@{user})";
 
 /** The ready-made formats, as templates (`format`'s options). */
@@ -61,88 +44,82 @@ export function preset(format: string) {
   if (format === "nick") return "{custom, friend, nick, display}";
   if (format === "nick_at_user") return "{custom, friend, nick, display} (@{user})";
 }
-
 export function symbols(text: string) {
   const count = Array.from(text).length;
   return (
-    contains(range(1, 3 + 1), count) &&
+    count >= 1 &&
+    count < 3 + 1 &&
     Array.from(text).every((c) => !isAlphanumeric(c) && !isWhitespace(c) && !isControl(c))
   );
 }
 
 /** Parses a template. The same rules as Equicord's: at most four parts split at spaces (not inside braces), each with up to five names in braces and up to three symbols before and after. */
 export function parseTemplate(template: string) {
-  try {
-    const tokens = [];
-    let [current, depth] = ["", 0];
-    for (const c of Array.from(template.trim())) {
-      if (c === "{") {
-        depth += 1;
-      } else if (c === "}") {
-        depth -= 1;
-      }
-      if (isWhitespace(c) && depth <= 0) {
-        if (current.length !== 0) {
-          tokens.push(take(current, (next) => (current = next)));
-        }
-      } else {
-        current += c;
-      }
+  const tokens = [];
+  let [current, depth] = ["", 0];
+  for (const c of Array.from(template.trim())) {
+    if (c === "{") {
+      depth += 1;
+    } else if (c === "}") {
+      depth -= 1;
     }
-    if (current.length !== 0) {
-      tokens.push(current);
-    }
-    if (tokens.length === 0) return failure("The template is empty.");
-    if (tokens.length > 4) return failure("A template has at most four parts.");
-    const items = [];
-    for (const token of tokens) {
-      const entry = [findItem(token, "{"), rfind(token, "}")] as const;
-      if (!(entry[0] != null && entry[1] != null))
-        return failure(`\"${token}\" has no name in braces, such as {user}.`);
-      const [open, close] = entry;
-      if (close < open) return failure(`\"${token}\" has its braces the wrong way round.`);
-      const [prefix, inner, suffix] = [
-        token.slice(0, open),
-        token.slice(open + 1, close),
-        token.slice(close + 1),
-      ] as const;
-      if (contains(inner, "{") || contains(inner, "}"))
-        return failure(`\"${token}\" has braces inside braces.`);
-      for (const [what, around] of [
-        ["before", prefix],
-        ["after", suffix],
-      ]) {
-        if (!isEmpty(around) && !symbols(around))
-          return failure(`\"${token}\": only one to three symbols may stand ${what} a name.`);
+    if (isWhitespace(c) && depth <= 0) {
+      if (current.length !== 0) {
+        tokens.push(current);
+        current = "";
       }
-      const kinds = [];
-      for (const word of String(inner)
-        .split(",")
-        .map((word) => word.trim())
-        .filter(Boolean)) {
-        kinds.push(
-          requireValue(
-            okOrElse(
-              Kind.parse(word),
-              () => `\"${word}\" isn't a name: use custom, friend, nick, display or user.`,
-            ),
-          ),
-        );
-      }
-      if (kinds.length === 0) return failure(`\"${token}\" has no name in its braces.`);
-      if (kinds.length > 5) return failure(`\"${token}\" has more than five names to fall back on.`);
-      items.push(
-        Object.assign(new Item(), {
-          prefix,
-          suffix,
-          kinds,
-        }),
-      );
+    } else {
+      current += c;
     }
-    return items;
-  } catch (error) {
-    return propagate(error);
   }
+  if (current.length !== 0) {
+    tokens.push(current);
+  }
+  if (tokens.length === 0) return failure("The template is empty.");
+  if (tokens.length > 4) return failure("A template has at most four parts.");
+  const items = [];
+  for (const token of tokens) {
+    const entry = [findItem(token, "{"), findLastIndex(token, "}")] as const;
+    if (!(entry[0] != null && entry[1] != null))
+      return failure(`\"${token}\" has no name in braces, such as {user}.`);
+    const [open, close] = entry;
+    if (close < open) return failure(`\"${token}\" has its braces the wrong way round.`);
+    const [prefix, inner, suffix] = [
+      token.slice(0, open),
+      token.slice(open + 1, close),
+      token.slice(close + 1),
+    ] as const;
+    if (inner.includes("{") || inner.includes("}")) return failure(`\"${token}\" has braces inside braces.`);
+    for (const [what, around] of [
+      ["before", prefix],
+      ["after", suffix],
+    ]) {
+      if (around.length !== 0 && !symbols(around))
+        return failure(`\"${token}\": only one to three symbols may stand ${what} a name.`);
+    }
+    const kinds = [];
+    for (const word of String(inner)
+      .split(",")
+      .map((word) => word.trim())
+      .filter(Boolean)) {
+      const value = Kind.parse(word);
+      if (value == null)
+        return {
+          failure: `\"${word}\" isn't a name: use custom, friend, nick, display or user.`,
+        };
+      kinds.push(value);
+    }
+    if (kinds.length === 0) return failure(`\"${token}\" has no name in its braces.`);
+    if (kinds.length > 5) return failure(`\"${token}\" has more than five names to fall back on.`);
+    items.push(
+      Object.assign(new Item(), {
+        prefix,
+        suffix,
+        kinds,
+      }),
+    );
+  }
+  return items;
 }
 
 /** The name for these parts and names: the first part's name as it is, the rest after the separator with their symbols, as the original draws them. `undefined` when no part has a name. */
@@ -179,13 +156,14 @@ export function compose(items: Item[], names: Names, make: Make) {
 
 /** A name cut to its first letter, as streamer mode cuts it. */
 export function cut(name: string) {
-  return mapValue(chars(name).next(), (first) => `${first}...`) ?? "";
+  const matchedFirst = Array.from(name)[0];
+  return (matchedFirst == null ? undefined : `${matchedFirst}...`) ?? "";
 }
 
 /** What `streamer` cuts: `usernames` the username and any name that is the username, `all` every name. */
 export function hide(names: Names, how: string) {
   if (how === "off") return;
-  const user = mapValue(names.user, (user) => user.toLowerCase());
+  const user = names.user?.toLowerCase();
   const cutting = (key: "user" | "custom" | "friend" | "display" | "nick", isUser: boolean) => {
     const name = names[key];
     if (name != null) {
@@ -200,7 +178,6 @@ export function hide(names: Names, how: string) {
   cutting("display", false);
   cutting("user", true);
 }
-
 export function separator(host: Host) {
   const selectedSeparator = host.string("separator");
   if (selectedSeparator === "none") return "";
@@ -229,13 +206,11 @@ export function norm(id: string) {
 export const MOST = 2000;
 export const MEMBERS_EVERY = 25;
 export const NICKNAME = 32;
-
 export class Item {
   prefix = "";
   suffix = "";
   kinds: string[] = [];
 }
-
 export class Names {
   custom: string | undefined = undefined;
   friend: string | undefined = undefined;
@@ -253,7 +228,6 @@ export class Names {
     return names[kind]?.trim() || undefined;
   }
 }
-
 export class Make {
   remove_duplicates = false;
   separator = "";
@@ -264,14 +238,12 @@ export class Make {
     });
   }
 }
-
 type Out = {
   kind: string;
   name: string;
   prefix: string;
   suffix: string;
 };
-
 export class Known {
   username: string | undefined = undefined;
   friend: string | undefined = undefined;
@@ -282,15 +254,15 @@ const currentHost = new Host();
 let currentNames: Record<string, string> = Object.create(null);
 
 /** People with a custom nickname, by name and picture. */
-const named = Picker.named("named")
-  .withLabels(
-    Object.assign(Labels.defaults(), {
-      list: "Custom nicknames",
-      add: "Give someone a nickname",
-      empty_except: "Nobody yet. Pick someone below, or choose Set SMYN nickname in a person's menu.",
-    }),
-  )
-  .withFixed(false);
+const named = new Picker({
+  name: "named",
+  labels: {
+    list: "Custom nicknames",
+    add: "Give someone a nickname",
+    empty_except: "Nobody yet. Pick someone below, or choose Set SMYN nickname in a person's menu.",
+  },
+  fixed: false,
+});
 let currentKnown: Record<string, Known> = Object.create(null);
 
 /** People whose username isn't known yet, by id as Yapfast says it. */
@@ -311,7 +283,6 @@ let currentEditing: [string, string] | undefined;
 
 /** That person's name and picture, as `people.get` answered. */
 let currentWho: [string, string] | undefined;
-
 function withPlaces() {
   return [
     ["messages", "Message"],
@@ -321,13 +292,9 @@ function withPlaces() {
     ["typing", "Typing"],
     ["profiles", "Profile"],
   ]
-    .filter((item) => {
-      const key = item[0];
-      return currentHost.boolean(key);
-    })
+    .filter(([key]) => currentHost.boolean(key))
     .map((item) => item[1]);
 }
-
 function getSkipped(person: string) {
   const id = norm(person);
   const list = currentHost.setting("skip_people");
@@ -335,15 +302,14 @@ function getSkipped(person: string) {
     return list
       .map(asString)
       .filter((value) => value != null)
-      .some((skipped) => equal(norm(skipped), id));
+      .some((skipped) => norm(skipped) === id);
   } else if (list != null && typeof list === "string") {
     const one = list;
-    return one.length !== 0 && equal(norm(one), id);
+    return one.length !== 0 && norm(one) === id;
   } else {
     return false;
   }
 }
-
 function getMake() {
   return Object.assign(new Make(), {
     remove_duplicates: currentHost.boolean("remove_duplicates"),
@@ -354,14 +320,13 @@ function getMake() {
 /** Needs a username that the question didn't carry: asks for it, at a price of one member-list read per 25 questions and one `people.get` per person (both in this app's memory, no network). */
 function want(person: string) {
   const id = norm(person);
-  if (hasKey(wanted, id)) return;
-  if (lengthOf(wanted) > MOST) {
-    wanted = clear(wanted);
+  if (Object.hasOwn(wanted, id)) return;
+  if (Object.keys(wanted).length > MOST) {
+    wanted = Object.create(null);
   }
-  insert(wanted, id, person);
+  setField(wanted, id, person);
   askMembers();
 }
-
 function askMembers() {
   if (membersOut || (membersAt != null && asked < membersAt + MEMBERS_EVERY)) return;
   membersAt = asked;
@@ -378,8 +343,8 @@ function membersAnswered(answer: Answer) {
   membersOut = false;
   if (!(answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok))) return;
   const list = answer.ok;
-  if (lengthOf(currentKnown) > MOST) {
-    currentKnown = clear(currentKnown);
+  if (Object.keys(currentKnown).length > MOST) {
+    currentKnown = Object.create(null);
   }
   let learnt = false;
   for (const member of list) {
@@ -388,15 +353,16 @@ function membersAnswered(answer: Answer) {
     if (choice == null) continue;
     const id = choice;
     const nextId = norm(id);
-    const user = filterValue(asString(member?.display_name), (user) => !isEmpty(user));
+    const matchedUser = asString(member?.display_name);
+    const user = matchedUser != null && matchedUser.length !== 0 ? matchedUser : undefined;
     if (user != null) {
-      mapEntry(currentKnown, nextId).orInsertWith(() => new Known()).username = user;
+      (currentKnown[nextId] ??= new Known()).username = user;
     }
-    learnt = remove(wanted, nextId) != null || learnt;
+    learnt = removeField(wanted, nextId) != null || learnt;
   }
   const left = Object.entries(wanted);
   for (const [id, person] of left) {
-    if (insert(tried, id)) {
+    if (addUnique(tried, id)) {
       const nextAnswer = currentHost.ask(
         "people.get",
         {
@@ -418,23 +384,23 @@ function membersAnswered(answer: Answer) {
 function getAnswered(person: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer)) return;
   const found = answer.ok;
-  const match = filterValue(asString(getField(found, "display_name")), (shown) => !isEmpty(shown));
+  const matchedShown = asString(getField(found, "display_name"));
+  const match = matchedShown != null && matchedShown.length !== 0 ? matchedShown : undefined;
   if (match == null) return;
   const shown = match;
   const id = norm(person);
-  const known = mapEntry(currentKnown, id).orInsertWith(() => new Known());
+  const known = (currentKnown[id] ??= new Known());
   if (asBoolean(getField(found, "own")) ?? false) {
     known.username = shown;
   } else {
     known.friend = shown;
   }
-  remove(wanted, id);
+  delete wanted[id];
   refreshIdentity(person);
 }
-
 function profileWanted(person: string, server: string) {
   const key = [norm(person), norm(server)];
-  if (hasKey(profiles, key) || !insert(profiling, key)) return;
+  if (Object.hasOwn(profiles, key.join(",")) || !addUnique(profiling, key)) return;
   const answer = currentHost.ask(
     "people.profile",
     {
@@ -447,27 +413,24 @@ function profileWanted(person: string, server: string) {
     profileAnswered(person, server, answer);
   }
 }
-
 function profileAnswered(person: string, server: string, answer: Answer) {
   const key = [norm(person), norm(server)];
-  remove(profiling, key);
+  removeValue(profiling, key);
   if (!(answer !== "unsupported" && "ok" in answer)) return;
   const profile = answer.ok;
   if (!isObject(profile)) return;
-  const name = filterValue(asString(getField(profile, "name")), (name) => !isEmpty(name));
-  const nick = filterValue(
-    andThen(
-      (asArray(getField(profile, "mutual_servers")) ?? []).find((entry) =>
-        matchesValue(asString(entry?.id), (id) => equal(norm(id), norm(server))),
-      ),
-      (entry) => asString(entry?.nick),
-    ),
-    (nick) => !isEmpty(nick),
-  );
-  if (lengthOf(profiles) > MOST) {
-    profiles = clear(profiles);
+  const matchedName = asString(getField(profile, "name"));
+  const name = matchedName != null && matchedName.length !== 0 ? matchedName : undefined;
+  const matchedEntry = (asArray(getField(profile, "mutual_servers")) ?? []).find((entry) => {
+    const id = asString(entry?.id);
+    return id != null && norm(id) === norm(server);
+  });
+  const matchedNick = matchedEntry == null ? undefined : asString(matchedEntry?.nick);
+  const nick = matchedNick != null && matchedNick.length !== 0 ? matchedNick : undefined;
+  if (Object.keys(profiles).length > MOST) {
+    profiles = Object.create(null);
   }
-  insert(profiles, key, [name, nick]);
+  setField(profiles, key, [name, nick]);
   refreshIdentity(person);
 }
 
@@ -475,11 +438,11 @@ function profileAnswered(person: string, server: string, answer: Answer) {
 function namesOf(request: Person) {
   const id = norm(request.person);
   const inGuild = request.server != null;
-  const shown = filterValue(request.name.trim(), (name) => name.length !== 0);
-  let user = otherwise(
-    filterValue(request.username, (user) => !isEmpty(user)),
-    () => getField(currentKnown, id)?.username,
-  );
+  const matchedName2 = request.name.trim();
+  const shown = matchedName2 != null && matchedName2.length !== 0 ? matchedName2 : undefined;
+  let user =
+    (request.username != null && !isEmpty(request.username) ? request.username : undefined) ??
+    getField(currentKnown, id)?.username;
   if (user == null) {
     want(request.person);
     user = getField(currentKnown, id)?.username;
@@ -488,7 +451,7 @@ function namesOf(request: Person) {
   {
     const server = currentHost.boolean("split_names") ? asString(request.server) : undefined;
     if (server != null) {
-      if (!hasKey(profiles, [id, norm(server)])) {
+      if (!Object.hasOwn(profiles, [id, norm(server)].join(","))) {
         profileWanted(request.person, server);
       }
       const saved = clone(getField(profiles, [id, norm(server)]));
@@ -499,14 +462,12 @@ function namesOf(request: Person) {
       }
     }
   }
-  const friend = filterValue(
-    getField(currentKnown, id)?.friend,
-    (item) => !(inGuild && currentHost.boolean("friend_only_dms")),
-  );
-  const custom = filterValue(
-    clone(getField(currentNames, id)),
-    (item) => !(inGuild && currentHost.boolean("custom_only_dms")),
-  );
+  const rawFriend = getField(currentKnown, id)?.friend;
+  const friend =
+    rawFriend != null && !(inGuild && currentHost.boolean("friend_only_dms")) ? rawFriend : undefined;
+  const matchedValue2 = clone(getField(currentNames, id));
+  const custom =
+    matchedValue2 != null && !(inGuild && currentHost.boolean("custom_only_dms")) ? matchedValue2 : undefined;
   return Object.assign(new Names(), {
     custom,
     friend,
@@ -515,27 +476,21 @@ function namesOf(request: Person) {
     user,
   });
 }
-
 function identity(request: Person) {
-  try {
-    asked += 1;
-    named.seen(norm(request.person), request.name.trim(), "");
-    if ((request.own && !currentHost.boolean("own")) || getSkipped(request.person)) return;
-    const places = withPlaces();
-    if (places.length === 0) return;
-    const items = requireValue(
-      success(
-        otherwise(parseTemplate(templateOf(currentHost)), (item: unknown) => parseTemplate(DEFAULT_TEMPLATE)),
-      ),
-    );
-    const names = namesOf(request);
-    hide(names, currentHost.string("streamer"));
-    const name = requireValue(compose(items, names, getMake()));
-    if (name === request.name) return;
-    return new Identity().withName(uiLib.clip(name, 64)).withPlaces(places).intoAnswer();
-  } catch (error) {
-    return propagate(error);
-  }
+  asked += 1;
+  named.seen(norm(request.person), request.name.trim(), "");
+  if ((request.own && !currentHost.boolean("own")) || getSkipped(request.person)) return;
+  const places = withPlaces();
+  if (places.length === 0) return;
+  let items = parseTemplate(templateOf(currentHost));
+  if ("failure" in items) items = parseTemplate(DEFAULT_TEMPLATE);
+  if ("failure" in items) return;
+  const names = namesOf(request);
+  hide(names, currentHost.string("streamer"));
+  const name = compose(items, names, getMake());
+  if (name == null) return;
+  if (name === request.name) return;
+  return new Identity().withName(uiLib.clip(name, 64)).withPlaces(places).toAnswer();
 }
 
 /** The sample the page previews the format on. */
@@ -550,7 +505,7 @@ function preview() {
   });
   const rows = [uiLib.row([uiLib.caption("Preview")])];
   const items = parseTemplate(template);
-  if (!failed(items)) {
+  if (!isFailure(items)) {
     const shown = compose(items, sample, getMake()) ?? "";
     rows.push(uiLib.row([uiLib.text(shown)]));
     rows.push(
@@ -560,15 +515,14 @@ function preview() {
         ),
       ]),
     );
-  } else if (failed(items)) {
+  } else if (isFailure(items)) {
     const why = items.failure;
     rows.push(
-      uiLib.row([uiLib.toned(uiLib.icon_text("bell", `${why} The default template is used.`), "warning")]),
+      uiLib.row([uiLib.toned(uiLib.iconText("bell", `${why} The default template is used.`), "warning")]),
     );
   }
   return rows;
 }
-
 function drawPage() {
   const rows = formSections([
     ["Format", ["format", "template", "separator", "separator_text", "remove_duplicates", "split_names"]],
@@ -591,7 +545,7 @@ function drawPage() {
     const nickname = clone(getField(currentNames, norm(person.id))) ?? "";
     rows.push(
       uiLib.row([
-        uiLib.list_row(person.avatar, person.name, nickname, true, [
+        uiLib.listRow(person.avatar, person.name, nickname, true, [
           uiLib.ghost(`open.${index}`, "Edit"),
           uiLib.ghost(`named.remove.${index}`, "Remove"),
         ]),
@@ -600,14 +554,14 @@ function drawPage() {
   }
   const skip = 1 + Math.max(listed.length, 1);
   rows.push(...named.rows("").slice(skip));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 
 /** Keeps the list of named people and the nicknames the same people. */
 function settle() {
   currentNames = getStored(currentHost, "names") ?? Object.create(null);
   const names = currentNames;
-  retain(named.people.people, (person) => hasKey(names, norm(person.id)));
+  filterInPlace(named.people.people, (person) => Object.hasOwn(names, norm(person.id)));
   for (const id of Object.keys(currentNames)) {
     if (!named.listed(id)) {
       named.people.people.push(
@@ -639,17 +593,18 @@ function getOpen(person: string) {
   currentEditing = [person, current];
   drawDialog();
 }
-
 function whoAnswered(answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer)) return;
   const found = answer.ok;
+  const matchedName3 = asString(getField(found, "name"));
   const name =
-    filterValue(asString(getField(found, "name")), (name) => !isEmpty(name)) ??
+    (matchedName3 != null && matchedName3.length !== 0 ? matchedName3 : undefined) ??
     asString(getField(found, "display_name")) ??
     "";
-  if (isEmpty(name)) return;
+  if (name.length === 0) return;
+  const matchedAvatar = asString(getField(found, "avatar"));
   const avatar =
-    filterValue(asString(getField(found, "avatar")), (avatar) => avatar.startsWith("https://")) ?? "";
+    (matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined) ?? "";
   currentWho = [name, avatar];
 }
 
@@ -658,17 +613,13 @@ function drawDialog() {
   const editing = currentEditing;
   if (editing == null) return;
   const [person, value] = editing;
-  const placeholder =
-    mapValue(currentWho, (item) => {
-      const name = item[0];
-      return name;
-    }) ?? `User ${norm(person)}`;
+  const placeholder = currentWho?.[0] ?? `User ${norm(person)}`;
   const rows = [uiLib.row([uiLib.title("SMYN Nickname")])];
   rows.push(uiLib.row([uiLib.muted("A nickname only you see. Show it with {custom} in the template.")]));
   rows.push(
     ...uiLib.group("SMYN Nickname", [uiLib.row([uiLib.input("name", uiLib.clip(placeholder, 64), value)])]),
   );
-  rows.push(uiLib.end_buttons([uiLib.danger("reset", "Reset SMYN nickname"), uiLib.primary("save", "Save")]));
+  rows.push(uiLib.endButtons([uiLib.danger("reset", "Reset SMYN nickname"), uiLib.primary("save", "Save")]));
   uiLib.dialog(uiLib.tree(rows));
 }
 
@@ -679,31 +630,31 @@ function finish(save: boolean) {
   if (previous == null) return;
   const [person, value] = previous;
   const id = norm(person);
-  const text = joinText(chars(value.trim()).take(NICKNAME));
+  const text = Array.from(value.trim()).slice(0, NICKNAME).join("");
   const saved = save && text.length !== 0;
   if (saved) {
-    insert(currentNames, id, text);
+    setField(currentNames, id, text);
   } else {
-    remove(currentNames, id);
+    delete currentNames[id];
   }
   putStored(currentHost, "names", currentNames);
   const who = currentWho;
   currentWho = undefined;
   if (saved) {
     const [name, avatar] = clone(who) ?? "";
-    const listed = named.people.people.find((listed) => equal(norm(listed.id), id));
+    const listed = named.people.people.find((listed) => norm(listed.id) === id);
     if (listed != null) {
-      if (!isEmpty(name)) {
+      if (name.length !== 0) {
         listed.name = name;
       }
-      if (!isEmpty(avatar)) {
+      if (avatar.length !== 0) {
         listed.avatar = avatar;
       }
     } else {
       named.people.people.push(
         Object.assign(new peoplePerson(), {
           id: id,
-          name: isEmpty(name) ? `User ${id}` : name,
+          name: name.length === 0 ? `User ${id}` : name,
           avatar,
         }),
       );
@@ -713,17 +664,16 @@ function finish(save: boolean) {
   } else {
     named.remove(currentHost, id);
   }
-  uiLib.clear_slot("dialog");
+  uiLib.clearSlot("dialog");
   refreshIdentity(person);
   drawPage();
   const name = who?.[0] ?? "them";
   if (saved) {
-    uiLib.toast_icon(`Saved your nickname for ${name}`, "check");
+    uiLib.toastIcon(`Saved your nickname for ${name}`, "check");
   } else {
-    uiLib.toast_icon(`Reset your nickname for ${name}`, "id");
+    uiLib.toastIcon(`Reset your nickname for ${name}`, "id");
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   if (answers.touched()) {
@@ -755,7 +705,6 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 export class Kind {
   static parse(word: string) {
     const choice = word.trim().toLowerCase();
@@ -766,12 +715,11 @@ export class Kind {
     if (choice === "user") return "User";
   }
 }
-
 register({
   identity,
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
     named.load(currentHost);
     settle();
     drawPage();
@@ -787,7 +735,8 @@ register({
         named.refresh(currentHost);
         drawPage();
       } else {
-        const index = andThen(stripPrefix(id, "open."), (index) => success(parseInteger(index)));
+        const matchedIndex = stripPrefix(id, "open.");
+        const index = matchedIndex == null ? undefined : parseInteger(matchedIndex);
         if (index != null) {
           const person = named.people.people[index]?.id;
           if (person != null) {
@@ -797,15 +746,15 @@ register({
           const before = named.people.people.map((person) => person.id);
           if (named.handleInput(currentHost, id, value)) {
             const now = named.people.people.map((person) => person.id);
-            const added = clone(now.find((nextId) => !contains(before, nextId)));
+            const added = now.find((nextId) => !before.includes(nextId));
             if (added != null) {
               named.remove(currentHost, added);
               getOpen(added);
             } else {
               const keep = new Set(now.map((nextId: string) => norm(nextId)));
-              const nextBefore = lengthOf(currentNames);
-              retain(currentNames, (person, item) => keep.has(person));
-              if (!equal(lengthOf(currentNames), nextBefore)) {
+              const nextBefore = Object.keys(currentNames).length;
+              filterInPlace(currentNames, (person, item) => keep.has(person));
+              if (!equal(Object.keys(currentNames).length, nextBefore)) {
                 putStored(currentHost, "names", currentNames);
                 refreshIdentity(undefined);
               }

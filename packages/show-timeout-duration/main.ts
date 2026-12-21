@@ -1,29 +1,21 @@
+import { timeoutEnd } from "../../kit/calendar";
 import { register, type Batch, type Event, type Json, post } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  div_ceil as divCeil,
-  div_euclid as floorDiv,
-  rem_euclid as modulo,
-  format,
-  find as findItem,
-  rsplit,
-  is_ascii_digit as isAsciiDigit,
-  is_empty as isEmpty,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  insert,
+  splitFromEnd,
+  isAsciiDigit,
+  asArray,
+  asString,
+  asUnsigned,
   clone,
-  has as hasField,
+  hasField,
   equal,
-  as_i64 as asInteger,
-  get as getField,
+  asInteger,
+  getField,
   clamp,
-  requireValue,
-  propagate,
-  clear,
   hydrate,
+  setField,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
@@ -34,20 +26,17 @@ import {
   MemberRequest,
   ProfileOpen,
   redecorate,
-  redecorate_members as redecorateMembers,
-  tone_or as toneOr,
+  redecorateMembers,
+  toneOr,
 } from "../../kit/index";
-import { room_parts as roomParts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const MINUTE = 60_000;
-export const HOUR = 60 * MINUTE;
-export const DAY = 24 * HOUR;
 
 /** The time left, `short` as `2h 13m` or `long` as `2 hours 13 minutes`. */
 export function left(ms: number, long: boolean) {
   if (ms < MINUTE) return long ? "less than a minute" : "<1m";
-  const minutes = divCeil(ms, MINUTE);
+  const minutes = Math.ceil(ms / MINUTE);
   const [days, hours, nextMinutes] = [
     Math.trunc(minutes / (24 * 60)),
     Math.trunc(minutes / 60) % 24,
@@ -63,37 +52,6 @@ export function left(ms: number, long: boolean) {
   if (!days && nextMinutes) parts.push(unit(nextMinutes, "minute", "m"));
   return parts.join(" ");
 }
-
-/** The day of a count of days since 1970-01-01: (year, month, day). */
-export function civil(days: number) {
-  const z = days + 719_468;
-  const era = floorDiv(z, 146_097);
-  const doe = modulo(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = Math.trunc(doy - Math.trunc((153 * mp + 2) / 5) + 1);
-  const month = Math.trunc(mp < 10 ? mp + 3 : mp - 9);
-  return [yoe + era * 400 + Number(month <= 2), month, day];
-}
-export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** When it ends in this computer's time: `14:05` today, `3 Dec 14:05` on another day. */
-export function ends(until: number, now: number, offsetMinutes: number) {
-  const local = (ms: number) => Math.trunc(ms) + offsetMinutes * 60_000;
-  const [end, today] = [local(until), local(now)] as const;
-  const minutes = floorDiv(end, 60_000);
-  const clock = `${format(modulo(floorDiv(minutes, 60), 24), "02")}:${format(modulo(minutes, 60), "02")}`;
-  const day = floorDiv(end, Math.trunc(DAY));
-  if (day === floorDiv(today, Math.trunc(DAY))) return clock;
-  const selectedCivil = civil(day);
-  const month = selectedCivil[1];
-  const date = selectedCivil[2];
-  return `${date} ${MONTHS[Math.trunc(month - 1)]} ${clock}`;
-}
-
 export function toneOf(tone: string) {
   if (tone === "red") return "danger";
   return toneOr(tone, "warning");
@@ -103,7 +61,7 @@ export function toneOf(tone: string) {
 export function authorBadge(until: number, now: number, shown: Shown) {
   if (until <= now) return;
   const rest = until - now;
-  const end = ends(until, now, shown.offset_minutes);
+  const end = timeoutEnd(until, now, shown.offset_minutes);
   let words;
   const choice = shown.format;
   if (choice === "clock") {
@@ -124,10 +82,10 @@ export function authorBadge(until: number, now: number, shown: Shown) {
     tooltip,
   );
   let nextBadge;
-  const entry = [shown.tone === "red", uiLib.hex_colour(shown.red)] as const;
+  const entry = [shown.tone === "red", uiLib.hexColour(shown.red)] as const;
   if (entry[0] === true && entry[1] != null) {
     const red = entry[1];
-    const nextWords = uiLib.hex_colour(shown.red_text);
+    const nextWords = uiLib.hexColour(shown.red_text);
     if (nextWords != null) {
       nextBadge = badge.withColour(red).textColour(nextWords);
     } else {
@@ -136,7 +94,7 @@ export function authorBadge(until: number, now: number, shown: Shown) {
   } else {
     nextBadge = badge;
   }
-  return Decoration.author([nextBadge]).intoAnswer();
+  return Decoration.author([nextBadge]).toAnswer();
 }
 
 /** The member list's badge: when it ends, which stays true however long the list keeps it (the list doesn't ask again while it stays the same). */
@@ -152,19 +110,14 @@ export function memberBadge(until: number, now: number, shown: Shown) {
     tone = "warning";
   }
   return {
-    text: uiLib.clip(`until ${ends(until, now, shown.offset_minutes)}`, 16),
+    text: uiLib.clip(`until ${timeoutEnd(until, now, shown.offset_minutes)}`, 16),
     tone,
   };
 }
 
 /** The bare Discord id in a Yapfast id such as `discord:123`: its last run of digits, or the id as it is. */
 export function bare(id: string) {
-  return (
-    findItem(
-      rsplit(id, (c: string) => !isAsciiDigit(c)),
-      (part) => !isEmpty(part),
-    ) ?? id
-  );
+  return splitFromEnd(id, (c: string) => !isAsciiDigit(c)).find((part) => part.length !== 0) ?? id;
 }
 
 /** The timeouts in a `people.members` answer, by Discord id. */
@@ -177,7 +130,7 @@ export function timeouts(members: Json) {
     ] as const;
     if (!(entry[0] != null && entry[1] != null)) continue;
     const [id, until] = entry;
-    insert(out, bare(id), until);
+    setField(out, bare(id), until);
   }
   return out;
 }
@@ -186,11 +139,9 @@ export const SECTIONS = [
   ["Member list and profiles", ["members", "profile"]],
   ["Badge and countdown", ["tone", "red_colour", "red_text_colour", "every"]],
 ];
-
 export function drawPage() {
   showForm(undefined, SECTIONS);
 }
-
 export class Shown {
   /** `inline` puts the time on the badge; `tooltip` keeps it in the tooltip. */
   style = "";
@@ -216,7 +167,6 @@ let currentServer = "";
 let currentNow = 0;
 let currentOffsetMinutes = 0;
 let currentShown: Shown | undefined;
-
 function withShown() {
   const nextShown = currentShown;
   if (nextShown != null) {
@@ -251,7 +201,6 @@ function read() {
   currentUntil = nextFound;
   return changed;
 }
-
 function getLocale() {
   const reply = host.ask("app.locale", {}, "locale");
   if (reply && reply !== "unsupported" && "ok" in reply) {
@@ -265,16 +214,15 @@ function getLocale() {
 
 /** The timer's run: what is shown counts down, and a timeout that began or ended shows. */
 function tick() {
-  const had = !isEmpty(currentUntil);
+  const had = Object.keys(currentUntil).length !== 0;
   const changed = read();
-  if ((changed || had || !isEmpty(currentUntil)) && host.boolean("chat")) {
+  if ((changed || had || Object.keys(currentUntil).length !== 0) && host.boolean("chat")) {
     redecorate();
   }
   if (changed && host.boolean("members")) {
     redecorateMembers();
   }
 }
-
 function arm() {
   const seconds = Math.trunc(clamp(integerSetting(host, "every"), 5, 600));
   post("timers.every", {
@@ -287,7 +235,7 @@ function arm() {
 function profile(person: string) {
   const id = bare(person);
   if (!host.boolean("profile")) {
-    uiLib.clear_slot_for("profile.section", person);
+    uiLib.clearSlotFor("profile.section", person);
     return;
   }
   read();
@@ -295,49 +243,39 @@ function profile(person: string) {
   const until = getField(currentUntil, id);
   if (until != null && until > now) {
     const offset = withShown().offset_minutes;
-    uiLib.set_slot_for(
+    uiLib.setSlotFor(
       "profile.section",
       person,
       uiLib.tree([
         uiLib.row([
           uiLib.badge("Timed out", toneOf(host.string("tone"))),
-          uiLib.muted(`${left(until - now, true)} more, until ${ends(until, now, offset)}`),
+          uiLib.muted(`${left(until - now, true)} more, until ${timeoutEnd(until, now, offset)}`),
         ]),
       ]),
     );
   } else {
-    uiLib.clear_slot_for("profile.section", person);
+    uiLib.clearSlotFor("profile.section", person);
   }
 }
-
 function sameServer(room: string) {
   const server = roomParts(room)?.[0] ?? "";
   return currentServer.length === 0 || server === currentServer;
 }
-
 function decorate(request: DecorateRequest) {
-  try {
-    if (isEmpty(currentUntil) || !host.boolean("chat") || !sameServer(request.room)) return;
-    const until = requireValue(getField(currentUntil, bare(request.author)));
-    const shown = withShown();
-    return authorBadge(until, currentNow, shown);
-  } catch (error) {
-    return propagate(error);
-  }
+  if (Object.keys(currentUntil).length === 0 || !host.boolean("chat") || !sameServer(request.room)) return;
+  const until = getField(currentUntil, bare(request.author));
+  if (until == null) return;
+  const shown = withShown();
+  return authorBadge(until, currentNow, shown);
 }
-
 function getMember(request: MemberRequest) {
-  try {
-    if (isEmpty(currentUntil) || !host.boolean("members")) return;
-    const member = bare(request.member);
-    const until = requireValue(getField(currentUntil, member));
-    const shown = withShown();
-    return memberBadge(until, currentNow, shown);
-  } catch (error) {
-    return propagate(error);
-  }
+  if (Object.keys(currentUntil).length === 0 || !host.boolean("members")) return;
+  const member = bare(request.member);
+  const until = getField(currentUntil, member);
+  if (until == null) return;
+  const shown = withShown();
+  return memberBadge(until, currentNow, shown);
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -351,19 +289,17 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "tick") {
     getLocale();
     tick();
   }
 }
-
 function handleEvent(event: Event) {
   const kind = event.kind;
   if (kind === "room_selected") {
     currentServer = asString(getField(event.payload, "server")) ?? "";
-    currentUntil = clear(currentUntil);
+    currentUntil = Object.create(null);
     tick();
   } else if (kind === "member_join" || kind === "member_leave") {
     tick();
@@ -374,7 +310,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
@@ -384,11 +319,11 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     getLocale();
     read();
     arm();
-    uiLib.clear_slot("profile.section");
+    uiLib.clearSlot("profile.section");
     drawPage();
   },
   input(input: Input) {

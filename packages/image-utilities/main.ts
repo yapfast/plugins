@@ -3,38 +3,30 @@ import { register, type Answer, type Batch, type Event, type Json } from "@yapfa
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  checked_add_signed as checkedAddSigned,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
   decimal,
-  discord_Emoji_parse as parseEmoji,
-  discord_emoji_url as discordEmojiUrl,
+  parseEmoji,
+  discordEmojiUrl,
   emojiMarkup,
   equal,
-  filter as filterValue,
-  format as formatNumber,
-  get as getField,
-  has as hasField,
+  getField,
+  hasField,
   hydrate,
-  insert,
-  is_empty as isEmpty,
-  is_none_or as missingOrMatches,
-  is_some_and as matchesValue,
-  map_or as mapOr,
-  parse as parseInteger,
-  reason as answerReason,
-  rsplit_once as rsplitOnce,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
+  parseInteger,
+  answerReason,
+  splitLast as rsplitOnce,
+  sortBy as sortByKey,
+  splitOnce,
+  setField,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting, numericSetting } from "../../kit/host";
 import { DecorateRequest, redecorate } from "../../kit/index";
-import { discord_id as discordId, is_dm as isDm, is_snowflake as isSnowflake } from "../../kit/text";
+import { discordId, isDm, isSnowflake } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const IMAGE_TYPES = ["jpeg", "jpg", "png", "gif", "webp", "svg"];
 export const SECTIONS = [
@@ -64,7 +56,6 @@ export function cleanLink(url: string) {
     .filter((part) => part && !["width", "height", "size", "format"].includes(part.split("=")[0]));
   return base.slice(0, query) + (kept.length ? "?" + kept.join("&") : "") + fragment;
 }
-
 export function extensionOf(name: string) {
   const file = name.split(/[?#]/, 1)[0].split("/").at(-1) ?? "";
   const dot = file.lastIndexOf(".");
@@ -126,14 +117,12 @@ export function sniff(bytes: Uint8Array | number[]) {
     ),
   )?.[0];
 }
-
 function read(bytes: number[] | Uint8Array, at: number, count: number, little = false) {
   if (at < 0 || at + count > bytes.length) return;
   let result = 0;
   for (let i = 0; i < count; i++) result = result * 256 + bytes[at + (little ? count - 1 - i : i)];
   return result;
 }
-
 function jpegSize(bytes: number[] | Uint8Array) {
   let at = 2;
   while (at < bytes.length) {
@@ -148,7 +137,6 @@ function jpegSize(bytes: number[] | Uint8Array) {
     at += length;
   }
 }
-
 function imageSize(bytes: number[] | Uint8Array) {
   switch (sniff(bytes)) {
     case "gif":
@@ -171,14 +159,12 @@ function imageSize(bytes: number[] | Uint8Array) {
     }
   }
 }
-
 export function dimensions(bytes: number[] | Uint8Array): [number, number] | undefined {
   const [width, height] = imageSize(bytes) ?? [];
   if (width && height) return [width, height];
 }
 export const LARGEST = 512;
 export const SMALL = [240, 135];
-
 export function boxSize(dims: [number, number] | undefined, resize: string, zoom: number) {
   const [width, height] = dims ?? [16, 9];
   const [maxWidth, maxHeight] = resize === "window" ? [LARGEST, LARGEST] : SMALL;
@@ -190,8 +176,8 @@ export function boxSize(dims: [number, number] | undefined, resize: string, zoom
 /** 1.4 MB style sizes. */
 export function sized(bytes: number) {
   if (bytes >= 0 && bytes <= 1023) return `${bytes} B`;
-  if (bytes >= 1024 && bytes <= 1_048_575) return `${formatNumber(bytes / 1024.0, ".1")} KB`;
-  return `${formatNumber(bytes / 1_048_576.0, ".1")} MB`;
+  if (bytes >= 1024 && bytes <= 1_048_575) return `${Number(bytes / 1024.0).toFixed(1)} KB`;
+  return `${Number(bytes / 1_048_576.0).toFixed(1)} MB`;
 }
 
 /** The name a file is saved under: the original's name cut to `most` characters before its extension, with the extension `ext` gives (the file's own when `ext` is empty), and nothing a save dialog's name refuses. */
@@ -214,7 +200,8 @@ export function emojiPic(key: string) {
   const id = emoji.id;
   if (id == null) return;
   const ext = emoji.animated ? "gif" : "png";
-  const name = filterValue(asString(emoji.name), (n) => !isEmpty(n) && n !== id) ?? "emoji";
+  const rawName = emoji.name;
+  const name = (rawName != null && rawName.length !== 0 && rawName !== id ? rawName : undefined) ?? "emoji";
   return {
     id: `emoji:${id}`,
     name: `${name}.${ext}`,
@@ -243,12 +230,13 @@ export function attachmentSubject(subject: string): [string, number] | undefined
   const [message, index] = details;
   const nextIndex = parseInteger(index);
   if (nextIndex == null) return;
-  return !isEmpty(message) ? [message, nextIndex] : undefined;
+  return message.length !== 0 ? [message, nextIndex] : undefined;
 }
 
 /** The picture one attachment of a message answer is, when it has an address. */
 export function picOf(file: Json) {
-  const url = filterValue(asString(getField(file, "media")), (url) => url.startsWith("https://"));
+  const matchedUrl = asString(getField(file, "media"));
+  const url = matchedUrl != null && matchedUrl.startsWith("https://") ? matchedUrl : undefined;
   if (url == null) return;
   return {
     id: asString(getField(file, "id")) ?? url,
@@ -264,27 +252,27 @@ export function galleryOf(messages: Json, keeps: (value: string) => boolean) {
     const pics = (asArray(message?.attachments) ?? [])
       .map(picOf)
       .filter((value) => value != null)
-      .filter((pic) => matchesValue(extensionOf(pic.name), (ext) => keeps(ext)));
+      .filter((pic) => {
+        const matchedExt = extensionOf(pic.name);
+        return matchedExt != null && keeps(matchedExt);
+      });
     return [asUnsigned(message?.at) ?? 0, pics] as const;
   });
   sortByKey(rows, (item) => item[0]);
   return rows.flatMap((item) => item[1]);
 }
-
 export type Pic = {
   id: string;
   name: string;
   bytes: number;
   url: string;
 };
-
 export type Viewer = {
   gallery: Pic[];
   index: number;
   dims: [number, number] | undefined;
   zoom: number;
 };
-
 const host = new Host();
 let currentRoom = "";
 const currentNsfw: Record<string, boolean> = Object.create(null);
@@ -293,30 +281,25 @@ let currentViewer: Viewer | undefined;
 let saving: Pic | undefined;
 /** A file ready to be handed over, for when the click that asked for it is too old by the time its bytes are here. */
 let currentHeld: [string, string] | undefined;
-
 function say(text: string) {
   if (host.boolean("toast")) {
     ui.toast(text);
   }
 }
-
 function sayDone(text: string) {
   if (host.boolean("toast")) {
-    ui.toast_icon(text, "check");
+    ui.toastIcon(text, "check");
   }
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function openRoom() {
   return currentRoom;
 }
-
 function isNsfw(room: string) {
   if (isDm(room)) return false;
   const known = getField(currentNsfw, room);
@@ -338,12 +321,11 @@ function isNsfw(room: string) {
   {
     const nsfw = answer;
     if (nsfw != null) {
-      insert(currentNsfw, room, nsfw);
+      setField(currentNsfw, room, nsfw);
     }
   }
   return answer ?? false;
 }
-
 function start(action: string, target: string) {
   const parts = splitOnce(action, ".");
   if (parts == null) return;
@@ -376,7 +358,6 @@ function start(action: string, target: string) {
     say("That one has no picture");
   }
 }
-
 function run(verb: string, pic: Pic, gallery: boolean) {
   if (verb === "copy_link") {
     const link = cleanLink(pic.url);
@@ -389,7 +370,6 @@ function run(verb: string, pic: Pic, gallery: boolean) {
     save(pic);
   }
 }
-
 function copy(text: string) {
   const reply = host.ask(
     "clipboard.write",
@@ -404,7 +384,6 @@ function copy(text: string) {
     sayDone("Link copied");
   }
 }
-
 function open(url: string) {
   const reply = host.ask(
     "open.url",
@@ -417,7 +396,6 @@ function open(url: string) {
     say("Yapfast couldn't open the link; use Copy link");
   }
 }
-
 function view(pic: Pic, gallery: boolean) {
   currentViewer = {
     gallery: [pic],
@@ -450,13 +428,11 @@ function readDims(pic: Pic) {
     `dims|${pic.id}`,
   );
 }
-
 function onCurrent() {
   const viewer = currentViewer;
   if (viewer == null) return;
-  return getField(viewer.gallery, viewer.index);
+  return viewer.gallery[viewer.index];
 }
-
 function draw() {
   const entry = [currentViewer, onCurrent()] as const;
   if (!(entry[0] != null && entry[1] != null)) return;
@@ -473,9 +449,9 @@ function draw() {
   const many = viewer.gallery.length > 1;
   if (many && host.boolean("gallery_mode")) {
     const cells = [
-      ui.enabled(ui.icon_button("prev", "chevron-left", "Previous image"), viewer.index > 0),
+      ui.enabled(ui.iconButton("prev", "chevron-left", "Previous image"), viewer.index > 0),
       ui.enabled(
-        ui.icon_button("next", "chevron-right", "Next image"),
+        ui.iconButton("next", "chevron-right", "Next image"),
         viewer.index + 1 < viewer.gallery.length,
       ),
     ];
@@ -510,22 +486,19 @@ function draw() {
     rows.push(ui.row([ui.muted(`**Size:** ${size}`)]));
   }
   rows.push(
-    ui.end_buttons([
-      ui.with_icon(ui.secondary("copy", "Copy link"), "chain"),
-      ui.with_icon(ui.secondary("open", "Open link"), "external"),
-      ui.with_icon(ui.primary("save", "Save as"), "download"),
+    ui.endButtons([
+      ui.withIcon(ui.secondary("copy", "Copy link"), "chain"),
+      ui.withIcon(ui.secondary("open", "Open link"), "external"),
+      ui.withIcon(ui.primary("save", "Save as"), "download"),
     ]),
   );
   ui.dialog(ui.tree(rows));
 }
-
 function step(offset: number) {
   const nextViewer = currentViewer;
   if (nextViewer == null) return;
-  const next = filterValue(
-    checkedAddSigned(nextViewer.index, offset),
-    (next) => next < nextViewer.gallery.length,
-  );
+  const matchedNext = nextViewer.index + offset < 0 ? undefined : nextViewer.index + offset;
+  const next = matchedNext != null && matchedNext < nextViewer.gallery.length ? matchedNext : undefined;
   if (next == null) return;
   nextViewer.index = next;
   nextViewer.dims = undefined;
@@ -533,7 +506,6 @@ function step(offset: number) {
   draw();
   readDims(pic);
 }
-
 function save(pic: Pic) {
   saving = pic;
   ask(
@@ -559,7 +531,6 @@ function handOver(name: string, encoded: string) {
     say(`Couldn't save the image: ${message}`);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const [kind, rest] = splitOnce(tag, "|") ?? [tag, ""];
   let nextEntry;
@@ -587,9 +558,9 @@ function handleReply(tag: string, answer: Answer) {
     const parts = splitOnce(rest, "|") ?? [rest, ""];
     const [verb, target] = parts;
     const files: Json[] = asArray(getField(nextEntry, "attachments")) ?? [];
-    const index = mapOr(attachmentSubject(target), MAX, (item) => item[1]);
+    const index = attachmentSubject(target)?.[1] ?? MAX;
     const file = files.find((file) => equal(asString(getField(file, "id")), target)) ?? files[index];
-    const match = andThen(file, picOf);
+    const match = file == null ? undefined : picOf(file);
     if (match != null) {
       const pic = match;
       run(verb, pic, true);
@@ -597,15 +568,18 @@ function handleReply(tag: string, answer: Answer) {
       say("That picture has no address to work with");
     }
   } else if (kind === "dims") {
-    if (missingOrMatches(onCurrent(), (pic) => pic.id !== rest)) return;
-    const bytes = andThen(asString(getField(nextEntry, "bytes_base64")), base64Decode);
+    const matchedPic = onCurrent();
+    if (matchedPic == null || matchedPic.id !== rest) return;
+    const bytesBase64 = asString(getField(nextEntry, "bytes_base64"));
+    const bytes = bytesBase64 == null ? undefined : base64Decode(bytesBase64);
     const nextViewer = currentViewer;
     if (nextViewer != null) {
       nextViewer.dims = bytes && dimensions(bytes);
     }
     draw();
   } else if (kind === "history") {
-    const current = filterValue(onCurrent(), (pic) => pic.id === rest);
+    const matchedPic2 = onCurrent();
+    const current = matchedPic2 != null && matchedPic2.id === rest ? matchedPic2 : undefined;
     if (current == null) return;
     const keeps = (ext: string) => {
       const key = `filter_${ext}`;
@@ -639,7 +613,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function offerHeld() {
   const held = currentHeld;
   if (held != null) {
@@ -648,12 +621,11 @@ function offerHeld() {
       ui.tree([
         ui.row([ui.title("Save Image As")]),
         ui.row([ui.muted(`${name} is ready: Yapfast wants a fresh click before it asks where to put it.`)]),
-        ui.end_buttons([ui.with_icon(ui.primary("save_held", "Save as"), "download")]),
+        ui.endButtons([ui.withIcon(ui.primary("save_held", "Save as"), "download")]),
       ]),
     );
   }
 }
-
 function decorate(request: DecorateRequest) {
   return host.boolean("nsfw_mode") && isNsfw(request.room)
     ? {
@@ -661,7 +633,6 @@ function decorate(request: DecorateRequest) {
       }
     : undefined;
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -674,26 +645,24 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     const room = event.room ?? "";
     const asBool = asBoolean(getField(event.payload, "nsfw"));
     if (asBool != null) {
       const nsfw = asBool;
-      insert(currentNsfw, room, nsfw);
+      setField(currentNsfw, room, nsfw);
     }
     currentRoom = room;
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     showForm(
       "Details and a gallery for a picture, View sticker for a sticker, and Copy link, Open link, View and Save as for a custom emoji. Yapfast's own picture menu already copies, opens and saves a picture. Reverse image search is the Reverse Image Search plugin's Search row, and an avatar or a server icon is View Icons'.",
       SECTIONS,

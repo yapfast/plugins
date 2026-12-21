@@ -2,38 +2,31 @@ import { post, register, type TabView, type Answer, type Batch, type Event, type
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
+  asString,
   clamp,
-  get as getField,
-  has as hasField,
-  matches,
-  otherwise,
-  parse as parseInteger,
-  remove,
-  retain,
-  strip_prefix as stripPrefix,
+  getField,
+  hasField,
+  findMatches as matches,
+  parseInteger,
+  filterInPlace,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, numericSetting, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const OPEN_TABS = "open_tabs";
 export const OPEN_INDEX = "open_index";
-
 export const TAB_SET = "tab_set";
 export const BOOKMARKS = "bookmarks";
-
 export const CLOSED_KEPT = 32;
 export const TAB = "t";
-
 export const BOOKMARK = "b";
-
 export function nowMs() {
   return appNowMs();
 }
 
 /** The room a menu target names: a channel's, a thread's or a group DM's own id. */
 export function roomOfTarget(target: string) {
-  return target.startsWith("discord:") && matches(target, ":").count() >= 2 ? target : undefined;
+  return target.startsWith("discord:") && matches(target, ":").length >= 2 ? target : undefined;
 }
 
 /** Which tab a strip id names. */
@@ -50,25 +43,21 @@ export function bookmarkAt(stripId: string): [number, number | undefined] | unde
   const index = parseInteger(folder);
   if (index != null) return [index, parseInteger(item)];
 }
-
 export function openRoom(room: string) {
   post("discord.open_room", {
     room,
   });
 }
-
 export function markRead(room: string) {
   post("discord.mark_read", {
     room,
   });
 }
-
 export type TabState = {
   id: number;
   room: string;
   compact: boolean;
 };
-
 export class Bookmark {
   toJSON() {
     const result: Partial<this> = {
@@ -88,13 +77,11 @@ export class Bookmark {
     return this.room.length === 0;
   }
 }
-
 export type RoomInfo = {
   name: string;
   dm: boolean;
   server: string | undefined;
 };
-
 const host = new Host();
 const currentTabs: TabState[] = [];
 /** The open tab, and the order tabs were opened in, most recent last. */
@@ -118,27 +105,21 @@ let folderOpen: number | undefined;
 /** The bookmark being edited in a dialog, and the words typed so far. */
 let currentEditing: [number, number | undefined] | undefined;
 let editName = "";
-
 function settingOn(key: string) {
   return host.boolean(key);
 }
-
 function startup() {
   return host.string("on_startup");
 }
-
 function maxTabs() {
   return Math.trunc(Math.max(integerSetting(host, "max_open_tabs"), 0));
 }
-
 function label(room: string) {
   return currentRooms[room]?.name || "Unknown channel";
 }
-
 function serverOf(room: string) {
   return currentRooms[room]?.server;
 }
-
 function readRooms(answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok))) return;
   const rooms = answer.ok;
@@ -153,7 +134,6 @@ function readRooms(answer: Answer) {
     };
   }
 }
-
 function readRoomView(room: Json) {
   const id = asString(getField(room, "id"));
   if (id != null) {
@@ -164,7 +144,6 @@ function readRoomView(room: Json) {
     };
   }
 }
-
 function askRooms() {
   const answer = host.ask(
     "rooms.list",
@@ -177,12 +156,10 @@ function askRooms() {
     readRooms(answer);
   }
 }
-
 function tabIndex(id: number | undefined) {
   const index = currentTabs.findIndex((tab) => tab.id === id);
   if (index >= 0) return index;
 }
-
 function genId() {
   nextId += 1;
   return nextId;
@@ -233,7 +210,7 @@ function moveToTab(id: number) {
   const tab = selected;
   viewingBookmark = false;
   currentOpen = id;
-  retain(history, (held) => held !== id);
+  filterInPlace(history, (held) => held !== id);
   history.push(id);
   if (tab.room !== selectedRoom) {
     navigating = tab.room;
@@ -248,30 +225,23 @@ function closeTab(id: number) {
   if (index == null) return;
   const closed = currentTabs.splice(index, 1)[0];
   rememberClosed(closed);
-  retain(history, (held) => held !== id);
+  filterInPlace(history, (held) => held !== id);
   if (currentOpen === id) {
-    const next = otherwise(
+    const next =
       history
         .slice()
         .reverse()
-        .find((held) => tabIndex(held) != null),
-      () => {
-        const fallback = index < currentTabs.length ? index : 0;
-        return currentTabs[fallback].id;
-      },
-    );
+        .find((held) => tabIndex(held) != null) ?? currentTabs[index < currentTabs.length ? index : 0].id;
     moveToTab(next);
   }
   save();
 }
-
 function rememberClosed(tab: TabState) {
   currentClosed.push(tab);
   if (currentClosed.length > CLOSED_KEPT) {
     currentClosed.shift();
   }
 }
-
 function closeOthers(id: number) {
   const selected = currentTabs.find((tab) => tab.id === id);
   if (selected == null) return;
@@ -284,7 +254,6 @@ function closeOthers(id: number) {
   moveToTab(id);
   save();
 }
-
 function closeRight(id: number) {
   const index = tabIndex(id);
   if (index == null) return;
@@ -300,7 +269,6 @@ function closeRight(id: number) {
   }
   save();
 }
-
 function closeLeft(id: number) {
   const index = tabIndex(id);
   if (index == null) return;
@@ -316,7 +284,6 @@ function closeLeft(id: number) {
   }
   save();
 }
-
 function reopenClosed() {
   const tab = currentClosed.pop();
   if (tab == null) {
@@ -325,7 +292,6 @@ function reopenClosed() {
   }
   createTab(tab.room, true, tab.compact, false);
 }
-
 function toggleCompact(id: number) {
   const index = tabIndex(id);
   if (index != null) {
@@ -333,7 +299,6 @@ function toggleCompact(id: number) {
     save();
   }
 }
-
 function reorder(id: number, to: number) {
   const index = tabIndex(id);
   if (index == null) return;
@@ -342,7 +307,6 @@ function reorder(id: number, to: number) {
   currentTabs.splice(nextTo, 0, tab);
   save();
 }
-
 function cycle(forward: boolean) {
   if (currentTabs.length === 0) return;
   const at = tabIndex(currentOpen) ?? 0;
@@ -357,7 +321,7 @@ function channelSwitched(room: string) {
   const existing = currentTabs.find((tab) => tab.room === room)?.id;
   if (settingOn("switch_to_existing_tab") && existing != null) {
     currentOpen = existing;
-    retain(history, (id) => id !== existing);
+    filterInPlace(history, (id) => id !== existing);
     history.push(existing);
     save();
     return;
@@ -433,24 +397,20 @@ function restore() {
   }
   save();
 }
-
 function save() {
   const index = tabIndex(currentOpen) ?? 0;
   putStored(host, OPEN_TABS, currentTabs);
   putStored(host, OPEN_INDEX, index);
   draw();
 }
-
 function saveSet() {
   putStored(host, TAB_SET, currentTabs);
   ui.toast(`Saved ${currentTabs.length} tab(s) as the start set`);
 }
-
 function saveBookmarks() {
   putStored(host, BOOKMARKS, currentBookmarks);
   draw();
 }
-
 function addBookmark(room: string) {
   const name = label(room);
   currentBookmarks.push(
@@ -462,7 +422,6 @@ function addBookmark(room: string) {
   ui.toast("Bookmarked");
   saveBookmarks();
 }
-
 function bookmarkAtIndex([index, inner]: [number, number | undefined]) {
   const bookmark = currentBookmarks[index];
   return inner == null ? bookmark : bookmark?.items?.[inner];
@@ -487,14 +446,13 @@ function openBookmark(at: [number, number | undefined]) {
     channelSwitched(bookmark.room);
   }
 }
-
 function deleteBookmark(at: [number, number | undefined]) {
   if (at[1] != null) {
     const [index, inner] = at;
     const folder = currentBookmarks[index];
     if (folder != null) {
       if (inner < folder.items.length) {
-        remove(folder.items, inner);
+        folder.items.splice(inner, 1);
       }
     }
   } else {
@@ -521,7 +479,7 @@ function drawEdit() {
     buttons.push(ui.secondary("to_folder", "Put in a new folder"));
   }
   buttons.push(ui.primary("save", "Save"));
-  rows.push(ui.end_buttons(buttons));
+  rows.push(ui.endButtons(buttons));
   ui.dialog(ui.tree(rows));
 }
 /** The dialog that lists a folder's bookmarks (the original's popout). */
@@ -530,7 +488,7 @@ function drawFolder() {
   if (folder_open == null) return;
   const folder = currentBookmarks[folder_open];
   if (folder == null) return;
-  const rows = [ui.row([ui.title(!folder.name?.length ? "Folder" : asString(folder.name))])];
+  const rows = [ui.row([ui.title(!folder.name?.length ? "Folder" : folder.name)])];
   if (!folder.items?.length) {
     rows.push(
       ui.row([
@@ -541,10 +499,9 @@ function drawFolder() {
   for (const [inner, bookmark] of folder.items.entries()) {
     rows.push(ui.row([ui.button(`open.${inner}`, bookmark.name), ui.ghost(`edit.${inner}`, "Edit")]));
   }
-  rows.push(ui.end_buttons([ui.secondary("rename", "Rename folder"), ui.primary("close", "Close")]));
+  rows.push(ui.endButtons([ui.secondary("rename", "Rename folder"), ui.primary("close", "Close")]));
   ui.dialog(ui.tree(rows));
 }
-
 function dialogAct(id: string, value: string) {
   if (id === "name") {
     editName = value;
@@ -561,11 +518,11 @@ function dialogAct(id: string, value: string) {
         }
       }
       currentEditing = undefined;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       saveBookmarks();
     } else if (id === "delete") {
       currentEditing = undefined;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       deleteBookmark(at);
     } else if (id === "to_folder") {
       if (at[1] == null) {
@@ -586,7 +543,7 @@ function dialogAct(id: string, value: string) {
         }
       }
       currentEditing = undefined;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       saveBookmarks();
     }
     return;
@@ -596,7 +553,7 @@ function dialogAct(id: string, value: string) {
     if (index != null) {
       if (id === "close") {
         folderOpen = undefined;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
       } else if (id === "rename") {
         folderOpen = undefined;
         editName = currentBookmarks[index]?.name ?? "";
@@ -606,7 +563,7 @@ function dialogAct(id: string, value: string) {
         const inner = parseInteger(stripPrefix(id, "open."));
         if (inner != null) {
           folderOpen = undefined;
-          ui.clear_slot("dialog");
+          ui.clearSlot("dialog");
           openBookmark([index, inner]);
         } else {
           const candidate = parseInteger(stripPrefix(id, "edit."));
@@ -688,7 +645,6 @@ function draw() {
   };
   post("ui.set_tabs", strip);
 }
-
 function tabMenu(action: string, target: string) {
   const at = bookmarkAt(target);
   if (at != null) {
@@ -740,7 +696,6 @@ function tabMenu(action: string, target: string) {
     saveSet();
   }
 }
-
 function keybind(action: string) {
   if (action === "close_tab" && settingOn("enable_close_tab_shortcut")) {
     const id = currentOpen;
@@ -765,11 +720,10 @@ function keybind(action: string) {
     if (number >= 1 && number <= limit && tab) moveToTab(tab.id);
   }
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, reply] of answers.replies) {
-    const text = asString(tag);
+    const text = tag;
     if (text === "rooms") {
       readRooms(reply);
       draw();
@@ -786,13 +740,12 @@ function handleResults(batch: Batch) {
     draw();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     const payload = event.payload;
     if (!("id" in payload)) return;
     readRoomView(payload);
-    const room = asString(payload?.id) ?? "";
+    const room = payload?.id ?? "";
     if (!room?.length) return;
     const first = selectedRoom.length === 0;
     selectedRoom = room;
@@ -810,11 +763,10 @@ function handleEvent(event: Event) {
     draw();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     const stored = getStored(host, BOOKMARKS);
     if (Array.isArray(stored))
       currentBookmarks = stored.map((bookmark) => Object.assign(new Bookmark(), bookmark));

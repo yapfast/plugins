@@ -1,28 +1,22 @@
 import { type Json, post } from "@yapfast/sdk";
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  drain,
-  filter as filterValue,
-  get as getField,
-  insert,
-  parse as parseInteger,
-  range,
-  retain,
-  strip_prefix as stripPrefix,
+  asArray,
+  asString,
+  getField,
+  parseInteger,
+  filterInPlace,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
-import { room_parts, server_id } from "../../kit/text";
+import { roomParts, serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const AVATAR = 40;
 
 /** Only an `https://` picture, else none. */
 
 export function picture(address: string | undefined) {
-  return filterValue(address, (nextAddress) => nextAddress.startsWith("https://")) ?? "";
+  return (address != null && address.startsWith("https://") ? address : undefined) ?? "";
 }
-
 export class Entry {
   n = 0;
   at = 0;
@@ -30,7 +24,6 @@ export class Entry {
   room = "";
   message = "";
 }
-
 export class Shown {
   header: [string, string] | undefined = undefined;
   picture = "";
@@ -50,7 +43,6 @@ export class Shown {
     return Shown.create(avatar, title, line);
   }
 }
-
 export class Stack {
   entries: Entry[] = [];
   next = 0;
@@ -72,15 +64,15 @@ export class Stack {
       const entry = [asString(server?.id), asString(server?.name)] as const;
       if (entry[0] != null && entry[1] != null) {
         const [id, name] = entry;
-        const nextId = server_id(id);
-        insert(this.servers, nextId, [name, picture(asString(server?.icon))]);
+        const nextId = serverId(id);
+        setField(this.servers, nextId, [name, picture(asString(server?.icon))]);
       }
     }
   }
 
   /** The name and icon of the server `room` is in, when known. */
   serverOf(room: string) {
-    const result = room_parts(room);
+    const result = roomParts(room);
     if (result == null) return;
     const server = result[0];
     return getField(this.servers, server);
@@ -89,7 +81,7 @@ export class Stack {
     if (Object.keys(this.names).length > 400) {
       this.names = Object.create(null);
     }
-    insert(this.names, room, name);
+    setField(this.names, room, name);
   }
 
   /** Adds a toast; the oldest go when there are more than `most`. */
@@ -105,7 +97,7 @@ export class Stack {
       }),
     );
     const over = Math.max(0, this.entries.length - Math.max(most, 1));
-    drain(this.entries, range(0, over));
+    this.entries.splice(0, over);
   }
   clear() {
     this.entries = [];
@@ -113,9 +105,9 @@ export class Stack {
 
   /** Draws the toasts that are still young, newest at the bottom. */
   draw(now: number, keepMs: number) {
-    retain(this.entries, (entry) => Math.max(0, now - entry.at) < keepMs);
+    filterInPlace(this.entries, (entry) => Math.max(0, now - entry.at) < keepMs);
     if (this.entries.length === 0) {
-      ui.clear_slot("toast");
+      ui.clearSlot("toast");
       return;
     }
     const rows = [];
@@ -135,16 +127,17 @@ export class Stack {
       } else {
         sub = shown.line;
       }
-      const message = ui.list_choice(`open.${item.n}`, shown.picture, shown.name, sub, true, false);
+      const message = ui.listChoice(`open.${item.n}`, shown.picture, shown.name, sub, true, false);
       message.width = AVATAR;
       rows.push(ui.row([message]));
     }
-    ui.set_slot("toast", ui.tree(rows));
+    ui.setSlot("toast", ui.tree(rows));
   }
 
   /** Opens the message a notification is about, for a click on it. */
   open(id: string) {
-    const match = andThen(stripPrefix(id, "open."), (n) => parseInteger(n));
+    const value = stripPrefix(id, "open.");
+    const match = value == null ? undefined : parseInteger(value);
     if (match == null) return false;
     const n = match;
     const selected = this.entries.find((entry) => entry.n === n && entry.room.length !== 0);

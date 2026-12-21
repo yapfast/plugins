@@ -1,31 +1,13 @@
 import { register, type Answer, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  and_then as andThen,
-  chars as characters,
-  clone,
-  discord_room as discordRoom,
-  discord_room_parts as discordRoomParts,
-  discord_server_id as discordServerId,
-  filter as filterValue,
-  joinText,
-  ok as success,
-} from "../../kit/helpers";
+import { clone, discordRoom, discordRoomParts, discordServerId } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host } from "../../kit/host";
-import {
-  NewChannel,
-  created_room as createdRoom,
-  overwrites,
-  overwrites_answer as overwritesAnswer,
-  type Overwrite,
-} from "../../kit/server";
+import { NewChannel, createdRoom, overwrites, overwritesAnswer, type Overwrite } from "../../kit/server";
 import * as ui from "../../kit/ui";
-
 export const SECTIONS = [["New category", ["copy_permissions", "default_name"]]];
 export const NAME_MOST = 100;
-
 export const FALLBACK_NAME = "New Category";
 
 /** The overwrites the new category takes: the source's, or none (the server's defaults). */
@@ -42,10 +24,9 @@ export function overwritesFor(draft: Draft) {
 
 /** The name asked for, cut to Discord's limit; none when it is blank. */
 export function cleanName(name: string) {
-  const nextName = joinText(characters(name.trim()).take(NAME_MOST));
+  const nextName = Array.from(name.trim()).slice(0, NAME_MOST).join("");
   return nextName.length !== 0 ? nextName : undefined;
 }
-
 export type Draft = {
   server: string;
   name: string;
@@ -61,14 +42,11 @@ export type Draft = {
   saving: boolean /** What went wrong, shown in the dialog. */;
   error: string;
 };
-
 const host = new Host();
 let currentDraft: Draft | undefined;
-
 function page() {
-  ui.set_slot("settings.page", ui.tree(formSections(SECTIONS)));
+  ui.setSlot("settings.page", ui.tree(formSections(SECTIONS)));
 }
-
 function startName() {
   const name = host.string("default_name");
   return cleanName(name) ?? FALLBACK_NAME;
@@ -91,7 +69,7 @@ function dialog() {
     rows.push(ui.row([ui.badge(nextDraft.error, "danger")]));
   }
   rows.push(
-    ui.dialog_buttons(
+    ui.dialogButtons(
       ["cancel", "Cancel"],
       ["create", nextDraft.saving ? "Creating..." : "Create Category"],
       "primary",
@@ -104,11 +82,12 @@ function open(target: string) {
   const parts = discordRoomParts(target);
   if (parts == null) return;
   const server = parts[0];
-  const real = filterValue(success(discordRoom(target)), (room) => room.category)?.name;
+  const view = discordRoom(target);
+  const real = view && "category" in view && view.category ? view.name : undefined;
   const nextServer = discordServerId(server);
   currentDraft = {
     server: nextServer,
-    name: andThen(real, cleanName) ?? startName(),
+    name: (real == null ? undefined : cleanName(real)) ?? startName(),
     copy: host.boolean("copy_permissions"),
     access: "Reading",
     waiting: false,
@@ -121,7 +100,6 @@ function open(target: string) {
   }
   dialog();
 }
-
 function onAccess(answer: Answer) {
   const nextDraft = currentDraft;
   if (nextDraft == null) return;
@@ -173,11 +151,10 @@ function create() {
     dialog();
   }
 }
-
 function created(answer: Answer) {
   if (createdRoom(answer) != null) {
     currentDraft = undefined;
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
     ui.toast("Category created.");
   } else {
     const nextDraft = currentDraft;
@@ -188,7 +165,6 @@ function created(answer: Answer) {
     }
   }
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, answer] of answers.replies) {
@@ -199,11 +175,10 @@ function handleResults(batch: Batch) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     page();
   },
   input(input: Input) {
@@ -215,7 +190,7 @@ register({
       const nextDraft = currentDraft;
       if (nextDraft == null) return;
       if (id === "name") {
-        nextDraft.name = joinText(characters(value).take(NAME_MOST));
+        nextDraft.name = Array.from(value).slice(0, NAME_MOST).join("");
       } else if (id === "copy") {
         nextDraft.copy = !nextDraft.copy;
         nextDraft.error = "";
@@ -224,7 +199,7 @@ register({
         create();
       } else if (id === "cancel") {
         currentDraft = undefined;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
       }
     } else if (input.kind === "dismissed" && input.slot === "dialog") {
       currentDraft = undefined;

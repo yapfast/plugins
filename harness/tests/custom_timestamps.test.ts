@@ -1,17 +1,4 @@
-import {
-  Builder,
-  asObject,
-  asString,
-  includes,
-  isEmpty,
-  mapValue,
-  must,
-  noneOr,
-  ok,
-  size,
-  stringify,
-  test,
-} from "../src/helpers";
+import { Builder, asObject, asString, includes, must, ok, size, stringify, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // custom-timestamps in the helper: the four patterns reach `ui.time_options`
@@ -30,10 +17,7 @@ async function start(settings) {
 test("starts_with_no_settings_and_keeps_yapfasts_times", async () => {
   const fake = await start([]);
   // Nothing set: no pattern is given, the page says so.
-  assert(
-    mapValue(fake.time_options, (o) => noneOr(asObject(o), (m) => isEmpty(m))) ?? true,
-    `${inspect(fake.time_options)}`,
-  );
+  assert(Object.keys(asObject(fake.time_options) ?? {}).length === 0, `${inspect(fake.time_options)}`);
   assert(includes(stringify(fake.slots["settings.page"]), "Yapfast's own"));
   fake.assert_clean();
 });
@@ -72,10 +56,7 @@ test("changing_a_setting_sends_the_patterns_again_and_clearing_takes_them_back",
   await fake.change({ every_day: "h:mm a" });
   assert.deepEqual(must(structuredClone(fake.time_options)).other, "h:mm a");
   await fake.change({ every_day: "" });
-  assert(
-    mapValue(fake.time_options, (o) => noneOr(asObject(o), (m) => isEmpty(m))) ?? true,
-    `${inspect(fake.time_options)}`,
-  );
+  assert(Object.keys(asObject(fake.time_options) ?? {}).length === 0, `${inspect(fake.time_options)}`);
   fake.assert_clean();
 });
 

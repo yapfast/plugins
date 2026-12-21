@@ -3,50 +3,36 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asInteger,
+  asString,
+  asUnsigned,
   bitAnd,
   bitOr,
   bitRemove,
   clone,
-  contains_key as containsKey,
-  error as failure,
-  failed,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
-  insert,
-  integer,
-  is_some_and as matchesValue,
-  map as mapValue,
-  map_or as mapOr,
-  map_or_else as mapOrElse,
-  object as isRecord,
-  ok as success,
-  parse as parseInteger,
-  ptr_eq as ptrEq,
-  reason as answerReason,
-  retain,
-  rsplit_once as rsplitOnce,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  sum as kitSum,
-  values,
+  hasKey as containsKey,
+  failure,
+  getField,
+  hasField,
+  isObject as isRecord,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  splitLast as rsplitOnce,
+  sortBy as sortByKey,
+  splitOnce,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
 import { ADMINISTRATOR, GROUPS, bare, same, effective } from "../../kit/permissions";
 import { Picker as ScopePicker } from "../../kit/scope";
-import { overwrites_answer, type Overwrite, type RoomAccess } from "../../kit/server";
-import { room_parts } from "../../kit/text";
+import { overwritesAnswer, type Overwrite, type RoomAccess } from "../../kit/server";
+import { roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KEY = [1, 2, 3, 4, 5, 13, 28, 29, 30, 34, 41];
 export const FRESH_MS = 60_000;
 export const MOST = 250;
@@ -55,36 +41,32 @@ export const PROFILES = 32;
 
 /** Every permission bit the viewer names. */
 export function everyBit() {
-  return GROUPS.flatMap((item) => {
-    const list = item[1];
-    return list;
-  }).reduce((all, item) => {
+  return GROUPS.flatMap(([, list]) => list).reduce((all, item) => {
     const bit = item[0];
     return bitOr(all, 2 ** bit);
   }, 0);
 }
-
 export function bits(text: string) {
   return parseInteger(text.trim()) ?? 0;
 }
 
 /** `#rrggbb` for a role's colour. */
 export function hex(colour: number) {
-  return `#${format(colour & 0xff_ffff, "06x")}`;
+  return `#${Number(colour & 0xff_ffff)
+    .toString(16)
+    .padStart(6, "0")}`;
 }
-
 export function parseDetails(details: Json) {
   const roles = (asArray(getField(details, "roles")) ?? [])
     .map((role) => {
       const identifier = asString(role?.id);
       if (identifier == null) return;
+      const matchedColour = asUnsigned(role?.colour);
+      const matchedColour2 = matchedColour == null ? undefined : Math.trunc(matchedColour);
       return Object.assign(new Role(), {
         id: identifier,
         name: asString(role?.name) ?? "",
-        colour: filterValue(
-          mapValue(asUnsigned(role?.colour), (colour) => integer(colour)),
-          (colour) => colour !== 0,
-        ),
+        colour: matchedColour2 != null && matchedColour2 !== 0 ? matchedColour2 : undefined,
         icon: asString(role?.icon) ?? "",
         position: asInteger(role?.position) ?? 0,
         permissions: bits(asString(role?.permissions) ?? "0"),
@@ -97,21 +79,20 @@ export function parseDetails(details: Json) {
     mine: bits(asString(getField(details, "permissions")) ?? "0"),
   });
 }
-
 export function strings(value: Json) {
   return (asArray(value) ?? []).map(asString).filter((value) => value != null);
 }
-
 export function parseMember(member: Json) {
-  return mapValue(asString(getField(member, "id")), (id) =>
-    Object.assign(new Member(), {
-      id,
-      name: asString(getField(member, "name")) ?? "",
-      avatar: asString(getField(member, "avatar")) ?? "",
-      role_ids: strings(getField(member, "roles")),
-      role_names: [],
-    }),
-  );
+  const id = asString(getField(member, "id"));
+  return id == null
+    ? undefined
+    : Object.assign(new Member(), {
+        id: id,
+        name: asString(getField(member, "name")) ?? "",
+        avatar: asString(getField(member, "avatar")) ?? "",
+        role_ids: strings(getField(member, "roles")),
+        role_names: [],
+      });
 }
 
 /** The roles a member holds, highest first, with @everyone (the server's own id) last. By id when the member list gave them, else by name. */
@@ -150,7 +131,6 @@ export function roleEntities(roles: Role[], server: string) {
   list.push(...roles.filter((role) => same(role.id, server)));
   return list.map((role) => roleEntity(role, server));
 }
-
 export function roleEntity(role: Role, server: string) {
   const name = same(role.id, server) ? "@everyone" : role.name;
   const entity: Entity = Entity.create(role.id, name, "Role");
@@ -180,7 +160,7 @@ export function userEntities(
 ) {
   const roles = held(details.roles, server, member);
   const base = roles.reduce((all, role) => bitOr(all, role.permissions), 0);
-  const owner = matchesValue(details.owner, (owner) => same(owner, member.id));
+  const owner = details.owner != null && same(details.owner, member.id);
   const credit = roles.slice();
   if (!highestFirst) {
     credit.reverse();
@@ -236,17 +216,11 @@ export function channelEntities(
     same(o.id, server),
     {
       variant: "Reverse",
-      data: mapOr(role, 0, (nextRole) => nextRole.position),
+      data: role?.position ?? 0,
     },
   ]);
   for (const [overwrite, role] of roles) {
-    const name = same(overwrite.id, server)
-      ? "@everyone"
-      : mapOrElse(
-          role,
-          () => "Unknown role",
-          (nextRole) => nextRole.name,
-        );
+    const name = same(overwrite.id, server) ? "@everyone" : (role?.name ?? "Unknown role");
     const entity: Entity = Entity.create(overwrite.id, name, "Role");
     entity.colour = role?.colour;
     entity.picture = role?.icon ?? "";
@@ -286,7 +260,10 @@ export function labels(entities: Entity[]) {
 export function count(tree: Json): number {
   if (isRecord(tree)) {
     return (
-      Number(containsKey(tree, "kind") || containsKey(tree, "cells")) + kitSum(mapValue(values(tree), count))
+      Number(containsKey(tree, "kind") || containsKey(tree, "cells")) +
+      Object.values(tree)
+        .map(count)
+        .reduce((total, value) => total + value, 0)
     );
   } else if (Array.isArray(tree)) {
     return tree.map(count).reduce((sum, n) => sum + n, 0);
@@ -301,10 +278,7 @@ export function permissionRows(entity: Entity, find: string, neutral: boolean, b
   const rows = [];
   for (const [group, list] of GROUPS) {
     const lines = [];
-    for (const nextItem of list) {
-      const bit = nextItem[0];
-      const title = nextItem[1];
-      const text = nextItem[2];
+    for (const [bit, title, text] of list) {
       if (nextFind.length !== 0 && !title.toLowerCase().includes(nextFind)) continue;
       const stateValue = entity.state(bit);
       if (stateValue === "Allowed" || stateValue === "Denied") {
@@ -317,7 +291,7 @@ export function permissionRows(entity: Entity, find: string, neutral: boolean, b
           const givers = entity.grantedBy(bit);
           const first = givers?.[0];
           if (first != null) {
-            cells.push(ui.at_end(ui.tip(ui.muted(first), `Granted by ${givers.join(", ")}`)));
+            cells.push(ui.atEnd(ui.tip(ui.muted(first), `Granted by ${givers.join(", ")}`)));
           }
         }
         lines.push(ui.row(cells));
@@ -332,7 +306,6 @@ export function permissionRows(entity: Entity, find: string, neutral: boolean, b
   }
   return rows;
 }
-
 export function why(answer: Answer) {
   if (hasField(answer, "error")) {
     const message = answerReason(answer);
@@ -349,7 +322,6 @@ export const SECTIONS = [
   ["In the window", ["permissions_sort_order", "show_neutral"]],
   ["Members", ["channel_effective"]],
 ];
-
 export class Role {
   id = "";
   name = "";
@@ -358,14 +330,12 @@ export class Role {
   position = 0;
   permissions = 0;
 }
-
 export class Details {
   /** Highest first, as the host gives them. */
   roles: Role[] = [];
   owner: string | undefined = undefined;
   mine = 0;
 }
-
 export class Member {
   id = "";
   name = "";
@@ -377,13 +347,11 @@ export class Member {
   /** Role names, from their profile, when it doesn't. */
   role_names: string[] = [];
 }
-
 export class Giver {
   name = "";
   permissions = 0;
   colour: number | undefined = undefined;
 }
-
 export class Entity {
   id = "";
   name = "";
@@ -428,7 +396,6 @@ export class Entity {
       .map((giver) => giver.name);
   }
 }
-
 type LoadState<T> =
   | "Waiting"
   | {
@@ -439,7 +406,6 @@ type LoadState<T> =
       variant: "Failed";
       data: string;
     };
-
 export class View {
   serial = 0;
   server = "";
@@ -467,14 +433,13 @@ export class View {
   /** Members with an overwrite: bare id to name and avatar. */
   people: Record<string, [string, string]> = Object.create(null);
 }
-
 export class Profile {
   person = "";
   server = "";
   member: LoadState<Member> = "Waiting";
 }
 const host = new Host();
-const picker = ScopePicker.defaults();
+const picker = new ScopePicker();
 let started = false;
 
 /** The open conversation: its id, name and server. */
@@ -486,17 +451,15 @@ let currentView: View | undefined = undefined;
 const cache: Record<string, [number, Details]> = Object.create(null);
 const servers: Record<string, [string, string]> = Object.create(null);
 const profiles: Profile[] = [];
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   picker.load(host);
   picker.refresh(host);
   page();
 }
-
 function call(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
@@ -524,7 +487,6 @@ function wantDetails(server: string) {
     `d:${server}`,
   );
 }
-
 function haveDetails(server: string, details: Details) {
   const nextView = currentView;
   if (nextView != null) {
@@ -538,18 +500,11 @@ function haveDetails(server: string, details: Details) {
   draw();
   drawProfiles(server);
 }
-
 function open(target: View["target"], server: string, pick: string | undefined) {
   currentSerial += 1;
   const serial = currentSerial;
   const nextServer = bare(server);
-  const header =
-    target === "Server"
-      ? (mapValue(getField(servers, nextServer), (item) => {
-          const name = item[0];
-          return name;
-        }) ?? "")
-      : "";
+  const header = target === "Server" ? (getField(servers, nextServer)?.[0] ?? "") : "";
   currentView = Object.assign(new View(), {
     serial,
     server: nextServer,
@@ -640,10 +595,10 @@ function visibleEntities(view: View) {
       } else if (nextAccess === "Waiting") return failure("");
     } else if (typeof target !== "string" && target?.variant === "User") {
       const nextMember = view.member;
-      if (typeof nextMember === "string" || nextMember?.variant !== "Done")
-        return failure(
-          mapValue(Loaded.failed(view.member), (nextWhy) => `Their roles couldn't be read: ${nextWhy}`) ?? "",
-        );
+      if (typeof nextMember === "string" || nextMember?.variant !== "Done") {
+        const why = Loaded.failed(view.member);
+        return failure(why == null ? "" : `Their roles couldn't be read: ${why}`);
+      }
       const member = nextMember.data;
       const access = Loaded.done(view.here);
       const here: [string, Overwrite[]] | undefined = access
@@ -659,7 +614,6 @@ function visibleEntities(view: View) {
     }
   }
 }
-
 function withTitle(view: View) {
   let name;
   const target = view.target;
@@ -671,7 +625,6 @@ function withTitle(view: View) {
   if (!name?.length) return "Permissions";
   return `${name} permissions`;
 }
-
 function viewTree(view: View) {
   const rows = [ui.row([ui.title(withTitle(view))])];
   let subtitle;
@@ -694,11 +647,11 @@ function viewTree(view: View) {
     }
   }
   const nextEntities = visibleEntities(view);
-  if (failed(nextEntities)) {
+  if (nextEntities && "failure" in nextEntities) {
     rows.push(
       ui.row([
         nextEntities.failure
-          ? ui.empty_state("shield", "Couldn't read the permissions", nextEntities.failure)
+          ? ui.emptyState("shield", "Couldn't read the permissions", nextEntities.failure)
           : ui.spinner("Reading the roles"),
       ]),
     );
@@ -707,7 +660,7 @@ function viewTree(view: View) {
   if (!nextEntities?.length) {
     rows.push(
       ui.row([
-        ui.empty_state("shield", "No permissions to display", "Nothing here allows or denies anything."),
+        ui.emptyState("shield", "No permissions to display", "Nothing here allows or denies anything."),
       ]),
     );
     return ui.tree(rows);
@@ -716,29 +669,26 @@ function viewTree(view: View) {
   const shown = nextEntities.filter(
     (entity) => find.length === 0 || entity.name.toLowerCase().includes(find),
   );
-  const chosen = andThen(view.pick, (pick) => shown.find((entity) => same(entity.id, pick))) ?? shown?.[0];
+  const chosen =
+    (view.pick == null ? undefined : shown.find((entity) => same(entity.id, view.pick))) ?? shown?.[0];
   if (nextEntities.length > 8 || find.length !== 0) {
     rows.push(ui.row([ui.input("find", "Search roles and members", view.find)]));
   }
   if (chosen == null) {
-    rows.push(ui.row([ui.empty_state("search", "Nothing matches", "Try another name.")]));
+    rows.push(ui.row([ui.emptyState("search", "Nothing matches", "Try another name.")]));
     return ui.tree(rows);
   }
   const names = labels(shown);
   const picked = Math.max(
     0,
-    shown.findIndex((entity) => ptrEq(entity, chosen)),
+    shown.findIndex((entity) => entity === chosen),
   );
   const options = shown.slice(0, OPTIONS).map((entity, index) => [names[index], entity.picture]);
-  let value = clone(names[picked]);
+  let value = names[picked];
   if (picked >= OPTIONS) {
-    value =
-      mapValue(options?.[0], (item) => {
-        const name = item[0];
-        return name;
-      }) ?? "";
+    value = options?.[0]?.[0] ?? "";
   }
-  rows.push(ui.row([ui.fill(ui.picker_with_icons("pick", "Looking at", options, value))]));
+  rows.push(ui.row([ui.fill(ui.pickerWithIcons("pick", "Looking at", options, value))]));
   if (shown.length > OPTIONS) {
     rows.push(ui.row([ui.muted(`${shown.length - OPTIONS} more: search to narrow the list.`)]));
   }
@@ -747,17 +697,17 @@ function viewTree(view: View) {
   if ((kind === "Role" || kind === "Owner") && chosen.colour != null) {
     head = ui.swatch(hex(chosen.colour ?? 0), chosen.name);
   } else if (kind === "Role") {
-    head = ui.icon_text("shield", chosen.name);
+    head = ui.iconText("shield", chosen.name);
   } else if (kind === "Owner") {
-    head = ui.icon_text("crown", chosen.name);
+    head = ui.iconText("crown", chosen.name);
   } else if (kind === "Member") {
     head = ui.text(chosen.name);
   } else {
-    head = ui.icon_text("shield", chosen.name);
+    head = ui.iconText("shield", chosen.name);
   }
-  const headRow = [head, ui.at_end(ui.plain_badge(Kind.word(chosen.kind), "muted"))];
+  const headRow = [head, ui.atEnd(ui.plainBadge(Kind.word(chosen.kind), "muted"))];
   if (chosen.kind === "Role" || chosen.kind === "Member") {
-    headRow.push(ui.at_end(ui.small(ui.secondary("copy", "Copy ID"))));
+    headRow.push(ui.atEnd(ui.small(ui.secondary("copy", "Copy ID"))));
   }
   rows.push(ui.row(headRow));
   rows.push(
@@ -776,7 +726,7 @@ function viewTree(view: View) {
   if (!lines?.length) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "search",
           "No permissions to display",
           neutral
@@ -795,35 +745,33 @@ function viewTree(view: View) {
   }
   return tree;
 }
-
 function drawOpen() {
   const nextView = currentView;
   if (nextView != null) {
-    ui.dialog_about(nextView.server, viewTree(nextView));
+    ui.dialogAbout(nextView.server, viewTree(nextView));
   }
 }
-
 function draw() {
   const nextView = currentView;
   if (nextView != null) {
-    ui.set_slot("dialog", viewTree(nextView));
+    ui.setSlot("dialog", viewTree(nextView));
   }
 }
 
 /** A profile opened: its section, once the server's roles and their membership are known. */
 function profileOpened(opened: ProfileOpen) {
-  const mapped = mapValue(opened.server, (server) => bare(server));
+  const mapped = opened.server == null ? undefined : bare(opened.server);
   if (mapped == null) {
-    ui.clear_slot_for("profile.section", opened.person);
+    ui.clearSlotFor("profile.section", opened.person);
     return;
   }
   const server = mapped;
   const covered = picker.scope.covers(`discord:${server}:0`);
   if (!host.boolean("popouts") || !covered || (host.string("popout_where") === "full" && !opened.large)) {
-    ui.clear_slot_for("profile.section", opened.person);
+    ui.clearSlotFor("profile.section", opened.person);
     return;
   }
-  retain(profiles, (profile) => !same(profile.person, opened.person));
+  filterInPlace(profiles, (profile) => !same(profile.person, opened.person));
   profiles.push(
     Object.assign(new Profile(), {
       person: opened.person,
@@ -833,7 +781,7 @@ function profileOpened(opened: ProfileOpen) {
   );
   if (profiles.length > PROFILES) {
     const gone = profiles.shift();
-    ui.clear_slot_for("profile.section", gone!.person);
+    ui.clearSlotFor("profile.section", gone!.person);
   }
   const tag = `pm:${opened.person}`;
   call(
@@ -846,14 +794,13 @@ function profileOpened(opened: ProfileOpen) {
   );
   wantDetails(server);
 }
-
 function profileTree(profile: Profile) {
   const details = cache[profile.server]?.[1];
   if (!details) return;
   const member = Loaded.done(profile.member);
   if (member == null) return;
   const roles = held(details.roles, profile.server, member);
-  const owner = matchesValue(details.owner, (owner) => same(owner, member.id));
+  const owner = details.owner != null && same(details.owner, member.id);
   const highest = host.string("permissions_sort_order") !== "lowest";
   const credit = roles.slice();
   if (!highest) {
@@ -868,20 +815,20 @@ function profileTree(profile: Profile) {
       const match = credit.find((role) => bitAnd(role.permissions, 2 ** bit) !== 0);
       if (match == null) continue;
       const role = match;
-      const name = same(role.id, profile.server) ? "@everyone" : asString(role.name);
-      const swatch = ui.tip(ui.swatch(mapValue(role.colour, hex) ?? "", title), `Granted by ${name}`);
+      const name = same(role.id, profile.server) ? "@everyone" : role.name;
+      const swatch = ui.tip(
+        ui.swatch((role.colour == null ? undefined : hex(role.colour)) ?? "", title),
+        `Granted by ${name}`,
+      );
       chips.push([role.position, swatch] as const);
     }
   }
-  sortByKey(chips, (item) => {
-    const position = item[0];
-    return -position;
-  });
+  sortByKey(chips, ([position]) => -position);
   const cells = [];
   if (owner) {
     cells.push(
       ui.tip(
-        ui.with_icon(ui.badge("Server owner", "warning"), "crown"),
+        ui.withIcon(ui.badge("Server owner", "warning"), "crown"),
         "Owns the server, which gives every permission",
       ),
     );
@@ -895,28 +842,24 @@ function profileTree(profile: Profile) {
     ui.row([ui.small(ui.secondary("details", "Details"))]),
   ]);
 }
-
 function drawProfile(profile: Profile) {
   const tree = profileTree(profile);
   if (tree != null) {
-    ui.set_slot_for("profile.section", profile.person, tree);
+    ui.setSlotFor("profile.section", profile.person, tree);
   } else {
-    ui.clear_slot_for("profile.section", profile.person);
+    ui.clearSlotFor("profile.section", profile.person);
   }
 }
-
 function drawProfiles(server: string) {
   for (const profile of profiles.filter((profile) => profile.server === server)) {
     drawProfile(profile);
   }
 }
-
 function redrawProfiles() {
   for (const profile of profiles) {
     drawProfile(profile);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (picker.handleResults(tag, answer)) {
     page();
@@ -929,7 +872,7 @@ function handleReply(tag: string, answer: Answer) {
         const serverId = asString(server?.id);
         if (serverId != null) {
           const id = serverId;
-          insert(servers, bare(id), [asString(server?.name) ?? "", asString(server?.icon) ?? ""]);
+          setField(servers, bare(id), [asString(server?.name) ?? "", asString(server?.icon) ?? ""]);
         }
       }
       if (currentView?.target === "Server") {
@@ -946,7 +889,7 @@ function handleReply(tag: string, answer: Answer) {
       if (hasField(answer, "ok")) {
         const value = answer.ok;
         const details = parseDetails(value);
-        insert(cache, server, [appNowMs(), clone(details)]);
+        setField(cache, server, [appNowMs(), clone(details)]);
         haveDetails(server, details);
       } else {
         const nextView = currentView;
@@ -1026,8 +969,7 @@ function handleReply(tag: string, answer: Answer) {
   const parts = splitOnce(tag, ":");
   if (parts == null) return;
   const [kind, rest] = parts;
-  const mapOrValue = mapOr(splitOnce(rest, ":"), [rest, ""], ([serial, id]) => [serial, id]);
-  const [serial, id] = mapOrValue;
+  const [serial, id] = splitOnce(rest, ":") ?? [rest, ""];
   if (parseInteger(serial) !== currentView?.serial) return;
   const server = currentView?.server ?? "";
   if (kind === "m") {
@@ -1094,14 +1036,14 @@ function handleReply(tag: string, answer: Answer) {
       }
     }
   } else if (kind === "a") {
-    const access = overwrites_answer(answer);
+    const access = overwritesAnswer(answer);
     const people = access?.overwrites.filter((o: Overwrite) => !o.isRole()).map((o: Overwrite) => o.id) ?? [];
     if (access != null) {
       if (!hasOverwrites(access.overwrites, server)) {
         const name = currentView?.header ?? "";
         currentView = undefined;
-        ui.clear_slot("dialog");
-        ui.toast_icon(`${!name?.length ? "The channel" : name} has no permission overrides`, "shield");
+        ui.clearSlot("dialog");
+        ui.toastIcon(`${!name?.length ? "The channel" : name} has no permission overrides`, "shield");
         return;
       }
     }
@@ -1130,7 +1072,7 @@ function handleReply(tag: string, answer: Answer) {
   } else if (kind === "h") {
     const nextView = currentView;
     if (nextView != null) {
-      const access = overwrites_answer(answer);
+      const access = overwritesAnswer(answer);
       nextView.here =
         access != null
           ? {
@@ -1147,7 +1089,7 @@ function handleReply(tag: string, answer: Answer) {
       const person = answer.ok;
       if (currentView) {
         const view = currentView;
-        insert(view.people, id, [
+        setField(view.people, id, [
           asString(getField(person, "name")) ?? "",
           asString(getField(person, "avatar")) ?? "",
         ]);
@@ -1158,12 +1100,11 @@ function handleReply(tag: string, answer: Answer) {
   }
   draw();
 }
-
 function menu(action: string, target: string) {
   if (action === "user") {
     const saved = currentRoom;
     if (saved == null) {
-      ui.toast_icon("Open a server's channel first", "shield");
+      ui.toastIcon("Open a server's channel first", "shield");
       return;
     }
     const server = saved[2];
@@ -1176,7 +1117,7 @@ function menu(action: string, target: string) {
       undefined,
     );
   } else if (action === "channel") {
-    const roomPartsValue = room_parts(target);
+    const roomPartsValue = roomParts(target);
     if (roomPartsValue == null) return;
     const server = roomPartsValue[0];
     open(
@@ -1193,14 +1134,12 @@ function menu(action: string, target: string) {
     const parts = rsplitOnce(target, ":");
     if (parts?.[0]) open("Server", bare(parts[0]), bare(parts[1]));
     else if (currentRoom) open("Server", currentRoom[2], bare(target));
-    else ui.toast_icon("Open a server's channel first", "shield");
+    else ui.toastIcon("Open a server's channel first", "shield");
   }
 }
-
 function close() {
   currentView = undefined;
 }
-
 function dialogInput(id: string, value: string) {
   const nextView = currentView;
   if (nextView == null) return;
@@ -1219,7 +1158,7 @@ function dialogInput(id: string, value: string) {
       openView.pfind = "";
     }
   } else if (id === "copy") {
-    const pick = andThen(currentView, (activeView) => activeView.pick ?? firstId(activeView));
+    const pick = currentView == null ? undefined : (currentView.pick ?? firstId(currentView));
     if (pick != null) {
       const nextId = bare(pick);
       const answer = host.ask(
@@ -1230,7 +1169,7 @@ function dialogInput(id: string, value: string) {
         "copy",
       );
       if (answer != null && hasField(answer, "ok")) {
-        ui.toast_icon(`Copied the ID ${nextId}`, "copy");
+        ui.toastIcon(`Copied the ID ${nextId}`, "copy");
       } else if (answer != null) {
         ui.toast(`Couldn't copy: ${why(answer)}`);
       }
@@ -1244,8 +1183,8 @@ function dialogInput(id: string, value: string) {
 
 /** The first entity of the window, which shows when none was picked. */
 function firstId(view: View) {
-  const entities = success(visibleEntities(view));
-  if (!entities) return;
+  const entities = visibleEntities(view);
+  if (!Array.isArray(entities)) return;
   const find = view.find.trim().toLowerCase();
   return entities.find((entity: Entity) => find.length === 0 || entity.name.toLowerCase().includes(find))?.id;
 }
@@ -1254,16 +1193,16 @@ function firstId(view: View) {
 function selectedId(option: string) {
   const view = currentView;
   if (view == null) return;
-  const entities = success(visibleEntities(view));
-  if (!entities) return;
+  const entities = visibleEntities(view);
+  if (!Array.isArray(entities)) return;
   const find = view.find.trim().toLowerCase();
   const shown = entities.filter(
     (entity: Entity) => !find?.length || entity.name.toLowerCase().includes(find),
   );
   const names = labels(shown);
-  return mapValue(foundIndex(names.findIndex((name) => name === option)), (at) => shown[at].id);
+  const matchedAt = foundIndex(names.findIndex((name) => name === option));
+  return matchedAt == null ? undefined : shown[matchedAt].id;
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -1275,13 +1214,11 @@ function page() {
   rows.push(...formSections(SECTIONS));
   rows.push(ui.row([ui.caption("Servers")]));
   rows.push(...picker.rows("Where profiles show permissions. A server counts for all its channels."));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function activate(): undefined {
   start();
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -1294,26 +1231,21 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   start();
   if (event.kind === "room_selected") {
-    currentRoom = andThen(event.payload, (view): [string, string, string] | undefined => {
-      const entry = [getField(view, "dm"), getField(view, "server")] as const;
-      if (entry[0] === false && entry[1] != null) {
-        const server = entry[1];
-        return [getField(view, "id"), getField(view, "name"), bare(server)];
-      } else {
-        return;
-      }
-    });
+    const view = event.payload;
+    const server = getField(view, "server");
+    currentRoom =
+      getField(view, "dm") === false && server != null
+        ? [getField(view, "id"), getField(view, "name"), bare(server)]
+        : undefined;
   }
   const opened = ProfileOpen.of(event);
   if (opened != null) {
     profileOpened(opened);
   }
 }
-
 function handleInput(input: Input): undefined {
   start();
   if (input.kind === "menu") {
@@ -1352,7 +1284,6 @@ function handleInput(input: Input): undefined {
     close();
   }
 }
-
 export class Kind {
   static word(kind: string) {
     if (kind === "Mine") return "Your account";
@@ -1363,7 +1294,6 @@ export class Kind {
     return "Member";
   }
 }
-
 export class Loaded {
   static done<T>(kind: LoadState<T>) {
     if (typeof kind !== "string" && kind?.variant === "Done") {
@@ -1382,7 +1312,6 @@ export class Loaded {
     }
   }
 }
-
 register({
   activate,
   input: handleInput,
@@ -1391,7 +1320,6 @@ register({
     for (const event of batch.events) handleEvent(event);
   },
 });
-
 function foundIndex(index: number) {
   return index < 0 ? undefined : index;
 }

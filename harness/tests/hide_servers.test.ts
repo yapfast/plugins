@@ -4,11 +4,9 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -42,11 +40,13 @@ async function start(settings, stored) {
 }
 
 function hidden(fake: Fake, place, id) {
-  return someValue(fake.place(place, id), (mark) => mark?.hidden === true);
+  const matchedMark = fake.place(place, id);
+  return matchedMark != null && matchedMark?.hidden === true;
 }
 
 function button_badge(fake: Fake) {
-  return mapValue(fake.place("rail_item", "hidden"), (mark) => asString(mark?.badges?.[0]?.text) ?? "");
+  const matchedMark2 = fake.place("rail_item", "hidden");
+  return matchedMark2 == null ? null : (asString(matchedMark2?.badges?.[0]?.text) ?? "");
 }
 
 test("starts_with_nothing_hidden_and_a_page", async () => {

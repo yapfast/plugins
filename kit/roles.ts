@@ -1,7 +1,17 @@
 import type { Answer } from "@yapfast/sdk";
-import { getStored, putStored, type Host } from "./host";
+import { putStored, type Host } from "./host";
 import { value } from "./replies";
-import { addChoice, byName, icon, isRecord, listHeader, modeRows, removeAt } from "./choices";
+import {
+  ListPicker,
+  type PickerOptions,
+  addChoice,
+  byName,
+  icon,
+  isRecord,
+  listHeader,
+  modeRows,
+  removeAt,
+} from "./choices";
 import * as ui from "./ui";
 export const EXCEPT = "Every role except these";
 export const ONLY = "Only these roles";
@@ -16,12 +26,7 @@ export class Labels {
   add = "Add a role";
   empty_except = "None yet, so every role counts.";
   empty_only = "None yet. No role counts until you add one.";
-
-  static defaults() {
-    return new Labels();
-  }
 }
-
 function subLine(server: string, colour?: number) {
   const hex = colour == null ? "" : "#" + colour.toString(16).padStart(6, "0");
   return server && hex ? server + " · " + hex : server || hex;
@@ -34,7 +39,10 @@ export class Role {
   colour?: number;
   icon = "";
   toJSON() {
-    return { ...this, icon: this.icon || undefined };
+    return {
+      ...this,
+      icon: this.icon || undefined,
+    };
   }
 }
 export class Roles {
@@ -50,11 +58,12 @@ export class Roles {
     return roles.some((id) => this.listed(server, id)) === this.allow;
   }
 }
-type Server = { id: string; name: string; icon: string };
-
-export class Picker {
-  labels = Labels.defaults();
-  fixed?: boolean;
+type Server = {
+  id: string;
+  name: string;
+  icon: string;
+};
+export class Picker extends ListPicker<Labels> {
   roles = new Roles();
   servers: Server[] = [];
   server?: string;
@@ -62,30 +71,9 @@ export class Picker {
   private asked = new Set<string>();
   choosing = "";
   finding = "";
-  loaded = false;
-  redraw = false;
-  constructor(public name = "roles") {}
-  static defaults() {
-    return new Picker();
-  }
-  static named(name: string) {
-    return new Picker(name);
-  }
-  withLabels(labels: Labels) {
-    this.labels = labels;
-    return this;
-  }
-  withFixed(allow: boolean) {
-    this.fixed = allow;
-    this.roles.allow = allow;
-    return this;
-  }
-  onlyAtFirst() {
-    this.roles.allow = true;
-    return this;
-  }
-  withName() {
-    return this.name;
+  constructor(options: PickerOptions<Labels> = {}) {
+    super("roles", new Labels(), options);
+    this.roles.allow = options.fixed ?? options.initialAllow ?? false;
   }
   covers(server: string, role: string) {
     return this.roles.covers(server, role);
@@ -94,16 +82,10 @@ export class Picker {
     return this.roles.coversAny(server, roles);
   }
   load(host: Host) {
-    if (this.loaded) return;
-    this.loaded = true;
-    const saved = getStored(host, this.name);
-    if (isRecord(saved)) {
-      if (typeof saved.allow === "boolean") this.roles.allow = saved.allow;
+    this.loadList(host, this.roles, (saved) => {
       if (Array.isArray(saved.roles)) this.roles.roles = saved.roles;
-    }
-    if (this.fixed != null) this.roles.allow = this.fixed;
+    });
   }
-
   refresh(host: Host) {
     const result = host.ask("servers.list", {}, this.name + ".servers");
     if (result) this.takeServers(result);
@@ -117,7 +99,13 @@ export class Picker {
   private askRoles(host: Host, server: string) {
     if (this.asked.has(server)) return;
     this.asked.add(server);
-    const result = host.ask("servers.details", { server }, this.name + ".roles." + server);
+    const result = host.ask(
+      "servers.details",
+      {
+        server,
+      },
+      this.name + ".roles." + server,
+    );
     if (result) this.takeRoles(server, result);
   }
   handleResults(tag: string, answer: Answer) {
@@ -133,7 +121,11 @@ export class Picker {
     this.servers = [];
     for (const item of data) {
       if (isRecord(item) && typeof item.id === "string" && typeof item.name === "string")
-        this.servers.push({ id: item.id, name: item.name, icon: icon(item.icon) });
+        this.servers.push({
+          id: item.id,
+          name: item.name,
+          icon: icon(item.icon),
+        });
     }
     this.servers.sort(byName);
     for (const server of this.servers) {
@@ -143,7 +135,10 @@ export class Picker {
   }
   private takeRoles(server: string, answer: Answer) {
     const data = value(answer);
-    const roles: { position: number; role: Role }[] = [];
+    const roles: {
+      position: number;
+      role: Role;
+    }[] = [];
     const server_name = this.servers.find((s) => s.id === server)?.name ?? "";
     if (isRecord(data) && Array.isArray(data.roles)) {
       for (const entry of data.roles) {
@@ -157,7 +152,10 @@ export class Picker {
           colour: typeof colour === "number" && colour > 0 && Number.isInteger(colour) ? colour : undefined,
           icon: icon(entry.icon),
         });
-        roles.push({ position: typeof position === "number" ? position : 0, role });
+        roles.push({
+          position: typeof position === "number" ? position : 0,
+          role,
+        });
       }
     }
     roles.sort((a, b) => b.position - a.position);
@@ -168,7 +166,10 @@ export class Picker {
   }
   private offered() {
     const search = this.finding.trim().toLowerCase();
-    const choices: { label: string; role: Role }[] = [];
+    const choices: {
+      label: string;
+      role: Role;
+    }[] = [];
     const counts = new Map<string, number>();
     for (const role of this.details.get(this.server ?? "") ?? []) {
       // Number duplicates before filtering, so the labels survive a selection.
@@ -176,14 +177,12 @@ export class Picker {
       counts.set(role.name, count);
       if (this.roles.listed(role.server, role.id) || !role.name.toLowerCase().includes(search)) continue;
       const label = count === 1 ? role.name : `${role.name} (${count})`;
-      choices.push({ label, role });
+      choices.push({
+        label,
+        role,
+      });
     }
     return choices;
-  }
-  takeRedraw() {
-    const pending = this.redraw;
-    this.redraw = false;
-    return pending;
   }
   rows(what: string) {
     const {
@@ -198,7 +197,7 @@ export class Picker {
       const sub = subLine(role.server_name || server?.name || "", role.colour);
       rows.push(
         ui.row([
-          ui.list_row(role.icon || server?.icon || "", role.name, sub, false, [
+          ui.listRow(role.icon || server?.icon || "", role.name, sub, false, [
             ui.ghost(`${name}.remove.${i}`, "Remove"),
           ]),
         ]),
@@ -212,7 +211,7 @@ export class Picker {
     if (this.server == null) options.unshift([CHOOSE, ""]);
     const selected = this.servers.find((s) => s.id === this.server)?.name || CHOOSE;
     rows.push(
-      ui.row([ui.setting(labels.server, "", ui.picker_with_icons(name + ".server", "", options, selected))]),
+      ui.row([ui.setting(labels.server, "", ui.pickerWithIcons(name + ".server", "", options, selected))]),
     );
     if (this.server == null) return rows;
     const rolesHere = this.details.get(this.server);
@@ -241,7 +240,6 @@ export class Picker {
       );
     return rows;
   }
-
   handleInput(host: Host, id: string, value: string) {
     if (!id.startsWith(this.name + ".")) return false;
     const action = id.slice(this.name.length + 1);

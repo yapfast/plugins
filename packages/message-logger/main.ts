@@ -1,3 +1,5 @@
+import { ensureOwn } from "../../kit/collections";
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import {
   register,
   type Answer,
@@ -13,52 +15,36 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   MAX,
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
   clamp,
   clone,
-  cmp,
+  compare,
   decimal,
-  div_euclid as floorDivide,
-  entry as dataEntry,
-  extend_from_slice as extendFromSlice,
-  failed,
-  filter as filterValue,
-  first as dataFirst,
-  format,
-  get as getField,
-  has as hasField,
+  appendBytes as extendFromSlice,
+  isFailure,
+  getField,
+  hasField,
   hydrate,
-  insert,
-  integer,
-  is_none_or as missingOrMatches,
-  is_some_and as matchesValue,
-  json_from_slice as jsonFromSlice,
-  json_to_string_pretty as jsonToStringPretty,
-  keys,
-  map as mapOptional,
-  parse as parseInteger,
-  reason as answerReason,
-  remove,
+  parseJsonBytes as jsonFromSlice,
+  parseInteger,
+  answerReason,
   restore,
-  retain,
-  rsplit_once as rsplitOnce,
-  sort_by_key as sortByKey,
-  split as splitText,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  to_string as stringify,
+  filterInPlace,
+  splitLast as rsplitOnce,
+  sortBy as sortByKey,
+  splitOnce,
+  stripPrefix,
   truncate,
+  setField,
 } from "../../kit/helpers";
 import { Config, MOST_KEPT, type Named } from "./config";
 import { Host, appNowMs, getStored, putStored, removeStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import { discord_id, room_parts, server_id } from "../../kit/text";
+import { discordId, roomParts, serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const SEEN = 3000;
 export const EDITED = 1000;
 export const LISTS = [
@@ -82,7 +68,6 @@ export function readable(text: string, names: Record<string, string>) {
     return original;
   });
 }
-
 export function plainWords(text: string) {
   return readable(text, Object.create(null));
 }
@@ -102,18 +87,18 @@ export function serverLabel(rooms: Json[], server: string) {
 
 /** One line of the text export. */
 export function line(entry: Entry) {
-  const files = entry.said.files.length === 0 ? "" : ` with files ${format(entry.said.files, "?")}`;
+  const files = entry.said.files.length === 0 ? "" : ` with files ${JSON.stringify(entry.said.files)}`;
   const kind = entry.kind;
   if (kind === "edited")
-    return `[${entry.when}] ${entry.said.name} in ${entry.said.room} edited: ${format(entry.said.body, "?")} -> ${format(entry.now, "?")}`;
-  return `[${entry.when}] ${entry.said.name} in ${entry.said.room} deleted: ${format(entry.said.body, "?")}${files}`;
+    return `[${entry.when}] ${entry.said.name} in ${entry.said.room} edited: ${JSON.stringify(entry.said.body)} -> ${JSON.stringify(entry.now)}`;
+  return `[${entry.when}] ${entry.said.name} in ${entry.said.room} deleted: ${JSON.stringify(entry.said.body)}${files}`;
 }
 
 /** Drops entries past `keep` and older than `minutes`, except the ones in `spare` (Preserve Current Channel's open conversation) from the latter. */
 export function trim(log: Entry[], keep: number, minutes: number, now: number, spare: string | undefined) {
   if (minutes > 0 && now > 0) {
     const oldest = Math.max(0, now - Math.trunc(minutes) * 60_000);
-    retain(log, (entry) => entry.when >= oldest || spare === entry.said.room);
+    filterInPlace(log, (entry) => entry.when >= oldest || spare === entry.said.room);
   }
   const over = Math.max(0, log.length - Math.max(keep, 1));
   log.splice(0, over);
@@ -123,20 +108,9 @@ export function trim(log: Entry[], keep: number, minutes: number, now: number, s
 export function whenText(ms: number) {
   const secs = Math.trunc(ms / 1000);
   const [days, rest] = [Math.trunc(secs / 86_400), secs % 86_400] as const;
-  const z = Math.trunc(days) + 719_468;
-  const era = floorDivide(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
-  return `${format(year, "04")}-${format(month, "02")}-${format(day, "02")} ${format(Math.trunc(rest / 3600), "02")}:${format(Math.trunc((rest % 3600) / 60), "02")}`;
+  const [year, month, day] = civilFromDays(days);
+  return `${String(year).padStart(4, "0")}-${twoDigits(month)}-${twoDigits(day)} ${twoDigits(Math.trunc(rest / 3600))}:${twoDigits(Math.trunc((rest % 3600) / 60))}`;
 }
-
 export const TABS = ["Deleted", "Edited", "Ghost Pinged"];
 
 /** Whether `entry` belongs on `tab`. */
@@ -170,10 +144,9 @@ export function logTree(log: Entry[], view: LogView) {
   let budget = 232;
   const panes = [];
   for (const tab of TABS) {
-    const order = Array.from(log.entries()).filter((nextItem) => {
-      const entry = nextItem[1];
-      return onTab(entry, tab) && matches(entry, view.filter);
-    });
+    const order = Array.from(log.entries()).filter(
+      ([, entry]) => onTab(entry, tab) && matches(entry, view.filter),
+    );
     if (view.newest) {
       order.reverse();
     }
@@ -181,19 +154,19 @@ export function logTree(log: Entry[], view: LogView) {
     const pane = [ui.row([ui.fill(ui.input("filter", "Filter Messages", view.filter)), sort])];
     budget = Math.max(0, budget - 2);
     if (log.length === 0) {
-      pane.push(ui.row([ui.empty_state("", "Empty eh", "")]));
+      pane.push(ui.row([ui.emptyState("", "Empty eh", "")]));
     } else if (order.length === 0) {
       const others = TABS.filter((other) => other !== tab);
       pane.push(
-        ui.row([ui.empty_state("", `No results in ${tab}.`, `Maybe try ${others[0]} or ${others[1]}`)]),
+        ui.row([ui.emptyState("", `No results in ${tab}.`, `Maybe try ${others[0]} or ${others[1]}`)]),
       );
     }
     let drawn = 0;
     for (const [index, entry] of order.slice(0, view.shown)) {
       const part = [];
-      const avatar = mapOptional(view.avatars[entry.said.author], asString) ?? "";
+      const avatar = view.avatars[entry.said.author] ?? "";
       const place = view.place(entry.said.room);
-      part.push(ui.row([ui.list_row(avatar, entry.said.name, whenText(entry.when), true, [])]));
+      part.push(ui.row([ui.listRow(avatar, entry.said.name, whenText(entry.when), true, [])]));
       part.push(ui.row([ui.text(plainWords(entry.said.body))]));
       if ((place?.length ?? 0) > 0) {
         const edited = !entry.ghost && entry.kind === "edited";
@@ -209,8 +182,8 @@ export function logTree(log: Entry[], view: LogView) {
         part.push(
           ui.row([
             key != null
-              ? ui.list_row("", name, "", false, [ui.ghost(`save.${index}.${number}`, "Save")])
-              : ui.list_row("", name, "Not kept", false, []),
+              ? ui.listRow("", name, "", false, [ui.ghost(`save.${index}.${number}`, "Save")])
+              : ui.listRow("", name, "Not kept", false, []),
           ]),
         );
       }
@@ -240,14 +213,13 @@ export function logTree(log: Entry[], view: LogView) {
   );
   const visible = log.filter((entry) => matches(entry, view.filter)).length;
   rows.push(
-    ui.end_buttons([
+    ui.endButtons([
       ui.enabled(ui.danger("clear.visible", "Clear visible logs"), visible > 0),
       ui.danger("clear.all", "Clear all logs"),
     ]),
   );
   return ui.tree(rows);
 }
-
 export class Said {
   toJSON() {
     const result: Partial<this> = {
@@ -291,13 +263,11 @@ export class Said {
     });
   }
 }
-
 export interface Gone {
   id: string;
   room: string;
   cleared: boolean;
 }
-
 export class Entry {
   toJSON() {
     const result: Partial<this> = {
@@ -320,7 +290,6 @@ export class Entry {
   /** A deleted message that mentioned you: a ghost ping. */
   ghost = false;
 }
-
 export class LogView {
   filter = "";
   newest = false;
@@ -328,7 +297,6 @@ export class LogView {
   avatars: Record<string, string> = Object.create(null);
   place!: (room: string) => string;
 }
-
 const host = new Host();
 let currentConfig: Config | undefined;
 
@@ -363,8 +331,11 @@ const choosing: Record<string, string> = Object.create(null);
 
 /** Each list's candidates, label to entry, as last drawn. */
 
-type Choice = { id: string; name: string; icon: string };
-
+type Choice = {
+  id: string;
+  name: string;
+  icon: string;
+};
 type Candidate = [string, Choice];
 let currentCandidates: Record<string, Candidate[]> = Object.create(null);
 
@@ -386,7 +357,6 @@ let blocked: string[] = [];
 
 /** An Import logs file being read: its body and the bytes so far. */
 let currentReading: [number, number[]] | undefined = undefined;
-
 function withConfig(): Config {
   if (currentConfig == null) {
     const config: Config = restore(new Config(), getStored(host, "config"));
@@ -397,17 +367,15 @@ function withConfig(): Config {
   }
   return currentConfig;
 }
-
 function change(edit: (config: Config) => void) {
   const config = withConfig();
   edit(config);
   putStored(host, "config", config);
   currentConfig = config;
 }
-
 function ignored(said: Said, own: boolean) {
   const config = withConfig();
-  const [server, channel] = room_parts(said.room) ?? ["", said.room];
+  const [server, channel] = roomParts(said.room) ?? ["", said.room];
   const wanted =
     config.scope.wanted(said.room, said.author) ||
     // Enhanced's Always Log Current Channel: the open conversation is
@@ -443,7 +411,6 @@ function selected() {
     return;
   }
 }
-
 function isNsfw(room: string) {
   const known = currentNsfw[room];
   if (known != null) return known;
@@ -458,7 +425,6 @@ function isNsfw(room: string) {
   currentNsfw[room] = nsfw;
   return nsfw;
 }
-
 function remember(id: string, said: Said) {
   if (said.author.length !== 0 && said.name.length !== 0) {
     currentNames[said.author] = said.name;
@@ -466,7 +432,7 @@ function remember(id: string, said: Said) {
   if (said.author.length !== 0 && said.avatar.startsWith("https://")) {
     avatars[said.author] = said.avatar;
   }
-  if (insert(seen, id, said) == null) {
+  if (setField(seen, id, said) == null) {
     currentOrder.push(id);
     while (currentOrder.length > SEEN) {
       const old = currentOrder.shift();
@@ -476,7 +442,6 @@ function remember(id: string, said: Said) {
     }
   }
 }
-
 function withLog(entry: Entry) {
   const config = withConfig();
   if (!config.save) return;
@@ -525,7 +490,7 @@ function keepFiles(message: string, said: Said) {
     }
     const file = answer.ok;
     const bytes = asUnsigned(getField(file, "bytes")) ?? MAX;
-    if (bytes > integer(config.file_kb) * 1024 || asString(getField(file, "bytes_base64")) == null) {
+    if (bytes > Math.trunc(config.file_kb) * 1024 || asString(getField(file, "bytes_base64")) == null) {
       kept.push(undefined);
       continue;
     }
@@ -537,7 +502,7 @@ function keepFiles(message: string, said: Said) {
     index.push([key, bytes]);
     kept.push(key);
   }
-  const total = integer(config.files_total_kb) * 1024;
+  const total = Math.trunc(config.files_total_kb) * 1024;
   let storedBytes = index.reduce((sum, [, bytes]) => sum + bytes, 0);
   while (storedBytes > total && index.length) {
     const [old, bytes] = index[0];
@@ -548,7 +513,6 @@ function keepFiles(message: string, said: Said) {
   putStored(host, "files", index);
   return kept;
 }
-
 function getVersions(message: string): string[] {
   const edits = getStored(host, "edits") ?? Object.create(null);
   return clone(getField(edits, message)) ?? [];
@@ -568,22 +532,11 @@ function applyLook() {
 
 /** Where a logged message was, as MessageLoggerEnhanced's "Show Where Message Is From": its channel and server, or that it was a DM. */
 function placeOf(room: string) {
-  const parts = room_parts(room);
+  const parts = roomParts(room);
   if (parts == null) return "";
   const server = parts[0];
   if (server === "@me") return "DM";
-  const channel = mapOptional(
-    andThen(currentCandidates["channels"], (all) =>
-      all.find((item) => {
-        const entry = item[1];
-        return entry.id === room;
-      }),
-    ),
-    (item) => {
-      const label = item[0];
-      return label;
-    },
-  );
+  const channel = currentCandidates["channels"]?.find(([, entry]) => entry.id === room)?.[0];
   const serverName = serverNames[server];
   const nextEntry = [channel, serverName] as const;
   if (nextEntry[0] != null && nextEntry[1] != null) {
@@ -597,7 +550,6 @@ function placeOf(room: string) {
     return nextServer;
   } else if (nextEntry[0] == null && nextEntry[1] == null) return "";
 }
-
 function openLog(search: string) {
   currentFilter = search;
   currentShown = pageSize();
@@ -606,13 +558,12 @@ function openLog(search: string) {
 
 /** Enhanced's Messages To Display At Once In Logs: what a tab shows first and Load more adds (the window's tree cap cuts it shorter). */
 function pageSize() {
-  return clamp(integer(withConfig().page_size), 1, 1000);
+  return clamp(Math.trunc(withConfig().page_size), 1, 1000);
 }
-
 function drawLog() {
   const log: Entry[] = getStored(host, "log") ?? [];
-  const newest = missingOrMatches(currentConfig, (config) => config.newest_first);
-  const whereFrom = matchesValue(currentConfig, (config) => config.where_from);
+  const newest = currentConfig == null || currentConfig.newest_first;
+  const whereFrom = currentConfig?.where_from ?? false;
   const place = (room: string) => {
     if (whereFrom) return placeOf(room);
     return "";
@@ -643,7 +594,7 @@ function confirmClear(what: string) {
     ui.tree([
       ui.row([ui.title("Clear logs")]),
       ui.row([ui.text(plainWords(body))]),
-      ui.dialog_buttons(["clear.cancel", "Cancel"], ["clear.confirm", "Clear"], "danger"),
+      ui.dialogButtons(["clear.cancel", "Cancel"], ["clear.confirm", "Clear"], "danger"),
     ]),
   );
 }
@@ -653,7 +604,7 @@ function clearConfirmed() {
   const what = confirming;
   confirming = undefined;
   if (what == null) return;
-  const selectedWhat = asString(what);
+  const selectedWhat = what;
   if (selectedWhat === "visible") {
     const filter = currentFilter;
     forget(
@@ -666,15 +617,13 @@ function clearConfirmed() {
     drawLog();
   } else {
     clearAll();
-    ui.clear_slot("dialog");
+    ui.clearSlot("dialog");
     ui.toast("Cleared Logs");
   }
 }
-
 function withGone(): Gone[] {
   return (currentGone ??= getStored(host, "gone") ?? []);
 }
-
 function noteGone(id: string, room: string) {
   const gone = withGone();
   if (gone.some((g) => g.id === id)) return;
@@ -688,7 +637,6 @@ function noteGone(id: string, room: string) {
   const all = clone(gone);
   putStored(host, "gone", all);
 }
-
 function forget(drop: (entry: Entry) => boolean, hide: (gone: Gone) => boolean) {
   const log: Entry[] = getStored(host, "log") ?? [];
   const removed: Entry[] = [],
@@ -700,14 +648,11 @@ function forget(drop: (entry: Entry) => boolean, hide: (gone: Gone) => boolean) 
     const edits = getStored(host, "edits") ?? Object.create(null);
     const files = getStored(host, "files") ?? [];
     for (const item of removed) {
-      remove(edits, item.message);
+      delete edits[item.message];
       for (const key of item.kept ?? []) {
         if (key == null) continue;
         removeStored(host, key);
-        retain(files, (fileEntry) => {
-          const name = fileEntry[0];
-          return name !== key;
-        });
+        filterInPlace(files, ([name]) => name !== key);
       }
     }
     putStored(host, "edits", edits);
@@ -755,7 +700,7 @@ function clearMessage(message: string) {
   );
   if (touched === 0 && hadEdits) {
     const edits = getStored(host, "edits") ?? Object.create(null);
-    remove(edits, message);
+    delete edits[message];
     putStored(host, "edits", edits);
   }
   redecorate();
@@ -772,7 +717,6 @@ function clearRoom(room: string) {
   );
   ui.toast(`Cleared the message log: ${touched} message${touched === 1 ? "" : "s"}`);
 }
-
 function clearAll() {
   forget(
     (item: unknown) => true,
@@ -781,12 +725,11 @@ function clearAll() {
   removeStored(host, "log");
   removeStored(host, "edits");
 }
-
 function exportLogs() {
   const log: Entry[] = getStored(host, "log") ?? [];
-  const jsonWanted = matchesValue(currentConfig, (config) => config.export === "json");
+  const jsonWanted = currentConfig != null && currentConfig.export === "json";
   const [name, text] = jsonWanted
-    ? ["message-log.json", jsonToStringPretty(log) ?? ""]
+    ? ["message-log.json", JSON.stringify(log, null, 2) ?? ""]
     : ["message-log.txt", log.map(line).join("\n")];
   post("files.save", {
     name,
@@ -797,9 +740,9 @@ function exportLogs() {
 /** Adds `entry` to a list, or takes it away. */
 function scopeEdit(list: string, entry: Named, add: boolean) {
   change((config) => {
-    const items = config.scope.listMut(list);
+    const items = config.scope.editableList(list);
     if (items != null) {
-      retain(items, (item) => item.id !== entry.id);
+      filterInPlace(items, (item) => item.id !== entry.id);
       if (add) {
         items.push(entry);
       }
@@ -821,7 +764,7 @@ function menuScope(action: string, target: string): void {
   } else {
     toggled = undefined;
   }
-  const nextTarget = action.endsWith("server") ? server_id(target) : target;
+  const nextTarget = action.endsWith("server") ? serverId(target) : target;
   const nextEntry = toggled;
   if (nextEntry != null) {
     const [list, kind] = nextEntry;
@@ -878,7 +821,6 @@ function menuScope(action: string, target: string): void {
   ui.toast(logIt ? `Logging ${name} from now on` : `Left ${name} out of the log`);
   drawPage();
 }
-
 function nameOf(list: string, id: string) {
   if (list === "people") {
     {
@@ -919,7 +861,6 @@ function nameOf(list: string, id: string) {
     }
   }
 }
-
 function withRooms() {
   const reply = host.ask(
     "rooms.list",
@@ -967,12 +908,7 @@ function refreshCandidates() {
       if (selectedServer != null) {
         const server = selectedServer;
         const icon = serverIcons[server] ?? "";
-        if (
-          !servers.some((nextItem) => {
-            const entry = nextItem[1];
-            return entry.id === server;
-          })
-        ) {
+        if (!servers.some(([, entry]) => entry.id === server)) {
           const label = serverNames[server] ?? serverLabel(rooms, server);
           servers.push([
             label,
@@ -1003,7 +939,7 @@ function refreshCandidates() {
       icon: avatars[id] ?? "",
     },
   ]);
-  people.sort((a, b) => cmp(a[0].toLowerCase(), b[0].toLowerCase()));
+  people.sort((a, b) => compare(a[0].toLowerCase(), b[0].toLowerCase()));
   for (const list of [servers, channels, dms, people]) {
     truncate(list, 64);
   }
@@ -1027,7 +963,8 @@ function serversAnswered(answer: Answer) {
     if (entry[0] != null && entry[1] != null) {
       const [id, name] = entry;
       serverNames[id] = name;
-      const iconUrl = filterValue(asString(server?.icon), (icon) => icon.startsWith("https://"));
+      const matchedIcon = asString(server?.icon);
+      const iconUrl = matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined;
       if (iconUrl != null) {
         const icon = iconUrl;
         serverIcons[id] = icon;
@@ -1054,7 +991,7 @@ function blockedAnswered(answer: Answer) {
       people
         .map((person) => asString(getField(person, "id")))
         .filter((value) => value != null)
-        .map((id) => discord_id(id) ?? id),
+        .map((id) => discordId(id) ?? id),
     ),
   ];
 }
@@ -1077,7 +1014,8 @@ function importReply(tag: string, answer: Answer) {
   }
   if (!nextEntry || typeof nextEntry !== "object" || Array.isArray(nextEntry)) return;
   if (tag === "import.opened") {
-    const match = filterValue(asUnsigned(nextEntry?.body), (item) => nextEntry?.opened === true);
+    const rawBody = asUnsigned(nextEntry?.body);
+    const match = rawBody != null && nextEntry?.opened === true ? rawBody : undefined;
     if (match == null) return;
     const body = match;
     currentReading = [body, []];
@@ -1087,7 +1025,8 @@ function importReply(tag: string, answer: Answer) {
   currentReading = undefined;
   if (pendingRead == null) return;
   const [body, bytes] = pendingRead;
-  const piece = andThen(asString(nextEntry?.data_base64), base64Decode) ?? "";
+  const data_base64 = asString(nextEntry?.data_base64);
+  const piece = (data_base64 == null ? undefined : base64Decode(data_base64)) ?? [];
   extendFromSlice(bytes, piece);
   if (nextEntry?.eof !== true && (piece?.length ?? 0) > 0) {
     currentReading = [body, bytes];
@@ -1097,7 +1036,8 @@ function importReply(tag: string, answer: Answer) {
     body,
   });
   const found = jsonFromSlice(bytes);
-  if (failed(found)) return ui.toast("Couldn't import the logs: the file isn't a JSON log Export logs wrote");
+  if (isFailure(found))
+    return ui.toast("Couldn't import the logs: the file isn't a JSON log Export logs wrote");
   const log: Entry[] = getStored(host, "log") ?? [];
   const before = log.length;
   for (const item of found) {
@@ -1118,7 +1058,6 @@ function importReply(tag: string, answer: Answer) {
   trimAndPut(log);
   ui.toast(`Imported ${added} logs`);
 }
-
 function readMore() {
   const reading = currentReading;
   if (reading == null) return;
@@ -1139,16 +1078,12 @@ function iconOf(list: string, entry: Named) {
   if (entry.icon) return entry.icon;
   if (list === "servers") return serverIcons[entry.id] ?? "";
   if (list === "people") return avatars[entry.id] ?? "";
-  if (list === "channels")
-    return (
-      andThen(room_parts(entry.id), (item) => {
-        const server = item[0];
-        return serverIcons[server];
-      }) ?? ""
-    );
+  if (list === "channels") {
+    const server = roomParts(entry.id)?.[0];
+    return server == null ? "" : (serverIcons[server] ?? "");
+  }
   return "";
 }
-
 function drawPage() {
   refreshCandidates();
   const config = withConfig();
@@ -1156,7 +1091,7 @@ function drawPage() {
     kind: "number" as const,
     id,
     text: "",
-    value: stringify(value),
+    value: String(value),
     min,
     max,
     step,
@@ -1166,7 +1101,7 @@ function drawPage() {
   const style = config.look.red_ground && !config.look.red_text ? "Red overlay" : "Red text";
   const edits = ["Inline", "A line under it", "A card", "Only in the menu"];
   let editsShown;
-  const showEdits = asString(config.show_edits);
+  const showEdits = config.show_edits;
   if (showEdits === "inline") {
     editsShown = edits[0];
   } else if (showEdits === "card") {
@@ -1273,7 +1208,7 @@ function drawPage() {
   let unpicked = false;
   for (const [list, title] of LISTS) {
     const entries = config.scope.list(list);
-    const offered = matchesValue(currentCandidates[list], (all) => (all?.length ?? 0) > 0);
+    const offered = currentCandidates[list] != null && (currentCandidates[list]?.length ?? 0) > 0;
     if (!entries?.length && !offered) {
       unpicked = true;
       continue;
@@ -1285,22 +1220,21 @@ function drawPage() {
       const icon = iconOf(list, entry);
       rows.push(
         ui.row([
-          ui.list_row(icon, entry.name, "", list !== "servers" && list !== "channels", [
+          ui.listRow(icon, entry.name, "", list !== "servers" && list !== "channels", [
             ui.ghost(`remove.${list}.${index}`, "Remove"),
           ]),
         ]),
       );
     }
-    const options =
-      mapOptional(currentCandidates[list], (all) => all.map(([label, entry]) => [label, entry.icon])) ?? [];
+    const options = currentCandidates[list]?.map(([label, entry]) => [label, entry.icon]) ?? [];
     if (!options?.length) {
       rows.push(ui.row([ui.muted("Nothing more to add.")]));
     } else {
       const chosen = choosing[list] ?? options[0][0];
       rows.push(
         ui.row([
-          ui.setting_with("", "", [
-            ui.picker_with_icons(`pick.${list}`, "", options, chosen),
+          ui.settingWith("", "", [
+            ui.pickerWithIcons(`pick.${list}`, "", options, chosen),
             ui.small(ui.secondary(`add.${list}`, "Add")),
           ]),
         ]),
@@ -1310,7 +1244,7 @@ function drawPage() {
   if (unpicked) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "inbox",
           "Nothing to pick yet",
           "Servers and channels show up here once they load, and people once they write while Message Logger runs. Or right-click one.",
@@ -1433,16 +1367,15 @@ function drawPage() {
     ]),
   );
   rows.push(
-    ui.end_buttons([
+    ui.endButtons([
       ui.secondary("export", "Export logs"),
       ui.secondary("import", "Import logs"),
       ui.secondary("clear", "Clear logs"),
       ui.primary("open", "Open logs"),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function pageInput(id: string, value: string): void {
   const radios: [string, string[]][] = [
     ["show_edits", ["Inline", "A line under it", "A card", "Only in the menu"]],
@@ -1456,9 +1389,9 @@ function pageInput(id: string, value: string): void {
     const choice = position == null ? undefined : choices?.[position];
     if (choice != null) return pageInput(name, choice);
   }
-
   const on = value === "true";
-  const number = mapOptional(decimal(value.trim()), (n) => Math.trunc(Math.max(Math.round(n), 0.0)));
+  const matchedValue3 = decimal(value.trim());
+  const number = matchedValue3 == null ? undefined : Math.trunc(Math.max(Math.round(matchedValue3), 0.0));
   if (id === "deletes") {
     change((c) => (c.deletes = on));
   } else if (id === "edits") {
@@ -1601,16 +1534,8 @@ function pageInput(id: string, value: string): void {
       if (list != null) {
         const candidates = currentCandidates[list];
         if (candidates == null) return;
-        const label =
-          choosing[list] ??
-          mapOptional(dataFirst(candidates), (item) => {
-            const label = item[0];
-            return label;
-          });
-        const match = candidates.find((item) => {
-          const l = item[0];
-          return l === label;
-        });
+        const label = choosing[list] ?? candidates?.[0]?.[0];
+        const match = candidates.find(([l]) => l === label);
         if (match != null) {
           const entry = match[1];
           scopeEdit(list, entry, true);
@@ -1624,10 +1549,10 @@ function pageInput(id: string, value: string): void {
           const parsedIndex = parseInteger(index);
           if (parsedIndex == null) return;
           change((c) => {
-            const items = c.scope.listMut(list);
+            const items = c.scope.editableList(list);
             if (items != null) {
               if (parsedIndex < items.length) {
-                remove(items, parsedIndex);
+                items.splice(parsedIndex, 1);
               }
             }
           });
@@ -1639,7 +1564,6 @@ function pageInput(id: string, value: string): void {
   }
   drawPage();
 }
-
 function decorate(request: DecorateRequest) {
   if (withGone().some((g) => g.cleared && g.id === request.message))
     return {
@@ -1670,29 +1594,28 @@ function decorate(request: DecorateRequest) {
     .slice(0, Math.trunc(Math.max(config.max_edits, 1)));
   const last = shown[0];
   if (last == null) return;
-  const showEdits = asString(config.show_edits);
+  const showEdits = config.show_edits;
   if (showEdits === "card") {
     const rows = [
       ui.row([ui.caption("Earlier versions")]),
       ...shown.map((body) => ui.row([ui.text(plainWords(body))])),
     ];
-    return Decoration.card(ui.tree(rows)).intoAnswer();
+    return Decoration.card(ui.tree(rows)).toAnswer();
   } else if (showEdits === "inline") {
     const chain = shown
       .slice()
       .reverse()
       .map((body) => `${plainWords(body)} (edited)`);
-    return Decoration.annotation(chain.join("\n"), "muted").intoAnswer();
+    return Decoration.annotation(chain.join("\n"), "muted").toAnswer();
   } else {
-    return Decoration.annotation(`Before the edit: ${plainWords(last)}`, "muted").intoAnswer();
+    return Decoration.annotation(`Before the edit: ${plainWords(last)}`, "muted").toAnswer();
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
   for (const [tag, answer] of answers.replies) {
-    const selectedTag = asString(tag);
+    const selectedTag = tag;
     if (selectedTag === "servers") {
       redraw = serversAnswered(answer) || redraw;
     } else if (selectedTag === "blocked") {
@@ -1705,7 +1628,6 @@ function handleResults(ctx: Batch) {
     drawPage();
   }
 }
-
 function handleEvent(event: Event) {
   const { own } = event;
   if (event.kind === "server_join" && "server" in event.payload)
@@ -1736,11 +1658,11 @@ function handleEvent(event: Event) {
       ui.toast(`${before.name} edited: ${ui.clip(readable(message.body, currentNames), 120)}`);
     }
     const edits = getStored(host, "edits") ?? Object.create(null);
-    dataEntry(edits, message.id).orDefault().push(before.body);
+    ensureOwn(edits, message.id, (): string[] => []).push(before.body);
     while (Object.keys(edits).length > EDITED) {
-      const first = keys(edits).next();
+      const first = Object.keys(edits)[0];
       if (first != null) {
-        remove(edits, first);
+        delete edits[first];
       }
     }
     putStored(host, "edits", edits);
@@ -1791,7 +1713,6 @@ function handleEvent(event: Event) {
     );
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
@@ -1826,7 +1747,6 @@ register({
     for (const event of batch.events) handleEvent(event);
   },
 });
-
 function handleInput(input: Input) {
   if (input.kind === "dismissed" && input.slot === "dialog") {
     confirming = undefined;
@@ -1908,7 +1828,7 @@ function handleInput(input: Input) {
       const fromPage = confirming === "page";
       confirming = undefined;
       if (fromPage) {
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
       } else {
         drawLog();
       }
@@ -1917,11 +1837,12 @@ function handleInput(input: Input) {
     const rest = stripPrefix(id, "save.");
     if (rest != null) {
       const log: Entry[] = getStored(host, "log") ?? [];
-      const parts = splitText(rest, ".");
-      const nextEntry = [parseInteger(parts.next() ?? ""), parseInteger(parts.next() ?? "")] as const;
+      const parts = rest.split(".");
+      const nextEntry = [parseInteger(parts[0] ?? ""), parseInteger(parts[1] ?? "")] as const;
       if (!(nextEntry[0] != null && nextEntry[1] != null)) return;
       const [index, number] = nextEntry;
-      const key = clone(andThen(getField(log, index), (entry) => getField(entry.kept, number)));
+      const rawIndex = log[index];
+      const key = clone(rawIndex == null ? undefined : getField(rawIndex.kept, number));
       if (key == null) return;
       const file = getStored(host, key);
       if (file != null) {

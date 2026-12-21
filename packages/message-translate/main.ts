@@ -1,3 +1,4 @@
+import { inRange } from "../../kit/collections";
 import {
   register,
   type Answer as SdkAnswer,
@@ -10,46 +11,37 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_f64 as asNumber,
-  as_str as asString,
-  chars as dataChars,
+  readJson,
+  asArray,
+  asNumber,
+  asString,
   clamp,
   clone,
-  contains,
   dedup,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  failed,
+  isFailure,
   find as findItem,
-  get as getField,
-  has as hasField,
-  http_HttpRequest_post as httpPost,
+  getField,
+  hasField,
+  httpPost,
   hydrate,
-  insert,
-  integer,
+  integerValue,
   isMessage,
-  is_alphabetic as isAlphabetic,
-  is_alphanumeric as isAlphanumeric,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_digit as isAsciiDigit,
-  is_ascii_hexdigit as isAsciiHexdigit,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  json,
-  len_utf8 as utf8Length,
-  map as mapOptional,
-  next_back as nextBack,
-  ok as success,
-  range,
-  remove,
-  retain,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  to_string as stringify,
-  trim_end_matches as trimEndMatches,
-  trim_matches as trimMatches,
+  isAlphabetic,
+  isAlphanumeric,
+  isAsciiAlphanumeric,
+  isAsciiDigit,
+  isHexDigit as isAsciiHexdigit,
+  isWhitespace,
+  filterInPlace,
+  splitOnce,
+  stripPrefix,
+  stringify,
+  trimEndMatches,
+  trimMatches,
   truncate,
+  setField,
+  removeValue,
+  addUnique,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import {
@@ -63,11 +55,10 @@ import {
 } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import { LANGUAGES, code as languagesCode, name as languagesName } from "./languages";
-import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
-import { Labels as ScopeLabels, Named, Picker as ScopePicker } from "../../kit/scope";
-import { discord_id, person_id, room_parts, url_encode } from "../../kit/text";
+import { Picker as PeoplePicker } from "../../kit/people";
+import { Named, Picker as ScopePicker } from "../../kit/scope";
+import { discordId, personId, roomParts, urlEncode } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KEPT = 1000;
 export const PAUSE_MS = 60_000;
 export const DEEPL_WEB_GAP_MS = 1500;
@@ -173,9 +164,8 @@ export const SLANG = [
   "bruh",
 ];
 export const MARK = "ZZZATMK";
-
 export function isCjk(c: string) {
-  const codePoint = integer(c);
+  const codePoint = integerValue(c);
   return (
     (codePoint >= 0x3040 && codePoint <= 0x30ff) ||
     (codePoint >= 0x3400 && codePoint <= 0x4dbf) ||
@@ -238,28 +228,28 @@ export function noiseSpans(text: string) {
   let at = 0;
   while (at < text.length) {
     const rest = text.slice(at);
-    const fenced = (open: string) =>
-      mapOptional(
-        andThen(stripPrefix(rest, open), (after) => findItem(after, open)),
-        (end) => open.length * 2 + end,
-      );
+    const fenced = (open: string) => {
+      const matchedAfter = stripPrefix(rest, open);
+      const matchedEnd = matchedAfter == null ? undefined : findItem(matchedAfter, open);
+      return matchedEnd == null ? undefined : open.length * 2 + matchedEnd;
+    };
     const len = fenced("```") ?? fenced("||") ?? fenced("`");
     if (len != null) {
       spans.push([at, at + len]);
       at += len;
       continue;
     }
-    const c = dataChars(rest).next() ?? " ";
-    const startsWord = at === 0 || matchesValue(nextBack(dataChars(text.slice(0, at))), isWhitespace);
+    const c = Array.from(rest)[0] ?? " ";
+    const startsWord = at === 0 || isWhitespace(Array.from(text.slice(0, at)).at(-1) ?? "");
     if (startsWord && !isWhitespace(c)) {
       const end = findItem(rest, isWhitespace) ?? rest.length;
       if (isNoiseWord(rest.slice(0, end))) {
         spans.push([at, at + end]);
       }
-      at += Math.max(end, utf8Length(c));
+      at += Math.max(end, c.length);
       continue;
     }
-    at += utf8Length(c);
+    at += c.length;
   }
   return spans;
 }
@@ -324,11 +314,7 @@ export function junk(text: string) {
   const parts = splitOnce(lower, "d");
   if (parts != null) {
     const [count, rest] = parts;
-    if (
-      (count?.length ?? 0) > 0 &&
-      [...count].every((c) => isAsciiDigit(c)) &&
-      matchesValue(dataChars(rest).next(), (c) => isAsciiDigit(c))
-    )
+    if ((count?.length ?? 0) > 0 && [...count].every((c) => isAsciiDigit(c)) && isAsciiDigit(rest[0]))
       return true;
   }
   return words.length >= 3 && words.every((w) => w === words[0]);
@@ -345,11 +331,11 @@ export function sameWords(raw: string, translated: string) {
   if (rawWords.length === 0) return false;
   const [rawLower, transLower] = [raw.toLowerCase(), translated.toLowerCase()] as const;
   const inTrans = (w: string) => {
-    if ([...w].length >= 3) return transLower.includes(asString(w));
+    if ([...w].length >= 3) return transLower.includes(w);
     return transWords.includes(w);
   };
   const inRaw = (w: string) => {
-    if ([...w].length >= 3) return rawLower.includes(asString(w));
+    if ([...w].length >= 3) return rawLower.includes(w);
     return rawWords.includes(w);
   };
   if (rawWords.every(inTrans) || transWords.every(inRaw)) return true;
@@ -358,8 +344,8 @@ export function sameWords(raw: string, translated: string) {
     removed.length !== 0 &&
     removed.every(
       (w) =>
-        SLANG.includes(asString(w)) ||
-        (contains(range(2, 6 + 1), [...w].length) && [...w].every((c) => "bcdfghjklmnpqrstvwxz".includes(c))),
+        SLANG.includes(w) ||
+        (inRange([...w].length, 2, 6 + 1) && [...w].every((c) => "bcdfghjklmnpqrstvwxz".includes(c))),
     )
   );
 }
@@ -367,10 +353,10 @@ export function sameWords(raw: string, translated: string) {
 /** Google's `translate_a/single`, as Equicord asks it, with the text in the body so a long message fits. */
 export function google(text: string, to: string) {
   return httpPost(
-    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${url_encode(to)}&dt=t&dj=1`,
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${urlEncode(to)}&dt=t&dj=1`,
   )
     .withHeader("Content-Type", "application/x-www-form-urlencoded")
-    .withBody(`q=${url_encode(text)}`);
+    .withBody(`q=${urlEncode(text)}`);
 }
 
 /** DeepL's keyless service, as DeepTranslate asks it (the one the DeepL phone app uses). */
@@ -401,11 +387,10 @@ export function deeplApi(text: string, to: string, key: string) {
   return httpPost(`https://${host}/v2/translate`)
     .withHeader("Authorization", `DeepL-Auth-Key ${key.trim()}`)
     .withHeader("Content-Type", "application/x-www-form-urlencoded")
-    .withBody(`text=${url_encode(text)}&target_lang=${url_encode(to.toUpperCase())}`);
+    .withBody(`text=${urlEncode(text)}&target_lang=${urlEncode(to.toUpperCase())}`);
 }
-
 export function readAnswer(body: string) {
-  const value = success(json(body));
+  const value = readJson(body);
   if (value == null) return;
   const selectedSentences = asArray(value?.sentences);
   if (selectedSentences != null) {
@@ -437,9 +422,8 @@ export function listed(list: string[], from: string) {
     return nextCode === nextFrom || (!nextCode.includes("-") && nextFrom.split("-")[0] === nextCode);
   });
 }
-
 export function remember<T>(map: Record<string, T>, order: string[], id: string, value: T) {
-  if (insert(map, id, value) == null) {
+  if (setField(map, id, value) == null) {
     order.push(id);
     while (order.length > KEPT) {
       const old = order.shift();
@@ -457,26 +441,15 @@ export function options(find: string, current: string) {
     ([code, name]) =>
       nextFind.length === 0 || name.toLowerCase().includes(nextFind) || code.toLowerCase() === nextFind,
   ).map(([code, name]) => [code, name]);
-  if (
-    current.length !== 0 &&
-    !shown.some((item) => {
-      const code = item[0];
-      return eqIgnoreAsciiCase(code, current);
-    })
-  ) {
+  if (current.length !== 0 && !shown.some(([code]) => code.toLowerCase() === current.toLowerCase())) {
     shown.unshift([current, languagesName(current)]);
   }
   truncate(shown, SHOWN);
   return shown;
 }
-
 export function codeOf(name: string) {
-  return LANGUAGES.find((item) => {
-    const known = item[1];
-    return known === name;
-  })?.[0];
+  return LANGUAGES.find(([, known]) => known === name)?.[0];
 }
-
 export interface Answer {
   text: string;
 
@@ -486,13 +459,11 @@ export interface Answer {
   /** Google's confidence, 0 to 1; none from DeepL. */
   confidence: number | undefined;
 }
-
 export interface Kept {
   original: string;
   translated: string;
   from: string;
 }
-
 export interface Job {
   id: string;
   text: string;
@@ -500,10 +471,9 @@ export interface Job {
   /** Asked for from the menu: shown whatever the filters say. */
   forced: boolean;
 }
-
 const currentHost = new Host();
-let places = ScopePicker.defaults();
-let people = PeoplePicker.defaults();
+let places = new ScopePicker();
+let people = new PeoplePicker();
 let currentRoom = "";
 
 /** Translations by message, oldest first in `order`. */
@@ -534,23 +504,19 @@ const probing: string[] = [];
 let currentFind = "";
 let problem = "";
 let excluded: string[] | undefined = undefined;
-
 function getTarget() {
   return languagesCode(currentHost.string("target_language").trim()).toLowerCase();
 }
-
 function withExcluded(): string[] {
   if (excluded == null) {
     excluded = getStored(currentHost, "excluded") ?? ["en"];
   }
   return clone(excluded) ?? [];
 }
-
 function setExcluded(list: string[]) {
   putStored(currentHost, "excluded", list);
   excluded = list;
 }
-
 function forgetAll() {
   currentKept = Object.create(null);
   currentOrder = [];
@@ -560,18 +526,13 @@ function forgetAll() {
 
 /** Re-evaluate visible messages under the new filters. Menu requests are independent of automatic translation, even in a private chat. */
 function resetAutomatic() {
-  retain(queue, (job) => {
+  filterInPlace(queue, (job) => {
     if (!job.forced) {
-      remove(pending, job.id);
+      removeValue(pending, job.id);
     }
     return job.forced;
   });
-  if (
-    matchesValue(currentOut, (item) => {
-      const job = item[0];
-      return !job.forced;
-    })
-  ) {
+  if (currentOut != null && !currentOut[0].forced) {
     discardReply = true;
   }
   left = Object.create(null);
@@ -584,23 +545,22 @@ function noteBot(message: MessageView) {
   const bot = !!(message.author.bot || message.webhook);
   const id = message.author.id;
   if ((id?.length ?? 0) > 0) {
-    remove(probing, id);
+    removeValue(probing, id);
     bots[id] = bot;
   }
 }
-
 function eligible(request: DecorateRequest) {
   const text = request.body.trim();
   if (!currentHost.boolean("automatic") || text.length === 0) return false;
   if (
-    matchesValue(left[request.message], (words) => words === request.body) ||
+    (left[request.message] != null && left[request.message] === request.body) ||
     pending.includes(request.message)
   )
     return false;
   if (request.own && currentHost.boolean("skip_own")) return false;
-  const author = person_id(request.author);
+  const author = personId(request.author);
   if (!people.covers(author) || !places.scope.covers(request.room)) return false;
-  const parts = room_parts(request.room);
+  const parts = roomParts(request.room);
   if (parts == null) return false;
   const server = parts[0];
   if (server === "@me" && !currentHost.boolean("include_private")) return false;
@@ -610,7 +570,7 @@ function eligible(request: DecorateRequest) {
     const isBot = bots[author];
     if (isBot != null && isBot === true) return false;
     if (!(isBot != null && isBot === false) && isBot == null) {
-      if (insert(probing, author)) {
+      if (addUnique(probing, author)) {
         const id = stripPrefix(request.message, "e:") ?? request.message;
         ask(
           "messages.get",
@@ -626,9 +586,8 @@ function eligible(request: DecorateRequest) {
   }
   return true;
 }
-
 function enqueue(job: Job) {
-  if (insert(pending, job.id)) {
+  if (addUnique(pending, job.id)) {
     if (job.forced) {
       queue.unshift(job);
     } else {
@@ -637,7 +596,6 @@ function enqueue(job: Job) {
   }
   arm(50);
 }
-
 function arm(afterMs: number) {
   if (!timerArmed) {
     timerArmed = true;
@@ -652,17 +610,17 @@ function arm(afterMs: number) {
 function pump(): void {
   if (currentOut != null || queue.length === 0) return;
   const now = appNowMs();
-  const forced = matchesValue(queue[0], (job) => job.forced);
+  const forced = queue[0]?.forced ?? false;
   if (now < pausedUntil && !forced) return arm(pausedUntil - now + 50);
   const engine = currentHost.string("engine");
   const gap = engine === "deepl_web" ? DEEPL_WEB_GAP_MS : 0;
   if (!forced && lastSent !== 0 && now < lastSent + gap) return arm(lastSent + gap - now);
-  while (matchesValue(sent[0], (at) => Math.max(0, now - at) >= 60_000)) {
+  while (sent[0] != null && Math.max(0, now - sent[0]) >= 60_000) {
     sent.shift();
   }
   const most = Math.trunc(clamp(integerSetting(currentHost, "per_minute"), 1, 120));
   if (!forced && sent.length >= most) {
-    const wake = mapOptional(sent[0], (at) => at + 60_000 - now) ?? 1000;
+    const wake = (sent[0] == null ? undefined : sent[0] + 60_000 - now) ?? 1000;
     return arm(wake + 50);
   }
   const job = queue.shift();
@@ -691,14 +649,13 @@ function pump(): void {
 
 /** A message that got no translation, and why (for the page, and a toast when the person asked for it). */
 function fail(job: Job, why: string) {
-  remove(pending, job.id);
+  removeValue(pending, job.id);
   problem = why;
   remember(left, leftOrder, job.id, job.text);
   if (job.forced) {
     ui.toast(`Couldn't translate: ${why}`);
   }
 }
-
 function finished(tag: string, answer: SdkAnswer) {
   const id = stripPrefix(tag, "t:") ?? tag;
   const inflight = currentOut;
@@ -707,12 +664,12 @@ function finished(tag: string, answer: SdkAnswer) {
   const [job, tokens] = inflight;
   if (discardReply) {
     discardReply = false;
-    remove(pending, job.id);
+    removeValue(pending, job.id);
     return pump();
   }
   const confidence = Number(clamp(numericSetting(currentHost, "confidence"), 0.0, 100.0)) / 100.0;
   const response = httpBodyText(answer);
-  if (!failed(response) && response[0] === 200) {
+  if (!isFailure(response) && response[0] === 200) {
     const body = response[1];
     const found = readAnswer(body);
     if (found != null && (found.text.trim()?.length ?? 0) > 0) {
@@ -721,36 +678,34 @@ function finished(tag: string, answer: SdkAnswer) {
     } else {
       fail(job, "the service's answer couldn't be read");
     }
-  } else if (!failed(response) && (response[0] === 429 || response[0] === 503)) {
+  } else if (!isFailure(response) && (response[0] === 429 || response[0] === 503)) {
     pausedUntil = appNowMs() + PAUSE_MS;
     problem = "the service asked for a pause; waiting a minute";
     queue.unshift(job);
     arm(PAUSE_MS + 50);
     return;
   } else if (
-    !failed(response) &&
+    !isFailure(response) &&
     (response[0] === 403 || response[0] === 401) &&
     currentHost.string("engine") === "deepl_api"
   ) {
     fail(job, "DeepL refused the API key");
-  } else if (!failed(response)) {
+  } else if (!isFailure(response)) {
     const status = response[0];
     fail(job, `the service answered ${status}`);
-  } else if (failed(response)) {
+  } else if (isFailure(response)) {
     const why = response.failure;
     fail(job, why);
   }
   pump();
 }
-
 function took(job: Job, tokens: string[], found: Answer, confidence: number) {
-  remove(pending, job.id);
+  removeValue(pending, job.id);
   const translated = unmask(found.text, tokens);
   const target = getTarget();
   if (!job.forced) {
     const tooUnsure =
-      currentHost.string("engine") === "google" &&
-      matchesValue(found.confidence, (sure) => sure < confidence);
+      currentHost.string("engine") === "google" && found.confidence != null && found.confidence < confidence;
     const list = withExcluded();
     const languageOut =
       currentHost.string("language_filter") === "only"
@@ -770,14 +725,12 @@ function took(job: Job, tokens: string[], found: Answer, confidence: number) {
   } satisfies Kept);
   redecorate();
 }
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = currentHost.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: SdkAnswer) {
   if (tag.startsWith("t:")) return finished(tag, answer);
   if (!hasField(answer, "ok")) {
@@ -798,11 +751,14 @@ function handleReply(tag: string, answer: SdkAnswer) {
     const body = asString(getField(message, "body"));
     if (id != null && body?.trim()) {
       delete left[id];
-      enqueue({ id, text: body, forced: true });
+      enqueue({
+        id,
+        text: body,
+        forced: true,
+      });
     }
   }
 }
-
 function page() {
   let service;
   const engine = currentHost.string("engine");
@@ -812,7 +768,7 @@ function page() {
     service = "Google Translate";
   }
   const notice = `Message text is sent to ${service}. Choose “Translate this message” for one message. To translate as you read, turn on automatic translation. Private chats have a separate switch.`;
-  const rows = [ui.row([ui.toned(ui.icon_text("lock", notice), "warning")])];
+  const rows = [ui.row([ui.toned(ui.iconText("lock", notice), "warning")])];
   rows.push(...formSections(AUTO));
   rows.push(...formSections(LIMITS));
   rows.push(...languageRows());
@@ -830,7 +786,7 @@ function page() {
     ]),
   ];
   if (problem.length !== 0) {
-    status.push(ui.row([ui.toned(ui.icon_text("close", `Last problem: ${problem}`), "warning")]));
+    status.push(ui.row([ui.toned(ui.iconText("close", `Last problem: ${problem}`), "warning")]));
   }
   status.push(
     ui.row([
@@ -842,32 +798,19 @@ function page() {
     ]),
   );
   rows.push(...ui.group("Status", status));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function languageRows() {
   const current = getTarget();
   const nextOptions = options(currentFind, current);
-  const names = nextOptions.map((item) => {
-    const name = item[1];
-    return asString(name);
-  });
-  const chosen =
-    mapOptional(
-      nextOptions.find((item) => {
-        const code = item[0];
-        return eqIgnoreAsciiCase(code, current);
-      }),
-      (item) => {
-        const name = item[1];
-        return asString(name);
-      },
-    ) ?? "";
+  const names = nextOptions.map(([, name]) => name);
+  const matchedValue = nextOptions.find(([code]) => code.toLowerCase() === current.toLowerCase());
+  const chosen = (matchedValue == null ? undefined : matchedValue[1]) ?? "";
   const rows = ui.group("Languages", [
     ui.row([ui.input("lang.find", "Search languages", currentFind)]),
     ui.row([ui.setting("Language to translate into", "", ui.dropdown("lang.target", "", names, chosen))]),
   ]);
-  rows.push(ui.row([ui.settings_form(["language_filter"])]));
+  rows.push(ui.row([ui.settingsForm(["language_filter"])]));
   const listedRows = [];
   for (const code of withExcluded()) {
     const name = languagesName(code);
@@ -885,12 +828,7 @@ function languageRows() {
     );
   }
   const add = [ADD_LANGUAGE];
-  add.push(
-    ...nextOptions.slice(0, SHOWN - 1).map((item) => {
-      const name = item[1];
-      return asString(name);
-    }),
-  );
+  add.push(...nextOptions.slice(0, SHOWN - 1).map(([, name]) => name));
   listedRows.push(
     ui.row([
       ui.setting(
@@ -903,7 +841,6 @@ function languageRows() {
   rows.push(...ui.group("Languages listed", listedRows));
   return rows;
 }
-
 function pageInput(id: string, value: string) {
   if (id === "#opened") {
     places.refresh(currentHost);
@@ -920,7 +857,7 @@ function pageInput(id: string, value: string) {
     const code = codeOf(value);
     if (code == null) return;
     const list = withExcluded();
-    if (!list.some((known) => eqIgnoreAsciiCase(known, code))) {
+    if (!list.some((known) => known.toLowerCase() === code.toLowerCase())) {
       list.push(code);
       setExcluded(list);
       left = Object.create(null);
@@ -931,7 +868,7 @@ function pageInput(id: string, value: string) {
     const code = stripPrefix(id, "rm.");
     if (code != null) {
       const list = withExcluded();
-      retain(list, (known) => known !== code);
+      filterInPlace(list, (known) => known !== code);
       setExcluded(list);
       left = Object.create(null);
       leftOrder = [];
@@ -954,22 +891,21 @@ function pageInput(id: string, value: string) {
   }
   page();
 }
-
 function decorate(request: DecorateRequest) {
   const kept = currentKept[request.message];
   if (kept != null) {
     if (kept.original === request.body) {
-      const rows = [ui.row([ui.icon_muted("translate", kept.translated)])];
+      const rows = [ui.row([ui.iconMuted("translate", kept.translated)])];
       if (currentHost.string("show_original") === "both") {
         rows.push(ui.row([ui.small(ui.muted(request.body))]));
       }
       if (currentHost.boolean("show_indicator")) {
         rows.push(ui.row([ui.small(ui.muted(`translated from ${languagesName(kept.from)}`))]));
       }
-      return Decoration.card(ui.tree(rows)).intoAnswer();
+      return Decoration.card(ui.tree(rows)).toAnswer();
     }
     delete currentKept[request.message];
-    retain(currentOrder, (id) => id !== request.message);
+    filterInPlace(currentOrder, (id) => id !== request.message);
   }
   if (eligible(request)) {
     enqueue({
@@ -979,7 +915,6 @@ function decorate(request: DecorateRequest) {
     } satisfies Job);
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   let redraw = answers.touched();
@@ -1013,14 +948,12 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "drain") {
     timerArmed = false;
     pump();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
@@ -1033,7 +966,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleInput(input: Input) {
   if (input.kind === "menu") {
     const action = input.action;
@@ -1051,11 +983,11 @@ function handleInput(input: Input) {
       );
     } else if (action === "forget") {
       delete currentKept[target];
-      retain(currentOrder, (id) => id !== target);
+      filterInPlace(currentOrder, (id) => id !== target);
       remember(left, leftOrder, target, "\u{0}");
       redecorate();
     } else if (action === "person") {
-      const id = discord_id(target) ?? target;
+      const id = discordId(target) ?? target;
       const name = people.people.people.find((person) => person.id === id)?.name || undefined;
       const added = people.addFromMenu(currentHost, id, "");
       if (!added) {
@@ -1076,7 +1008,7 @@ function handleInput(input: Input) {
       const name = places.candidate("channels", target)?.name ?? "this conversation";
       const channels = places.scope.channels;
       if (channels.some((channel) => channel.id === target)) {
-        retain(channels, (channel) => channel.id !== target);
+        filterInPlace(channels, (channel) => channel.id !== target);
       } else {
         channels.push(
           Object.assign(new Named(), {
@@ -1086,7 +1018,7 @@ function handleInput(input: Input) {
           }),
         );
       }
-      putStored(currentHost, places.withName(), places.scope);
+      putStored(currentHost, places.name, places.scope);
       if (places.scope.covers(target) === before) {
         ui.toast("Its server is on the list, which decides this one: change it in the plugin's settings");
       } else if (before) {
@@ -1103,25 +1035,24 @@ function handleInput(input: Input) {
     pageInput(id, value);
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
-    places = ScopePicker.defaults().withLabels(
-      Object.assign(ScopeLabels.defaults(), {
+    currentHost.readAll();
+    places = new ScopePicker({
+      labels: {
         mode: "Where it translates",
-      }),
-    );
-    people = PeoplePicker.defaults().withLabels(
-      Object.assign(PeopleLabels.defaults(), {
+      },
+    });
+    people = new PeoplePicker({
+      labels: {
         mode: "Whose messages",
         list: "People",
-      }),
-    );
+      },
+    });
     places.load(currentHost);
     people.load(currentHost);
     withExcluded();

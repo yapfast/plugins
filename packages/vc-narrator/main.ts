@@ -1,25 +1,18 @@
+import { partitionBy } from "../../kit/collections";
 import { register, type Answer, type Batch, type Event, type Json, type Speak } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
+  asArray,
+  asString,
   clone,
   equal,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  insert,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  iter as sequence,
-  map as mapValue,
-  otherwise,
-  partition,
+  getField,
+  hasField,
+  isAsciiAlphanumeric,
   replace as replaceText,
-  retain,
-  take,
+  filterInPlace,
+  setField,
 } from "../../kit/helpers";
 import { Host, integerSetting, post } from "../../kit/host";
 import { fill } from "../../kit/text";
@@ -100,11 +93,11 @@ export const SAMPLES = [
 
 /** The settings page as the original's: its note on the messages (one muted line), Play example sounds with a small button per message, then the settings, the original's in its order and the port's own after them. */
 export function drawPage() {
-  const buttons = mapValue(sequence(SAMPLES), (item) => {
+  const buttons = SAMPLES.map((item) => {
     const [key, label] = item;
     return uiLib.small(uiLib.secondary(`sample.${key}`, label));
   });
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = [
     uiLib.row([
       uiLib.muted(
@@ -122,7 +115,7 @@ export function drawPage() {
   rows.push(
     ...uiLib.group("Added in this port", [form(["you_join", "stream", "camera", "self", "unknown", "most"])]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 export class Person {
   muted = false;
@@ -138,11 +131,11 @@ export class Call {
   static read(value: Json) {
     const people = Object.create(null);
     for (const person of asArray(getField(value, "people")) ?? []) {
-      const textValue = asString(person?.id);
-      if (textValue == null) continue;
-      insert(
+      const id = asString(person?.id);
+      if (id == null) continue;
+      setField(
         people,
-        textValue,
+        id,
         Object.assign(new Person(), {
           muted: person?.muted === true,
           deafened: person?.deafened === true,
@@ -180,7 +173,7 @@ function speak(line: string) {
 function say(setting: string, person: string) {
   const template = host.string(setting);
   if (template.trim().length === 0) return;
-  const own = person.length === 0 || matchesValue(getField(call.people, person), (p) => p.own);
+  const own = person.length === 0 || (getField(call.people, person)?.own ?? false);
   const nameless = !!(
     setting === "mute" ||
     setting === "unmute" ||
@@ -191,29 +184,18 @@ function say(setting: string, person: string) {
   let nextName;
   if (own) {
     if (host.boolean("say_own_name") && !nameless) {
-      const id =
-        mapValue(
-          Object.entries(call.people).find((item) => {
-            const p = item[1];
-            return p.own;
-          }),
-          (item) => {
-            const id = item[0];
-            return id;
-          },
-        ) ?? person;
-      nextName = mapValue(getField(names, id), (name) => sayable(name, latin)) ?? "";
+      const id = Object.entries(call.people).find(([, p]) => p.own)?.[0] ?? person;
+      const matchedName = getField(names, id);
+      nextName = (matchedName == null ? undefined : sayable(matchedName, latin)) ?? "";
     } else {
       nextName = "";
     }
   } else {
-    nextName = otherwise(
-      filterValue(
-        mapValue(getField(names, person), (name) => sayable(name, latin)),
-        (name) => !isEmpty(name),
-      ),
-      () => host.string("unknown"),
-    );
+    const matchedName2 = getField(names, person);
+    const matchedName3 = matchedName2 == null ? undefined : sayable(matchedName2, latin);
+    nextName =
+      (matchedName3 != null && matchedName3.length !== 0 ? matchedName3 : undefined) ??
+      host.string("unknown");
   }
   const channel = sayable(call.name, latin);
   const nextChannel = channel.length === 0 ? "channel" : channel;
@@ -224,7 +206,7 @@ function handleVoice(payload: Json) {
     const entry = [asString(person?.id), asString(person?.name)] as const;
     if (entry[0] != null && entry[1] != null) {
       const [id, name] = entry;
-      if (!isEmpty(name)) {
+      if (name.length !== 0) {
         names[id] = name;
       }
     }
@@ -233,25 +215,19 @@ function handleVoice(payload: Json) {
   const lines = changes(call, after);
   call = after;
   const narrateSelf = host.boolean("self");
-  retain(lines, (item) => {
+  filterInPlace(lines, (item) => {
     const [what, id] = item;
     return (
-      isEmpty(id) ||
+      id.length === 0 ||
       narrateSelf ||
       !!(what === "mute" || what === "unmute" || what === "deafen" || what === "undeafen") ||
-      !matchesValue(getField(call.people, id), (p) => p.own)
+      !(getField(call.people, id)?.own ?? false)
     );
   });
   const most = Math.trunc(Math.min(20, Math.max(1, integerSetting(host, "most"))));
   if (lines.length > most) {
-    const joined = filterValue(sequence(lines), (item) => {
-      const what = item[0];
-      return what === "join";
-    }).count();
-    const left = filterValue(sequence(lines), (item) => {
-      const what = item[0];
-      return what === "leave";
-    }).count();
+    const joined = lines.filter(([what]) => what === "join").length;
+    const left = lines.filter(([what]) => what === "leave").length;
     let line;
     const entry = [joined, left] as const;
     if (entry[0] === 0 && entry[1] === 0) {
@@ -270,11 +246,11 @@ function handleVoice(payload: Json) {
     return;
   }
   for (const [what, id] of lines) {
-    const own = matchesValue(getField(call.people, id), (p) => p.own);
-    if (isEmpty(id) || own || Object.hasOwn(names, id)) {
+    const own = getField(call.people, id)?.own ?? false;
+    if (id.length === 0 || own || Object.hasOwn(names, id)) {
       say(what, id);
     } else {
-      waiting.push([what, clone(id)]);
+      waiting.push([what, id]);
       ask(
         "people.get",
         {
@@ -297,14 +273,11 @@ function handleReply(tag: string, answer: Answer) {
   if (hasField(answer, "ok")) {
     const value = answer.ok;
     const name = asString(getField(value, "display_name")) ?? asString(getField(value, "name")) ?? "";
-    if (!isEmpty(name)) {
+    if (name.length !== 0) {
       names[suffix] = name;
     }
   }
-  const [ready, rest] = partition(sequence(take(waiting, (next) => (waiting = next))), (item) => {
-    const who = item[1];
-    return equal(who, suffix);
-  });
+  const [ready, rest] = partitionBy(waiting.splice(0), ([, who]) => who === suffix);
   waiting = rest;
   for (const [what, who] of ready) {
     say(what, who);

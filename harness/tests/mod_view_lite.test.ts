@@ -8,7 +8,6 @@ import {
   occurrences,
   ok,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -120,7 +119,7 @@ function caption(tree, text) {
 }
 
 function row_drawn(fake: Fake) {
-  return someValue(fake.slots["menu.user"], (tree) => includes(words(tree), "Open in Mod View"));
+  return fake.slots["menu.user"] != null && includes(words(fake.slots["menu.user"]), "Open in Mod View");
 }
 
 async function open(fake: Fake) {
@@ -542,8 +541,9 @@ test("a_person_without_the_permission_gets_a_word_not_a_panel", async () => {
   assert(!row_drawn(fake));
   await fake.click("menu.user", "open", ADA);
   assert(fake.slots.aside == null);
+  const matchedToast = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "needs a moderation permission")),
+    matchedToast != null && includes(matchedToast, "needs a moderation permission"),
     `${inspect(fake.toasts)}`,
   );
   assert(isEmpty(fake.called_with("people.profile")));
@@ -744,10 +744,8 @@ test("kick_asks_first_then_calls_discord_with_the_reason_and_closes_the_panel", 
   // Discord answers later; then the person is told and the panel, about someone no longer there, goes.
   assert(isEmpty(fake.toasts), `nothing is claimed before Discord answers`);
   await fake.finish("discord.moderate", ok(true));
-  assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "Kicked Ada L.")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedToast2 = fake.toasts.at(-1);
+  assert(matchedToast2 != null && includes(matchedToast2, "Kicked Ada L."), `${inspect(fake.toasts)}`);
   assert(fake.slots.aside == null, `the panel closes after a kick`);
   fake.assert_clean();
 });
@@ -777,7 +775,8 @@ test("ban_offers_discords_message_history_and_defaults_to_deleting_none", async 
     { server: SERVER, person: "175928847299117063", action: "ban", delete_seconds: 0 },
   ]);
   await fake.finish("discord.moderate", ok(true));
-  assert(someValue(fake.toasts.at(-1), (toast) => includes(toast, "Banned Ada L.")));
+  const matchedToast3 = fake.toasts.at(-1);
+  assert(matchedToast3 != null && includes(matchedToast3, "Banned Ada L."));
   assert(fake.slots.aside == null);
   fake = await moderating(MODS_BITS, ["10", "30"], OWNER, null).start();
   await open(fake);
@@ -819,8 +818,9 @@ test("timeout_asks_for_a_duration_and_the_panel_counts_it_down_once_discord_agre
   await fake.finish("discord.moderate", ok(true));
   let shown = words(fake.slots.aside);
   assert(includes(shown, "Timed Out · 7d 0h 0m 0s") && includes(shown, "Remove"), `${shown}`);
+  const matchedToast4 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "Timed out Ada L. for 1 week")),
+    matchedToast4 != null && includes(matchedToast4, "Timed out Ada L. for 1 week"),
     `${inspect(fake.toasts)}`,
   );
   assert.deepEqual(size(fake.called_with("timers.every")), 1, `the countdown starts`);
@@ -887,10 +887,8 @@ test("a_refusal_is_discords_own_sentence_and_changes_nothing", async () => {
   const before = panel(fake);
   await fake.click("aside", "quick:2", ADA);
   await fake.finish("discord.moderate", { error: { message: "Missing Permissions" } });
-  assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "Missing Permissions")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedToast5 = fake.toasts.at(-1);
+  assert(matchedToast5 != null && includes(matchedToast5, "Missing Permissions"), `${inspect(fake.toasts)}`);
   assert.deepEqual(panel(fake), before, `nothing was done, nothing is shown as done`);
   fake.assert_clean();
 });
@@ -909,8 +907,9 @@ test("roles_are_taken_and_given_at_once_and_shown_as_changed_when_discord_agrees
   await fake.finish("discord.moderate", ok(true));
   let tree = panel(fake);
   assert(!includes(tree, "rm:30") && includes(tree, "add:30") && includes(tree, "No Roles"), `${tree}`);
+  const matchedToast6 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "Took Helpers from Ada L.")),
+    matchedToast6 != null && includes(matchedToast6, "Took Helpers from Ada L."),
     `${inspect(fake.toasts)}`,
   );
   await fake.click("aside", "add:20", ADA);
@@ -923,10 +922,8 @@ test("roles_are_taken_and_given_at_once_and_shown_as_changed_when_discord_agrees
   await fake.finish("discord.moderate", ok(true));
   tree = panel(fake);
   assert(includes(tree, "rm:20") && !includes(tree, "add:20"), `${tree}`);
-  assert(
-    someValue(fake.toasts.at(-1), (toast) => includes(toast, "Gave Ada L. Guests")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedToast7 = fake.toasts.at(-1);
+  assert(matchedToast7 != null && includes(matchedToast7, "Gave Ada L. Guests"), `${inspect(fake.toasts)}`);
   fake.assert_clean();
   // Role edits are their own setting.
   fake = await moderating(MODS_BITS, ["10", "30"], OWNER, null).setting("role_edits", false).start();

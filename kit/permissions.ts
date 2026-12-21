@@ -1,12 +1,12 @@
 import { MAX, bitAnd, bitOr, bitRemove } from "./helpers";
 import type { Overwrite } from "./server";
-import { discord_id } from "./text";
+import { discordId } from "./text";
 
 export const ADMINISTRATOR = 3;
 
 /** The bare id inside a Yapfast id such as `discord:123`. */
 export function bare(id: string) {
-  return discord_id(id) ?? id.slice(id.lastIndexOf(":") + 1);
+  return discordId(id) ?? id.slice(id.lastIndexOf(":") + 1);
 }
 
 /** Whether two ids (a server's, a role's, a person's) are the same one, in whatever form each was written. */

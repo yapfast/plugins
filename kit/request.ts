@@ -1,13 +1,13 @@
 import { call, post, type Answer, type Result, type Method } from "@yapfast/sdk";
 import type { Host } from "./host";
-import { clone, failed, reason } from "./helpers";
+import { clone, isFailure, answerReason } from "./helpers";
 
 export function answer<T>(reply: Answer<T> | undefined): T | undefined {
-  if (reply && reply !== "unsupported" && "ok" in reply && !failed(reply.ok)) return clone(reply.ok);
+  if (reply && reply !== "unsupported" && "ok" in reply && !isFailure(reply.ok)) return clone(reply.ok);
 }
 export function refusal(reply: Answer) {
   if (reply !== "unsupported" && "ok" in reply) return;
-  return reason(reply) ?? JSON.stringify(reply);
+  return answerReason(reply) ?? JSON.stringify(reply);
 }
 
 // Some requests carry builder objects with a toJSON method, and reads accept

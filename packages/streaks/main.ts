@@ -1,55 +1,49 @@
+import { ensureOwn } from "../../kit/collections";
 import { register, type Message, type Answer, type Batch, type Command, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  div_euclid as floorDiv,
-  is_some_and as matchesValue,
-  get as getField,
-  split_off as splitOff,
-  entry,
+  getField,
   equal,
-  map as mapValue,
-  filter as filterValue,
   MIN,
-  as_str as asString,
-  insert,
+  asString,
   clone,
-  values_mut as valuesMut,
   isMessage,
-  as_i64 as asInteger,
-  requireValue,
-  is_empty as isEmpty,
-  is_none_or as missingOrMatches,
-  propagate,
-  strip_prefix as stripPrefix,
+  asInteger,
+  stripPrefix,
   message as readMessage,
-  retain,
+  filterInPlace,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
 import { AuthorBadge, Decoration, redecorate } from "../../kit/index";
-import { is_dm as isDm, person_id as personId } from "../../kit/text";
+import { isDm, personId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const ROOMS = 400;
 
 /** The day number of a Unix time in milliseconds, on a clock `offset_minutes` east of UTC (the computer's, from `app.locale`). */
 export function dayOf(ms: number, offsetMinutes: number) {
-  return floorDiv(Math.trunc(ms / 1000) + offsetMinutes * 60, 86_400);
+  return Math.floor((Math.trunc(ms / 1000) + offsetMinutes * 60) / 86_400);
 }
-
 export function prune(days: any, today: number) {
-  const done = (d: number) => matchesValue(getField(days, d), ([me, them]) => me && them);
+  const done = (d: number) => {
+    const value = getField(days, d);
+    return value != null && value[0] && value[1];
+  };
   let day = today - 1;
   while (done(day)) {
     day -= 1;
   }
-  const keep = splitOff(days, day);
+  const keep = Object.fromEntries(Object.entries(days).filter(([key]) => Number(key) >= day));
   days = keep;
 }
 
 /** The streak: consecutive days both wrote, ending today, or yesterday while today is still to come. Also whether today is done. */
 export function streak(days: any, today: number) {
-  const done = (d: number) => matchesValue(getField(days, d), ([me, them]) => me && them);
+  const done = (d: number) => {
+    const matchedValue = getField(days, d);
+    return matchedValue != null && matchedValue[0] && matchedValue[1];
+  };
   const todayDone = done(today);
   let day = todayDone ? today : today - 1;
   let count = 0;
@@ -59,7 +53,6 @@ export function streak(days: any, today: number) {
   }
   return [count, todayDone] as const;
 }
-
 export function tier(days: number) {
   if (days === 100) return ["Elite", "accent"];
   if (days === 60) return ["Diamond", "accent"];
@@ -72,7 +65,7 @@ export function tier(days: number) {
 
 /** The plugin's page: the original's settings in its order, in sections. */
 export function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Where it shows", [form(["own", "outside_dms", "every"])]);
   rows.push(
     ...uiLib.group("Colours", [
@@ -85,7 +78,7 @@ export function drawPage() {
     ]),
   );
   rows.push(...uiLib.group("Counting", [form(["min"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 const host = new Host();
 
@@ -96,20 +89,18 @@ let currentRoom = "";
 let dirty = false;
 
 /** room -> (my latest message, their latest message), as the surfaces name them. */
-const currentLatest: Record<string, [string, string]> = Object.create(null);
+const currentLatest: Record<string, [string?, string?]> = Object.create(null);
 
 /** person -> the DM with them, for their messages elsewhere. */
 let currentPartners: Record<string, string> | undefined;
-
 function withRooms() {
   return (currentRooms ??= getStored(host, "rooms") ?? Object.create(null));
 }
-
 function note(room: string, at: number, own: boolean) {
   readOffset();
   const day = dayOf(at, currentOffsetMinutes);
-  const days = entry(withRooms(), room).orInsertWith(() => Object.create(null));
-  const flags = entry(days, day).orInsert([false, false]);
+  const days = ensureOwn(withRooms(), room, () => Object.create(null));
+  const flags = ensureOwn(days, day, () => [false, false]);
   const side = own ? 0 : 1;
   if (!flags[side]) {
     flags[side] = true;
@@ -132,7 +123,6 @@ function note(room: string, at: number, own: boolean) {
     keys.splice(keys.indexOf(oldest), 1);
   }
 }
-
 function withPartners() {
   return (currentPartners ??= getStored(host, "partners") ?? Object.create(null));
 }
@@ -140,25 +130,23 @@ function withPartners() {
 /** Remembers whose DM `room` is, from a message they wrote in it. */
 function partner(room: string, person: string) {
   const id = personId(person);
-  if (mapValue(getField(withPartners(), id), asString) !== room) {
-    insert(withPartners(), id, room);
+  if (asString(getField(withPartners(), id)) !== room) {
+    setField(withPartners(), id, room);
     const partners = clone(withPartners());
     putStored(host, "partners", partners);
   }
 }
-
 function save() {
   if (dirty) {
     dirty = false;
     const today = getToday();
-    for (const days of valuesMut(withRooms())) {
+    for (const days of Object.values(withRooms())) {
       prune(days, today);
     }
     putStored(host, "rooms", withRooms());
     redecorate();
   }
 }
-
 function history(room: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok))) return;
   const messages = answer.ok;
@@ -168,7 +156,7 @@ function history(room: string, answer: Answer) {
       if (!message.author.own) {
         partner(room, message.author.id);
       }
-      const latest = entry(currentLatest, room).orDefault();
+      const latest = (currentLatest[room] ??= []);
       if (message.author.own) {
         latest[0] = message.id;
       } else {
@@ -179,7 +167,6 @@ function history(room: string, answer: Answer) {
   dirty = true;
   save();
 }
-
 function getToday() {
   return dayOf(appNowMs(), currentOffsetMinutes);
 }
@@ -194,53 +181,41 @@ function readOffset() {
     }
   }
 }
-
 function decorate(request: Message) {
-  try {
-    if (request.own && !host.boolean("own")) return;
-    let nextRoom;
-    if (isDm(request.room)) {
-      nextRoom = request.room;
-    } else if (host.boolean("outside_dms") && !request.own) {
-      nextRoom = clone(
-        requireValue(
-          filterValue(getField(withPartners(), personId(request.author)), (room) => !isEmpty(room)),
-        ),
-      );
-    } else {
-      return;
-    }
-    const elsewhere = !equal(nextRoom, request.room);
-    if (
-      !elsewhere &&
-      !host.boolean("every") &&
-      missingOrMatches(
-        getField(currentLatest, request.room),
-        ([mine, theirs]) => !equal(request.own ? mine : theirs, request.message),
-      )
-    )
-      return;
-    const today = getToday();
-    const days = requireValue(getField(withRooms(), nextRoom));
-    const [count, todayDone] = streak(days, today);
-    if (count < Math.trunc(Math.max(integerSetting(host, "min"), 1))) return;
-    const [, tone] = tier(count);
-    let nextTone;
-    if (!todayDone) {
-      nextTone = "muted";
-    } else if (host.boolean("tiers")) {
-      nextTone = tone;
-    } else {
-      nextTone = "warning";
-    }
-    return Decoration.author([
-      AuthorBadge.create(`🔥 ${count}`, nextTone).tip(`${count} day streak`),
-    ]).intoAnswer();
-  } catch (error) {
-    return propagate(error);
+  if (request.own && !host.boolean("own")) return;
+  let nextRoom;
+  if (isDm(request.room)) {
+    nextRoom = request.room;
+  } else if (host.boolean("outside_dms") && !request.own) {
+    const matchedRoom = getField(withPartners(), personId(request.author));
+    if (!matchedRoom) return;
+    nextRoom = matchedRoom;
+  } else {
+    return;
   }
+  const elsewhere = !equal(nextRoom, request.room);
+  if (!elsewhere && !host.boolean("every")) {
+    const latest = currentLatest[request.room];
+    if (!latest || latest[request.own ? 0 : 1] !== request.message) return;
+  }
+  const today = getToday();
+  const days = getField(withRooms(), nextRoom);
+  if (days == null) return;
+  const [count, todayDone] = streak(days, today);
+  if (count < Math.trunc(Math.max(integerSetting(host, "min"), 1))) return;
+  const [, tone] = tier(count);
+  let nextTone;
+  if (!todayDone) {
+    nextTone = "muted";
+  } else if (host.boolean("tiers")) {
+    nextTone = tone;
+  } else {
+    nextTone = "warning";
+  }
+  return Decoration.author([
+    AuthorBadge.create(`🔥 ${count}`, nextTone).tip(`${count} day streak`),
+  ]).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   const touched = answers.touched();
@@ -254,7 +229,6 @@ function handleResults(ctx: Batch) {
     redecorate();
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
@@ -280,7 +254,7 @@ function handleEvent(event: Event) {
         if (!message.author.own) {
           partner(message.room, message.author.id);
         }
-        const latest = entry(currentLatest, message.room).orDefault();
+        const latest = (currentLatest[message.room] ??= []);
         if (message.author.own) {
           latest[0] = message.id;
         } else {
@@ -292,7 +266,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleCommand(command: Command) {
   const room = command.room ?? currentRoom;
   const today = getToday();
@@ -315,17 +288,16 @@ function handleCommand(command: Command) {
     },
   };
 }
-
 register({
   decorate,
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     readOffset();
     withRooms();
     const stale = Object.keys(withPartners()).some((key) => key.startsWith("n:"));
     if (stale) {
-      retain(withPartners(), (key, item) => !key.startsWith("n:"));
+      filterInPlace(withPartners(), (key, item) => !key.startsWith("n:"));
       const partners = clone(withPartners());
       putStored(host, "partners", partners);
     }

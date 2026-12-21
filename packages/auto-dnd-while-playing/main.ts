@@ -2,29 +2,20 @@ import { post, register, type Activation, type Answer, type Batch, type Event } 
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_bytes as utf8Bytes,
-  as_str as asString,
-  chars as characters,
+  readUtf8,
+  utf8Bytes,
+  asString,
   clamp,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  filter as filterValue,
-  from_utf8 as fromUtf8,
-  get as getField,
-  is_some_and as matchesValue,
-  joinText,
-  log_info as logInfo,
-  ok as success,
-  retain,
-  strip_prefix as stripPrefix,
+  getField,
+  logInfo,
+  filterInPlace,
+  stripPrefix,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const SEEN_MOST = 60;
 export const LISTED_MOST = 256;
-
 export const WINDOW_MS = 10 * 60 * 1000;
 
 /** A status as the person reads it. */
@@ -35,11 +26,11 @@ export function statusName(status: string) {
   if (status === "invisible") return "Invisible";
   return "Online";
 }
-
 export function same(a: string, b: string) {
-  return eqIgnoreAsciiCase(a.trim(), b.trim()) || a.trim().toLowerCase() === b.trim().toLowerCase();
+  return (
+    a.trim().toLowerCase() === b.trim().toLowerCase() || a.trim().toLowerCase() === b.trim().toLowerCase()
+  );
 }
-
 export function onList(list: string[], name: string) {
   return list.some((listed) => same(listed, name));
 }
@@ -62,14 +53,12 @@ export function putBack(current: string, target: string, saved: string, after: s
   const to = after === "previous" ? saved : after;
   return to !== current ? to : undefined;
 }
-
 export function hex(name: string) {
   return utf8Bytes(name).toHex();
 }
-
 export function unhex(text: string) {
   try {
-    return success(fromUtf8(Uint8Array.fromHex(text)));
+    return readUtf8(Uint8Array.fromHex(text));
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
   }
@@ -77,9 +66,8 @@ export function unhex(text: string) {
 
 /** A game's name as the list keeps it. */
 export function tidy(name: string) {
-  return joinText(characters(name.trim()).take(100));
+  return Array.from(name.trim()).slice(0, 100).join("");
 }
-
 export function statusOf(answer: Answer) {
   if (answer !== "unsupported" && "ok" in answer) {
     const me = answer.ok;
@@ -88,9 +76,7 @@ export function statusOf(answer: Answer) {
     return;
   }
 }
-
 const host = new Host();
-
 let currentPlaying: string[] = [];
 /** Whether this plugin changed the status, and the one it replaced. */
 let switched = false;
@@ -100,20 +86,16 @@ let draft = "";
 /** BetterDiscord's `statusChangeCount`: games that switched the status in this window, and when it began. */
 let changes = 0;
 let window = 0;
-
 function gameList() {
   return getStored(host, "listed") ?? [];
 }
-
 function seenGames() {
   return getStored(host, "seen") ?? [];
 }
-
 function keepPlaying() {
   const playing = [...currentPlaying];
   putStored(host, "playing", playing);
 }
-
 function keepSwitched() {
   if (switched) {
     putStored(host, "switched", true);
@@ -134,20 +116,19 @@ function mayChange() {
   const limit = Math.trunc(clamp(integerSetting(host, "change_limit"), 0, 1000));
   return limit === 0 || changes < limit;
 }
-
 function note(words: string, icon: string) {
   if (host.boolean("toast")) {
-    ui.toast_icon(words, icon);
+    ui.toastIcon(words, icon);
   }
 }
 /** Remembers a game seen, newest first, for the page. */
 function remember(name: string) {
   const list = gameList();
   const seen = seenGames();
-  retain(seen, (known) => !same(known, name));
+  filterInPlace(seen, (known) => !same(known, name));
   seen.unshift(name);
   let kept = 0;
-  retain(seen, (known) => {
+  filterInPlace(seen, (known) => {
     if (onList(list, known)) return true;
     kept += 1;
     return kept <= SEEN_MOST;
@@ -161,7 +142,6 @@ function askStatus(tag: string) {
     handleReply(tag, answer);
   }
 }
-
 function gameStart(name: string) {
   const nextName = tidy(name);
   if (nextName.length === 0) return;
@@ -189,10 +169,9 @@ function gameStart(name: string) {
     });
   }
 }
-
 function gameStop(name: string) {
   const before = currentPlaying.length;
-  retain(currentPlaying, (playing) => !same(playing, name));
+  filterInPlace(currentPlaying, (playing) => !same(playing, name));
   if (currentPlaying.length !== before) {
     keepPlaying();
   }
@@ -217,7 +196,6 @@ function gameStop(name: string) {
     });
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const current = statusOf(answer);
   if (tag === "me:begin") {
@@ -253,7 +231,7 @@ function handleReply(tag: string, answer: Answer) {
     currentSaved = "";
     keepSwitched();
     const allowed = mayChange();
-    const nextBack = filterValue(back, (item) => allowed);
+    const nextBack = back != null && allowed ? back : undefined;
     if (nextBack != null) {
       post("discord.set_status", {
         status: nextBack,
@@ -261,7 +239,7 @@ function handleReply(tag: string, answer: Answer) {
       note(`No game is running: status back to ${statusName(nextBack)}`, "check");
     }
   } else if (tag === "me:startup") {
-    if (matchesValue(current, (nextCurrent) => nextCurrent !== "online") && mayChange()) {
+    if (current != null && current !== "online" && mayChange()) {
       post("discord.set_status", {
         status: "online",
       });
@@ -269,7 +247,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function drawPage() {
   const mode = host.string("games_mode");
   const list = gameList();
@@ -313,7 +290,7 @@ function drawPage() {
   if (games.length === 0) {
     games.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "gamepad",
           "No games yet",
           "Games show here once Yapfast sees you play them. Or add one by its name below.",
@@ -323,7 +300,7 @@ function drawPage() {
   }
   games.push(
     ui.row([
-      ui.setting_with(
+      ui.settingWith(
         "Add a game by its name",
         "As the game's name shows on your profile, such as Minecraft.",
         [ui.input("add.name", "Game name", draft), ui.secondary("add.go", "Add")],
@@ -332,18 +309,16 @@ function drawPage() {
   );
   rows.push(...ui.group("Game list", games));
   rows.push(...formSections([["Messages", ["toast"]]]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function toggleGame(name: string, on: boolean) {
   const list = gameList();
-  retain(list, (listed) => !same(listed, name));
+  filterInPlace(list, (listed) => !same(listed, name));
   if (on && list.length < LISTED_MOST) {
     list.push(name);
   }
   putStored(host, "listed", list);
 }
-
 function inputWidget(id: string, value: string) {
   if (id === "#opened") {
     drawPage();
@@ -362,25 +337,23 @@ function inputWidget(id: string, value: string) {
     draft = "";
     drawPage();
   } else {
-    const name = andThen(stripPrefix(id, "game."), unhex);
+    const matchedValue = stripPrefix(id, "game.");
+    const name = matchedValue == null ? undefined : unhex(matchedValue);
     if (name != null) {
       toggleGame(name, value === "true");
       drawPage();
     }
   }
 }
-
 function deactivate() {
   return "kept";
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, answer] of answers.replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "begin") {
     if (currentPlaying.length !== 0 && !switched) {
@@ -392,18 +365,16 @@ function handleTimer(tag: string) {
     }
   }
 }
-
 function handleEvent({ kind, payload }: Event) {
   if (kind !== "game_start" && kind !== "game_stop") return;
   const name = "name" in payload ? payload.name : "";
   if (kind === "game_start") gameStart(name);
   else gameStop(name);
 }
-
 register({
   activate(activation: Activation) {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     switched = getStored(host, "switched") ?? false;
     currentSaved = getStored(host, "saved") ?? "";
     currentPlaying = getStored(host, "playing") ?? [];

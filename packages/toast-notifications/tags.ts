@@ -1,23 +1,13 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import {
-  and_then as andThen,
-  as_str as asString,
+  asString,
   clone,
-  div_euclid as divEuclid,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
-  insert,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  len as lengthOf,
-  map as mapValue,
-  map_or_else as mapOrElse,
-  ok as success,
-  parse as parseInteger,
-  rem_euclid as remEuclid,
-  split as splitText,
-  split_once as splitOnce,
+  getField,
+  hasField,
+  parseInteger,
+  modulo as remEuclid,
+  splitOnce,
+  setField,
 } from "../../kit/helpers";
 
 /** The name in a `people.get` / `rooms.get` answer. */
@@ -25,28 +15,18 @@ export function nameIn(found: any) {
   return ["display_name", "name"]
     .map((key) => asString(found[key]))
     .filter((item) => item != null)
-    .find((name) => !isEmpty(name));
+    .find((name) => name.length !== 0);
 }
 
 /** `unix` seconds in `style` (Discord's letter) as local words: "18:02", "28 Nov 2026" or "28 Nov 2026, 18:02". */
 export function stamp(unix: number, style: string, offsetMinutes: number) {
   const seconds = unix + offsetMinutes * 60;
-  const [days, day] = [divEuclid(seconds, 86_400), remEuclid(seconds, 86_400)] as const;
-  const z = days + 719_468;
-  const era = divEuclid(z, 146_097);
-  const doe = remEuclid(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const date = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [days, day] = [Math.floor(seconds / 86_400), remEuclid(seconds, 86_400)] as const;
+  const [year, month, date] = civilFromDays(days);
   const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
     Math.trunc(month - 1)
   ];
-  const time = `${format(Math.trunc(day / 3600), "02")}:${format(Math.trunc((day % 3600) / 60), "02")}`;
+  const time = `${twoDigits(Math.trunc(day / 3600))}:${twoDigits(Math.trunc((day % 3600) / 60))}`;
   const on = `${date} ${name} ${year}`;
   if (style === "t" || style === "T") return time;
   if (style === "d" || style === "D") return on;
@@ -70,56 +50,35 @@ export function readable(body: string, names: any) {
     const inner = after.slice(0, match);
     const digits = (text: string) => text.length !== 0 && /^[0-9]*$/.test(text);
     let words;
-    if (matchesValue(inner.startsWith("@&") ? inner.slice("@&".length) : undefined, digits)) {
+    const matchedValue = inner.startsWith("@&") ? inner.slice("@&".length) : undefined;
+    if (matchedValue != null && digits(matchedValue)) {
       words = "@role";
     } else {
-      const id = filterValue(
+      const matchedId =
         (inner.startsWith("@!") ? inner.slice("@!".length) : undefined) ??
-          (inner.startsWith("@") ? inner.slice("@".length) : undefined),
-        (id) => digits(id),
-      );
+        (inner.startsWith("@") ? inner.slice("@".length) : undefined);
+      const id = matchedId != null && digits(matchedId) ? matchedId : undefined;
       if (id != null) {
-        words = mapOrElse(
-          names.user(id),
-          () => "@user",
-          (name) => `@${name}`,
-        );
+        const matchedName = names.user(id);
+        words = matchedName == null ? "@user" : `@${matchedName}`;
       } else {
-        const id = filterValue(inner.startsWith("#") ? inner.slice("#".length) : undefined, (id) =>
-          digits(id),
-        );
+        const matchedId2 = inner.startsWith("#") ? inner.slice("#".length) : undefined;
+        const id = matchedId2 != null && digits(matchedId2) ? matchedId2 : undefined;
         if (id != null) {
-          words = mapOrElse(
-            names.channel(id),
-            () => "#channel",
-            (name) => `#${name}`,
-          );
+          const matchedName2 = names.channel(id);
+          words = matchedName2 == null ? "#channel" : `#${matchedName2}`;
         } else {
           const time = inner.startsWith("t:") ? inner.slice("t:".length) : undefined;
           if (time != null) {
-            const parts = splitText(time, ":");
-            words = mapValue(
-              andThen(parts.next(), (unix) => success(parseInteger(unix))),
-              (unix) => stamp(unix, parts.next() ?? "f", names.withOffset()),
-            );
+            const parts = time.split(":");
+            const matchedUnix = parts[0] == null ? undefined : parseInteger(parts[0]);
+            words = matchedUnix == null ? undefined : stamp(matchedUnix, parts[1] ?? "f", names.withOffset());
           } else {
-            words = mapValue(
-              filterValue(
-                andThen(
-                  (inner.startsWith("a:") ? inner.slice("a:".length) : undefined) ??
-                    (inner.startsWith(":") ? inner.slice(":".length) : undefined),
-                  (emoji) => splitOnce(emoji, ":"),
-                ),
-                (item) => {
-                  const [name, id] = item;
-                  return !isEmpty(name) && digits(id);
-                },
-              ),
-              (item) => {
-                const name = item[0];
-                return `:${name}:`;
-              },
-            );
+            const matchedEmoji =
+              (inner.startsWith("a:") ? inner.slice("a:".length) : undefined) ??
+              (inner.startsWith(":") ? inner.slice(":".length) : undefined);
+            const parts = matchedEmoji == null ? undefined : splitOnce(matchedEmoji, ":");
+            words = parts?.[0] && digits(parts[1]) ? `:${parts[0]}:` : undefined;
           }
         }
       }
@@ -161,8 +120,8 @@ export class Lookup {
     } else {
       return;
     }
-    if (lengthOf(this.users) < 4000) {
-      insert(this.users, id, clone(nextName));
+    if (Object.keys(this.users).length < 4000) {
+      setField(this.users, id, nextName);
     }
     return nextName;
   }
@@ -179,7 +138,8 @@ export class Lookup {
     );
     if (reply != null && hasField(reply, "ok")) {
       const found = reply.ok;
-      return filterValue(asString(getField(found, "name")), (name) => !isEmpty(name));
+      const matchedName3 = asString(getField(found, "name"));
+      return matchedName3 != null && matchedName3.length !== 0 ? matchedName3 : undefined;
     }
     return;
   }

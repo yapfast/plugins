@@ -1,7 +1,7 @@
 import { log, register, setting } from "@yapfast/sdk";
 import { appNowMs, getStored, Host, httpStatus, putStored } from "../../kit/host";
-import { refresh_identity as refreshIdentity } from "../../kit/index";
-import { discord_id as discordId } from "../../kit/text";
+import { refreshIdentity } from "../../kit/index";
+import { discordId } from "../../kit/text";
 
 const banners = "https://usrbg.is-hardly.online/usrbg/v2/";
 const host = new Host();

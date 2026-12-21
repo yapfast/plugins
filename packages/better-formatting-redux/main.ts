@@ -1,32 +1,20 @@
+import { validIndex } from "../../kit/collections";
 import { post, register, type Answer, type Batch, type Event, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  all as allMatch,
-  as_str as asString,
-  chars as characters,
-  collect,
   contains,
-  ends_with as endsWith,
-  filter as filterValue,
   find as findItem,
-  is_ascii_digit as isAsciiDigit,
-  is_whitespace as isWhitespace,
-  joinText,
-  len_utf8 as lenUtf8,
+  isAsciiDigit,
+  isWhitespace,
   lines,
-  map as mapValue,
-  nth,
-  position as findPosition,
-  split_once as splitOnce,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  trim_start_matches as trimStartMatches,
+  splitOnce,
+  stripPrefix,
+  trimStartMatches,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const SECTIONS = [
   ["Toolbar buttons", ["first", "second", "third", "button_style"]],
   [
@@ -97,7 +85,6 @@ export function label(format: string) {
   if (format === "lowercase") return ["ab", "Lowercase"];
   return ["", ""];
 }
-
 export function marks(format: string) {
   if (format === "bold") return ["**", "**"];
   if (format === "italic") return ["*", "*"];
@@ -116,20 +103,19 @@ export function formatPart(part: string, format: string, toggle: boolean) {
 /** [`format_part`], with `wrapper` as the marks of one of BetterFormattingRedux's own formats. */
 export function formatPartWith(part: string, format: string, toggle: boolean, wrapper: string | undefined) {
   if (format === "quote") {
-    const all = allMatch(lines(part), (line) => line.startsWith("> "));
+    const all = lines(part).every((line) => line.startsWith("> "));
     return toggle && all && part.length !== 0
-      ? collect(mapValue(lines(part), (line) => trimStartMatches(line, "> "))).join("\n")
-      : collect(mapValue(lines(part), (line) => `> ${line}`)).join("\n");
+      ? lines(part)
+          .map((line) => trimStartMatches(line, "> "))
+          .join("\n")
+      : lines(part)
+          .map((line) => `> ${line}`)
+          .join("\n");
   }
-  const pair =
-    marks(format) ??
-    mapValue(
-      filterValue(wrapper, (w) => w.length !== 0),
-      (w) => [w, w],
-    );
+  const pair = marks(format) ?? (wrapper ? [wrapper, wrapper] : undefined);
   if (pair == null) return part;
   const [open, close] = pair;
-  const wrapped = part.length > open.length + close.length && startsWith(part, open) && endsWith(part, close);
+  const wrapped = part.length > open.length + close.length && part.startsWith(open) && part.endsWith(close);
   const ambiguous =
     format === "italic" && part.startsWith("**") && part.endsWith("**") && !part.startsWith("***");
   if (toggle && wrapped && !ambiguous) return part.slice(open.length, part.length - close.length);
@@ -161,28 +147,23 @@ export function applyWith(
 }
 export const REPLACE_LIST =
   " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}";
-
 export const SMALL_CAPS_LIST =
   " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ{|}";
 export const SUPERSCRIPT_LIST =
   " !\"#$%&'⁽⁾*⁺,⁻./⁰¹²³⁴⁵⁶⁷⁸⁹:;<⁼>?@ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁνᵂˣʸᶻ[\\]^_`ᵃᵇᶜᵈᵉᶠᵍʰᶦʲᵏˡᵐⁿᵒᵖᑫʳˢᵗᵘᵛʷˣʸᶻ{|}";
-
 export const UPSIDE_DOWN_LIST =
   " ¡\"#$%℘,)(*+'-˙/0Ɩ↊Ɛ߈ϛ9ㄥ86:;>=<¿@∀ᗺƆᗡƎℲꓨHIՐꓘꓶWNOԀꝹꓤSꓕꓵΛMX⅄Z]\\[^‾,ɐqɔpǝɟᵷɥᴉɾʞꞁɯuodbɹsʇnʌʍxʎz}|{";
 export const FULLWIDTH_LIST =
   "　！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝";
-
 export const LEET_LIST =
   " !\"#$%&'()*+,-./0123456789:;<=>?@48CD3FG#IJK1MN0PQЯ57UVWXY2[\\]^_`48cd3fg#ijk1mn0pqЯ57uvwxy2{|}";
 export const THICC_LIST =
   "　!\"#$%&'()*+,-./0123456789:;<=>?@卂乃匚刀乇下厶卄工丁长乚从ん口尸㔿尺丂丅凵リ山乂丫乙[\\]^_`卂乃匚刀乇下厶卄工丁长乚从ん口尸㔿尺丂丅凵リ山乂丫乙{|}";
-
 export function mapped(list: string, c: string) {
-  const index = findPosition(characters(REPLACE_LIST), (r) => r === c);
+  const index = validIndex(Array.from(REPLACE_LIST).findIndex((r) => r === c));
   if (index == null) return;
-  return nth(characters(list), index);
+  return Array.from(list)[index];
 }
-
 export function protectedMask(chars: string[]) {
   const mask = Array.from(
     {
@@ -263,7 +244,7 @@ export function transform(format: string, middle: string, nextConvert: Convert) 
       else for (const c of text) out.push([c, false]);
     };
     if (format === "fullwidth") {
-      put(known ? joinText(c.toUpperCase()) : [c]);
+      put(known ? c.toUpperCase() : [c]);
       if (known && at + 1 !== chars.length) {
         put([" "]);
       }
@@ -303,7 +284,6 @@ export function transform(format: string, middle: string, nextConvert: Convert) 
   }
   return out.map((item) => item[0]).join("");
 }
-
 export function convert(text: string, nextConvert: Convert) {
   let out = "";
   let rest = text;
@@ -349,14 +329,12 @@ export function convert(text: string, nextConvert: Convert) {
       continue nextChar;
     }
     out += c;
-    rest = rest.slice(lenUtf8(c));
+    rest = rest.slice(c.length);
   }
   return out;
 }
-
 const host = new Host();
 let currentRoom = "";
-
 function draw() {
   const cells = ["first", "second", "third"]
     .map((key) => host.string(key))
@@ -379,20 +357,19 @@ function draw() {
       const textStyle = host.string("button_style") === "text";
       const button =
         !textStyle && icon.length !== 0
-          ? ui.icon_button(id, icon, name)
+          ? ui.iconButton(id, icon, name)
           : ui.button(id, textStyle ? name : glyph);
       return ui.tip(button, name);
     });
   if (cells.length === 0) {
-    ui.clear_slot("composer");
+    ui.clearSlot("composer");
   } else {
-    ui.set_slot("composer", ui.tree([ui.row(cells)]));
+    ui.setSlot("composer", ui.tree([ui.row(cells)]));
   }
 }
-
 function onRun(format: string, room: string) {
   const nextRoom = room.length === 0 ? currentRoom : room;
-  const roomId = asString(nextRoom);
+  const roomId = nextRoom;
   const answer = host.ask(
     "composer.get_draft",
     {
@@ -404,7 +381,6 @@ function onRun(format: string, room: string) {
     finish(format, roomId, answer);
   }
 }
-
 function finish(format: string, room: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer && typeof answer.ok === "string")) return;
   const draft = answer.ok;
@@ -419,7 +395,6 @@ function finish(format: string, room: string, answer: Answer) {
     ui.toast("Write something first");
   }
 }
-
 function convertSettings(): Convert {
   return {
     wrappers: CUSTOM.filter((format) => host.boolean(`${format}_format`)).map((format) => [
@@ -432,7 +407,6 @@ function convertSettings(): Convert {
     chain_outer: host.string("chain_formats") !== "inner",
   };
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   if (answers.touched()) {
@@ -446,18 +420,14 @@ function handleResults(batch: Batch) {
     }
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 function hookSend(hook: Hook) {
-  const match = filterValue(
-    "draft" in hook.subject ? hook.subject.draft : undefined,
-    (item) => hook.hook === "message_pre_send",
-  );
+  const value = "draft" in hook.subject ? hook.subject.draft : undefined;
+  const match = value != null && hook.hook === "message_pre_send" ? value : undefined;
   if (match == null) return "unchanged";
   const draft = match;
   const settings = convertSettings();
@@ -473,7 +443,6 @@ function hookSend(hook: Hook) {
     },
   };
 }
-
 export type Convert = {
   /** The enabled formats with their wrappers, in the original's order. */ wrappers: [
     string,
@@ -484,7 +453,6 @@ export type Convert = {
   start_caps: boolean /** Outer: inner wrappers convert first, then the outer one over them. */;
   chain_outer: boolean;
 };
-
 register({
   activate() {
     host.load(manifest);
@@ -492,7 +460,7 @@ register({
       "The composer takes three plugin buttons; each wraps your draft (or its last line or word) in its format. Every format also has a key binding in Settings > Keybinds.",
       SECTIONS,
     );
-    host.read_all();
+    host.readAll();
     draw();
   },
   hook(hook: Hook) {

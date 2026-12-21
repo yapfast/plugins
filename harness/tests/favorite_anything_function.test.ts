@@ -1,4 +1,4 @@
-import { Builder, asArray, includes, mapValue, must, ok, size, stringify, test } from "../src/helpers";
+import { Builder, asArray, includes, must, ok, size, stringify, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 import { inspect } from "node:util";
@@ -59,7 +59,8 @@ test("works_when_started_after_the_room_was_opened", async () => {
     .start();
   await fake.menu("favourite", real.menu_message(real.MESSAGE));
   assert.deepEqual(fake.last("messages.get").room, room, `no room_selected was ever sent`);
-  assert.deepEqual(mapValue(asArray(fake.storage.all), size), 1);
+  const value = asArray(fake.storage.all);
+  assert.deepEqual(value == null ? null : size(value), 1);
 });
 
 test("settings_whole_text_files_duplicates_and_folder", async () => {

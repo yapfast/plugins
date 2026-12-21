@@ -2,33 +2,22 @@ import { register, type Batch, type Hook, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_object as asObject,
-  as_object_mut as asObjectMut,
-  as_str as asString,
+  asArray,
+  asObject,
+  asString,
   clone,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
   equal as deepEqual,
-  get as getField,
+  getField,
   hydrate,
-  insert,
-  items,
-  map_or as mapOr,
-  parse as parseInteger,
-  remove,
-  retain,
-  split_once as splitOnce,
-  timers_after as timersAfter,
+  parseInteger,
+  filterInPlace,
+  splitOnce,
+  after as timersAfter,
+  setField,
 } from "../../kit/helpers";
-import {
-  ACTIVITIES,
-  activity_name as activityName,
-  is_custom_status as isCustomStatus,
-} from "../../kit/hooks";
+import { ACTIVITIES, activityName, isCustomStatus } from "../../kit/hooks";
 import { Host, getStored, putStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const SEEN = 24;
 export const MOST = 100;
 export const KINDS = [
@@ -39,12 +28,11 @@ export const KINDS = [
   ["watching", "Watching"],
   ["competing", "Competing"],
 ];
-
 export function setOrClear(map: Record<string, Json>, key: string, text: string) {
   if (text.length === 0) {
-    remove(map, key);
+    delete map[key];
   } else {
-    insert(map, key, text);
+    setField(map, key, text);
   }
 }
 
@@ -65,8 +53,8 @@ export function fill(text: string, original: Json) {
 /** The activities to publish: every rule applied in order to the activities it is for; `undefined` when nothing changes. */
 export function rewrite(rules: Rule[], given: Json) {
   const out = [];
-  for (const activity of items(given)) {
-    let current = clone(activity);
+  for (const activity of Array.isArray(given) ? given : []) {
+    let current: Json | undefined = clone(activity);
     if (!isCustomStatus(activity)) {
       for (const rule of rules) {
         const entry = current;
@@ -81,16 +69,8 @@ export function rewrite(rules: Rule[], given: Json) {
   }
   return !deepEqual(out, given) ? out : undefined;
 }
-
 export function labelOf(kind: string) {
-  return mapOr(
-    KINDS.find((item) => {
-      const value = item[0];
-      return value === kind;
-    }),
-    KINDS[0][1],
-    (item) => item[1],
-  );
+  return KINDS.find(([value]) => value === kind)?.[1] ?? KINDS[0][1];
 }
 const host = new Host();
 let currentSeen: [string, string][] = [];
@@ -104,13 +84,12 @@ let seenDirty = false;
 function textRow(index: number, field: string, label: string, hint: string, value: string) {
   return ui.row([ui.setting(label, hint, ui.input(`rule.${index}.${field}`, label, value))]);
 }
-
 function ruleRows(index: number, rule: Rule) {
   const id = (field: string) => `rule.${index}.${field}`;
   const title = `Application ${index + 1}`;
   const part = [
     ui.row([
-      ui.setting_with(title, "", [
+      ui.settingWith(title, "", [
         ui.small(ui.ghost(id("close"), "Close")),
         ui.small(ui.ghost(id("delete"), "Delete")),
       ]),
@@ -131,7 +110,7 @@ function ruleRows(index: number, rule: Rule) {
         ui.setting(
           "Pick a running app",
           "Fills in the application ID from an app seen running",
-          ui.picker_with_icons(id("pick"), "", options, ""),
+          ui.pickerWithIcons(id("pick"), "", options, ""),
         ),
       ]),
     );
@@ -188,16 +167,13 @@ function ruleRows(index: number, rule: Rule) {
   );
   return [ui.card(part.flatMap((row) => asArray(row?.cells) ?? []))];
 }
-
 function seenLabel(name: string, id: string) {
   if (id.length === 0) return name;
   return `${name} (${id})`;
 }
-
 function edit(id: string, value: string) {
-  const stripPrefixValue = id.startsWith("rule.") ? id.slice("rule.".length) : undefined;
-  if (stripPrefixValue == null) return "None";
-  const rest = stripPrefixValue;
+  const rest = id.startsWith("rule.") ? id.slice("rule.".length) : undefined;
+  if (rest == null) return "None";
   if (rest === "new") {
     if (currentRules.length >= MOST) return "None";
     currentRules.push(Rule.defaults());
@@ -221,7 +197,7 @@ function edit(id: string, value: string) {
     open = undefined;
     return "Redraw";
   } else if (what === "delete") {
-    remove(currentRules, parsed);
+    currentRules.splice(parsed, 1);
     open = undefined;
     return "Changed";
   } else if (what === "on") {
@@ -233,14 +209,7 @@ function edit(id: string, value: string) {
   } else if (what === "hide") {
     rule.hide = on;
   } else if (what === "kind") {
-    rule.kind = mapOr(
-      KINDS.find((item) => {
-        const label = item[1];
-        return label === value;
-      }),
-      "keep",
-      (item) => item[0],
-    );
+    rule.kind = KINDS.find(([, label]) => label === value)?.[0] ?? "keep";
   } else if (what === "pick") {
     const match = seen.find(([name, app]) => seenLabel(name, app) === value);
     if (match == null) return "None";
@@ -283,7 +252,6 @@ function edit(id: string, value: string) {
     return "Typed";
   return "Changed";
 }
-
 function save() {
   const rules = currentRules;
   putStored(host, "rules", rules);
@@ -297,7 +265,7 @@ function page() {
         "Changes what Yapfast publishes as your activity for the apps you name. There is no limit on what you can set: what others see on your profile is your responsibility, and Discord's rules still apply to it.",
       ),
     ]),
-    ui.row([ui.settings_form(["on"])]),
+    ui.row([ui.settingsForm(["on"])]),
     ui.row([
       ui.caption(currentRules.length === 0 ? "Applications" : `Applications · ${currentRules.length}`),
     ]),
@@ -305,7 +273,7 @@ function page() {
   if (currentRules.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "pencil",
           "No rules yet",
           "Add an application, then say what to change about its activity.",
@@ -321,7 +289,7 @@ function page() {
     const title = !rule.app?.length ? "No application yet" : rule.app;
     const what = rule.hide ? "Hidden" : labelOf(rule.kind);
     const sub = `Application ${index + 1} · ${what}${rule.on ? "" : " \u{b7} Off"}`;
-    rows.push(ui.row([ui.list_row("", title, sub, false, [ui.ghost(`rule.${index}.open`, "Edit")])]));
+    rows.push(ui.row([ui.listRow("", title, sub, false, [ui.ghost(`rule.${index}.open`, "Edit")])]));
   }
   if (currentRules.length < MOST) {
     rows.push(ui.row([ui.secondary("rule.new", "Add application")]));
@@ -341,7 +309,7 @@ function page() {
       ),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 /** Remembers the apps in `given` for the page. */
@@ -353,8 +321,8 @@ function remember(given: Json) {
     const name = activityName(activity);
     const id = asString(getField(activity, "application_id")) ?? "";
     if (!name?.length) continue;
-    retain(currentSeen, ([n, i]) => !(n === name && i === id));
-    insert(currentSeen, 0, [name, id]);
+    filterInPlace(currentSeen, ([n, i]) => !(n === name && i === id));
+    currentSeen.unshift([name, id]);
   }
   currentSeen.splice(SEEN);
   if (!deepEqual(currentSeen, before) && !seenDirty) {
@@ -362,19 +330,16 @@ function remember(given: Json) {
     timersAfter(0, "seen");
   }
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   currentSeen = getStored(host, "seen") ?? [];
   currentRules = (getStored(host, "rules") ?? []).map((r: number) => hydrate(new Rule(), r));
   page();
 }
-
 function handleResults(ctx: Batch) {
   host.absorb(ctx);
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind !== "widget") return;
   const slot = input.slot;
@@ -392,7 +357,6 @@ function handleInput(input: Input): undefined {
       page();
     }
 }
-
 function handleTimer(tag: string) {
   if (tag === "seen" && seenDirty) {
     seenDirty = false;
@@ -401,7 +365,6 @@ function handleTimer(tag: string) {
     page();
   }
 }
-
 function handleHook(hook: Hook) {
   const activity = hook.hook === "activity_pre_publish" ? hook.subject.activity : undefined;
   if (activity == null) return "unchanged";
@@ -418,7 +381,6 @@ function handleHook(hook: Hook) {
     } else return "unchanged";
   }
 }
-
 export class Rule {
   on = false;
   app = "";
@@ -457,16 +419,17 @@ export class Rule {
   applies(activity: Json) {
     if (!this.on || this.app.length === 0) return false;
     const id = asString(getField(activity, "application_id")) ?? "";
-    return (!!id?.length && id === this.app) || eqIgnoreAsciiCase(activityName(activity), this.app);
+    return (
+      (!!id?.length && id === this.app) || activityName(activity).toLowerCase() === this.app.toLowerCase()
+    );
   }
 
   /** The activity with the rule's edits, none when the rule hides it. */
   edit(activity: Json) {
     if (this.hide) return;
     const out = clone(activity);
-    const asObjectMutValue = asObjectMut(out);
-    if (asObjectMutValue == null) return out;
-    const map = asObjectMutValue;
+    const map = asObject(out);
+    if (map == null) return out;
     let code;
     const kind = this.kind;
     if (kind === "playing") {
@@ -504,9 +467,9 @@ export class Rule {
       }
     }
     if (this.hide_assets) {
-      remove(map, "assets");
+      delete map["assets"];
     } else {
-      const assets = clone(andThen(getField(map, "assets"), asObject)) ?? "";
+      const assets = clone(asObject(getField(map, "assets"))) ?? {};
       for (const [key, text] of [
         ["large_text", this.large_text],
         ["large_image", this.large_image],
@@ -518,18 +481,17 @@ export class Rule {
         }
       }
       if (!Object.keys(assets)?.length) {
-        remove(map, "assets");
+        delete map["assets"];
       } else {
         map.assets = assets;
       }
     }
     if (this.hide_timestamps) {
-      remove(map, "timestamps");
+      delete map["timestamps"];
     }
     return out;
   }
 }
-
 register({
   activate,
   input: handleInput,

@@ -1,4 +1,4 @@
-import { Builder, asArray, asString, includes, mapValue, must, test } from "../src/helpers";
+import { Builder, asArray, asString, includes, must, test } from "../src/helpers";
 import assert from "node:assert/strict";
 // Shiki Codeblocks in the helper: a block is answered with spans that spell
 // it, coloured by language, and a skipped language stays plain.
@@ -34,11 +34,10 @@ test("blocks_are_coloured_and_spelled_exactly", async () => {
 
 test("types_can_take_another_tone", async () => {
   const fake = await new Builder("shiki-codeblocks").start();
-  const tone_of = (spans, word) =>
-    mapValue(
-      must(asArray(spans)).find((s) => s.text === word),
-      (s) => structuredClone(s.tone),
-    );
+  const tone_of = (spans, word) => {
+    const value = must(asArray(spans)).find((s) => s.text === word);
+    return value == null ? null : structuredClone(value.tone);
+  };
   let spans = await fake.code_block("rust", "let x: Theme = 1;");
   assert.deepEqual(tone_of(spans, "Theme"), "type", `${spans}`);
   await fake.change({ types_as: "function" });

@@ -12,46 +12,35 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
   clone,
   contains,
   equal,
-  error as failure,
-  extend_from_slice as extendFromSlice,
-  failed,
-  filter as filterValue,
-  get as getField,
-  get_mut as getMutableField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  insert,
-  integer,
-  is_empty as isEmpty,
-  items,
-  len as lengthOf,
-  map as mapValue,
-  map_or as mapOr,
-  map_or_else as mapOrElse,
-  parse as parseInteger,
-  reason as answerReason,
-  remove,
-  replacen,
-  retain,
-  rsplit_once as rsplitOnce,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
-  to_string as toString,
+  failure,
+  appendBytes as extendFromSlice,
+  isFailure,
+  getField,
+  hasField,
+  httpGet,
+  integerValue,
+  parseInteger,
+  answerReason,
+  replaceFirst,
+  filterInPlace,
+  splitLast as rsplitOnce,
+  sortBy as sortByKey,
+  stripPrefix,
   truncate,
-  wrapping_mul as wrappingMul,
+  setField,
+  removeField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import { Request, refusal } from "../../kit/request";
-import { server_id as serverId } from "../../kit/text";
+import { serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const BOARD = "s:board";
 export const SOUNDBOARD_PLAY = "voice.soundboard_play";
@@ -71,12 +60,10 @@ export function serverOf(room: string) {
 
 /** What leaving `call` plays: the channel's rule, else its server's, else the sounds that are on. `undefined` for silence. */
 export function choice(call: Call, rules: Rule[]) {
-  return mapOr(
+  const matchedRule =
     rules.find((rule) => !rule.server && rule.place === call.room) ??
-      rules.find((rule) => rule.server && rule.place === call.server),
-    "pool",
-    (rule) => asString(rule.sound),
-  );
+    rules.find((rule) => rule.server && rule.place === call.server);
+  return matchedRule == null ? "pool" : matchedRule.sound;
 }
 
 /** One of the pool: at random from `seed`, or the next in turn. */
@@ -88,9 +75,9 @@ export function pick(pool: string[], turns: boolean, turn: number, seed: number)
   } else {
     let x = seed ^ 0x9e37_79b9_7f4a_7c15;
     x ^= x >> 33;
-    x = wrappingMul(x, 0xff51_afd7_ed55_8ccd);
+    x = Math.imul(x, 0xff51_afd7_ed55_8ccd) >>> 0;
     x ^= x >> 33;
-    at = Math.trunc((x >>> 0) % integer(pool.length));
+    at = Math.trunc((x >>> 0) % Math.trunc(pool.length));
   }
   return pool[at];
 }
@@ -110,7 +97,6 @@ export function playable(name: string, kind: string, bytes: number) {
 export function shown(name: string) {
   return stripPrefix(name, "🔊 ") ?? name;
 }
-
 export function rulesEmpty(rows: Json[]) {
   rows.push(
     ui.row([
@@ -120,12 +106,10 @@ export function rulesEmpty(rows: Json[]) {
     ]),
   );
 }
-
 export type Sound = {
   key: string;
   name: string;
 };
-
 export class Rule {
   place = "";
   name = "";
@@ -150,7 +134,6 @@ export class Rule {
     };
   }
 }
-
 export class Call {
   room = "";
   name = "";
@@ -170,7 +153,6 @@ export class Call {
     return this.server == null;
   }
 }
-
 const host = new Host();
 let currentCall: Call | undefined;
 let currentServers: [string, string][] = [];
@@ -181,7 +163,6 @@ const choosing: Record<string, string> = Object.create(null);
 let currentReading: [number, string, number[]] | undefined;
 /** The call whose leaving `voice_pre_leave` already sounded, so the call ending doesn't play again. */
 let sounded: string | undefined;
-
 function availableSounds() {
   const id = host.string("sound_id");
   const name = id.trim().length === 0 ? "Soundboard sound (set its ID)" : `Soundboard sound ${id.trim()}`;
@@ -191,7 +172,7 @@ function availableSounds() {
       name,
     },
   ];
-  for (const file of items(asArray(getStored(host, "files")) ?? [])) {
+  for (const file of asArray(getStored(host, "files")) ?? []) {
     const entry = [asUnsigned(file?.id), asString(file?.name)] as const;
     if (entry[0] != null && entry[1] != null) {
       const [nextId, nextName] = entry;
@@ -203,7 +184,6 @@ function availableSounds() {
   }
   return out;
 }
-
 function soundPool() {
   const known = availableSounds().map((sound) => sound.key);
   let pool;
@@ -213,9 +193,8 @@ function soundPool() {
   } else {
     pool = [BOARD];
   }
-  return pool.filter((key) => contains(known, key));
+  return pool.filter((key) => known.includes(key));
 }
-
 function onRules() {
   const saved = getStored(host, "rules");
   if (saved != null && Array.isArray(saved)) {
@@ -225,7 +204,6 @@ function onRules() {
     return [];
   }
 }
-
 function putRules(rules: Rule[]) {
   const value = rules.map((v) => v.write());
   putStored(host, "rules", value);
@@ -292,7 +270,6 @@ function leftCall(left: Call) {
   if (played === left.room) return;
   leftAs(left, false);
 }
-
 function leftAs(left: Call, intoCall: boolean) {
   if (left.deafened && !host.boolean("deafened")) return;
   if (left.dm() && !host.boolean("dm_calls")) return;
@@ -307,7 +284,6 @@ function leftAs(left: Call, intoCall: boolean) {
   } else if (!availableSounds().some((sound) => sound.key === selected)) key = soundPool()[0];
   if (key != null) play(key, intoCall);
 }
-
 function voice(payload: Json) {
   const before = currentCall;
   const now = Call.read(payload);
@@ -318,7 +294,6 @@ function voice(payload: Json) {
   } else if (before) removeStored(host, "call");
   if (before && (!now || (before.room !== now.room && host.boolean("move")))) leftCall(before);
 }
-
 function remember(call: Call) {
   const saved = getStored(host, "calls");
   const calls = Array.isArray(saved) ? saved : [];
@@ -331,15 +306,12 @@ function remember(call: Call) {
   if (calls.length > 100) calls.shift();
   putStored(host, "calls", calls);
 }
-
 function withIcon(server: string) {
   return icons[server] ?? "";
 }
-
 function serverName(id: string) {
   return currentServers.find(([known]) => known === id)?.[1];
 }
-
 function candidatesFor(kind: string) {
   const taken = onRules().map((rule) => rule.place);
   const pool: [string, string][] = [];
@@ -352,22 +324,13 @@ function candidatesFor(kind: string) {
       pool.push([call.id, server != null ? `${name} · ${server}` : name]);
     }
   const out: [string, string][] = [];
-  for (const [id, label] of pool.filter((nextItem) => {
-    const id = nextItem[0];
-    return !contains(taken, id);
-  })) {
-    const nextLabel: string = out.some((nextItem) => {
-      const l = nextItem[1];
-      return l === label;
-    })
-      ? `${label} (${id})`
-      : label;
+  for (const [id, label] of pool.filter(([id]) => !taken.includes(id))) {
+    const nextLabel: string = out.some(([, l]) => l === label) ? `${label} (${id})` : label;
     out.push([id, nextLabel]);
   }
   truncate(out, 100);
   return out;
 }
-
 function drawPage() {
   const sounds = availableSounds();
   const pool = soundPool();
@@ -377,19 +340,19 @@ function drawPage() {
         "Plays a soundboard sound into the call when you disconnect from voice, so everyone there hears it. Files you add play on this computer only.",
       ),
     ]),
-    ui.row([ui.settings_form(["sound_guild", "sound_id"])]),
+    ui.row([ui.settingsForm(["sound_guild", "sound_id"])]),
     ui.row([ui.caption("Sounds")]),
     ui.row([ui.muted("The ones switched on play when you leave anywhere without a rule below.")]),
   ];
   for (const sound of sounds) {
     const id = sound.key.replaceAll(":", "_");
-    const cells = [ui.icon_button(`play.${id}`, "play", `Play ${sound.name}`)];
+    const cells = [ui.iconButton(`play.${id}`, "play", `Play ${sound.name}`)];
     if (sound.key.startsWith("f:")) {
       cells.push(ui.small(ui.ghost(`drop.${id}`, "Remove")));
     }
-    cells.push(ui.toggle(`pool.${id}`, "", contains(pool, sound.key)));
+    cells.push(ui.toggle(`pool.${id}`, "", pool.includes(sound.key)));
     const description = sound.key.startsWith("f:") ? "Your file" : "";
-    rows.push(ui.row([ui.setting_with(sound.name, description, cells)]));
+    rows.push(ui.row([ui.settingWith(sound.name, description, cells)]));
   }
   if (pool.length === 0) {
     rows.push(
@@ -416,24 +379,20 @@ function drawPage() {
   }
   for (const [index, rule] of [...rules.entries()].slice(0, 30)) {
     let chosen;
-    const mode = asString(rule.sound);
+    const mode = rule.sound;
     if (mode === "pool") {
       chosen = options[0];
     } else if (mode === "silent") {
       chosen = options[1];
     } else {
       const key = mode;
-      chosen = mapOrElse(
-        sounds.find((sound) => sound.key === key),
-        () => options[0],
-        (sound) => sound.name,
-      );
+      chosen = sounds.find((sound) => sound.key === key)?.name ?? options[0];
     }
     const server = rule.server ? rule.place : serverOf(rule.place);
     rows.push(
       ui.row([
-        ui.list_row(
-          mapValue(server, (nextServer) => withIcon(nextServer)) ?? "",
+        ui.listRow(
+          (server == null ? undefined : withIcon(server)) ?? "",
           shown(rule.name),
           rule.server ? "Server" : "Voice channel",
           false,
@@ -442,7 +401,7 @@ function drawPage() {
       ]),
     );
   }
-  for (const item of [
+  for (const [kind, singular, empty] of [
     ["server", "a server", "Reading your servers…"],
     [
       "channel",
@@ -450,41 +409,36 @@ function drawPage() {
       "Voice channels show up here once you've been in them while the plugin runs.",
     ],
   ]) {
-    const kind = item[0];
-    const singular = item[1];
-    const empty = item[2];
     const candidates = candidatesFor(kind);
-    if (isEmpty(candidates)) {
+    if (candidates.length === 0) {
       rows.push(ui.row([ui.muted(empty)]));
       continue;
     }
     const nextOptions = candidates.map(([id, label]) => {
       const server = kind === "server" ? id : serverOf(id);
-      return [label, mapValue(server, (nextServer) => withIcon(nextServer)) ?? ""];
+      return [label, (server == null ? undefined : withIcon(server)) ?? ""];
     });
-    const nextLabels = candidates.map((nextItem) => {
-      const label = nextItem[1];
-      return asString(label);
-    });
+    const nextLabels = candidates.map(([, label]) => label);
+    const matchedValue = getField(choosing, kind);
     const chosen =
-      filterValue(getField(choosing, kind), (c) => contains(nextLabels, asString(c))) ?? nextLabels[0];
+      (matchedValue != null && contains(nextLabels, asString(matchedValue)) ? matchedValue : undefined) ??
+      nextLabels[0];
     const description = kind === "channel" ? "A channel's rule comes before its server's." : "";
     rows.push(
       ui.row([
-        ui.setting_with(`Add ${singular}`, description, [
-          ui.picker_with_icons(`pick.${kind}`, "", nextOptions, chosen),
+        ui.settingWith(`Add ${singular}`, description, [
+          ui.pickerWithIcons(`pick.${kind}`, "", nextOptions, chosen),
           ui.small(ui.secondary(`add.${kind}`, "Add")),
         ]),
       ]),
     );
   }
   rows.push(ui.row([ui.caption("When and how loud")]));
-  rows.push(ui.row([ui.settings_form(["volume", "order", "deafened", "move", "dm_calls"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(ui.row([ui.settingsForm(["volume", "order", "deafened", "move", "dm_calls"])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function pageInput(id: string, value: string) {
-  const keyOf = (rest: string) => replacen(rest, "_", ":", 1);
+  const keyOf = (rest: string) => replaceFirst(rest, "_", ":", 1);
   if (id === "#opened") {
     const answer = host.ask("servers.list", {}, "servers");
     if (answer != null) {
@@ -524,7 +478,7 @@ function pageInput(id: string, value: string) {
     if (rest != null) {
       const key = keyOf(rest);
       const pool = soundPool();
-      retain(pool, (known) => known !== key);
+      filterInPlace(pool, (known) => known !== key);
       if (value === "true") {
         pool.push(key);
       }
@@ -536,14 +490,10 @@ function pageInput(id: string, value: string) {
         const n = stripPrefix(key, "f:");
         if (n != null) {
           const files = asArray(getStored(host, "files")) ?? [];
-          retain(
-            files,
-            (file) =>
-              !equal(
-                mapValue(asUnsigned(file?.id), (nextId) => toString(nextId)),
-                n,
-              ),
-          );
+          filterInPlace(files, (file) => {
+            const matchedNextId = asUnsigned(file?.id);
+            return !equal(matchedNextId == null ? undefined : String(matchedNextId), n);
+          });
           putStored(host, "files", files);
           removeStored(host, `file.${n}`);
           const rules = onRules();
@@ -555,18 +505,14 @@ function pageInput(id: string, value: string) {
       } else {
         const kind = stripPrefix(id, "pick.");
         if (kind != null) {
-          insert(choosing, kind, value);
+          setField(choosing, kind, value);
           return;
         } else {
           const kind = stripPrefix(id, "add.");
           if (kind != null) {
             const candidates = candidatesFor(kind);
-            const chosen = remove(choosing, kind);
-            const entry =
-              candidates.find((item) => {
-                const label = item[1];
-                return label === chosen;
-              }) ?? candidates?.[0];
+            const chosen = removeField(choosing, kind);
+            const entry = candidates.find(([, label]) => label === chosen) ?? candidates?.[0];
             if (entry != null) {
               const [place, label] = entry;
               const rules = onRules();
@@ -586,7 +532,7 @@ function pageInput(id: string, value: string) {
               const index = match;
               const rules = onRules();
               if (index < rules.length) {
-                remove(rules, index);
+                rules.splice(index, 1);
                 putRules(rules);
               }
             } else {
@@ -608,7 +554,7 @@ function pageInput(id: string, value: string) {
                   } else return;
                 }
                 const rules = onRules();
-                const rule = getMutableField(rules, index);
+                const rule = rules[index];
                 if (rule != null) {
                   rule.sound = nextSound;
                   putRules(rules);
@@ -633,7 +579,6 @@ function previewBoard() {
     handleReply("preview", answer);
   }
 }
-
 function readOn() {
   const reading = currentReading;
   if (reading == null) return;
@@ -649,7 +594,6 @@ function readOn() {
     handleReply("read", answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "preview" && hasField(answer, "ok")) {
     const response = answer.ok;
@@ -660,21 +604,31 @@ function handleReply(tag: string, answer: Answer) {
       ui.toast("Couldn't download that soundboard sound: check its ID");
       return;
     }
-    if (bytes != null) post("audio.play", { sound_base64: bytes, volume: 50 });
-    else post("audio.play", { body, volume: 50 });
+    if (bytes != null)
+      post("audio.play", {
+        sound_base64: bytes,
+        volume: 50,
+      });
+    else
+      post("audio.play", {
+        body,
+        volume: 50,
+      });
   } else if (tag === "preview" && (hasField(answer, "denied") || hasField(answer, "error"))) {
     const reason = answerReason(answer);
     ui.toast(`Couldn't download that soundboard sound: ${reason}`);
   } else if (tag === "servers" && hasField(answer, "ok") && Array.isArray(answer.ok)) {
     const servers = answer.ok;
-    for (const server of items(servers)) {
+    for (const server of servers) {
+      if (!server || typeof server !== "object" || Array.isArray(server)) continue;
+      const matchedIcon = asString(server?.icon);
       const nextEntry = [
         asString(server?.id),
-        filterValue(asString(server?.icon), (icon) => icon.startsWith("https://")),
+        matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined,
       ] as const;
       if (nextEntry[0] != null && nextEntry[1] != null) {
         const [id, icon] = nextEntry;
-        insert(icons, serverId(id), icon);
+        setField(icons, serverId(id), icon);
       }
     }
     currentServers = servers
@@ -684,10 +638,7 @@ function handleReply(tag: string, answer: Answer) {
         return [serverId(id), asString(getField(server, "name")) ?? id];
       })
       .filter((value) => value != null);
-    sortByKey(currentServers, (item) => {
-      const name = item[1];
-      return name.toLowerCase();
-    });
+    sortByKey(currentServers, ([, name]) => name.toLowerCase());
     drawPage();
   } else if (tag === "open" && hasField(answer, "ok")) {
     const opened = answer.ok;
@@ -700,7 +651,7 @@ function handleReply(tag: string, answer: Answer) {
     const [body, name] = nextEntry;
     const bytes = asUnsigned(getField(opened, "bytes")) ?? 0;
     const playableResult = playable(name, asString(getField(opened, "type")) ?? "", bytes);
-    if (failed(playableResult)) {
+    if (isFailure(playableResult)) {
       const why = playableResult.failure;
       post("http.release", {
         body,
@@ -719,12 +670,13 @@ function handleReply(tag: string, answer: Answer) {
     const name = pending[1];
     const got = pending[2];
     {
-      const data = andThen(asString(getField(piece, "data_base64")), base64Decode);
+      const dataBase64 = asString(getField(piece, "data_base64"));
+      const data = dataBase64 == null ? undefined : base64Decode(dataBase64);
       if (data != null) {
         extendFromSlice(got, data);
       }
     }
-    if (getField(piece, "eof") === false && integer(lengthOf(got)) <= MOST_BYTES) {
+    if (getField(piece, "eof") === false && integerValue(got.length) <= MOST_BYTES) {
       currentReading = [body, name, got];
       readOn();
       return;
@@ -732,11 +684,11 @@ function handleReply(tag: string, answer: Answer) {
     post("http.release", {
       body,
     });
-    if (isEmpty(got)) {
+    if (got.length === 0) {
       ui.toast("Couldn't add the sound: the file came back empty");
       return;
     }
-    if (integer(lengthOf(got)) > MOST_BYTES) {
+    if (integerValue(got.length) > MOST_BYTES) {
       ui.toast(`Couldn't add the sound: the file is larger than ${Math.trunc(MOST_BYTES / 1024)} KB`);
       return;
     }
@@ -745,7 +697,7 @@ function handleReply(tag: string, answer: Answer) {
     let id = 1;
     for (const file of files) if (Number.isInteger(file?.id) && file.id >= id) id = file.id + 1;
     putStored(host, `file.${id}`, data);
-    const nextShown = mapOr(rsplitOnce(name, "."), asString(name), (item) => item[0]);
+    const nextShown = rsplitOnce(name, ".")?.[0] ?? name;
     files.push({
       id,
       name: ui.clip(nextShown, 40),
@@ -772,7 +724,6 @@ function handleReply(tag: string, answer: Answer) {
     ui.toast(`Couldn't open the sound file: ${reason}`);
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -788,14 +739,12 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "voice_state") {
     const payload = event.payload;
     voice(payload);
   }
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -805,7 +754,8 @@ register({
       currentCall = Call.read(call);
     }
     if (currentCall == null) {
-      currentCall = andThen(getStored(host, "call"), Call.read);
+      const matchedValue3 = getStored(host, "call");
+      currentCall = matchedValue3 == null ? undefined : Call.read(matchedValue3);
     }
   },
   hook(hook: Hook): Outcome {

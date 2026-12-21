@@ -1,4 +1,4 @@
-import { Builder, must, ok, someValue, test, type Fake } from "../src/helpers";
+import { Builder, must, ok, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // server-list-indicators in the helper: the rail buttons carry the online friend count and the server count in their
 // pills and tooltips; the mode hides the other; idle and Do Not Disturb count by setting.
@@ -81,6 +81,7 @@ test("idle_friends_count_only_when_asked", async () => {
 
 test("a_failed_read_is_quiet", async () => {
   const fake = await new Builder("server-list-indicators").start();
-  assert(someValue(mark(fake, "friends"), (m) => m.badges == null));
+  const value = mark(fake, "friends");
+  assert(value != null && value.badges == null);
   fake.assert_clean();
 });

@@ -1,7 +1,7 @@
 import { register, type Answer } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { has as hasField, reason as answerReason } from "../../kit/helpers";
+import { hasField, answerReason } from "../../kit/helpers";
 import { Host, getStored, integerSetting, putStored } from "../../kit/host";
 import { Request, refusal } from "../../kit/request";
 import * as ui from "../../kit/ui";
@@ -44,12 +44,12 @@ function draw() {
   const wanted = host.boolean("show_button") ? slotFor(place) : undefined;
   for (const slot of SLOTS) {
     if (slot !== wanted) {
-      ui.clear_slot(slot);
+      ui.clearSlot(slot);
     }
   }
   {
     if (wanted != null) {
-      let button = ui.icon_button("toggle", icon(host.string("icon"), currentShown), tip(currentShown));
+      let button = ui.iconButton("toggle", icon(host.string("icon"), currentShown), tip(currentShown));
       if (!currentShown) {
         button.selected = true;
         if (host.boolean("glow") && wanted !== "call.actions") {
@@ -57,9 +57,9 @@ function draw() {
         }
       }
       if (wanted === "account.panel") {
-        button = ui.at_end(button);
+        button = ui.atEnd(button);
       }
-      ui.set_slot(wanted, ui.tree([ui.row([button])]));
+      ui.setSlot(wanted, ui.tree([ui.row([button])]));
     }
   }
 }
@@ -87,7 +87,7 @@ function set(shown: boolean) {
   putStored(host, "shown", shown);
   sound(shown);
   if (host.boolean("notice")) {
-    ui.toast_icon(shown ? "Game activity shown" : "Game activity hidden", shown ? "eye" : "eye-off");
+    ui.toastIcon(shown ? "Game activity shown" : "Game activity hidden", shown ? "eye" : "eye-off");
   }
   draw();
   const answer = host.ask(
@@ -121,7 +121,7 @@ function handleReply(tag: string, answer: Answer) {
 }
 
 function drawPage() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Button", [form(["show_button", "place", "icon", "glow", "show_item"])]);
   rows.push(
     ...ui.group("Feedback", [
@@ -143,13 +143,13 @@ function drawPage() {
       ui.row([ui.button("page.show", "Show my game"), ui.button("page.hide", "Hide my game")]),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     const kept = getStored(host, "shown");
     currentShown = kept ?? true;
     if (kept === false && host.boolean("restore")) {

@@ -1,10 +1,9 @@
 import { register, type Json, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { format, get as getField } from "../../kit/helpers";
+import { getField } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { Decoration, redecorate } from "../../kit/index";
 export const REMEMBERED = 800;
-
 export function bare(id: string) {
   return id.slice(Math.max(id.lastIndexOf(":"), id.lastIndexOf("/")) + 1);
 }
@@ -17,11 +16,10 @@ export function isMedia(name: string, contentType: string | undefined) {
     (extension) => lower.endsWith(`.${extension}`),
   );
 }
-
 export function size(bytes: number) {
   if (bytes >= 0 && bytes <= 1023) return `${bytes} B`;
   if (bytes >= 1024 && bytes <= 1_048_575) return `${Math.trunc(bytes / 1024)} KB`;
-  return `${format(bytes / 1_048_576.0, ".1")} MB`;
+  return `${Number(bytes / 1_048_576.0).toFixed(1)} MB`;
 }
 
 /** What a file is called on the line: its name, or its whole address when `full` asks for it, and always for a GIF, whose name rarely says anything (as the original). */
@@ -41,17 +39,14 @@ export function line(files: File[], all: boolean, sizes: boolean, full: boolean)
     });
   return shown.length !== 0 ? shown.join(", ") : undefined;
 }
-
 type File = {
   name: string;
   url: string;
   bytes: number;
   media: boolean;
 };
-
 const host = new Host();
 const filesByMessage = new Map<string, File[]>();
-
 function note(message: MessageView) {
   const id = bare(message.id);
   if (!message.attachments?.length) {
@@ -72,18 +67,16 @@ function note(message: MessageView) {
     if (oldest != null) filesByMessage.delete(oldest);
   }
 }
-
 function history(value: Json) {
   const messages = getField(value, "messages") ?? value;
   if (Array.isArray(messages))
     for (const message of messages) if (typeof message?.id === "string") note(message);
   redecorate();
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   decorate({ message }) {
     const files = filesByMessage.get(bare(message));
@@ -92,7 +85,7 @@ register({
     const count = all ? files.length : files.reduce((sum, file) => sum + Number(file.media), 0);
     if (count < Math.max(integerSetting(host, "min"), 1)) return;
     const text = line(files, all, host.boolean("sizes"), host.boolean("show_full_url"));
-    if (text) return Decoration.annotation(text, "muted").intoAnswer();
+    if (text) return Decoration.annotation(text, "muted").toAnswer();
   },
   event(batch) {
     const answers = host.absorb(batch);

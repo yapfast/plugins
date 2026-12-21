@@ -1,7 +1,7 @@
 import { rgba } from "./png";
 import hands from "./frames.js";
 import { readSheet, checkSize } from "../../kit/image";
-import { base64_decode, error as failure } from "../../kit/helpers";
+import { decodeBase64, failure } from "../../kit/helpers";
 import jpeg from "jpeg-js/lib/decoder";
 import { decode as webp } from "@stacksjs/ts-webp";
 import { GifWriter } from "omggif";
@@ -72,7 +72,7 @@ export const Shape = {
   parse: (value: string) => value,
 };
 const handAt = (frame: number) => {
-  const bytes = base64_decode(hands[frame]);
+  const bytes = decodeBase64(hands[frame]);
   if (!bytes) throw Error("Invalid hand frame");
   return readSheet(bytes);
 };

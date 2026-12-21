@@ -1,4 +1,4 @@
-import { Builder, asString, includes, must, noneOr, ok, test } from "../src/helpers";
+import { Builder, asString, includes, must, ok, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Export messages with the real shapes: timeline messages (`discord:<id>` authors, `d:`/`n:`
@@ -34,10 +34,7 @@ test("ids_in_the_file_are_discord_snowflakes_never_yapfast_ids", async () => {
   assert.deepEqual(items[0]?.author_id, real.ALICE);
   assert.deepEqual(items[0]?.id, real.MESSAGE);
   // An own row id is a nonce, not a message id: no id is claimed for it.
-  assert(
-    noneOr(items[1]?.id, (id) => id == null || id === ""),
-    `${items[1]}`,
-  );
+  assert(items[1]?.id == null || items[1]?.id == null || items[1]?.id === "", `${items[1]}`);
   assert.deepEqual(items[1]?.author_id, real.ME);
   const text = await new Builder("export-messages")
     .setting("ids", true)

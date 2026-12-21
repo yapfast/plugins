@@ -3,18 +3,16 @@ import {
   append,
   asNumber,
   asString,
-  chunksExact,
+  completeChunks,
   denied,
   includes,
   isEmpty,
-  mapValue,
   must,
   ok,
   pending,
   range,
   root,
   size,
-  someValue,
   stringify,
   test,
   type Fake,
@@ -44,7 +42,7 @@ function builder() {
 }
 
 function waiting_on_person(fake: Fake) {
-  return someValue(fake.slots.dialog, (tree) => includes(stringify(tree), "ask.all"));
+  return fake.slots.dialog != null && includes(stringify(fake.slots.dialog), "ask.all");
 }
 
 // Holds the file and works until the plugin has said what goes, or waits for the person.
@@ -131,8 +129,11 @@ test("a_jpeg_loses_everything_but_the_picture_and_which_way_up_it_is", async () 
   const create = out.slice(sos(out));
   assert.deepEqual(create, old, `the picture is untouched`);
   assert(has(out, "Exif") && size(out) < size(JPEG));
+  const matchedValue = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => t.startsWith("Removed location") && t.endsWith("from photo.jpg")),
+    matchedValue != null &&
+      matchedValue.startsWith("Removed location") &&
+      matchedValue.endsWith("from photo.jpg"),
     `${inspect(fake.toasts)}`,
   );
   fake.assert_clean();
@@ -167,10 +168,8 @@ test("a_png_keeps_every_chunk_of_the_picture_byte_for_byte", async () => {
     }
   }
   assert(!has(out, "masterpiece") && !has(out, "GPSLatitude"));
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "shot.png")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue2 = fake.toasts.at(-1);
+  assert(matchedValue2 != null && includes(matchedValue2, "shot.png"), `${inspect(fake.toasts)}`);
 });
 
 test("a_webp_and_a_gif_are_cleaned_too", async () => {
@@ -210,8 +209,9 @@ test("only_the_location_goes_when_that_is_what_was_asked", async () => {
   for (const gone of ["GPSLatitude", "London", "United Kingdom"]) {
     assert(!has(out, gone), `${gone} should go`);
   }
+  const matchedValue3 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => t === "Removed location from photo.jpg"),
+    matchedValue3 != null && matchedValue3 === "Removed location from photo.jpg",
     `${inspect(fake.toasts)}`,
   );
   await send(fake, ROOM, "shot.png", "image/png", PNG, 6);
@@ -304,8 +304,9 @@ test("a_picture_with_nothing_in_it_is_not_asked_about", async () => {
   await send(fake, ROOM, "plain.jpg", "image/jpeg", plain, 11);
   assert(!Object.hasOwn(fake.slots, "dialog"));
   assert.deepEqual(must(fake.uploads[11].sent()), Buffer.from(plain));
+  const matchedValue4 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => t === "plain.jpg had nothing to remove"),
+    matchedValue4 != null && matchedValue4 === "plain.jpg had nothing to remove",
     `${inspect(fake.toasts)}`,
   );
 });
@@ -321,8 +322,11 @@ test("what_is_not_a_clean_picture_goes_as_the_person_chose", async () => {
   // HEIC: warn (the default), send, block.
   assert.deepEqual(await fake.upload_file(ROOM, "IMG_1.HEIC", "image/heic", Array(10).fill(0), 22), "unchanged");
   await fake.tick("said");
+  const matchedValue5 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "IMG_1.HEIC") && includes(t, "still has its hidden data")),
+    matchedValue5 != null &&
+      includes(matchedValue5, "IMG_1.HEIC") &&
+      includes(matchedValue5, "still has its hidden data"),
     `${inspect(fake.toasts)}`,
   );
   await fake.change({ unreadable: "block" });
@@ -335,8 +339,11 @@ test("what_is_not_a_clean_picture_goes_as_the_person_chose", async () => {
   await send(fake, ROOM, "fake2.jpg", "image/jpeg", Buffer.from("this is not a jpeg at all", "latin1"), 25);
   assert.deepEqual(must(fake.uploads[25].sent()), Buffer.from("this is not a jpeg at all", "latin1"));
   await fake.tick("said");
+  const matchedValue6 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "fake2.jpg") && includes(t, "can't be cleaned")),
+    matchedValue6 != null &&
+      includes(matchedValue6, "fake2.jpg") &&
+      includes(matchedValue6, "can't be cleaned"),
     `${inspect(fake.toasts)}`,
   );
   // A JPEG cut short is a file it can't read: it goes as it is, with a warning.
@@ -419,7 +426,7 @@ test("a_large_picture_takes_many_steps_and_its_scan_comes_through_whole", async 
 test("the_button_the_menu_the_command_and_the_keybinds", async () => {
   const fake = await builder().start();
   await fake.event("room_selected", ROOM, null, true, { id: ROOM, name: "general" });
-  const button = (fake) => mapValue(fake.slots.composer, (t) => stringify(t)) ?? "";
+  const button = (fake) => (fake.slots.composer == null ? null : stringify(fake.slots.composer)) ?? "";
   assert(
     includes(button(fake), "shield") &&
       includes(button(fake), "lose their hidden data") &&
@@ -464,12 +471,10 @@ test("location_mode_removes_the_exif_pointer_and_the_coordinates", async () => {
     const original = source.slice(start);
     const field = (data, key) => {
       const count = Buffer.from([data?.[8], data?.[9]]).readUInt16BE();
-      return mapValue(
-        chunksExact(data.slice(10), 12)
-          .slice(0, count)
-          .find((e) => e.readUInt16BE() === key),
-        (e) => Buffer.from(must(e.slice(8, 12))).readUInt32BE(),
-      );
+      const matchedValue7 = completeChunks(data.slice(10), 12)
+        .slice(0, count)
+        .find((e) => e.readUInt16BE() === key);
+      return matchedValue7 == null ? null : Buffer.from(must(matchedValue7.slice(8, 12))).readUInt32BE();
     };
     const gps = must(field(original, 0x8825));
     const fake = await builder().setting("mode", "location").start();
@@ -480,7 +485,7 @@ test("location_mode_removes_the_exif_pointer_and_the_coordinates", async () => {
     assert.deepEqual(field(tiff, 0x0112), field(original, 0x0112));
     const count = Buffer.from([original[gps], original[gps + 1]]).readUInt16BE();
     assert(tiff.slice(gps, gps + 6 + 12 * count).every((b) => b === 0));
-    for (const entry of chunksExact(original.slice(gps + 2), 12).slice(0, count)) {
+    for (const entry of completeChunks(original.slice(gps + 2), 12).slice(0, count)) {
       if ([2, 4].includes(Buffer.from(entry).readUInt16BE())) {
         const pos = Buffer.from(must(entry.slice(8))).readUInt32BE();
         assert(tiff.slice(pos, pos + 24).every((b) => b === 0));

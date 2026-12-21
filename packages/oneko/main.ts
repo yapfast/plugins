@@ -4,35 +4,29 @@ import { readSheet, encode } from "../../kit/image";
 import { register, post, type Answer, type Batch, type OverlaySet, type Row } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
-  base64_encode as base64Encode,
+  readJson,
+  asArray,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
+  encodeBase64 as base64Encode,
   chunks,
   clamp,
   decimal,
   equal as deepEqual,
-  filter as filterValue,
-  format,
-  from_be_bytes as fromBeBytes,
-  from_le_bytes as fromLeBytes,
-  from_str_radix as fromStrRadix,
-  get as getField,
-  has as hasField,
-  integer,
-  json,
-  log_warn as logWarn,
-  ok as success,
-  parse as parseInteger,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
+  fromBigEndian as fromBeBytes,
+  fromLittleEndian as fromLeBytes,
+  parseRadix as fromStrRadix,
+  getField,
+  hasField,
+  logWarn,
+  parseInteger,
+  startsWith,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import * as ui from "../../kit/ui";
 import VARIANTS from "./sheets/variants.json" with { type: "text" };
-
 export { VARIANTS };
 
 /** Every variant, by source, in the page's order. */
@@ -43,20 +37,17 @@ export function catalogue() {
     ["classic.dog", "Dog", "asset:sheets/dog.png"],
     ["classic.kuroneko", "Kuroneko", "asset:sheets/kuroneko.png"],
     ["custom", "Your own", "asset:sheets/custom.png"],
-  ].map((item) => {
-    const key = item[0];
-    const name = item[1];
-    const src = item[2];
-    return Object.assign(new Variant(), {
+  ].map(([key, name, src]) =>
+    Object.assign(new Variant(), {
       key,
       name,
       src,
       origin: [0, 0],
       source: "Classic",
-    });
-  });
+    }),
+  );
   const out: [string, Variant[]][] = [["Classic", classic]];
-  const index = json(VARIANTS) ?? undefined;
+  const index = readJson(String(VARIANTS));
   for (const group of asArray(index?.groups) ?? []) {
     const title = asString(group?.title) ?? "";
     const src = `asset:sheets/${asString(group?.asset) ?? ""}.png`;
@@ -65,7 +56,7 @@ export function catalogue() {
         key: asString(variant?.key) ?? "",
         name: asString(variant?.name) ?? "",
         src,
-        origin: [integer(asUnsigned(variant?.at[0]) ?? 0), integer(asUnsigned(variant?.at[1]) ?? 0)],
+        origin: [Math.trunc(asUnsigned(variant?.at[0]) ?? 0), Math.trunc(asUnsigned(variant?.at[1]) ?? 0)],
         source: title,
       }),
     );
@@ -76,7 +67,7 @@ export function catalogue() {
 
 /** The atlas and the corner of the variant `key` (`group.name`). */
 export function packed(key: string): [string, number, number] | undefined {
-  const index = success(json(VARIANTS));
+  const index = readJson(String(VARIANTS));
   if (index == null) return;
   const groups = asArray(index?.groups);
   if (groups == null) return;
@@ -92,7 +83,7 @@ export function packed(key: string): [string, number, number] | undefined {
         if (x == null) return;
         const y = asUnsigned(at[1]);
         if (y == null) return;
-        return [asset, integer(x), integer(y)];
+        return [asset, Math.trunc(x), Math.trunc(y)];
       }
     }
   }
@@ -191,8 +182,8 @@ export function sheetSize(bytes: number[] | Uint8Array) {
     return [width, height];
   }
   if ((startsWith(bytes, GIF87a) || startsWith(bytes, GIF89a)) && bytes.length >= 10) {
-    const width = integer(fromLeBytes([bytes[6], bytes[7]]));
-    const height = integer(fromLeBytes([bytes[8], bytes[9]]));
+    const width = Math.trunc(fromLeBytes([bytes[6], bytes[7]]));
+    const height = Math.trunc(fromLeBytes([bytes[8], bytes[9]]));
     return [width, height];
   }
   return;
@@ -200,7 +191,7 @@ export function sheetSize(bytes: number[] | Uint8Array) {
 
 /** CursorBuddy's colours as `#rrggbb`, its white and black when unset. */
 export function rgb(hex: string) {
-  const nextHex = ui.hex_colour(hex);
+  const nextHex = ui.hexColour(hex);
   if (nextHex == null) return;
   const n = fromStrRadix(nextHex.slice(1), 16);
   if (n == null) return;
@@ -239,7 +230,6 @@ export function recoloured(
     return;
   }
 }
-
 export class Variant {
   key = "";
   name = "";
@@ -251,7 +241,6 @@ export class Variant {
   /** Where it comes from, shown by the chosen one. */
   source = "";
 }
-
 export class Random {
   constructor(private seed: bigint = 1n) {}
   static create(seed: number) {
@@ -265,7 +254,6 @@ export class Random {
     return Number(this.seed >> 11n) / 2 ** 53;
   }
 }
-
 export class Neko {
   x = 0;
   y = 0;
@@ -297,7 +285,7 @@ export class Neko {
   }
   setSprite(name: string, frame: number) {
     const set = sprites(name);
-    this.sprite = set[Math.trunc(frame % integer(set.length))];
+    this.sprite = set[Math.trunc(frame % Math.trunc(set.length))];
   }
   resetIdleAnimation() {
     this.idle_animation = undefined;
@@ -411,19 +399,15 @@ let currentHeld: [string, string] | undefined = undefined;
 
 /** The recolouring asked for and not answered yet. */
 let wanted: string | undefined = undefined;
-
 function catSize() {
   return clamp(integerSetting(host, "size"), 16, 128);
 }
-
 function catSpeed() {
   return clamp(integerSetting(host, "speed"), 1, 100);
 }
-
 function frameRate() {
   return clamp(integerSetting(host, "fps"), 1, 60);
 }
-
 function pet() {
   return host.boolean("pet");
 }
@@ -447,7 +431,7 @@ function recolour() {
     wanted = undefined;
     return;
   }
-  const madeFrom = `${currentSheet}|${currentOrigin[0]}|${currentOrigin[1]}|${format(fur, "?")}|${format(outline, "?")}`;
+  const madeFrom = `${currentSheet}|${currentOrigin[0]}|${currentOrigin[1]}|${JSON.stringify(fur)}|${JSON.stringify(outline)}`;
   const held = currentHeld;
   if (held != null) {
     const [from, image] = held;
@@ -470,7 +454,6 @@ function recolour() {
     handleReply(`sheet:${madeFrom}`, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (!hasField(answer, "ok")) return;
   const value = answer.ok;
@@ -479,7 +462,8 @@ function handleReply(tag: string, answer: Answer) {
     if (!deepEqual(wanted, madeFrom)) return;
     const fur = rgb(host.string("fur_color")) ?? [255, 255, 255];
     const outline = rgb(host.string("outline_color")) ?? [0, 0, 0];
-    const match = andThen(asString(getField(value, "bytes_base64")), base64Decode);
+    const bytesBase64 = asString(getField(value, "bytes_base64"));
+    const match = bytesBase64 == null ? undefined : base64Decode(bytesBase64);
     if (match == null) return;
     const bytes = match;
     const parts = String(madeFrom)
@@ -517,7 +501,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function baseSheet() {
   currentOrigin = [0, 0];
   const key = selectedVariant();
@@ -533,7 +516,6 @@ function baseSheet() {
   const variant = stripPrefix(key, "classic.") ?? key;
   currentSheet = classicSheet(variant);
 }
-
 function classicSheet(variant: string) {
   if (["tora", "dog", "kuroneko"].includes(variant)) return variant;
   if (variant !== "custom") return "neko";
@@ -554,7 +536,6 @@ function classicSheet(variant: string) {
   );
   return "neko";
 }
-
 function drawPage() {
   const groups = catalogue();
   const chosen = selectedVariant();
@@ -631,13 +612,11 @@ function drawPage() {
     ]),
   );
   rows.push(
-    ui.row([
-      ui.color_setting("Fur Color", "Fur hex color for Oneko", "colour.fur", host.string("fur_color")),
-    ]),
+    ui.row([ui.colorSetting("Fur Color", "Fur hex color for Oneko", "colour.fur", host.string("fur_color"))]),
   );
   rows.push(
     ui.row([
-      ui.color_setting(
+      ui.colorSetting(
         "Outline Color",
         "Outline hex color for Oneko",
         "colour.outline",
@@ -646,12 +625,7 @@ function drawPage() {
     ]),
   );
   rows.push(ui.row([ui.switch_("pet", "Petting", "It can be petted: it takes clicks on itself.", pet())]));
-  const total = groups
-    .map((item) => {
-      const variants = item[1];
-      return variants.length;
-    })
-    .reduce((sum, n) => sum + n, 0);
+  const total = groups.map(([, variants]) => variants.length).reduce((sum, n) => sum + n, 0);
   rows.push(ui.row([ui.input("search", `Search ${total} sheets`, currentSearch)]));
   const search = currentSearch.trim().toLowerCase();
   const tiles = (nextRows: Row[], shown: Variant[]) => {
@@ -667,10 +641,7 @@ function drawPage() {
     }
   };
   if (search.length === 0) {
-    const titles = groups.map((item) => {
-      const title = item[0];
-      return asString(title);
-    });
+    const titles = groups.map(([title]) => title);
     rows.push(
       ui.row([
         {
@@ -681,15 +652,7 @@ function drawPage() {
         },
       ]),
     );
-    const shown = groups
-      .filter((item) => {
-        const title = item[0];
-        return title === shownGroup;
-      })
-      .flatMap((item) => {
-        const variants = item[1];
-        return variants;
-      });
+    const shown = groups.filter(([title]) => title === shownGroup).flatMap(([, variants]) => variants);
     tiles(rows, shown);
   } else {
     let any = false;
@@ -702,7 +665,7 @@ function drawPage() {
       }
     }
     if (!any) {
-      rows.push(ui.row([ui.empty_state("search", "No sheet is called that", "Try another name.")]));
+      rows.push(ui.row([ui.emptyState("search", "No sheet is called that", "Try another name.")]));
     }
   }
   rows.push(
@@ -712,9 +675,8 @@ function drawPage() {
       ),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function draw() {
   const nextNeko = neko;
   if (nextNeko == null) return;
@@ -728,8 +690,8 @@ function draw() {
     width: size,
     height: size,
     crop: [
-      integer(currentOrigin[0]) - nextNeko.sprite[0] * 32,
-      integer(currentOrigin[1]) - nextNeko.sprite[1] * 32,
+      Math.trunc(currentOrigin[0]) - nextNeko.sprite[0] * 32,
+      Math.trunc(currentOrigin[1]) - nextNeko.sprite[1] * 32,
       32,
       32,
     ],
@@ -740,13 +702,13 @@ function draw() {
     fps,
   });
 }
-
 function activate(): undefined {
   host.load(manifest);
   for (const key of ["size", "speed", "pet"]) {
-    const kept = filterValue(getStored(host, key), (kept) => kept != null);
+    const matchedKept = getStored(host, key);
+    const kept = matchedKept != null && matchedKept != null ? matchedKept : undefined;
     if (kept != null) {
-      if (deepEqual(host.setting(key), host.default_of(key))) {
+      if (deepEqual(host.setting(key), host.defaultFor(key))) {
         host.set(key, kept);
       }
       removeStored(host, key);
@@ -758,7 +720,6 @@ function activate(): undefined {
   neko = Neko.create(now, catSpeed());
   draw();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   const touched = answers.touched();
@@ -776,7 +737,6 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "overlay_frame") {
     const atMs = input.at_ms;
@@ -823,7 +783,7 @@ function handleInput(input: Input): undefined {
       host.set("pet", value === "true");
       draw();
     } else if (id === "colour.fur" || id === "colour.outline") {
-      const colour = ui.hex_colour(value);
+      const colour = ui.hexColour(value);
       if (colour != null) {
         const key = id === "colour.fur" ? "fur_color" : "outline_color";
         host.set(key, colour);
@@ -851,7 +811,6 @@ function handleInput(input: Input): undefined {
     draw();
   }
 }
-
 register({
   activate,
   input: handleInput,

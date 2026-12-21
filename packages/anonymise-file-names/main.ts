@@ -1,23 +1,21 @@
+import { civilFromDays } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Command, type Event, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_i64 as asInteger,
+  asInteger,
   clamp,
   clone,
   contains,
   find as findItem,
-  get as getField,
-  is_control as isControl,
-  rem_euclid as modulo,
-  wrapping_add as wrappingAdd,
-  wrapping_mul as wrappingMul,
+  getField,
+  isControl,
+  modulo,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs, integerSetting, putStored } from "../../kit/host";
 import { EXCEPT, ONLY, Picker } from "../../kit/scope";
 import * as ui from "../../kit/ui";
-
 export const NAMING = [
   [
     "Anonymising",
@@ -39,16 +37,12 @@ export const AFTER = [
   ["Spoilers", ["spoiler"]],
   ["The button and the menu", ["show_button", "composer_menu", "toast"]],
 ];
-
 export const READABLE = "0123456789bdfhjkmnpqrstvwxz";
 export const MIXED = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
 export const LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const DIGITS = "0123456789";
-
 export const HEX = "0123456789abcdef";
 export const SPOILER = "SPOILER_";
-
 export function extensionAt(name: string) {
   const lower = name.toLowerCase();
   const at = lower.lastIndexOf(".tar.");
@@ -85,17 +79,7 @@ export function civil(ms: number, offsetMinutes: number) {
   const local = Math.trunc(ms) + offsetMinutes * 60_000;
   const [secs, millis] = [Math.floor(local / 1000), modulo(local, 1000)] as const;
   const [days, seconds] = [Math.floor(secs / 86_400), modulo(secs, 86_400)] as const;
-  const z = days + 719_468;
-  const era = Math.floor(z / 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   return [
     year,
     month,
@@ -133,7 +117,6 @@ export function clean(name: string) {
     .join("")
     .trim();
 }
-
 export function applyCase(text: string, caseSensitive: string) {
   if (caseSensitive === "lower") return text.toLowerCase();
   if (caseSensitive === "upper") return text.toUpperCase();
@@ -211,13 +194,11 @@ export function stamp(now: number, rng: Rng) {
   if (now === 0) return rng.string(DIGITS, 13);
   return String(now);
 }
-
 export function tooltip(why: string, method: string) {
   if (why === "Off") return "File names stay as they are (anonymising is off)";
   if (why === "NotHere") return "File names stay as they are (not in this place)";
   return `File names are anonymised (${method})`;
 }
-
 export function methodName(method: string) {
   if (method === "Random") return "random characters";
   if (method === "Consistent") return "one name for every file";
@@ -225,7 +206,6 @@ export function methodName(method: string) {
   if (method === "Date") return "date";
   return "your pattern";
 }
-
 export class Naming {
   method = "Random";
   random_length = 0;
@@ -271,19 +251,20 @@ export class Naming {
     });
   }
 }
-
 export class Rng {
   constructor(private seed: number) {}
   static seeded(now: number, upload: number, count: number) {
     return new Rng(
-      now ^ wrappingMul(upload, 0x9e37_79b9_7f4a_7c15) ^ wrappingMul(count, 0xd1b5_4a32_d192_ed03),
+      now ^
+        (Math.imul(upload, 0x9e37_79b9_7f4a_7c15) >>> 0) ^
+        (Math.imul(count, 0xd1b5_4a32_d192_ed03) >>> 0),
     );
   }
   next() {
-    this.seed = wrappingAdd(this.seed, 0x9e37_79b9_7f4a_7c15);
+    this.seed = (this.seed + 0x9e37_79b9_7f4a_7c15) >>> 0;
     let z = this.seed;
-    z = wrappingMul(z ^ (z >> 30), 0xbf58_476d_1ce4_e5b9);
-    z = wrappingMul(z ^ (z >> 27), 0x94d0_49bb_1331_11eb);
+    z = Math.imul(z ^ (z >> 30), 0xbf58_476d_1ce4_e5b9) >>> 0;
+    z = Math.imul(z ^ (z >> 27), 0x94d0_49bb_1331_11eb) >>> 0;
     return z ^ (z >> 31);
   }
   string(pool: string, length: number) {
@@ -293,9 +274,8 @@ export class Rng {
     return text;
   }
 }
-
 const currentHost = new Host();
-let picker = Picker.defaults();
+let picker = new Picker();
 let currentRoom = "";
 /** The zone's distance from UTC, from `app.locale`, for dates. */
 let offset = 0;
@@ -304,7 +284,6 @@ let currentCount = 0;
 /** The last timestamp used and the last time seen, so names stay unique. */
 let lastStamp = 0;
 let lastNow = 0;
-
 function skipReason(room: string) {
   if (!currentHost.boolean("anonymise")) return "Off";
   if (!picker.scope.covers(room)) return "NotHere";
@@ -318,7 +297,7 @@ function rename(room: string, name: string, upload: number) {
   } else {
     lastNow = now;
   }
-  currentCount = wrappingAdd(currentCount, 1);
+  currentCount = (currentCount + 1) >>> 0;
   const parts = splitName(name);
   const ext = parts[1];
   const list = parseExtensions(currentHost.string("extensions"));
@@ -339,33 +318,29 @@ function rename(room: string, name: string, upload: number) {
   }
   return out !== name ? out : undefined;
 }
-
 function draw() {
   if (!currentHost.boolean("show_button") || currentRoom.length === 0) {
-    ui.clear_slot("composer");
+    ui.clearSlot("composer");
     return;
   }
   const why = skipReason(currentRoom);
   const words = tooltip(why, methodName(Method.parse(currentHost.string("method"))));
-  const button = ui.icon_button("toggle", "shield", words);
+  const button = ui.iconButton("toggle", "shield", words);
   if (why !== "Yes") {
     button.tone = "danger";
     button.selected = true;
   }
-  ui.set_slot("composer", ui.tree([ui.row([button])]));
+  ui.setSlot("composer", ui.tree([ui.row([button])]));
 }
-
 function say(words: string, icon: string) {
   if (currentHost.boolean("toast")) {
-    ui.toast_icon(words, icon);
+    ui.toastIcon(words, icon);
   }
 }
-
 function save() {
   const scope = clone(picker.scope);
-  putStored(currentHost, picker.withName(), scope);
+  putStored(currentHost, picker.name, scope);
 }
-
 function labels() {
   return {
     mode: "Anonymise file names",
@@ -380,11 +355,10 @@ function labels() {
 /** A made-up file, named as the settings would name it now. */
 function showExample() {
   const now = Math.max(appNowMs(), lastNow);
-  currentCount = wrappingAdd(currentCount, 1);
+  currentCount = (currentCount + 1) >>> 0;
   const rng = Rng.seeded(now, 0, currentCount);
   return anonymised(Naming.read(currentHost), "holiday photo.JPG", rng, now, offset);
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -400,7 +374,7 @@ function page() {
   );
   rows.push(
     ui.row([
-      ui.setting_with("Start over", "Takes every server, channel and DM off the list.", [
+      ui.settingWith("Start over", "Takes every server, channel and DM off the list.", [
         ui.secondary("reset", "Clear the list"),
       ]),
     ]),
@@ -410,21 +384,19 @@ function page() {
   rows.push(ui.row([ui.caption("Try it")]));
   rows.push(
     ui.row([
-      ui.setting_with(
+      ui.settingWith(
         `holiday photo.JPG becomes ${example}`,
         "As the settings above name a file now, ignoring the list and the extensions.",
         [ui.secondary("roll", "Try again")],
       ),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(currentHost);
   page();
 }
-
 function flip(key: string) {
   const value = !currentHost.boolean(key);
   currentHost.set(key, value);
@@ -433,21 +405,18 @@ function flip(key: string) {
   if (value === true) return "File names are anonymised";
   return "File names stay as they are";
 }
-
 function act(key: string) {
   const words = flip(key);
   say(words, key === "spoiler" ? "eye-off" : "shield");
   page();
   draw();
 }
-
 function locale(answer: Answer) {
   if (answer !== "unsupported" && "ok" in answer) {
     const value = answer.ok;
     offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
   }
 }
-
 function handleResults(batch: Batch) {
   const answers = currentHost.absorb(batch);
   let redraw = false;
@@ -465,14 +434,12 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
     draw();
   }
 }
-
 export class Method {
   static parse(text: string) {
     if (text === "consistent") return "Consistent";
@@ -482,12 +449,13 @@ export class Method {
     return "Random";
   }
 }
-
 register({
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
-    picker = Picker.defaults().withLabels(labels());
+    currentHost.readAll();
+    picker = new Picker({
+      labels: labels(),
+    });
     picker.load(currentHost);
     const answer = currentHost.ask("app.locale", {}, "locale");
     if (answer != null) {

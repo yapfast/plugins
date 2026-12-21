@@ -1,60 +1,47 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Event, type Json, type MessageView } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_i64 as asInteger,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  call_send as callHost,
+  asArray,
+  asBoolean,
+  asInteger,
+  asString,
+  asUnsigned,
+  send as callHost,
   clamp,
-  div_euclid as floorDivide,
-  failed,
-  format,
-  get as getField,
-  has as hasField,
-  is_some_and as matchesValue,
-  map as mapValue,
-  parse as parseInteger,
-  reason as answerReason,
-  rem_euclid as modulo,
-  retain,
-  rsplit_once as rsplitOnce,
-  strip_prefix as stripPrefix,
-  trim_start_matches as trimStartMatches,
+  isFailure,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  modulo,
+  filterInPlace,
+  splitLast as rsplitOnce,
+  stripPrefix,
+  trimStartMatches,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
 import { Picker as ScopePicker, SERVERS_TAG } from "../../kit/scope";
-import { discord_id, room_parts, server_id } from "../../kit/text";
+import { discordId, roomParts, serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KEPT = 200;
 
 /** The bare id inside a Yapfast id such as `discord:123`. */
 export function bare(id: string) {
-  return discord_id(id) ?? id.slice(id.lastIndexOf(":") + 1);
+  return discordId(id) ?? id.slice(id.lastIndexOf(":") + 1);
 }
 
 /** The date and time of Unix milliseconds shifted by `offset_minutes`. */
 export function civil(ms: number, offsetMinutes: number) {
   const seconds = Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60;
-  const days = floorDivide(seconds, 86_400);
+  const days = Math.floor(seconds / 86_400);
   const rest = modulo(seconds, 86_400);
-  const z = days + 719_468;
-  const era = floorDivide(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = Math.trunc(doy - Math.trunc((153 * mp + 2) / 5) + 1);
-  const month = Math.trunc(mp < 10 ? mp + 3 : mp - 9);
+  const [year, month, day] = civilFromDays(days);
   return {
-    year: yoe + era * 400 + Number(month <= 2),
+    year,
     month,
     day,
     weekday: Math.trunc(modulo(days + 4, 7)),
@@ -62,7 +49,6 @@ export function civil(ms: number, offsetMinutes: number) {
     minute: Math.trunc((rest % 3600) / 60),
   } satisfies Civil;
 }
-
 export const MONTHS = [
   "January",
   "February",
@@ -92,13 +78,13 @@ export function dateText(at: number, style: Style) {
   } else if (date === "mdy_long") {
     text = `${month} ${c.day}, ${c.year}`;
   } else if (date === "dmy_dot") {
-    text = `${format(c.day, "02")}.${format(c.month, "02")}.${c.year}`;
+    text = `${twoDigits(c.day)}.${twoDigits(c.month)}.${c.year}`;
   } else if (date === "dmy_slash") {
-    text = `${format(c.day, "02")}/${format(c.month, "02")}/${c.year}`;
+    text = `${twoDigits(c.day)}/${twoDigits(c.month)}/${c.year}`;
   } else if (date === "mdy_slash") {
-    text = `${format(c.month, "02")}/${format(c.day, "02")}/${c.year}`;
+    text = `${twoDigits(c.month)}/${twoDigits(c.day)}/${c.year}`;
   } else if (date === "iso") {
-    text = `${c.year}-${format(c.month, "02")}-${format(c.day, "02")}`;
+    text = `${c.year}-${twoDigits(c.month)}-${twoDigits(c.day)}`;
   } else {
     text = `${month.slice(0, 3)} ${c.day}, ${c.year}`;
   }
@@ -107,10 +93,10 @@ export function dateText(at: number, style: Style) {
   }
   const time = style.time;
   if (time === "h24") {
-    text += `, ${format(c.hour, "02")}:${format(c.minute, "02")}`;
+    text += `, ${twoDigits(c.hour)}:${twoDigits(c.minute)}`;
   } else if (time === "h12") {
     const hour = c.hour % 12 === 0 ? 12 : c.hour % 12;
-    text += `, ${hour}:${format(c.minute, "02")} ${c.hour < 12 ? "AM" : "PM"}`;
+    text += `, ${hour}:${twoDigits(c.minute)} ${c.hour < 12 ? "AM" : "PM"}`;
   }
   return text;
 }
@@ -118,7 +104,7 @@ export function dateText(at: number, style: Style) {
 /** The exact date and time, for the tooltip. */
 export function exactText(at: number, offsetMinutes: number) {
   const c = civil(at, offsetMinutes);
-  return `${DAYS[Math.trunc(c.weekday)]}, ${c.day} ${MONTHS[Math.trunc(c.month - 1)]} ${c.year}, ${format(c.hour, "02")}:${format(c.minute, "02")}`;
+  return `${DAYS[Math.trunc(c.weekday)]}, ${c.day} ${MONTHS[Math.trunc(c.month - 1)]} ${c.year}, ${twoDigits(c.hour)}:${twoDigits(c.minute)}`;
 }
 
 /** How long before `now`: "5 minutes ago". */
@@ -153,7 +139,7 @@ export function foundRows(found: Kept["found"], options: Options, now: number, r
   if (found === "Nothing") {
     rows.push(
       ui.row([
-        ui.tip(ui.icon_muted("calendar", "---"), "They have no message here that Discord's search found"),
+        ui.tip(ui.iconMuted("calendar", "---"), "They have no message here that Discord's search found"),
       ]),
     );
   } else if (typeof found !== "string" && found?.variant === "Message") {
@@ -167,14 +153,12 @@ export function foundRows(found: Kept["found"], options: Options, now: number, r
       ui.row([
         ui.glyph("calendar", "normal"),
         ui.tip(ui.link("open", lineText(last.at, now, options.style)), `${tip}. Press to show the message`),
-        ui.at_end(
-          ui.small(ui.tip(ui.icon_button("refresh", "refresh", "Look up again"), "Ask Discord again")),
-        ),
+        ui.atEnd(ui.small(ui.tip(ui.iconButton("refresh", "refresh", "Look up again"), "Ask Discord again"))),
       ]),
     );
     if (options.channel && place.length !== 0) {
       rows.push(
-        ui.row([ui.icon_muted(place.startsWith("#") ? "hash" : "message", trimStartMatches(place, "#"))]),
+        ui.row([ui.iconMuted(place.startsWith("#") ? "hash" : "message", trimStartMatches(place, "#"))]),
       );
     }
     if (options.snippet && (last.body.trim()?.length ?? 0) > 0) {
@@ -197,7 +181,6 @@ export function newest(page: Json, person: string) {
     body: asString(hit.body) ?? "",
   };
 }
-
 export function readable(text: string) {
   return text.replace(/<([^>]{0,64})>/g, (original, token: string) => {
     if (/^@&\d+$/.test(token)) return "@role";
@@ -210,11 +193,9 @@ export function readable(text: string) {
     return original;
   });
 }
-
 export function key(place: string, person: string) {
   return `${place}|${bare(person)}`;
 }
-
 export interface Civil {
   year: number;
   month: number;
@@ -223,7 +204,6 @@ export interface Civil {
   hour: number;
   minute: number;
 }
-
 export class Style {
   date = "";
   weekday = false;
@@ -240,14 +220,12 @@ export class Style {
     });
   }
 }
-
 export interface Last {
   room: string;
   message: string;
   at: number;
   body: string;
 }
-
 export interface Look {
   place: string;
   shown:
@@ -268,7 +246,6 @@ export interface Look {
             };
       };
 }
-
 export interface Kept {
   checked: number;
   found:
@@ -278,7 +255,6 @@ export interface Kept {
         data: Last;
       };
 }
-
 export class Options {
   title = "";
   style = Style.defaults();
@@ -286,9 +262,8 @@ export class Options {
   snippet = false;
   snippet_length = 0;
 }
-
 const host = new Host();
-const picker = ScopePicker.defaults();
+const picker = new ScopePicker();
 let started = false;
 let currentOffsetMinutes = 0;
 const currentKept: Record<string, Kept> = Object.create(null);
@@ -300,12 +275,11 @@ const lookOrder: string[] = [];
 const queue: string[] = [];
 let asking: string | undefined = undefined;
 const roomNames: Record<string, string> = Object.create(null);
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   picker.load(host);
   const reply = host.ask("app.locale", {}, "locale");
   if (reply != null && hasField(reply, "ok")) {
@@ -315,7 +289,6 @@ function start() {
   picker.refresh(host);
   getPage();
 }
-
 function getOptions() {
   const title = host.string("title");
   return Object.assign(new Options(), {
@@ -332,7 +305,6 @@ function getOptions() {
     snippet_length: Math.trunc(clamp(integerSetting(host, "snippet_length"), 10, 300)),
   });
 }
-
 function getPage() {
   const rows = [
     ui.row([
@@ -351,16 +323,14 @@ function getPage() {
   );
   rows.push(ui.row([ui.caption("Servers and DMs")]));
   rows.push(...picker.rows("Where a profile may be looked up. A server counts for all its channels."));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function keepMs() {
   const entry = parseInteger(host.string("keep")) ?? 30;
   if (entry === 0) return;
   const minutes = entry;
   return minutes * 60_000;
 }
-
 function fresh(nextKey: string) {
   const kept = currentKept[nextKey];
   if (kept == null) return;
@@ -372,13 +342,12 @@ function fresh(nextKey: string) {
     return kept.found;
   }
 }
-
 function remember(nextKey: string, found: Kept["found"]) {
   currentKept[nextKey] = {
     checked: appNowMs(),
     found,
   } satisfies Kept;
-  retain(order, (old) => old !== nextKey);
+  filterInPlace(order, (old) => old !== nextKey);
   order.push(nextKey);
   while (order.length > KEPT) {
     const old = order.shift();
@@ -390,7 +359,7 @@ function remember(nextKey: string, found: Kept["found"]) {
 
 /** The place to search for a profile opened in `server`: the server, or the open DM. `undefined` when there is neither (a card in a channel is always in a server). */
 function placeFor(server: string | undefined) {
-  if (server != null) return server_id(server);
+  if (server != null) return serverId(server);
   const reply = host.ask("rooms.selected", {}, "selected");
   if (reply == null) return;
   if (hasField(reply, "ok") && (asBoolean(getField(reply.ok, "dm")) ?? false)) {
@@ -400,12 +369,10 @@ function placeFor(server: string | undefined) {
     return;
   }
 }
-
 function covered(place: string) {
-  const room = room_parts(place) != null ? place : `discord:${bare(place)}:0`;
+  const room = roomParts(place) != null ? place : `discord:${bare(place)}:0`;
   return picker.scope.covers(room);
 }
-
 function getOpened(opened: ProfileOpen) {
   const large = opened.large || opened.beside_dm;
   let mode;
@@ -429,8 +396,8 @@ function getOpened(opened: ProfileOpen) {
   const place = mode === "off" ? undefined : placeFor(opened.server);
   if (place == null || !covered(place)) {
     delete looks[person];
-    retain(lookOrder, (old) => old !== person);
-    ui.clear_slot_for("profile.section", person);
+    filterInPlace(lookOrder, (old) => old !== person);
+    ui.clearSlotFor("profile.section", person);
     return;
   }
   const nextKey = key(place, person);
@@ -449,13 +416,13 @@ function getOpened(opened: ProfileOpen) {
     place,
     shown,
   } satisfies Look;
-  retain(lookOrder, (old) => old !== person);
+  filterInPlace(lookOrder, (old) => old !== person);
   lookOrder.push(person);
   while (lookOrder.length > KEPT) {
     const old = lookOrder.shift();
     if (old != null) {
       delete looks[old];
-      ui.clear_slot_for("profile.section", old);
+      ui.clearSlotFor("profile.section", old);
     }
   }
   draw(person);
@@ -463,7 +430,6 @@ function getOpened(opened: ProfileOpen) {
     enqueue(person);
   }
 }
-
 function enqueue(person: string) {
   const look = looks[person];
   if (look != null) {
@@ -496,7 +462,6 @@ function next() {
     }
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const roomId = stripPrefix(tag, "room:");
   if (roomId != null) {
@@ -519,10 +484,7 @@ function handleReply(tag: string, answer: Answer) {
               nextShown.data.data.room === room
             );
           })
-          .map((item) => {
-            const person = item[0];
-            return person;
-          });
+          .map(([person]) => person);
         for (const person of people) {
           draw(person);
         }
@@ -538,7 +500,7 @@ function handleReply(tag: string, answer: Answer) {
   }
   const person = stripPrefix(tag, "search:");
   if (person == null) return;
-  if (asking === asString(person)) {
+  if (asking === person) {
     asking = undefined;
   }
   const place = looks[person]?.place;
@@ -583,7 +545,7 @@ function handleReply(tag: string, answer: Answer) {
   } else {
     shown = {
       variant: "Failed",
-      data: `${format(answer, "?")}`,
+      data: `${JSON.stringify(answer)}`,
     };
   }
   if (place != null && typeof shown === "object" && shown.variant === "Done") {
@@ -591,7 +553,13 @@ function handleReply(tag: string, answer: Answer) {
     remember(key(place, person), found);
     if (typeof found === "object" && !Object.hasOwn(roomNames, found.data.room)) {
       const { room } = found.data;
-      const answer = host.ask("rooms.get", { room }, `room:${room}`);
+      const answer = host.ask(
+        "rooms.get",
+        {
+          room,
+        },
+        `room:${room}`,
+      );
       if (answer) handleReply(`room:${room}`, answer);
     }
   }
@@ -604,7 +572,6 @@ function handleReply(tag: string, answer: Answer) {
   draw(person);
   next();
 }
-
 function draw(person: string) {
   const look = looks[person];
   if (look == null) return;
@@ -629,7 +596,7 @@ function draw(person: string) {
       head,
       ui.row([
         ui.muted("Discord is still indexing this place"),
-        ui.at_end(ui.small(ui.secondary("look", "Try again"))),
+        ui.atEnd(ui.small(ui.secondary("look", "Try again"))),
       ]),
     ]);
   } else if (typeof shown !== "string" && shown?.variant === "Failed") {
@@ -638,7 +605,7 @@ function draw(person: string) {
       head,
       ui.row([
         ui.tip(ui.muted("Couldn't be looked up"), why),
-        ui.at_end(ui.small(ui.secondary("look", "Try again"))),
+        ui.atEnd(ui.small(ui.secondary("look", "Try again"))),
       ]),
     ]);
   } else if (typeof shown !== "string" && shown?.variant === "Done") {
@@ -646,15 +613,14 @@ function draw(person: string) {
     let name;
     if (typeof found !== "string" && found?.variant === "Message") {
       const last = found.data;
-      name = mapValue(roomNames[last.room], asString);
+      name = roomNames[last.room];
     } else if (found === "Nothing") {
       name = undefined;
     }
     tree = ui.tree(foundRows(found, options, appNowMs(), name));
   }
-  if (tree) ui.set_slot_for("profile.section", person, tree);
+  if (tree) ui.setSlotFor("profile.section", person, tree);
 }
-
 function redrawAll() {
   for (const person of Object.keys(looks)) {
     draw(person);
@@ -676,19 +642,13 @@ function follow(event: Event) {
         const found = kept.found;
         return typeof found !== "string" && found?.variant === "Message" && found.data.message === id;
       })
-      .map((item) => {
-        const nextKey = item[0];
-        return nextKey;
-      });
+      .map(([nextKey]) => nextKey);
     for (const item of gone) {
       delete currentKept[item];
-      retain(order, (old) => old !== item);
+      filterInPlace(order, (old) => old !== item);
       const people = Object.entries(looks)
         .filter(([person, look]) => key(look.place, person) === item)
-        .map((nextItem) => {
-          const person = nextItem[0];
-          return person;
-        });
+        .map(([person]) => person);
       for (const person of people) {
         const look = looks[person];
         if (look != null) {
@@ -699,18 +659,16 @@ function follow(event: Event) {
     }
   }
 }
-
 function arrived(message: MessageView) {
   const author = bare(message.author.id);
-  const server = room_parts(message.room)?.[0];
+  const server = roomParts(message.room)?.[0];
   const places = Object.keys(currentKept)
     .map((nextKey) => rsplitOnce(nextKey, "|"))
     .filter((value) => value != null)
     .filter(
       ([place, person]) =>
         person === author &&
-        (place === message.room ||
-          matchesValue(server, (nextServer) => nextServer !== "@me" && bare(place) === nextServer)),
+        (place === message.room || (server != null && server !== "@me" && bare(place) === server)),
     )
     .map((item) => item[0]);
   for (const place of places) {
@@ -726,10 +684,7 @@ function arrived(message: MessageView) {
     });
     const people = Object.entries(looks)
       .filter(([person, look]) => look.place === place && bare(person) === author)
-      .map((nextItem) => {
-        const person = nextItem[0];
-        return person;
-      });
+      .map(([person]) => person);
     for (const person of people) {
       const look = looks[person];
       if (look != null) {
@@ -745,7 +700,6 @@ function arrived(message: MessageView) {
     }
   }
 }
-
 function getOpen(person: string) {
   const shown = looks[person]?.shown;
   if (typeof shown === "object" && shown.variant === "Done" && typeof shown.data === "object") {
@@ -754,13 +708,12 @@ function getOpen(person: string) {
       room: last.room,
       message: last.message,
     });
-    if (!failed(reply) && (hasField(reply, "denied") || hasField(reply, "error"))) {
+    if (!isFailure(reply) && (hasField(reply, "denied") || hasField(reply, "error"))) {
       const reason = answerReason(reply);
       ui.toast(`Couldn't open the message: ${reason}`);
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -772,7 +725,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   start();
   const opened = ProfileOpen.of(event);
@@ -782,7 +734,6 @@ function handleEvent(event: Event) {
     follow(event);
   }
 }
-
 function handleInput(input: Input) {
   start();
   if (input.kind === "widget" && input.slot === "profile.section") {
@@ -806,7 +757,6 @@ function handleInput(input: Input) {
     }
   }
 }
-
 register({
   activate() {
     start();

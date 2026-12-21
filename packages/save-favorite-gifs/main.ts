@@ -1,31 +1,25 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import { register, post, type Answer, type Batch, type Command, type Json, type Reply } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
   contains,
-  div_euclid as divEuclid,
-  format as kitFormat,
-  get as getField,
-  get_mut as getMutableField,
-  has as hasField,
-  http_HttpRequest_get as httpGet,
-  json_to_string_pretty as jsonToStringPretty,
-  map as mapValue,
-  parse as parseInteger,
-  reason as answerReason,
-  rem_euclid as remEuclid,
-  rsplit_once as rsplitOnce,
-  split_inclusive as splitInclusive,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  getField,
+  hasField,
+  httpGet,
+  parseInteger,
+  answerReason,
+  splitLast as rsplitOnce,
+  splitKeepingDelimiter as splitInclusive,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const MOST_BYTES = 760 << 10;
 export const AT_ONCE = 6;
 export const GESTURE_MS = 4_500;
@@ -82,20 +76,9 @@ export function checkedAddress(gif: Gif) {
 /** `YYYY-MM-DD` in UTC for Unix milliseconds. */
 export function date(ms: number) {
   const days = Math.trunc(Math.trunc(ms / 86_400_000));
-  const z = days + 719_468;
-  const era = divEuclid(z, 146_097);
-  const doe = remEuclid(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
-  return `${kitFormat(year, "04")}-${kitFormat(month, "02")}-${kitFormat(day, "02")}`;
+  const [year, month, day] = civilFromDays(days);
+  return `${String(year).padStart(4, "0")}-${twoDigits(month)}-${twoDigits(day)}`;
 }
-
 export function extension(format: string) {
   if (format === "json") return "json";
   if (format === "csv") return "csv";
@@ -103,12 +86,10 @@ export function extension(format: string) {
   if (format === "html") return "html";
   return "txt";
 }
-
 export function csvField(text: string) {
   if (contains(text, [",", '"', "\n", "\r"])) return `\"${text.replaceAll('"', '""')}\"`;
   return text;
 }
-
 export function htmlEscape(text: string) {
   return text
     .replaceAll("&", "&amp;")
@@ -135,9 +116,13 @@ export function render(gifs: Gif[], format: string, address: string, title: stri
       height: gif.height,
     }));
     return (
-      jsonToStringPretty({
-        gifs: list,
-      }) ?? ""
+      JSON.stringify(
+        {
+          gifs: list,
+        },
+        null,
+        2,
+      ) ?? ""
     );
   } else if (format === "csv") {
     let out = "url,src,video,width,height\n";
@@ -196,7 +181,6 @@ export function parts(name: string, text: string, most: number): [string, string
     nextText,
   ]);
 }
-
 export class Gif {
   url = "";
   src = "";
@@ -221,13 +205,11 @@ let checking = false;
 let queue: [string, string][] = [];
 let dialog = false;
 let currentStatus = "";
-
 function toast(text: string) {
   if (currentHost.boolean("toasts")) {
     ui.toast(text);
   }
 }
-
 function start(want: string) {
   if (checking || currentWant != null) {
     toast("Already saving your GIFs");
@@ -242,7 +224,6 @@ function start(want: string) {
     handleReply("favourites", answer);
   }
 }
-
 function fileName(stem: string) {
   const format = currentHost.string("format");
   let name = stem;
@@ -255,11 +236,9 @@ function fileName(stem: string) {
   }
   return `${name}.${extension(format)}`;
 }
-
 function renderFile(gifs: Gif[], title: string) {
   return render(gifs, currentHost.string("format"), currentHost.string("address"), title);
 }
-
 function favourites(gifs: Gif[]) {
   const want = currentWant;
   currentWant = undefined;
@@ -330,7 +309,6 @@ function pump() {
     checked();
   }
 }
-
 function checked() {
   checking = false;
   const keepUnchecked = currentHost.boolean("keep_unchecked");
@@ -364,14 +342,12 @@ function offer(files: [string, string][]) {
     askClick();
   }
 }
-
 function askClick() {
   const first = queue?.[0];
   if (first == null) return;
   const name = first[0];
-  ui.toast_with(`Click here to save ${name}`, undefined, "save");
+  ui.toastWith(`Click here to save ${name}`, undefined, "save");
 }
-
 function saveNext() {
   if (dialog || queue.length === 0) return;
   const [name, text] = queue.shift()!;
@@ -388,9 +364,8 @@ function saveNext() {
     handleReply("saved", answer);
   }
 }
-
 function checkDone(index: number, found: string) {
-  const slot = getMutableField(currentFound, index);
+  const slot = currentFound[index];
   if (slot != null) {
     currentFound[index] = found;
   }
@@ -399,7 +374,6 @@ function checkDone(index: number, found: string) {
   pump();
   draw();
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "favourites") {
     if (hasField(answer, "ok")) {
@@ -457,7 +431,8 @@ function handleReply(tag: string, answer: Answer) {
       checkDone(parsed, "Works");
     } else if (kind === "head" && !!!(status === 404 || status === 410)) {
       const nextTag = `get:${parsed}`;
-      const address = mapValue(getField(currentGifs, parsed), (gif) => checkedAddress(gif)) ?? "";
+      const matchedGif = currentGifs[parsed];
+      const address = (matchedGif == null ? undefined : checkedAddress(matchedGif)) ?? "";
       const nextAnswer = currentHost.ask("http.fetch", httpGet(address), nextTag);
       if (nextAnswer != null) {
         handleReply(nextTag, nextAnswer);
@@ -479,7 +454,6 @@ function handleReply(tag: string, answer: Answer) {
     checkDone(parsed, found);
   }
 }
-
 function draw() {
   const busy = checking || currentWant != null;
   const rows = [
@@ -516,23 +490,20 @@ function draw() {
       ]),
     );
   }
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   rows.push(...ui.group("The file", [form(["format", "address", "dated"])]));
   rows.push(...ui.group("Working check", [form(["check_discord", "keep_unchecked", "toasts"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function activate(): undefined {
   currentHost.load(manifest);
   draw();
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of currentHost.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleCommand(command: Command): Reply {
   const name = command.name;
   if (name === "savegifs") {
@@ -542,7 +513,6 @@ function handleCommand(command: Command): Reply {
   }
   return "none";
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "clicked" && input.id === "save") {
     askedAt = appNowMs();
@@ -561,7 +531,6 @@ function handleInput(input: Input): undefined {
     }
   }
 }
-
 register({
   activate,
   command: handleCommand,

@@ -5,7 +5,6 @@ import {
   includes,
   isEmpty,
   must,
-  noneOr,
   range,
   stringify,
   test,
@@ -105,10 +104,7 @@ test("opening_the_conversation_resets_the_limit", async () => {
   await dm_note(fake, msg(0), {});
   assert(kept_back(await dm_note(fake, msg(1), {})));
   await fake.select_room(dm());
-  assert(
-    noneOr(fake.storage.pinged, (p) => p[dm()] == null),
-    `forgotten`,
-  );
+  assert(fake.storage.pinged == null || fake.storage.pinged[dm()] == null, `forgotten`);
   await fake.select_room("discord:@me:1300000000000000088");
   assert.deepEqual(await dm_note(fake, msg(2), {}), "unchanged", `the next message pings again`);
   assert(kept_back(await dm_note(fake, msg(3), {})));

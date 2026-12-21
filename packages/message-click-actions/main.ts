@@ -2,30 +2,25 @@ import { register, type Answer, type Batch, type Event, type Json, post } from "
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_bool as asBoolean,
-  as_str as asString,
+  asBoolean,
+  asString,
   clamp,
   clone,
   equal,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  is_alphanumeric as isAlphanumeric,
-  is_ascii_digit as isAsciiDigit,
-  is_some_and as matchesValue,
-  joinText,
+  getField,
+  hasField,
+  isAlphanumeric,
+  isAsciiDigit,
   lines,
-  map as mapValue,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
-  trim_end_matches as trimEndMatches,
-  trim_start_matches as trimStartMatches,
+  splitOnce,
+  stripPrefix,
+  trimEndMatches,
+  trimStartMatches,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, integerSetting, settingField, settingFlag, settingRows } from "../../kit/host";
 import { MessageClick } from "../../kit/message";
 import * as ui from "../../kit/ui";
-
 export const MOST_EXTRA_EMOJI = 4;
 export const REACT_GAP_MS = 300;
 export const INTRO =
@@ -76,13 +71,10 @@ export function rules(host: Host) {
     ownKeys: string,
     othersKeys: string,
   ) => {
-    for (const item of [
+    for (const [action, keys, whose] of [
       [own, ownKeys, "Own"],
       [others, othersKeys, "Others"],
     ]) {
-      const action = item[0];
-      const keys = item[1];
-      const whose = item[2];
       const nextAction = Action.parse(host.string(action));
       if (nextAction != null) {
         nextOut.push(
@@ -137,12 +129,12 @@ export function secondOfTwo(
   now: number,
   window: number,
 ) {
-  return matchesValue(last, (item) => {
-    const message = item[0];
-    const at = item[1];
-    const keys = item[2];
-    return message === click.message && equal(keys, Keys.of(click)) && Math.max(0, now - at) <= window;
-  });
+  return (
+    last != null &&
+    last[0] === click.message &&
+    equal(last[2], Keys.of(click)) &&
+    Math.max(0, now - last[1]) <= window
+  );
 }
 
 /** The id Discord knows a message by. */
@@ -160,7 +152,6 @@ export function link(room: string, message: string) {
   if (!guild?.length || !channel?.length) return;
   return `https://discord.com/channels/${guild}/${channel}/${bare(message)}`;
 }
-
 export function isDm(room: string) {
   return room.startsWith("discord:@me:");
 }
@@ -203,7 +194,9 @@ export function reactions(primary: string, more: boolean, extra: string) {
 
 /** A message as a quote, each line led by `> `. */
 export function quote(body: string) {
-  return joinText(mapValue(lines(body), (line) => `> ${line}\n`));
+  return lines(body)
+    .map((line) => `> ${line}\n`)
+    .join("");
 }
 
 /** `text` as it must be written after `draft`: a quote starts its own line. */
@@ -211,7 +204,6 @@ export function afterDraft(draft: string, text: string) {
   if (draft.length === 0 || draft.endsWith("\n")) return text;
   return `\n${text}`;
 }
-
 export class Keys {
   ctrl = false;
   shift = false;
@@ -244,7 +236,6 @@ export class Keys {
     });
   }
 }
-
 export class Rule {
   clicks = 0;
   keys = new Keys();
@@ -258,14 +249,25 @@ export class Rule {
     );
   }
 }
-
 const currentHost = new Host();
 let currentRoom = "";
-
 type Job =
-  | { variant: "Say"; data: [string, string] }
-  | { variant: "Draft"; room: string; text: string }
-  | { variant: "Get"; room: string; message: string; action: string; own: boolean };
+  | {
+      variant: "Say";
+      data: [string, string];
+    }
+  | {
+      variant: "Draft";
+      room: string;
+      text: string;
+    }
+  | {
+      variant: "Get";
+      room: string;
+      message: string;
+      action: string;
+      own: boolean;
+    };
 const jobs: Record<string, Job> = Object.create(null);
 let count = 0;
 
@@ -278,14 +280,13 @@ let lastClick: [string, number, Keys] | undefined = undefined;
 
 /** Reactions still to add, one every [`REACT_GAP_MS`]. */
 const reacting: [string, string, string][] = [];
-
 function page() {
   const rows = [];
   if (rules(currentHost).some((rule) => rule.action === "Delete")) {
     rows.push(
       ui.row([
         ui.toned(
-          ui.icon_text(
+          ui.iconText(
             "trash",
             "A click is set to Delete: the message goes at once, with no question and no undo.",
           ),
@@ -296,14 +297,12 @@ function page() {
   }
   rows.push(ui.row([ui.muted(INTRO)]));
   rows.push(...formSections(SECTIONS));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function getTag() {
   count += 1;
   return `job:${count}`;
 }
-
 function call(method: string, payload: Json, job: Job) {
   const tag = getTag();
   jobs[tag] = job;
@@ -312,13 +311,11 @@ function call(method: string, payload: Json, job: Job) {
     handleReply(tag, answer);
   }
 }
-
 function say(words: string, icon: string) {
   if (currentHost.boolean("toasts")) {
-    ui.toast_icon(words, icon);
+    ui.toastIcon(words, icon);
   }
 }
-
 function copy(text: string, words: string) {
   call(
     "clipboard.write",
@@ -331,25 +328,26 @@ function copy(text: string, words: string) {
     },
   );
 }
-
 function handleReply(tag: string, answer: Answer) {
   const job = jobs[tag];
   if (!job) return;
   delete jobs[tag];
   if (job.variant === "Draft") {
     const draft = hasField(answer, "ok") && typeof answer.ok === "string" ? answer.ok : "";
-    post("composer.insert", { room: job.room, text: afterDraft(draft, job.text) });
+    post("composer.insert", {
+      room: job.room,
+      text: afterDraft(draft, job.text),
+    });
     return;
   }
   if (!hasField(answer, "ok")) return;
   if (job.variant === "Say") say(...job.data);
   else withMessage(job.room, job.message, job.action, job.own, answer.ok);
 }
-
 function getClick(event: Event) {
   const click = MessageClick.read(event.payload);
   if (click == null) return;
-  const selectedRoom = filterValue(event.room, (room) => room.length !== 0);
+  const selectedRoom = event.room != null && event.room.length !== 0 ? event.room : undefined;
   if (selectedRoom == null) return;
   const room = selectedRoom;
   if (currentHost.boolean("disable_in_dms") && isDm(room)) return;
@@ -368,8 +366,7 @@ function getClick(event: Event) {
     }
     return;
   }
-  if (matchesValue(doubled, ([message, at]) => message === click.message && Math.max(0, now - at) < window))
-    return;
+  if (doubled != null && doubled[0] === click.message && Math.max(0, now - doubled[1]) < window) return;
   const second = secondOfTwo(lastClick, click, now, window);
   lastClick = !second ? [click.message, now, Keys.of(click)] : undefined;
   if (second) {
@@ -401,9 +398,8 @@ function getClick(event: Event) {
     run(room, click, action);
   }
 }
-
 function run(room: string, click: MessageClick, action: string) {
-  const message = asString(click.message);
+  const message = click.message;
   if (action === "Reply") {
     post("discord.start_reply", {
       room,
@@ -450,7 +446,13 @@ function run(room: string, click: MessageClick, action: string) {
     action === "CopyUserId" ||
     action === "Quote"
   ) {
-    const job: Job = { variant: "Get", room, message, action, own: click.own };
+    const job: Job = {
+      variant: "Get",
+      room,
+      message,
+      action,
+      own: click.own,
+    };
     call(
       "messages.get",
       {
@@ -461,7 +463,6 @@ function run(room: string, click: MessageClick, action: string) {
     );
   }
 }
-
 function react(room: string, message: string) {
   const list = reactions(
     currentHost.string("react_emoji"),
@@ -545,7 +546,6 @@ function withMessage(room: string, message: string, action: string, Own: boolean
     );
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   if (answers.touched()) {
@@ -555,7 +555,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   const kind = event.kind;
   if (kind === "message_click") {
@@ -564,7 +563,6 @@ function handleEvent(event: Event) {
     currentRoom = event.room ?? "";
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "react") {
     const next = reacting.shift();
@@ -589,7 +587,6 @@ function handleTimer(tag: string) {
   currentWaiting = undefined;
   run(room, click, action);
 }
-
 export class Action {
   /** `undefined` for "none" and for anything this build doesn't know. */
   static parse(word: string) {
@@ -610,7 +607,6 @@ export class Action {
     return Object.hasOwn(actions, word) ? actions[word] : undefined;
   }
 }
-
 export class Whose {
   static parse(word: string) {
     if (word === "own") return "Own";
@@ -623,11 +619,10 @@ export class Whose {
     if (kind === "Others") return !own;
   }
 }
-
 register({
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
     page();
   },
   input(input: Input) {

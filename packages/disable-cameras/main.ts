@@ -1,7 +1,7 @@
 import { call, register, type Answer, type VoiceView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { Host, integerSetting } from "../../kit/host";
-import { toast_icon as toastIcon } from "../../kit/ui";
+import { toastIcon } from "../../kit/ui";
 
 const host = new Host();
 let room: string | null = null;
@@ -74,7 +74,7 @@ function update(
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     hideOthers();
   },
   event(batch) {

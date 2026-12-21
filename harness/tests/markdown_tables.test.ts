@@ -1,4 +1,15 @@
-import { Builder, asArray, asString, includes, isEmpty, must, noneOr, range, size, test, words } from "../src/helpers";
+import {
+  Builder,
+  asArray,
+  asString,
+  includes,
+  isEmpty,
+  must,
+  range,
+  size,
+  test,
+  words,
+} from "../src/helpers";
 import assert from "node:assert/strict";
 // Markdown Tables in the helper: a table in the text is drawn as a table.
 const TABLE = "see this\n| Name | Qty |\n|---|---:|\n| apples | 3 |\n| pears | 5 |";
@@ -13,7 +24,8 @@ test("a_table_becomes_a_table_widget_and_its_text_goes", async () => {
   const table = rows(card)[0]?.cells?.[0];
   assert.deepEqual(table.kind, "table", `${card}`);
   // The header is the first row, in bold, as the original's.
-  assert(noneOr(asArray(table.header), isEmpty), `${table}`);
+  const matchedValue = asArray(table.header);
+  assert(matchedValue == null || isEmpty(matchedValue), `${table}`);
   assert.deepEqual(table.table, [
     ["**Name**", "**Qty**"],
     ["apples", "3"],

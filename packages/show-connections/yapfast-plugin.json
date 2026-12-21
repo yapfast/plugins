@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-connections",
   "name": "Show Connections",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Shows the accounts someone has linked to their Discord (Steam, Spotify, GitHub and the rest) as their service's logo on their profile card and beside a DM, which Yapfast doesn't draw as logos (its own Connections list is a chain icon, on the full profile and, if you turn it on, on cards). Each logo names the account on hover and opens it, or copies its name. Choose which services show, the size and the layout, and see a GitHub account's organisations. Cards and the DM panel read the accounts with the profile Yapfast already fetched. A port of Vencord's ShowConnections, with Equicord's GitHub organisations and BetterDiscord's per-service choices.",
   "authors": [
     "6gah"

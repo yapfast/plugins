@@ -1,24 +1,12 @@
 import {
-  NAN,
-  any as some,
-  as_bytes as asBytes,
-  chain,
+  NOT_A_NUMBER,
+  utf8Bytes as asBytes,
   clone,
-  collect,
-  extended,
-  filter as filterValue,
-  fold,
-  format,
   fract,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_digit as isAsciiDigit,
-  is_none_or as missingOrMatches,
-  is_whitespace as isWhitespace,
-  iter as sequence,
-  iter_once as iterOnce,
-  map as mapValue,
-  parse as parseInteger,
-  skip,
+  isAsciiAlphanumeric,
+  isAsciiDigit,
+  isWhitespace,
+  parseInteger,
 } from "../../kit/helpers";
 export function lit(text: string) {
   return {
@@ -107,10 +95,10 @@ export function float(text: string) {
     while (end < bytes.length && isAsciiDigit(bytes[end])) {
       end += 1;
     }
-    if (end === dot + 1 && dot === digits) return NAN;
+    if (end === dot + 1 && dot === digits) return NOT_A_NUMBER;
   }
-  if (end === digits) return NAN;
-  return parseInteger(t.slice(0, end)) ?? NAN;
+  if (end === digits) return NOT_A_NUMBER;
+  return parseInteger(t.slice(0, end)) ?? NOT_A_NUMBER;
 }
 
 /** JavaScript's `parseInt` (base 10). */
@@ -125,16 +113,16 @@ export function int(text: string) {
   while (end < bytes.length && isAsciiDigit(bytes[end])) {
     end += 1;
   }
-  if (end === digits) return NAN;
-  return parseInteger(t.slice(0, end)) ?? NAN;
+  if (end === digits) return NOT_A_NUMBER;
+  return parseInteger(t.slice(0, end)) ?? NOT_A_NUMBER;
 }
 
 /** JavaScript's `Number.prototype.toFixed`: the exact value rounded to `digits` places, a tie going up. */
-export function to_fixed(x: number, digits: number) {
+export function toFixed(x: number, digits: number) {
   return Number(x).toFixed(digits);
 }
 export function fixed(x: number, digits: number, unit: string) {
-  return `${to_fixed(x, digits)}${unit}`;
+  return `${toFixed(x, digits)}${unit}`;
 }
 export function fahrenheit() {
   return Rule.create(
@@ -533,9 +521,9 @@ export function meters() {
     ]),
     2,
     (g: string[], d: number) => {
-      const m = parseInteger(to_fixed(float(g[1]) * 3.821, 2)) ?? NAN;
+      const m = parseInteger(toFixed(float(g[1]) * 3.821, 2)) ?? NOT_A_NUMBER;
       if (fract(m) === 0.0) return `${jsNumber(m)}ft`;
-      return `${to_fixed(m, 0)}ft${to_fixed((m % 1.0) * 12.0, d)}in`;
+      return `${toFixed(m, 0)}ft${toFixed((m % 1.0) * 12.0, d)}in`;
     },
   );
 }
@@ -660,7 +648,7 @@ export function kilometersPerHour() {
 /** A whole number as JavaScript writes it. */
 export function jsNumber(x: number) {
   if (Number.isNaN(x)) return "NaN";
-  if (Math.abs(x) < 1e21) return `${format(x, ".0")}`;
+  if (Math.abs(x) < 1e21) return `${Number(x).toFixed(0)}`;
   return `${x}`;
 }
 
@@ -690,17 +678,12 @@ export function rules(toImperial: boolean): [string, Rule][] {
 }
 export function convert(text: string, to: string, kinds: string[], digits: number) {
   const run = (set: [string, Rule][], nextText: string) =>
-    fold(
-      filterValue(sequence(set), (item) => {
-        const kind = item[0];
-        return kinds.includes(kind);
-      }),
-      nextText,
-      (text4, item) => {
+    set
+      .filter(([kind]) => kinds.includes(kind))
+      .reduce((text4, item) => {
         const rule = item[1];
         return rule.replaceAll(text4, digits);
-      },
-    );
+      }, nextText);
   const imperial = () => rules(true);
   const metric = () => rules(false);
   if (to === "metric") return run(metric(), text);
@@ -734,7 +717,7 @@ export class Matcher {
     }
     if (p?.variant === "Alt") {
       const parts = p.data;
-      return some(sequence(parts), (part) => this.go(part, at, caps, then));
+      return parts.some((part: unknown) => this.go(part, at, caps, then));
     }
     if (p?.variant === "Rep") {
       const inner = p.data[0];
@@ -785,7 +768,7 @@ export class Matcher {
     caps: any,
     then: (at: number, captures: [number, number][]) => boolean,
   ) {
-    if (missingOrMatches(max, (nextMax) => done < nextMax)) {
+    if (max == null || done < max) {
       const more = this.go(
         inner,
         at,
@@ -823,7 +806,12 @@ export class Rule {
       text,
     });
     for (let start = 0; start <= end; start++) {
-      const caps = Array.from({ length: this.caps + 1 }, () => undefined);
+      const caps = Array.from(
+        {
+          length: this.caps + 1,
+        },
+        () => undefined,
+      );
       if (matcher.go(not_behind, start, caps, (at) => at === end)) return true;
     }
     return false;
@@ -857,22 +845,15 @@ export class Rule {
         at += 1;
         continue;
       }
-      const groups = collect(
-        mapValue(
-          chain(iterOnce([at, entry]), skip(sequence(caps), 1)),
-          (range) =>
-            mapValue(range, (item) => {
-              const [from, to] = item;
-              return chars.slice(from, to).join("");
-            }) ?? [],
-        ),
+      const groups = [[at, entry], ...caps.slice(1)].map((range) =>
+        range ? chars.slice(range[0], range[1]).join("") : "",
       );
-      out = extended(out, chars.slice(copied, at));
+      out = out + chars.slice(copied, at).join("");
       out += this.convert(groups, digits);
       copied = entry;
       at = entry === at ? entry + 1 : entry;
     }
-    out = extended(out, chars.slice(Math.min(copied, chars.length), undefined));
+    out = out + chars.slice(Math.min(copied, chars.length), undefined).join("");
     return out;
   }
 }

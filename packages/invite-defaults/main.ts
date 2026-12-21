@@ -1,18 +1,11 @@
 import { register, type Answer, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  clipboard_write as clipboardWrite,
-  filter as filterValue,
-  has as hasField,
-  is_empty as isEmpty,
-  is_ok as isOk,
-  parse as parseInteger,
-} from "../../kit/helpers";
+import { clipboardWrite, hasField, parseInteger } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import { refusal } from "../../kit/request";
-import { create_invite as createInvite, new_invite_answer as newInviteAnswer } from "../../kit/server";
-import { server_id as serverId } from "../../kit/text";
+import { createInvite, newInviteAnswer } from "../../kit/server";
+import { serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const TRIES = 3;
 
@@ -57,7 +50,6 @@ export function nextRoom(rooms: Json[], guild: string, tried: string[]) {
 export function failure(why: string) {
   return `Couldn't make the invite: ${why}`;
 }
-
 const host = new Host();
 /** The server a Quick Invite from a server row is for, while a refusal may still be retried. */
 let currentGuild: string | undefined;
@@ -65,9 +57,9 @@ let currentGuild: string | undefined;
 let currentTried: string[] = [];
 /** The room an invite is made for: the channel itself, the open room when it is in that server, else the server's first channel in the sidebar. */
 function roomFor(kind: string, target: string, open: string | undefined) {
-  if (kind !== "server") return filterValue(target.trim(), (room) => room.length !== 0);
+  if (kind !== "server") return target.trim() || undefined;
   const guild = guildOf(target);
-  const candidate = filterValue(open, (room) => serverOfRoom(room) === guild);
+  const candidate = open != null && serverOfRoom(open) === guild ? open : undefined;
   if (candidate != null) {
     const room = candidate;
     return room;
@@ -92,14 +84,13 @@ function listedRoom(guild: string) {
 }
 /** A refused server row: try the next channel (the host's own pick skips channels that deny invites, which a room list can't show), at most `TRIES` in all. */
 function retry() {
-  const guild = filterValue(currentGuild, (item) => currentTried.length < TRIES);
+  const guild = currentGuild != null && currentTried.length < TRIES ? currentGuild : undefined;
   if (guild == null) return false;
   const room = listedRoom(guild);
   if (room == null) return false;
   send(room);
   return true;
 }
-
 function send(room: string) {
   currentTried.push(room);
   const age = whole(host.setting("invite_duration") ?? "");
@@ -110,42 +101,40 @@ function send(room: string) {
     finished(answer);
   }
 }
-
 function quick(kind: string, target: string, open: string | undefined) {
   currentTried = [];
   currentGuild = kind === "server" ? guildOf(target) : undefined;
   const room = roomFor(kind, target, open);
   if (room == null) {
-    ui.toast_icon("Couldn't tell which channel to invite to.", "close");
+    ui.toastIcon("Couldn't tell which channel to invite to.", "close");
     return;
   }
   send(room);
 }
-
 function finished(answer: Answer) {
   const invite = newInviteAnswer(answer);
   if (invite == null) {
     if (retry()) return;
     const why = refusal(answer) ?? "Discord said no";
-    ui.toast_icon(failure(why), "close");
+    ui.toastIcon(failure(why), "close");
     return;
   }
   currentGuild = undefined;
-  const link = isEmpty(invite.url) ? `https://discord.gg/${invite.code}` : invite.url;
-  const copied = host.boolean("copy_link") && isOk(clipboardWrite(link));
+  const link = invite.url.length === 0 ? `https://discord.gg/${invite.code}` : invite.url;
+  const reply = host.boolean("copy_link") ? clipboardWrite(link) : undefined;
+  const copied = reply && reply !== "unsupported" && "ok" in reply && reply.ok;
   if (copied) {
     if (host.boolean("say_done")) {
-      ui.toast_icon(`Invite link copied: ${link}`, "copy");
+      ui.toastIcon(`Invite link copied: ${link}`, "copy");
     }
   } else if (host.boolean("say_done") || host.boolean("copy_link")) {
-    ui.toast_icon(`Invite made: ${link}`, "link");
+    ui.toastIcon(`Invite made: ${link}`, "link");
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   input(input: Input) {
     if (input.kind === "menu") {

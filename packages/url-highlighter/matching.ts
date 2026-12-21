@@ -1,40 +1,26 @@
 import {
-  Pattern as kitPattern,
-  chars,
-  contains,
-  ends_with as endsWith,
-  equal,
-  error as failure,
+  compileRegex,
+  isFailure,
+  failure,
   find as findItem,
-  is_alphanumeric as isAlphanumeric,
-  is_control as isControl,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  is_whitespace as isWhitespace,
-  items,
+  isAlphanumeric,
+  isControl,
+  isWhitespace,
   lines,
-  map_err as mapErr,
-  match_indices as matchIndices,
-  matches,
-  next_back as nextBack,
-  otherwise,
-  propagate,
-  range as kitRange,
-  requireValue,
-  rfind,
-  sort_by_key as sortByKey,
-  starts_with as startsWith,
-  strip_prefix as stripPrefix,
-  to_string as toString,
-  trim_end_matches as trimEndMatches,
-  trim_matches as trimMatches,
-  trim_start_matches as trimStartMatches,
+  findOccurrences as matchIndices,
+  findMatches as matches,
+  findLastIndex,
+  sortBy as sortByKey,
+  stripPrefix,
+  trimEndMatches,
+  trimMatches,
+  trimStartMatches,
 } from "../../kit/helpers";
-import { own_colour } from "../../kit/look";
+import { ownColour } from "../../kit/look";
 import * as uiLib from "../../kit/ui";
 export const DEFAULT_COLOUR = "#eb7396";
 export function firstLine(text: string) {
-  const line = (findItem(lines(text), (line) => !(line.trim().length === 0)) ?? text).trim();
+  const line = (lines(text).find((line) => !(line.trim().length === 0)) ?? text).trim();
   return uiLib.clip(line, 120);
 }
 
@@ -87,9 +73,9 @@ export function glob(pattern: string, text: string) {
 /** The masked links of a text, `[words](address)` or `[words](<address>)`: where each sits, its words and its address. */
 export function maskedLinks(text: string) {
   const found = [];
-  for (const item of items(matchIndices(text, "]("))) {
+  for (const item of matchIndices(text, "](")) {
     const middle = item[0];
-    const position = rfind(text.slice(0, middle), "[");
+    const position = findLastIndex(text.slice(0, middle), "[");
     if (position == null) continue;
     if (text.slice(position + 1, middle).includes("]")) continue;
     const after = text.slice(middle + 2);
@@ -98,13 +84,13 @@ export function maskedLinks(text: string) {
       if (inner != null) {
         const close = findItem(inner, ">)");
         if (close != null) {
-          return [inner.slice(0, close), close + 3];
+          return [inner.slice(0, close), close + 3] as const;
         }
         return;
       } else {
         const match = findItem(after, (c) => c === ")" || isWhitespace(c));
         if (match != null && after.slice(match).startsWith(")")) {
-          return [after.slice(0, match), match + 1];
+          return [after.slice(0, match), match + 1] as const;
         }
         return;
       }
@@ -112,41 +98,41 @@ export function maskedLinks(text: string) {
     if (!result) continue;
     const [dest, length] = result;
     const lower = dest.toLowerCase();
-    if (startsWith(lower, "https://") || startsWith(lower, "http://")) {
-      found.push([kitRange(position, middle + 2 + length), text.slice(position + 1, middle), dest]);
+    if (lower.startsWith("https://") || lower.startsWith("http://")) {
+      found.push([
+        {
+          start: position,
+          end: middle + 2 + length,
+        },
+        text.slice(position + 1, middle),
+        dest,
+      ] as const);
     }
   }
   return found;
 }
 export function links(text: string) {
   const masked = maskedLinks(text);
-  const found = masked.map((item) => {
-    const range = item[0];
-    const words = item[1];
-    const dest = item[2];
-    return [
-      range.start,
-      Object.assign(new Found(), {
-        url: dest,
-        masked: !shows(words, dest),
-      }),
-    ];
-  });
+  const found = masked.map(([range, words, dest]): [number, Found] => [
+    range.start,
+    Object.assign(new Found(), {
+      url: dest,
+      masked: !shows(words, dest),
+    }),
+  ]);
   const lower = text.toLowerCase();
   let from = 0;
   while (from < text.length) {
     const start = lower.indexOf("http", from);
     if (start < 0) break;
     const scheme = ["https://", "http://"].find((scheme) => lower.slice(start).startsWith(scheme));
-    const inWord = matchesValue(nextBack(chars(text.slice(0, start))), isAlphanumeric);
+    const value = Array.from(text.slice(0, start)).at(-1);
+    const inWord = value != null && isAlphanumeric(value);
     if (!scheme || inWord) {
       from = start + 4;
       continue;
     }
-    const findResult = masked.find((item) => {
-      const range = item[0];
-      return contains(range, start);
-    });
+    const findResult = masked.find(([range]) => start >= range.start && start < range.end);
     if (findResult != null) {
       const range = findResult[0];
       from = range.end;
@@ -172,8 +158,8 @@ export function links(text: string) {
         last === "*" ||
         last === "~" ||
         last === "|" ||
-        (last === ")" && matches(slice, "(").count() < matches(slice, ")").count()) ||
-        (last === "]" && matches(slice, "[").count() < matches(slice, "]").count())
+        (last === ")" && matches(slice, "(").length < matches(slice, ")").length) ||
+        (last === "]" && matches(slice, "[").length < matches(slice, "]").length)
       ) {
         end--;
       } else {
@@ -208,7 +194,7 @@ export function shows(words: string, url: string) {
     const nextLink = trimEndMatches(link.trim(), "/").toLowerCase();
     return stripPrefix(nextLink, "https://") ?? stripPrefix(nextLink, "http://") ?? nextLink;
   };
-  return equal(bare(words), bare(url));
+  return bare(words) === bare(url);
 }
 export function plainAddresses(text: string) {
   const found = new Set<string>();
@@ -260,36 +246,26 @@ export class Pattern {
 
   /** Its own colour, `#rrggbb` (the original's default #eb7396 for none). */
   colour = "";
-  regex: any = undefined;
-  static create(kind: any, pattern: any, label: any, colour: any, case_: any) {
-    try {
-      const nextPattern = pattern.trim();
-      if (isEmpty(nextPattern)) return failure("it's empty");
-      const nextKind = kind === "domain" || kind === "contains" || kind === "regex" ? kind : "glob";
-      const regex =
-        nextKind === "regex"
-          ? requireValue(
-              mapErr(
-                new kitPattern(nextPattern)
-                  .caseInsensitive(!case_)
-                  .sizeLimit(1 << 20)
-                  .build(),
-                (error: unknown) => firstLine(toString(error)),
-              ),
-            )
-          : undefined;
-      const nextColour = otherwise(own_colour(colour), () => DEFAULT_COLOUR);
-      const [pattern40, nextLabel] = [nextPattern, label.trim()] as const;
-      return Object.assign(new Pattern(), {
-        kind: nextKind,
-        pattern: case_ || nextKind === "regex" ? pattern40 : pattern40.toLowerCase(),
-        label: nextLabel,
-        colour: nextColour,
-        regex,
-      });
-    } catch (error) {
-      return propagate(error);
-    }
+  regex?: RegExp;
+  static create(kind: string, pattern: string, label: string, colour: string, caseSensitive: boolean) {
+    const nextPattern = pattern.trim();
+    if (nextPattern.length === 0) return failure("it's empty");
+    const nextKind = kind === "domain" || kind === "contains" || kind === "regex" ? kind : "glob";
+    const regex =
+      nextKind === "regex"
+        ? compileRegex(nextPattern, {
+            ignoreCase: !caseSensitive,
+            limit: 1 << 20,
+          })
+        : undefined;
+    if (isFailure(regex)) return failure(firstLine(regex.failure));
+    return Object.assign(new Pattern(), {
+      kind: nextKind,
+      pattern: caseSensitive || nextKind === "regex" ? nextPattern : nextPattern.toLowerCase(),
+      label: label.trim(),
+      colour: ownColour(colour) ?? DEFAULT_COLOUR,
+      regex,
+    });
   }
 
   /** What a person reads for it: its label, or the pattern itself. */
@@ -305,7 +281,7 @@ export class Pattern {
         .filter((c) => !!!(c === "*" || c === "?"))
         .join("");
       const nextBare = trimMatches(bare, (c: string) => c === "." || c === "/" || isWhitespace(c));
-      if (!isEmpty(nextBare)) return nextBare;
+      if (nextBare.length !== 0) return nextBare;
     }
     return this.withName();
   }
@@ -320,14 +296,14 @@ export class Pattern {
       folded = url.toLowerCase();
       nextUrl = folded;
     }
-    const textValue = this.kind;
-    if (textValue === "regex") return matchesValue(this.regex, (regex) => regex.isMatch(nextUrl));
-    if (textValue === "contains") return nextUrl.includes(this.pattern);
-    if (textValue === "domain") {
+    const kind = this.kind;
+    if (kind === "regex") return this.regex?.test(nextUrl) ?? false;
+    if (kind === "contains") return nextUrl.includes(this.pattern);
+    if (kind === "domain") {
       const nextHost = host(nextUrl);
       const domain = this.pattern.toLowerCase();
       const nextDomain = trimStartMatches(trimStartMatches(domain, "*."), ".");
-      return equal(nextHost, nextDomain) || endsWith(nextHost, `.${nextDomain}`);
+      return nextHost === nextDomain || nextHost.endsWith(`.${nextDomain}`);
     }
     return glob(`*${this.pattern}*`, nextUrl);
   }

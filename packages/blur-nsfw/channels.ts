@@ -1,18 +1,8 @@
 import type { Host } from "../../kit/host";
 import type { Answer, Json } from "@yapfast/sdk";
-import {
-  as_str as asString,
-  clone,
-  equal,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  parse as parseInteger,
-  strip_prefix as stripPrefix,
-} from "../../kit/helpers";
-import { room_parts as roomParts } from "../../kit/text";
+import { asString, getField, hasField, parseInteger, stripPrefix } from "../../kit/helpers";
+import { roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const SERVERS_TAG = "channels.servers";
 export const OPTIONS = 64;
 
@@ -44,13 +34,11 @@ export function store(host: Host, key: string, nextIds: string[]) {
     "channels.set",
   );
 }
-
 export type Channel = {
   /** The channel's own id: the last part of its room id. */ id: string;
   name: string;
   icon: string;
 };
-
 export class Channels {
   rooms: Json[] = [];
   server_names: Record<string, string> = Object.create(null);
@@ -90,7 +78,8 @@ export class Channels {
       if (entry[0] != null && entry[1] != null) {
         const [id, name] = entry;
         this.server_names[id] = name;
-        const match = filterValue(asString(server?.icon), (icon) => icon.startsWith("https://"));
+        const matchedIcon = asString(server?.icon);
+        const match = matchedIcon != null && matchedIcon.startsWith("https://") ? matchedIcon : undefined;
         if (match != null) {
           this.server_icons[id] = match;
         }
@@ -149,7 +138,7 @@ export class Channels {
       const channel = this.named(id);
       rows.push(
         ui.row([
-          ui.list_row(channel.icon, channel.name, "", false, [ui.ghost(`${list}.remove.${index}`, "Remove")]),
+          ui.listRow(channel.icon, channel.name, "", false, [ui.ghost(`${list}.remove.${index}`, "Remove")]),
         ]),
       );
     }
@@ -168,12 +157,13 @@ export class Channels {
     } else {
       const options = free.map((c) => [c.name, c.icon]);
       const chosen =
-        clone(filterValue(this.choosing[list], (chosen) => free.some((c) => equal(c.name, chosen)))) ??
-        clone(free[0].name);
+        (this.choosing[list] != null && free.some((c) => c.name === this.choosing[list])
+          ? this.choosing[list]
+          : undefined) ?? free[0].name;
       rows.push(
         ui.row([
-          ui.setting_with("Add a channel", "", [
-            ui.picker_with_icons(`${list}.pick`, "", options, chosen),
+          ui.settingWith("Add a channel", "", [
+            ui.pickerWithIcons(`${list}.pick`, "", options, chosen),
             ui.small(ui.secondary(`${list}.add`, "Add")),
           ]),
         ]),
@@ -200,7 +190,7 @@ export class Channels {
       const chosen = this.choosing[list];
       const choice = this.offered(list, taken);
       const free = choice[0];
-      const parsedValue = free.find((c) => equal(c.name, chosen)) ?? free?.[0];
+      const parsedValue = free.find((c) => c.name === chosen) ?? free?.[0];
       if (parsedValue == null) return;
       const pick = parsedValue.id;
       const out = [...taken];

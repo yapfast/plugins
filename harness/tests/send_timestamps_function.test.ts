@@ -1,4 +1,4 @@
-import { Builder, asString, includes, mapValue, must, ok, size, test, words, type Fake } from "../src/helpers";
+import { Builder, asString, includes, must, ok, size, test, words, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Send Timestamps on the wire: `<t:unix:style>` out, and what else is in the
@@ -18,7 +18,7 @@ async function fake_with(settings) {
 async function sent(fake: Fake, typed) {
   const room = real.room(real.GUILD, real.CHANNEL);
   const out = await fake.hook("message_pre_send", real.pre_send(room, typed, null));
-  return mapValue(asString(out?.changed?.draft?.body), String) ?? (() => typed)();
+  return asString(out?.changed?.draft?.body) ?? typed;
 }
 
 test("a_backtick_time_is_a_discord_timestamp_and_the_rest_is_untouched", async () => {

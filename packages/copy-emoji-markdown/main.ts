@@ -1,42 +1,36 @@
+import { validIndex, firstMatch } from "../../kit/collections";
 import { register, type Fields, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  binary_search_by_key as binarySearchByKey,
-  chars as characters,
-  collect,
+  asString,
   contains,
-  discord_Emoji_parse as parseEmoji,
-  discord_emoji_url as discordEmojiUrl,
-  filter_map as filterMap,
-  find_map as findMap,
-  get as getField,
-  has as hasField,
-  is_some_and as matchesValue,
-  iter as sequence,
+  parseEmoji,
+  discordEmojiUrl,
+  getField,
+  hasField,
   lines,
-  map as mapValue,
-  max,
-  ok as success,
-  parse as parseInteger,
-  position as findPosition,
-  range,
-  reason as answerReason,
-  rev,
-  sort_unstable as sortUnstable,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  parseInteger,
+  answerReason,
+  splitOnce,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { is_snowflake as isSnowflake } from "../../kit/text";
+import { isSnowflake } from "../../kit/text";
 import * as ui from "../../kit/ui";
 import NAMES from "./src/names.tsv" with { type: "text" };
 export { NAMES };
-
 type Emoji =
-  | { variant: "Custom"; name: string; id: string; animated: boolean }
-  | { variant: "Standard"; data: string };
+  | {
+      variant: "Custom";
+      name: string;
+      id: string;
+      animated: boolean;
+    }
+  | {
+      variant: "Standard";
+      data: string;
+    };
 
 /** The custom emoji written in a text as `<:name:id>` or `<a:name:id>`. */
 export function customAt(text: string) {
@@ -71,7 +65,10 @@ export function written(emoji: Emoji, style: Style, names: Names) {
     return `<${animated ? "a" : ""}:${name}:${id}>`;
   } else {
     const glyph = emoji.data;
-    const named = () => mapValue(names.nameOf(glyph), (name) => `:${name}:`);
+    const named = () => {
+      const matchedName = names.nameOf(glyph);
+      return matchedName == null ? undefined : `:${matchedName}:`;
+    };
     const format = style.format;
     if (format === "name") return named() ?? glyph;
     if (style.unicode) return glyph;
@@ -115,30 +112,27 @@ export function emojiIn(text: string, standard: boolean, names: Names) {
   }
   return out;
 }
-
 export class Names {
   rows: [string, string][] = [];
   longest = 0;
   static load() {
-    const rows = collect(filterMap(lines(NAMES), (line) => splitOnce(line, "\t")));
-    sortUnstable(rows);
+    const rows = lines(NAMES)
+      .map((line) => splitOnce(line, "\t"))
+      .filter((value) => value != null);
+    rows.sort();
     const longest =
-      max(
-        mapValue(sequence(rows), (item) => {
-          const glyph = item[0];
-          return Array.from(glyph).length;
-        }),
-      ) ?? 1;
+      rows
+        .map(([glyph]) => Array.from(glyph).length)
+        .reduce<
+          number | undefined
+        >((best, value) => (best == null || value > best ? value : best), undefined) ?? 1;
     return Object.assign(new Names(), {
       rows,
       longest,
     });
   }
   find(glyph: string) {
-    return mapValue(
-      success(binarySearchByKey(this.rows, glyph, (item: string[]) => item[0])),
-      (at) => this.rows[at][1],
-    );
+    return this.rows.find(([symbol]) => symbol === glyph)?.[1];
   }
 
   /** Discord's name for a standard emoji, with `_toneN` for a skin tone. */
@@ -150,12 +144,13 @@ export class Names {
       const name = this.find(plain);
       if (name != null) return name;
     }
-    const tone = findMap(characters(plain), (c) => findPosition(sequence(TONES), (t) => t === c));
+    const tone = firstMatch(Array.from(plain), (c) => validIndex(TONES.findIndex((t) => t === c)));
     if (tone == null) return;
     const base = Array.from(plain)
-      .filter((c) => !contains(TONES, c))
+      .filter((c) => !TONES.includes(c))
       .join("");
-    return mapValue(this.find(base), (name) => `${name}_tone${tone + 1}`);
+    const matchedName2 = this.find(base);
+    return matchedName2 == null ? undefined : `${matchedName2}_tone${tone + 1}`;
   }
 
   /** The standard emoji in a text, longest first at each place, with the skin tone that follows one. */
@@ -165,7 +160,7 @@ export class Names {
     let at = 0;
     while (at < chars.length) {
       let matched = 0;
-      for (const length of rev(range(1, Math.min(this.longest, chars.length - at) + 1))) {
+      for (let length = Math.min(this.longest, chars.length - at); length > 0; length--) {
         const piece = chars.slice(at, at + length).join("");
         if (this.find(piece) != null) {
           matched = length;
@@ -177,12 +172,12 @@ export class Names {
         continue;
       }
       let end = at + matched;
-      if (matchesValue(chars[end], (c) => contains(TONES, c))) {
+      if (chars[end] != null && TONES.includes(chars[end])) {
         end += 1;
       }
       while (chars[end] === "\u{200D}" && end + 1 < chars.length) {
         end += 2;
-        if (matchesValue(chars[end], (c) => contains(TONES, c))) {
+        if (chars[end] != null && TONES.includes(chars[end])) {
           end += 1;
         }
       }
@@ -192,15 +187,12 @@ export class Names {
     return out;
   }
 }
-
 export type Style = {
   format: string;
   unicode: boolean;
   size: number;
 };
-
 const host = new Host();
-
 let currentNames: Names | undefined;
 let currentRoom = "";
 /** What the open dialog offers, by row. */
@@ -209,16 +201,14 @@ let currentOffered: Emoji[] = [];
 let again: string | undefined;
 /** The page: the manifest's settings in groups. */
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Emoji", [form(["copy_unicode", "format", "size"])]);
   rows.push(...ui.group("Messages", [form(["message_standard", "several", "toast"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function withNames() {
   return (currentNames ??= Names.load());
 }
-
 function textOf(emoji: Emoji) {
   return written(
     emoji,
@@ -245,7 +235,7 @@ function copy(text: string, what: string) {
       ui.tree([
         ui.row([ui.title("Ready to copy")]),
         ui.row([ui.code(ui.clip(text, 2000))]),
-        ui.end_buttons([ui.primary("copy.again", "Copy")]),
+        ui.endButtons([ui.primary("copy.again", "Copy")]),
       ]),
     );
   } else if (reply != null && hasField(reply, "error")) {
@@ -259,7 +249,6 @@ function copy(text: string, what: string) {
     }
   }
 }
-
 function copyEmoji(emoji: Emoji) {
   const text = textOf(emoji);
   const shown = ui.clip(text, 120);
@@ -279,9 +268,17 @@ function reaction(key: string, emoji: Fields | undefined) {
       animated: !!parsed.animated,
     });
   } else if (named && isSnowflake(named[2])) {
-    copyEmoji({ variant: "Custom", name: plainName(named[1]), id: named[2], animated: false });
+    copyEmoji({
+      variant: "Custom",
+      name: plainName(named[1]),
+      id: named[2],
+      animated: false,
+    });
   } else if (parsed && typeof parsed.key === "string") {
-    copyEmoji({ variant: "Standard", data: parsed.key });
+    copyEmoji({
+      variant: "Standard",
+      data: parsed.key,
+    });
   } else {
     const what = `${nextKey}: no ID came with this emoji`;
     copy(nextKey, what);
@@ -304,12 +301,12 @@ function offer(title: string, emoji: Emoji[], places: string[] | undefined) {
       shown = `:${one.name}:`;
     } else continue;
     const name = places?.[index] || shown;
-    const entry = ui.list_row(picture, name, ui.clip(text, 200), false, [ui.ghost(`copy.${index}`, "Copy")]);
+    const entry = ui.listRow(picture, name, ui.clip(text, 200), false, [ui.ghost(`copy.${index}`, "Copy")]);
     entry.width = 32;
     rows.push(ui.row([entry]));
   }
   if (emoji.length > 1 && places == null) {
-    rows.push(ui.end_buttons([ui.primary("copy.all", "Copy all")]));
+    rows.push(ui.endButtons([ui.primary("copy.all", "Copy all")]));
   }
   currentOffered = emoji;
   ui.dialog(ui.tree(rows));
@@ -318,7 +315,6 @@ function offer(title: string, emoji: Emoji[], places: string[] | undefined) {
 function openRoom() {
   return currentRoom;
 }
-
 function readMessage(message: string) {
   const room = openRoom();
   const answer = host.ask(
@@ -333,7 +329,6 @@ function readMessage(message: string) {
     handleReply("message", answer);
   }
 }
-
 function listed(message: Json) {
   const body =
     (asString(getField(message, "body_raw")) || undefined) ?? asString(getField(message, "body")) ?? "";
@@ -341,7 +336,6 @@ function listed(message: Json) {
   const found = emojiIn(body, standard, withNames());
   finishListing(found);
 }
-
 function finishListing(found: Emoji[]) {
   const count = found.length;
   if (count === 0) {
@@ -354,14 +348,12 @@ function finishListing(found: Emoji[]) {
     offer("Emoji in this message", found, undefined);
   }
 }
-
 function copyAll(all: Emoji[]) {
   const text = all.map((one) => textOf(one));
   const separator = host.string("format") === "url" ? "\n" : " ";
   const joined = text.join(separator);
   copy(joined, `${all.length} emoji`);
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "message") {
     if (answer !== "unsupported" && "ok" in answer) {
@@ -384,19 +376,16 @@ function handleReply(tag: string, answer: Answer) {
     return;
   }
 }
-
 function handleResults(batch: Batch) {
   for (const [tag, answer] of host.absorb(batch).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget" && input.slot === "settings.page") {
     const id = input.id;
@@ -422,14 +411,14 @@ function handleInput(input: Input): undefined {
     } else if (id === "copy.all") {
       copyAll(offered);
     } else {
-      const one = mapValue(parseInteger(stripPrefix(id, "copy.")), (n) => getField(offered, n));
+      const parsed = parseInteger(stripPrefix(id, "copy."));
+      const one = parsed == null ? undefined : offered[parsed];
       if (one != null) {
         copyEmoji(one);
       }
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);

@@ -2,29 +2,25 @@ import { post, register, type Answer, type Batch, type Json } from "@yapfast/sdk
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
+  asString,
   clone,
-  discord_person_id as discordPersonId,
-  filter as filterValue,
-  get as getField,
+  discordPersonId,
+  getField,
   hydrate,
   increment,
-  insert,
-  retain,
-  rsplit,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
+  filterInPlace,
+  sortBy as sortByKey,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { remove } from "../../kit/friends";
 import { Host, getStored, numericSetting, putStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
 import { Request, refusal } from "../../kit/request";
 import * as ui from "../../kit/ui";
-
 export const REGROUP_MS = 1000;
-
 export function bare(id: string) {
-  return rsplit(id, ":").next() ?? id;
+  return id.split(":").reverse()[0] ?? id;
 }
 
 /** "and 1 more blocked message" / "and 3 more blocked messages". */
@@ -43,37 +39,33 @@ export function matches(person: Blocked, search: string, fields: Fields) {
     (fields.usernames && person.username.toLowerCase().includes(nextSearch))
   );
 }
-
 export function read(list: Json[]) {
   return list
     .map((p) => {
       const id = asString(getField(p, "id"));
       if (id == null) return;
+      const avatar = asString(getField(p, "avatar"));
       return {
         id,
         name: asString(getField(p, "name")) ?? "",
         username: asString(getField(p, "username")) ?? "",
-        avatar: filterValue(asString(getField(p, "avatar")), (a) => a.startsWith("https://")) ?? "",
+        avatar: (avatar != null && avatar.startsWith("https://") ? avatar : undefined) ?? "",
       };
     })
     .filter((value) => value != null);
 }
-
 export function copyLabel(what: string) {
   if (what === "id") return "user ID";
   if (what === "name") return "display name";
   return "username";
 }
-
 export type Blocked = {
   id: string;
   name: string;
   username: string;
   avatar: string;
 };
-
 const host = new Host();
-
 let people: Blocked[] = [];
 let loaded = false;
 let currentSearch = "";
@@ -84,19 +76,17 @@ let runs: Record<string, string> = Object.create(null);
 let counts: Record<string, number> = Object.create(null);
 /** A run grew since the last redraw. */
 let regroup = false;
-
 function isBlocked(person: string) {
   const nextPerson = discordPersonId(person);
   return nextPerson.length !== 0 && people.some((p) => discordPersonId(p.id) === nextPerson);
 }
-
 function decorate(request: DecorateRequest) {
   if (!host.boolean("group_messages") || request.own || !isBlocked(request.author)) return;
   const message = bare(request.message);
   if (request.previous_author.length !== 0 && isBlocked(request.previous_author)) {
     const previous = bare(request.previous_message);
     const head = runs[previous] ?? previous;
-    if (insert(runs, message, head) == null) {
+    if (setField(runs, message, head) == null) {
       increment(counts, head, 1);
       if (!regroup) {
         regroup = true;
@@ -108,14 +98,13 @@ function decorate(request: DecorateRequest) {
     }
     return Object.assign(new Decoration(), {
       hide: true,
-    }).intoAnswer();
+    }).toAnswer();
   }
   runs[message] = message;
   const entry = counts[message] ?? 0;
   if (entry === 0) return;
-  return Decoration.annotation(moreLine(entry), "muted").intoAnswer();
+  return Decoration.annotation(moreLine(entry), "muted").toAnswer();
 }
-
 function readFields(): Fields {
   return {
     names: host.boolean("search_names"),
@@ -123,14 +112,12 @@ function readFields(): Fields {
     ids: host.boolean("search_ids"),
   };
 }
-
 function ask() {
   const answer = host.ask("people.blocked", {}, "blocked");
   if (answer != null) {
     handleReply("blocked", answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   const person = stripPrefix(tag, "unblock:");
   if (person != null) return unblocked(person, answer);
@@ -148,7 +135,6 @@ function handleReply(tag: string, answer: Answer) {
     page();
   }
 }
-
 function visible() {
   const found = people.filter((p) => matches(p, currentSearch, readFields()));
   const sort = host.string("sort");
@@ -159,7 +145,6 @@ function visible() {
   }
   return found;
 }
-
 function row(p: Blocked) {
   const actions = [];
   if (host.boolean("show_profile_button")) {
@@ -168,7 +153,7 @@ function row(p: Blocked) {
   if (host.boolean("show_copy_button")) {
     actions.push(
       ui.small(
-        ui.tip(ui.icon_button(`copy:${p.id}`, "copy", "Copy"), `Copy ${copyLabel(host.string("copy_what"))}`),
+        ui.tip(ui.iconButton(`copy:${p.id}`, "copy", "Copy"), `Copy ${copyLabel(host.string("copy_what"))}`),
       ),
     );
   }
@@ -181,9 +166,8 @@ function row(p: Blocked) {
     const id = discordPersonId(p.id);
     sub = sub.length === 0 ? id : `${sub} · ${id}`;
   }
-  return ui.list_row(p.avatar, name, sub, true, actions);
+  return ui.listRow(p.avatar, name, sub, true, actions);
 }
-
 function page() {
   const rows = [ui.row([ui.caption("Blocked users")])];
   const found = visible();
@@ -201,8 +185,8 @@ function page() {
   if (loaded && found.length === 0) {
     rows.push(
       total === 0
-        ? ui.row([ui.empty_state("ban", "No one is blocked", "People you block show up here.")])
-        : ui.row([ui.empty_state("search", "No one found", "Nobody blocked matches that search.")]),
+        ? ui.row([ui.emptyState("ban", "No one is blocked", "People you block show up here.")])
+        : ui.row([ui.emptyState("search", "No one found", "Nobody blocked matches that search.")]),
     );
   }
   const most = Math.max(shown, 1);
@@ -215,7 +199,7 @@ function page() {
   rows.push(
     ...ui.group("Settings", [
       ui.row([
-        ui.settings_form([
+        ui.settingsForm([
           "search_names",
           "search_usernames",
           "search_ids",
@@ -231,13 +215,11 @@ function page() {
       ]),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function withPerson(id: string) {
   return people.find((p) => p.id === id);
 }
-
 function act(id: string, value: string) {
   if (id === "search") {
     currentSearch = value;
@@ -276,9 +258,9 @@ function act(id: string, value: string) {
         }).call(),
       );
       if (why == null) {
-        ui.toast_icon(`Copied ${ui.clip(text, 60)}`, "copy");
+        ui.toastIcon(`Copied ${ui.clip(text, 60)}`, "copy");
       } else {
-        ui.toast_icon(`Couldn't copy: ${why}`, "close");
+        ui.toastIcon(`Couldn't copy: ${why}`, "close");
       }
     } else {
       const person = stripPrefix(id, "unblock:");
@@ -291,24 +273,21 @@ function act(id: string, value: string) {
     }
   }
 }
-
 function unblocked(person: string, answer: Answer) {
   const name = withPerson(person)?.name ?? "";
   const why = refusal(answer);
   if (why == null) {
-    ui.toast_icon(`Unblocked ${name}`, "check");
-    retain(people, (p) => p.id !== person);
+    ui.toastIcon(`Unblocked ${name}`, "check");
+    filterInPlace(people, (p) => p.id !== person);
     page();
     ask();
   } else {
-    ui.toast_icon(`Couldn't unblock ${name}: ${why}`, "close");
+    ui.toastIcon(`Couldn't unblock ${name}: ${why}`, "close");
   }
 }
-
 function pageSize() {
   return Math.trunc(Math.max(numericSetting(host, "page_size"), 1.0));
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   const touched = answers.touched();
@@ -320,27 +299,24 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "regroup" && regroup) {
     regroup = false;
     redecorate();
   }
 }
-
 export type Fields = {
   names: boolean;
   usernames: boolean;
   ids: boolean;
 };
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     shown = pageSize();
     if (host.boolean("remember_search")) {
       currentSearch = getStored(host, "last_search") ?? "";

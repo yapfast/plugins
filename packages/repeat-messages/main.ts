@@ -9,12 +9,7 @@ import {
 } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  has as hasField,
-  isMessage,
-  reason as answerReason,
-  split_once as splitOnce,
-} from "../../kit/helpers";
+import { hasField, isMessage, answerReason, splitOnce } from "../../kit/helpers";
 import { Host } from "../../kit/host";
 import * as ui from "../../kit/ui";
 
@@ -48,14 +43,14 @@ function handleReply(tag: string, answer: Answer) {
   const [how, id] = parts;
   if (!hasField(answer, "ok") || answer.ok == null) {
     const reason = answerReason(answer) ?? "the message isn't available any more";
-    ui.toast_icon(`Couldn't repeat: ${reason}`, "close");
+    ui.toastIcon(`Couldn't repeat: ${reason}`, "close");
     return;
   }
   const message = answer.ok;
   if (!isMessage(message)) return;
   const text = repeated(message, host.boolean("attachments"));
   if (!text.trim()?.length) {
-    ui.toast_icon("Couldn't repeat: the message has nothing in it to repeat", "close");
+    ui.toastIcon("Couldn't repeat: the message has nothing in it to repeat", "close");
     return;
   }
   const room = message.room || currentRoom;
@@ -79,9 +74,9 @@ function handleReply(tag: string, answer: Answer) {
 /** The hover bar's Repeat button, when wanted. */
 function draw() {
   if (host.boolean("hover_button")) {
-    ui.set_slot("message.actions", ui.tree([ui.row([ui.icon_button("repeat", "repeat", "Repeat")])]));
+    ui.setSlot("message.actions", ui.tree([ui.row([ui.iconButton("repeat", "repeat", "Repeat")])]));
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
 

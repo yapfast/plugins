@@ -1,20 +1,11 @@
 import { register, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  as_str as asString,
-  retain,
-  clamp,
-  has as hasField,
-  get as getField,
-  filter as filterValue,
-  is_empty as isEmpty,
-} from "../../kit/helpers";
+import { asString, filterInPlace, clamp, hasField, getField, isEmpty } from "../../kit/helpers";
 import { open as besideOpen, BesideChange, close } from "../../kit/beside";
 import { Host, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const KEPT = "kept";
 export const HISTORY = "history";
 
@@ -28,7 +19,7 @@ export function previous(history: string[], beside: string | undefined, open: st
 
 /** `history` with `room` as its newest, kept to `most`. */
 export function remember(history: string[], room: string, most: number) {
-  retain(history, (one) => one !== room);
+  filterInPlace(history, (one) => one !== room);
   history.push(room);
   const extra = Math.max(0, history.length - Math.max(most, 2));
   history.splice(0, extra);
@@ -65,17 +56,14 @@ let currentBeside: string | undefined;
 let currentHistory: string[] = [];
 let currentMe = "";
 let restored = false;
-
 function getMost() {
   return Math.trunc(clamp(integerSetting(host, "history_size"), 2, 30));
 }
-
 function say(words: string) {
   if (host.boolean("say_refusals")) {
     uiLib.toast(words);
   }
 }
-
 function show(room: string) {
   if (room.length === 0) return;
   if (!sitsBeside(room) || room === currentOpen || !besideOpen(room).done()) {
@@ -118,7 +106,6 @@ function showPerson(person: string) {
     say("No direct message with that person is in your list");
   }
 }
-
 function stepBack() {
   const room = previous(currentHistory, currentBeside, currentOpen);
   if (room != null) {
@@ -127,9 +114,9 @@ function stepBack() {
     say("No earlier sidebar chat to open");
   }
 }
-
 function withKept() {
-  return filterValue(getStored(host, KEPT), (room) => !isEmpty(room));
+  const matchedRoom = getStored(host, KEPT);
+  return matchedRoom != null && !isEmpty(matchedRoom) ? matchedRoom : undefined;
 }
 
 /** The kept room opens once after start, when a conversation is open. */
@@ -140,16 +127,16 @@ function restore() {
     removeStored(host, KEPT);
     return;
   }
-  const room = filterValue(withKept(), (room) => room !== currentOpen);
+  const matchedRoom2 = withKept();
+  const room = matchedRoom2 != null && matchedRoom2 !== currentOpen ? matchedRoom2 : undefined;
   if (room != null) {
     if (!besideOpen(room).done()) {
       removeStored(host, KEPT);
     }
   }
 }
-
 function besideChanged(change: any) {
-  currentBeside = filterValue(change.room, (item) => change.split);
+  currentBeside = change.room != null && change.split ? change.room : undefined;
   const room = currentBeside;
   if (room != null) {
     const most = getMost();
@@ -163,7 +150,6 @@ function besideChanged(change: any) {
   } else if (room == null) {
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, reply] of answers.replies) {
@@ -177,7 +163,6 @@ function handleResults(ctx: Batch) {
     removeStored(host, KEPT);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentOpen = event.room ?? "";
@@ -189,11 +174,10 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     currentHistory = getStored(host, HISTORY) ?? [];
     const reply = host.ask("account.me", {}, "me");
     if (reply != null && hasField(reply, "ok")) {

@@ -5,7 +5,6 @@ import {
   includes,
   isEmpty,
   must,
-  noneOr,
   size,
   stringify,
   test,
@@ -245,7 +244,7 @@ test("someone_writing_in_the_split_while_typing_is_elsewhere_puts_a_dot_by_it", 
 test("a_thread_beside_is_not_a_split_and_draws_nothing", async () => {
   const fake = await started();
   await fake.beside_change("discord:1:9", false);
-  assert(noneOr(fake.slots["aside.header"], (s) => isEmpty(words(s))));
+  assert(fake.slots["aside.header"] == null || isEmpty(words(fake.slots["aside.header"])));
   assert(fake.storage.split_room == null);
   await fake.input({ kind: "keybind", action: "close" });
   assert(isEmpty(called(fake, "ui.close_beside")));
@@ -256,10 +255,7 @@ test("the_split_is_kept_and_comes_back_on_the_next_start", async () => {
   await fake.beside_change(B, true);
   assert.deepEqual(fake.storage.split_room, B);
   await fake.beside_change(null, false);
-  assert(
-    noneOr(fake.storage.split_room, (v) => v == null),
-    `closing forgets it`,
-  );
+  assert(fake.storage.split_room == null || fake.storage.split_room == null, `closing forgets it`);
   const next = await new Builder("split-view").stored("split_room", B).start();
   await next.select_room(A);
   assert.deepEqual(called(next, "ui.open_beside"), [{ room: B }]);
@@ -274,7 +270,7 @@ test("the_kept_room_is_not_reopened_when_it_is_the_open_one_or_the_setting_is_of
   await off.select_room(A);
   assert(isEmpty(called(off, "ui.open_beside")));
   assert(
-    noneOr(off.storage.split_room, (v) => v == null),
+    off.storage.split_room == null || off.storage.split_room == null,
     `turning it off forgets the room: ${inspect(off.storage)}`,
   );
 });
@@ -284,7 +280,7 @@ test("turning_the_switch_off_closes_the_split", async () => {
   await fake.beside_change(B, true);
   await fake.change({ split_view: false });
   assert.deepEqual(size(called(fake, "ui.close_beside")), 1);
-  assert(noneOr(fake.slots["aside.header"], (s) => isEmpty(words(s))));
+  assert(fake.slots["aside.header"] == null || isEmpty(words(fake.slots["aside.header"])));
   await fake.row_click(C, "ctrl");
   assert.deepEqual(called(fake, "discord.open_room"), [{ room: C }], `a taken click still opens the room`);
   await fake.input({ kind: "menu", action: "open", target: C });

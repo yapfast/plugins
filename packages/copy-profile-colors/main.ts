@@ -2,22 +2,17 @@ import { register, type Answer, type Batch, type Event, type Json } from "@yapfa
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  integer as integerValue,
-  iter as sequence,
-  map as mapValue,
-  parse as parseInteger,
-  reason as answerReason,
-  strip_prefix as stripPrefix,
-  zip,
+  asArray,
+  asString,
+  asUnsigned,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { room_parts as roomParts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** A colour's hex, `#rrggbb`. */
@@ -26,16 +21,13 @@ export function hex(colour: number, upper: boolean) {
   if (upper) return text.toUpperCase();
   return text;
 }
-
 export function rgbParts(colour: number) {
   return [Math.trunc(colour >> 16), (colour >> 8) & 255, colour & 255];
 }
-
 export function rgb(colour: number) {
   const [r, g, b] = rgbParts(colour);
   return `rgb(${r}, ${g}, ${b})`;
 }
-
 export function hsl(colour: number) {
   const [r, g, b] = rgbParts(colour);
   const red = r / 255,
@@ -88,15 +80,16 @@ export function formatted(colours: number[], format: string, upper: boolean) {
 /** A profile's colours: its theme's two, or its banner's one when allowed. */
 export function coloursOf(profile: Json, accent: boolean): [number[], boolean] | undefined {
   const theme = (asArray(getField(profile, "theme_colours")) ?? [])
-    .map((c) => mapValue(asUnsigned(c), (c11) => integerValue(c11)))
+    .map((c) => {
+      const matchedC11 = asUnsigned(c);
+      return matchedC11 == null ? undefined : Math.trunc(matchedC11);
+    })
     .filter((value) => value != null);
   if (theme.length >= 2) return [theme.slice(0, 2), true];
   const colour = accent ? asUnsigned(getField(profile, "accent")) : undefined;
   if (colour != null) return [[Math.trunc(colour)], false];
 }
-
 const host = new Host();
-
 let room = "";
 /** What the open dialog offers to copy. */
 let currentOffered: string[] = [];
@@ -104,9 +97,9 @@ let currentOffered: string[] = [];
 let offeredNames: string[] = [];
 /** The open conversation: the last one selected (a plugin that starts with one open hears of it first, with `start: true`). */
 function onServer() {
-  return filterValue(roomParts(room)?.[0], (server) => server !== "@me");
+  const matchedServer = roomParts(room)?.[0];
+  return matchedServer != null && matchedServer !== "@me" ? matchedServer : undefined;
 }
-
 function start(person: string, inServer: boolean) {
   const server = inServer ? onServer() : undefined;
   if (inServer && server == null) {
@@ -129,7 +122,6 @@ function start(person: string, inServer: boolean) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "selected") return;
   if (tag === "copy") {
@@ -190,7 +182,7 @@ function copy(text: string, what: string, said: string) {
         ui.row([ui.title(what)]),
         ui.row([ui.muted("The profile came after the click could copy. Copy it from here.")]),
         ui.row([ui.code(text)]),
-        ui.end_buttons([ui.primary("copy.0", "Copy")]),
+        ui.endButtons([ui.primary("copy.0", "Copy")]),
       ]),
     );
   } else if (reply != null && hasField(reply, "error")) {
@@ -206,7 +198,9 @@ function offer(name: string, colours: number[], theme: boolean, upper: boolean) 
   const offered = [];
   const names = [];
   const labels = theme ? ["Primary", "Secondary"] : ["Banner"];
-  for (const [colour, label] of zip(sequence(colours), labels)) {
+  for (const [colour, label] of colours
+    .slice(0, labels.length)
+    .map((value, index) => [value, labels[index]] as const)) {
     if (rows.length > 1) {
       rows.push(ui.row([ui.divider()]));
     }
@@ -233,13 +227,10 @@ function offer(name: string, colours: number[], theme: boolean, upper: boolean) 
         ui.caption("Both"),
       ]),
     );
-    for (const item of [
+    for (const [kind, form, what] of [
       ["As the original copies them", both, "both colours"],
       ["CSS gradient", css, "the CSS gradient"],
     ]) {
-      const kind = item[0];
-      const form = item[1];
-      const what = item[2];
       rows.push(ui.row([ui.setting(form, kind, ui.small(ui.secondary(`copy.${offered.length}`, "Copy")))]));
       names.push(what);
       offered.push(form);
@@ -249,19 +240,16 @@ function offer(name: string, colours: number[], theme: boolean, upper: boolean) 
   offeredNames = names;
   ui.dialog(ui.tree(rows));
 }
-
 function handleResults(batch: Batch) {
   for (const [tag, answer] of host.absorb(batch).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     room = event.room ?? "";
   }
 }
-
 register({
   activate() {
     host.load(manifest);
@@ -277,9 +265,9 @@ register({
     } else if (input.kind === "widget" && input.slot === "dialog") {
       const id = input.id;
       const index = parseInteger(stripPrefix(id, "copy."));
-      const text = mapValue(index, (n) => currentOffered[n]);
+      const text = index == null ? undefined : currentOffered[index];
       if (text != null) {
-        const what = mapValue(index, (n) => offeredNames[n]) ?? "the colour";
+        const what = (index == null ? undefined : offeredNames[index]) ?? "the colour";
         copy(text, what, "Copied to clipboard!");
       }
     }

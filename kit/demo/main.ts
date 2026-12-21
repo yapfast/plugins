@@ -7,30 +7,34 @@ import { Host } from "../host";
 import * as peopleLib from "../people";
 import * as rolesLib from "../roles";
 import * as scopeLib from "../scope";
-import { ids_in, migrate } from "../settings";
+import { idsIn, migrate } from "../settings";
 import * as uiLib from "../ui";
-
 export const SECTIONS = [
   ["General", ["first", "style"]],
   ["Advanced", ["delay"]],
 ];
-
 const host = new Host();
-const ignored = peopleLib.Picker.named("ignored")
-  .withLabels(Object.assign(peopleLib.Labels.defaults(), { list: "Ignored users" }))
-  .withFixed(false);
-const notify = peopleLib.Picker.named("notify").onlyAtFirst();
-const roles = rolesLib.Picker.defaults();
-const always = scopeLib.Picker.named("always")
-  .withLabels(
-    Object.assign(scopeLib.Labels.defaults(), {
-      servers: "Always in these servers",
-      channels: "Always in these channels",
-    }),
-  )
-  .withFixed(true);
+const ignored = new peopleLib.Picker({
+  name: "ignored",
+  labels: {
+    list: "Ignored users",
+  },
+  fixed: false,
+});
+const notify = new peopleLib.Picker({
+  name: "notify",
+  initialAllow: true,
+});
+const roles = new rolesLib.Picker();
+const always = new scopeLib.Picker({
+  name: "always",
+  labels: {
+    servers: "Always in these servers",
+    channels: "Always in these channels",
+  },
+  fixed: true,
+});
 const pickers = [ignored, notify, roles, always];
-
 function page() {
   const divider = () => uiLib.row([uiLib.divider()]);
   const rows = [
@@ -38,7 +42,7 @@ function page() {
     ...formSections(SECTIONS),
     ...uiLib.group("Look", [
       uiLib.row([
-        uiLib.color_setting("Name colour", "The colour names are drawn in.", "tint", host.string("tint")),
+        uiLib.colorSetting("Name colour", "The colour names are drawn in.", "tint", host.string("tint")),
       ]),
     ]),
     divider(),
@@ -50,28 +54,31 @@ function page() {
     divider(),
     ...always.rows(""),
   ];
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function refresh() {
   for (const picker of pickers) picker.refresh(host);
   page();
 }
-
 function activate(): undefined {
   host.load(manifest);
   migrate(host, "old_tint", "tint", (old: Json) =>
-    typeof old === "string" ? uiLib.hex_colour(old) : undefined,
+    typeof old === "string" ? uiLib.hexColour(old) : undefined,
   );
   migrate(host, "ignored_ids", "ignored", (old: Json) => {
     if (typeof old !== "string") return;
-    const people = ids_in(old).map((id: string) => ({ id, name: "User " + id }));
-    return { allow: false, people };
+    const people = idsIn(old).map((id: string) => ({
+      id,
+      name: "User " + id,
+    }));
+    return {
+      allow: false,
+      people,
+    };
   });
   for (const picker of pickers) picker.load(host);
   refresh();
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   let redraw = answers.touched();
@@ -80,7 +87,6 @@ function handleResults(batch: Batch) {
   }
   if (redraw) page();
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "menu" && input.action === "ignore") {
     if (ignored.addFromMenu(host, input.target, "")) page();
@@ -93,7 +99,7 @@ function handleInput(input: Input): undefined {
     return;
   }
   if (id === "tint") {
-    const colour = uiLib.hex_colour(value);
+    const colour = uiLib.hexColour(value);
     if (colour != null) {
       host.set("tint", colour);
       page();
@@ -105,7 +111,6 @@ function handleInput(input: Input): undefined {
   for (const picker of pickers) if (picker.takeRedraw()) redraw = true;
   if (redraw) page();
 }
-
 register({
   activate,
   input: handleInput,

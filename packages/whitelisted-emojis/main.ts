@@ -1,64 +1,42 @@
+import { validIndex } from "../../kit/collections";
 import { register, type Answer, type Batch, type Json, type Row } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  append,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_slice as asSlice,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  base64_decode as base64Decode,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
+  decodeBase64 as base64Decode,
   clone,
-  collect,
-  contains,
   dedup,
-  discord_emoji_url as discordEmojiUrl,
-  entry as kitEntry,
-  enumerate,
+  discordEmojiUrl,
   equal,
-  error as failure,
-  extend_from_slice as extendFromSlice,
-  extended,
-  failed,
-  filter as filterValue,
-  find as findItem,
-  from_utf8_lossy as fromUtf8Lossy,
-  get as getField,
-  has as hasField,
+  failure,
+  appendBytes as extendFromSlice,
+  isFailure,
+  decodeLossy as fromUtf8Lossy,
+  getField,
+  hasField,
   hydrate,
-  insert as kitInsert,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  items as kitItems,
-  iter as sequence,
-  json,
-  json_to_string_pretty as jsonToStringPretty,
-  len as lengthOf,
-  map as mapValue,
-  map_err as mapErr,
-  ok as success,
-  ok_or as okOr,
-  otherwise,
-  parse as parseInteger,
-  position,
-  reason as answerReason,
-  remove,
-  retain,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
-  take,
-  trim_end_matches as trimEndMatches,
-  trim_matches as trimMatches,
-  trim_start_matches as trimStartMatches,
-  unique,
+  isEmpty,
+  parseJson as json,
+  parseInteger,
+  answerReason,
+  filterInPlace,
+  sortBy as sortByKey,
+  splitOnce,
+  trimEndMatches,
+  trimMatches,
+  trimStartMatches,
+  addUnique,
+  setField,
 } from "../../kit/helpers";
 import { base, scan, unicodeIn } from "./emoji";
 import { Host, getStored, post, putStored } from "../../kit/host";
 import { PickerOptions, Suggestion, suggestions } from "../../kit/picker";
 import { migrate } from "../../kit/settings";
-import { discord_id } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const COMMON = [
   "😂",
@@ -118,32 +96,39 @@ export function reaction(key: string) {
   const first = scan(text)[0];
   const animated = text.startsWith("<a:");
   if (first?.variant === "Custom") {
-    return Object.assign(Allowed.custom(first.id, first.name, "", ""), { animated });
+    return Object.assign(Allowed.custom(first.id, first.name, "", ""), {
+      animated,
+    });
   }
   const split = text.lastIndexOf(":");
   if (split >= 0) {
     const id = text.slice(split + 1);
     const name = text.slice(0, split).replace(/^(?:a:)+/, "");
-    if (/^[0-9]+$/.test(id)) return Object.assign(Allowed.custom(id, name, "", ""), { animated });
+    if (/^[0-9]+$/.test(id))
+      return Object.assign(Allowed.custom(id, name, "", ""), {
+        animated,
+      });
   }
   if (first) return Allowed.unicode(first.data);
 }
 export function importEmojis(text: string) {
-  const value = mapErr(json(text), (error: unknown) => `it isn't JSON: ${error}`);
+  const value = json(text);
+  if (isFailure(value)) return failure(`it isn't JSON: ${value.failure}`);
   if (value == null) return failure("Missing emoji data");
-  if (failed(value)) return value;
-  const items = okOr(asArray(value?.emojis), "it has no `emojis` list");
-  if (failed(items)) return items;
+  const items = asArray(value?.emojis) ?? {
+    failure: "it has no `emojis` list",
+  };
+  if (isFailure(items)) return items;
   const out: Allowed[] = [];
-  for (const item of kitItems(items)) {
+  for (const item of items) {
     const surrogates = asString(item?.surrogates) ?? asString(item?.text) ?? "";
     const id = asString(item?.id) ?? "";
     let entry;
-    if (!isEmpty(surrogates)) {
+    if (surrogates.length !== 0) {
       entry = Object.assign(Allowed.unicode(surrogates), {
         name: asString(item?.name) ?? "",
       });
-    } else if (!isEmpty(id) && /^[0-9]*$/.test(id)) {
+    } else if (id.length !== 0 && /^[0-9]*$/.test(id)) {
       entry = Object.assign(
         Allowed.custom(
           id,
@@ -166,7 +151,7 @@ export function importEmojis(text: string) {
 }
 export function exportEmojis(list: Allowed[]) {
   const emojis = list.map((entry) => {
-    if (isEmpty(entry.id))
+    if (entry.id.length === 0)
       return {
         type: "emoji",
         id: "",
@@ -183,9 +168,13 @@ export function exportEmojis(list: Allowed[]) {
     };
   });
   return (
-    jsonToStringPretty({
-      emojis,
-    }) ?? ""
+    JSON.stringify(
+      {
+        emojis,
+      },
+      null,
+      2,
+    ) ?? ""
   );
 }
 
@@ -194,17 +183,17 @@ export function serversOfRooms(rooms: Json[]) {
   const servers: Named[] = [];
   for (const room of rooms) {
     if (!room || typeof room !== "object" || Array.isArray(room)) continue;
-    const textValue = asString(room?.server);
-    if (textValue == null) continue;
-    if (textValue === "@me" || servers.some((entry) => equal(entry.id, textValue))) continue;
+    const server = asString(room?.server);
+    if (server == null) continue;
+    if (server === "@me" || servers.some((entry) => entry.id === server)) continue;
     const names = rooms
-      .filter((other) => equal(getField(other, "server"), textValue))
+      .filter((other) => equal(getField(other, "server"), server))
       .map((other) => asString(getField(other, "name")))
       .filter((item) => item != null);
     let nextName;
     const more = names.length;
     if (more === 0) {
-      nextName = `Server ${textValue}`;
+      nextName = `Server ${server}`;
     } else if (more === 1 || more === 2) {
       nextName = `Server · ${names.map((name) => `#${name}`).join(", ")}`;
     } else {
@@ -212,7 +201,7 @@ export function serversOfRooms(rooms: Json[]) {
     }
     servers.push(
       Object.assign(new Named(), {
-        id: textValue,
+        id: server,
         name: nextName,
       }),
     );
@@ -301,7 +290,10 @@ function addMany(entries: Allowed[]) {
 }
 /** An older version's Show Toasts, turned off, becomes Disable Toasts on, once (the original's switch is the other way round). */
 function migrateToasts() {
-  migrate(host, "toasts", "disable_toasts", (old: Json) => mapValue(asBoolean(old), (show) => !show));
+  migrate(host, "toasts", "disable_toasts", (old: Json) => {
+    const matchedShow = asBoolean(old);
+    return matchedShow == null ? undefined : !matchedShow;
+  });
 }
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
@@ -310,13 +302,7 @@ function ask(method: string, payload: Json, tag: string) {
   }
 }
 function getServerName(id: string) {
-  return otherwise(
-    mapValue(
-      currentServers.find((server) => server.id === id),
-      (server) => server.name,
-    ),
-    () => `Server ${id}`,
-  );
+  return currentServers.find((server) => server.id === id)?.name ?? `Server ${id}`;
 }
 function details(server: string, tag: string) {
   ask(
@@ -383,7 +369,7 @@ function handleReply(tag: string, answer: Answer) {
       keepPicture(asString(server?.id), asString(server?.icon));
     }
   } else if (tag === "rooms") {
-    currentServers = serversOfRooms(mapValue(asArray(nextEntry), asSlice) ?? []);
+    currentServers = serversOfRooms(asArray(nextEntry) ?? []);
   } else {
     const parts = splitOnce(tag, ":");
     if (parts == null) return;
@@ -400,7 +386,7 @@ function handleReply(tag: string, answer: Answer) {
       const entry = [asString(emoji?.id), asBoolean(emoji?.animated)] as const;
       if (entry[0] != null && entry[1] != null && entry[1] === true) {
         const id = entry[0];
-        kitInsert(moving, id);
+        addUnique(moving, id);
       }
     }
     for (const emoji of asArray(getField(nextEntry, "emojis")) ?? []) {
@@ -412,7 +398,7 @@ function handleReply(tag: string, answer: Answer) {
         list.map((item) => {
           const [id, name] = item;
           return Object.assign(Allowed.custom(id, name, server, serverName), {
-            animated: contains(moving, id),
+            animated: moving.includes(id),
           });
         }),
       );
@@ -422,8 +408,8 @@ function handleReply(tag: string, answer: Answer) {
     }
     if (kind === "remove") {
       const before = allowed.length;
-      const ids = unique(mapValue(sequence(list), (item) => item[0]));
-      retain(allowed, (entry) => entry.server !== server && !ids.includes(entry.id));
+      const ids = [...new Set(list.map((item) => item[0]))];
+      filterInPlace(allowed, (entry) => entry.server !== server && !ids.includes(entry.id));
       toast(`Removed ${before - allowed.length} emojis from the list`);
       save();
       return;
@@ -456,21 +442,23 @@ function importReply(tag: string, answer: Answer) {
     readMore();
     return;
   }
-  const pending = take(currentReading, (v) => (currentReading = undefined));
+  const pending = currentReading;
+  currentReading = undefined;
   if (pending == null) return;
   const [body, bytes] = pending;
-  const piece = andThen(asString(getField(entry, "data_base64")), base64Decode) ?? "";
+  const dataBase64 = asString(getField(entry, "data_base64"));
+  const piece = (dataBase64 == null ? undefined : base64Decode(dataBase64)) ?? [];
   extendFromSlice(bytes, piece);
-  if (getField(entry, "eof") === true || isEmpty(piece)) {
+  if (getField(entry, "eof") === true || piece.length === 0) {
     post("http.release", {
       body,
     });
     const imported = importEmojis(fromUtf8Lossy(bytes));
-    if (!failed(imported)) {
+    if (!isFailure(imported)) {
       allowed = imported;
       toast("Successfully imported emojis");
       save();
-    } else if (failed(imported)) {
+    } else if (isFailure(imported)) {
       const why = imported.failure;
       uiLib.toast(`Failed to import emojis: ${why}`);
     }
@@ -497,20 +485,20 @@ function openPage() {
 }
 /** The servers the picker offers under its search, a drop-down's worth, and how many more match. */
 function offeredServers() {
-  const find = mapValue(currentFinding?.server, (find) => find.trim().toLowerCase()) ?? "";
+  const find = currentFinding?.server?.trim().toLowerCase() ?? "";
   const matching = currentServers.filter((server) => !find || server.name.toLowerCase().includes(find));
   const more = Math.max(0, matching.length - OPTIONS);
   return [matching.slice(0, OPTIONS), more] as const;
 }
 /** A server's emoji under the emoji search, a drop-down's worth, and how many more match. */
 function offeredEmojis(server: string) {
-  const find = mapValue(currentFinding?.emoji, (find) => trimMatches(find.trim(), ":").toLowerCase()) ?? "";
-  const matching = collect(
-    clone(
-      filterValue(sequence(getField(currentEmojis, server)), (item) => {
-        const name = item[1];
-        return isEmpty(find) || contains(name.toLowerCase(), find);
-      }),
+  const find =
+    (currentFinding?.emoji == null
+      ? undefined
+      : trimMatches((currentFinding?.emoji).trim(), ":").toLowerCase()) ?? "";
+  const matching = clone(
+    (currentEmojis[server] ?? []).filter(
+      ([, name]) => find.length === 0 || name.toLowerCase().includes(find),
     ),
   );
   const more = Math.max(0, matching.length - OPTIONS);
@@ -536,7 +524,7 @@ function pickedServer() {
   const server = servers.find((server) => server.name === label) ?? servers[0];
   if (server == null) return;
   if (!Object.hasOwn(currentEmojis, server.id)) {
-    kitInsert(currentEmojis, clone(server.id), []);
+    setField(currentEmojis, server.id, []);
     details(server.id, "emojis");
   }
   return server;
@@ -558,7 +546,7 @@ function getPicture(id: string) {
 }
 /** A group's header as the original's: its name, and a small Remove all at the end. */
 function groupHead(name: string, id: string) {
-  return uiLib.row([uiLib.heading(name), uiLib.at_end(uiLib.small(uiLib.secondary(id, "Remove all")))]);
+  return uiLib.row([uiLib.heading(name), uiLib.atEnd(uiLib.small(uiLib.secondary(id, "Remove all")))]);
 }
 /** One whitelisted emoji as the original's item: its picture (a custom one's) and name, and Remove at the row's end. */
 function emojiItem(index: number, entry: Allowed) {
@@ -568,70 +556,48 @@ function emojiItem(index: number, entry: Allowed) {
     const nextPicture = isEmpty(known) ? `${discordEmojiUrl(entry.id, false)}?size=64` : known;
     return [nextPicture, entry.name];
   })();
-  return uiLib.list_row(picture, name, "", false, [uiLib.ghost(`rm.${index}`, "Remove")]);
+  return uiLib.listRow(picture, name, "", false, [uiLib.ghost(`rm.${index}`, "Remove")]);
 }
 function drawPage() {
-  let rows = [uiLib.row([uiLib.settings_form(["unicode", "custom", "disable_toasts"])])];
+  let rows = [uiLib.row([uiLib.settingsForm(["unicode", "custom", "disable_toasts"])])];
   let shown = 0;
-  const defaults = Array.from(allowed.entries()).filter((item) => {
-    const entry = item[1];
-    return entry.server.length === 0;
-  });
-  const groups = Object.create(null);
-  for (const [index, entry] of Array.from(allowed.entries()).filter((nextItem) => {
-    const entry = nextItem[1];
-    return entry.server.length !== 0;
-  })) {
-    append(kitEntry(groups, entry.server).orDefault(), [index, entry]);
+  const defaults = Array.from(allowed.entries()).filter(([, entry]) => entry.server.length === 0);
+  const groups: Record<string, [number, Allowed][]> = Object.create(null);
+  for (const [index, entry] of Array.from(allowed.entries()).filter(
+    ([, entry]) => entry.server.length !== 0,
+  )) {
+    (groups[entry.server] ??= []).push([index, entry]);
   }
-  const sections = [];
+  const sections: [string, string, [number, Allowed][]][] = [];
   if (defaults.length !== 0) {
     sections.push(["Default emojis", "rmgroup.default", defaults]);
   }
-  for (const item of kitItems(enumerate(sequence(groups)))) {
+  for (const item of Object.entries(groups).entries()) {
     const group = item[0];
     const server = item[1][0];
     const entries = item[1][1];
-    const name = otherwise(
-      mapValue(
-        findItem(sequence(entries), (nextItem) => {
-          const entry = nextItem[1];
-          return !isEmpty(entry.server_name);
-        }),
-        (nextItem) => {
-          const entry = nextItem[1];
-          return clone(entry.server_name);
-        },
-      ),
-      () => getServerName(server),
-    );
+    const matchedNextItem = entries.find(([, entry]) => entry.server_name.length !== 0);
+    const name =
+      (matchedNextItem == null ? undefined : matchedNextItem[1].server_name) ?? getServerName(server);
     sections.push([`${name} emojis`, `rmgroup.${group}`, entries]);
   }
-  for (const item of sections) {
-    const name = item[0];
-    const removeAll = item[1];
-    const entries = item[2];
+  for (const [name, removeAll, entries] of sections) {
     const room = Math.max(0, SHOWN - shown);
-    const cells = collect(
-      mapValue(sequence(entries).take(room), (nextItem) => {
-        const [index, entry] = nextItem;
-        return emojiItem(index, entry);
-      }),
-    );
+    const cells = entries.slice(0, room).map((nextItem) => {
+      const [index, entry] = nextItem;
+      return emojiItem(index, entry);
+    });
     shown += cells.length;
     rows.push(groupHead(name, removeAll));
-    rows = extended(
-      rows,
-      mapValue(sequence(cells), (cell) => uiLib.row([cell])),
-    );
-    if (lengthOf(entries) > room) {
-      rows.push(uiLib.row([uiLib.muted(`${lengthOf(entries) - room} more`)]));
+    rows = rows.concat(cells.map((cell) => uiLib.row([cell])));
+    if (entries.length > room) {
+      rows.push(uiLib.row([uiLib.muted(`${entries.length - room} more`)]));
     }
   }
   if (allowed.length === 0) {
     rows.push(
       uiLib.row([
-        uiLib.empty_state(
+        uiLib.emptyState(
           "image",
           "No emojis in the whitelist",
           "Add them below, or from a reaction's or a server's menu.",
@@ -640,7 +606,7 @@ function drawPage() {
     );
   }
   rows.push(
-    uiLib.end_buttons([
+    uiLib.endButtons([
       uiLib.secondary("export", "Export emojis"),
       uiLib.secondary("import", "Import emojis"),
       uiLib.secondary("reset", "Reset emojis"),
@@ -661,20 +627,20 @@ function drawPage() {
   } else if (pickedServerResult == null) {
     custom.push(uiLib.row([uiLib.muted("No server matches the search.")]));
   } else {
-    const options = servers.map((nextServer) => [clone(nextServer.name), getPicture(nextServer.id)]);
+    const options = servers.map((nextServer) => [nextServer.name, getPicture(nextServer.id)]);
     custom.push(
       uiLib.row([
         uiLib.setting(
           "Server",
           "",
-          uiLib.picker_with_icons("pick.server", "", options, pickedServerResult.name),
+          uiLib.pickerWithIcons("pick.server", "", options, pickedServerResult.name),
         ),
       ]),
     );
     const [emojis, moreEmoji] = offeredEmojis(pickedServerResult.id);
     custom.push(...searchRows("emoji", moreEmoji, "an emoji"));
     if (emojis.length === 0) {
-      const searched = matchesValue(currentFinding?.emoji, (find) => !(find.trim().length === 0));
+      const searched = currentFinding?.emoji != null && !((currentFinding?.emoji).trim().length === 0);
       custom.push(
         uiLib.row([
           uiLib.muted(
@@ -690,19 +656,14 @@ function drawPage() {
         const mark = allowed.some((entry) => entry.id === id) ? ALLOWED_MARK : "";
         return [`:${name}:${mark}`, getPicture(id)];
       });
-      const chosen = otherwise(
-        filterValue(currentChosen?.emoji, (label) =>
-          nextOptions.some((item) => {
-            const name = item[0];
-            return name === label;
-          }),
-        ),
-        () => clone(nextOptions[0][0]),
-      );
+      const chosen =
+        (currentChosen?.emoji != null && nextOptions.some(([name]) => name === currentChosen?.emoji)
+          ? currentChosen?.emoji
+          : undefined) ?? clone(nextOptions[0][0]);
       custom.push(
         uiLib.row([
-          uiLib.setting_with("Emoji", "", [
-            uiLib.picker_with_icons("pick.emoji", "", nextOptions, chosen),
+          uiLib.settingWith("Emoji", "", [
+            uiLib.pickerWithIcons("pick.emoji", "", nextOptions, chosen),
             uiLib.small(uiLib.secondary("add.emoji", "Add")),
           ]),
         ]),
@@ -710,7 +671,7 @@ function drawPage() {
     }
     custom.push(
       uiLib.row([
-        uiLib.setting_with("All guild emojis", "", [
+        uiLib.settingWith("All guild emojis", "", [
           uiLib.small(uiLib.secondary("remove.server", "Remove all")),
           uiLib.small(uiLib.secondary("add.server", "Add all")),
         ]),
@@ -719,10 +680,7 @@ function drawPage() {
   }
   rows.push(...uiLib.group("Add custom emojis", custom));
   const picks = Array.from(COMMON.entries())
-    .filter((item) => {
-      const text = item[1];
-      return !allowed.some((entry) => entry.id.length === 0 && base(entry.text) === base(text));
-    })
+    .filter(([, text]) => !allowed.some((entry) => entry.id.length === 0 && base(entry.text) === base(text)))
     .map((item) => {
       const [index, text] = item;
       return uiLib.tip(uiLib.small(uiLib.ghost(`common.${index}`, text)), "Add to Whitelist");
@@ -738,7 +696,7 @@ function drawPage() {
     ]),
   );
   rows.push(...uiLib.group("Add Unicode emojis", unicodeRows));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 /** The original's "Are you sure?" alert before Import and Reset. */
 function confirm(body: string, yes: [string, string]) {
@@ -746,7 +704,7 @@ function confirm(body: string, yes: [string, string]) {
     uiLib.tree([
       uiLib.row([uiLib.title("Are you sure?")]),
       uiLib.row([uiLib.text(body)]),
-      uiLib.dialog_buttons(["confirm.cancel", "Cancel"], yes, "danger"),
+      uiLib.dialogButtons(["confirm.cancel", "Cancel"], yes, "danger"),
     ]),
   );
 }
@@ -768,26 +726,18 @@ function pageInput(id: string, value: string) {
     if (pickedServerResult == null) return;
     const offeredEmojisResult = offeredEmojis(pickedServerResult.id);
     const emojis = offeredEmojisResult[0];
-    const chosen = mapValue(currentChosen?.emoji, (label) =>
-      trimMatches(trimEndMatches(label, ALLOWED_MARK), ":"),
-    );
-    const found = otherwise(
-      andThen(chosen, (name) =>
-        clone(
-          emojis.find((item) => {
-            const n = item[1];
-            return equal(n, name);
-          }),
-        ),
-      ),
-      () => clone(emojis[0]),
-    );
+    const chosen =
+      currentChosen?.emoji == null
+        ? undefined
+        : trimMatches(trimEndMatches(currentChosen?.emoji, ALLOWED_MARK), ":");
+    const found =
+      (chosen == null ? undefined : clone(emojis.find(([, n]) => n === chosen))) ?? clone(emojis[0]);
     if (found == null) return;
     const [emoji, name] = found;
     if (
       addMany([
         Object.assign(Allowed.custom(emoji, name, pickedServerResult.id, pickedServerResult.name), {
-          animated: contains(moving, emoji),
+          animated: moving.includes(emoji),
         }),
       ]) > 0
     ) {
@@ -830,9 +780,9 @@ function pageInput(id: string, value: string) {
   } else if (id === "reset") {
     return confirm("This will remove all emojis from your whitelist.", ["reset.yes", "Reset"]);
   } else if (id === "confirm.cancel") {
-    return uiLib.clear_slot("dialog");
+    return uiLib.clearSlot("dialog");
   } else if (id === "import.yes") {
-    uiLib.clear_slot("dialog");
+    uiLib.clearSlot("dialog");
     ask(
       "files.open",
       {
@@ -843,17 +793,16 @@ function pageInput(id: string, value: string) {
     );
     return;
   } else if (id === "reset.yes") {
-    uiLib.clear_slot("dialog");
+    uiLib.clearSlot("dialog");
     allowed = [];
     toast("Reset emojis");
     return save();
   } else {
-    const index = andThen(id.startsWith("rm.") ? id.slice("rm.".length) : undefined, (n) =>
-      success(parseInteger(n)),
-    );
+    const matchedValue2 = id.startsWith("rm.") ? id.slice("rm.".length) : undefined;
+    const index = matchedValue2 == null ? undefined : parseInteger(matchedValue2);
     if (index != null) {
       if (index < allowed.length) {
-        const gone = remove(allowed, index);
+        const gone = allowed.splice(index, 1)[0];
         toast(`Removed \"${isEmpty(gone.id) ? gone.text : `:${gone.name}:`}\" from the list`);
       }
       return save();
@@ -862,7 +811,7 @@ function pageInput(id: string, value: string) {
     if (group != null) {
       const before = allowed.length;
       if (group === "default") {
-        retain(allowed, (entry) => entry.server.length !== 0);
+        filterInPlace(allowed, (entry) => entry.server.length !== 0);
       } else {
         const nextGroup = parseInteger(group);
         if (nextGroup != null) {
@@ -870,9 +819,9 @@ function pageInput(id: string, value: string) {
           servers.sort();
           dedup(servers);
           {
-            const server = clone(servers[nextGroup]);
+            const server = servers[nextGroup];
             if (server != null) {
-              retain(allowed, (entry) => entry.server !== server);
+              filterInPlace(allowed, (entry) => entry.server !== server);
             }
           }
         }
@@ -880,16 +829,15 @@ function pageInput(id: string, value: string) {
       toast(`Removed ${before - allowed.length} emojis from the list`);
       return save();
     }
-    const common = andThen(id.startsWith("common.") ? id.slice("common.".length) : undefined, (n) =>
-      success(parseInteger(n)),
-    );
+    const matchedValue3 = id.startsWith("common.") ? id.slice("common.".length) : undefined;
+    const common = matchedValue3 == null ? undefined : parseInteger(matchedValue3);
     if (common != null) {
-      const field = getField(COMMON, common);
+      const field = COMMON[common];
       if (field == null) return;
       const entry = Allowed.unicode(field);
-      const at = position(sequence(allowed), (known) => known.same(entry));
+      const at = validIndex(allowed.findIndex((known) => known.same(entry)));
       if (at != null) {
-        remove(allowed, at);
+        allowed.splice(at, 1);
       } else {
         allowed.push(entry);
       }
@@ -906,11 +854,11 @@ function menu(action: string, target: string) {
       uiLib.toast("Couldn't read that emoji");
       return;
     }
-    reactionResult.animated ||= contains(moving, reactionResult.id);
-    const label = isEmpty(reactionResult.id) ? clone(reactionResult.text) : `:${reactionResult.name}:`;
-    const at = position(sequence(allowed), (known) => known.same(reactionResult));
+    reactionResult.animated ||= moving.includes(reactionResult.id);
+    const label = reactionResult.id.length === 0 ? reactionResult.text : `:${reactionResult.name}:`;
+    const at = validIndex(allowed.findIndex((known) => known.same(reactionResult)));
     if (at != null) {
-      remove(allowed, at);
+      allowed.splice(at, 1);
       toast(`Removed \"${label}\" from the list`);
     } else {
       allowed.push(reactionResult);
@@ -918,10 +866,10 @@ function menu(action: string, target: string) {
     }
     save();
   } else if (action === "allow-server") {
-    const server = discord_id(target) ?? target;
+    const server = discordId(target) ?? target;
     details(server, "allow");
   } else if (action === "remove-server") {
-    const server = discord_id(target) ?? target;
+    const server = discordId(target) ?? target;
     details(server, "remove");
   }
 }
@@ -940,7 +888,7 @@ function handleResults(ctx: Batch) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     allowed = (getStored(host, "list") ?? []).map((item: Json) => hydrate(new Allowed(), item));
     migrateToasts();
     apply();

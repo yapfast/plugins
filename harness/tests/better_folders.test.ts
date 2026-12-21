@@ -1,4 +1,4 @@
-import { Builder, asArray, asBool, asString, isEmpty, mapValue, ok, size, test, type Fake } from "../src/helpers";
+import { Builder, asArray, asBool, asString, isEmpty, ok, size, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // Better Folders in the helper: the column lists the open folders as servers.folders reports them, follows
@@ -27,9 +27,7 @@ function column(fake: Fake) {
 
 function listed(fake: Fake) {
   return (
-    mapValue(asArray(column(fake).items), (items) => {
-      return items.map((item) => [asString(item?.kind) ?? "", asString(item?.id) ?? ""]);
-    }) ?? []
+    asArray(column(fake).items)?.map((item) => [asString(item?.kind) ?? "", asString(item?.id) ?? ""]) ?? []
   );
 }
 

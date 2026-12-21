@@ -7,7 +7,6 @@ import {
   includes,
   isEmpty,
   must,
-  position,
   size,
   stringify,
   test,
@@ -182,7 +181,7 @@ test("the_glow_is_offered_only_where_it_can_be_drawn", async () => {
   const glow = structuredClone(must(must(asArray(fake.manifest.settings)).find((s) => s.key === "glow")));
   const keys = must(asArray(fake.manifest.settings)).map((s) => must(asString(s.key)));
   assert(
-    must(position(keys, (k) => k === "place")) < must(position(keys, (k) => k === "glow")),
+    keys.includes("place") && keys.indexOf("place") < keys.indexOf("glow"),
     `a \`when\` names an earlier key`,
   );
   assert.deepEqual(glow.when?.show, [

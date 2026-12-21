@@ -1,4 +1,4 @@
-import { Builder, asString, includes, must, ok, size, someValue, stringify, test, words } from "../src/helpers";
+import { Builder, asString, includes, must, ok, size, stringify, test, words } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 import { inspect } from "node:util";
@@ -63,7 +63,7 @@ async function makeFake(search_only_prefixed) {
 test("the_panel_reads_by_the_ids_the_host_takes", async () => {
   const fake = await makeFake(false);
   assert(
-    someValue(fake.slots["menu.user"], (tree) => includes(words(tree), "Open in Mod View")),
+    fake.slots["menu.user"] != null && includes(words(fake.slots["menu.user"]), "Open in Mod View"),
     `Kick lets the account open it`,
   );
   await fake.click("menu.user", "open", real.menu_person(real.BOB));

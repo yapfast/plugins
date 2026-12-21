@@ -1,9 +1,9 @@
 import { register, type Batch, type Message } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { as_str as asString, hydrate } from "../../kit/helpers";
+import { hydrate } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { AuthorBadge, DecorateRequest, Decoration, redecorate, tone_or } from "../../kit/index";
+import { AuthorBadge, DecorateRequest, Decoration, redecorate, toneOr } from "../../kit/index";
 import { Picker as ScopePicker, SERVERS_TAG } from "../../kit/scope";
 import * as ui from "../../kit/ui";
 
@@ -17,21 +17,20 @@ export function iconText(icon: string, custom: string) {
 /** What to answer for a row: nothing unless it is pinned. */
 export function answer(pinned: boolean, look: Look) {
   if (!pinned) return;
-  const tone = tone_or(look.tone, "muted");
+  const tone = toneOr(look.tone, "muted");
   const tooltip = look.tooltip.trim();
   if (look.place === "card") {
-    let nextBadge = ui.is_icon(look.icon) ? ui.icon_badge(look.icon, "", tone) : ui.badge(look.icon, tone);
+    let nextBadge = ui.isIcon(look.icon) ? ui.iconBadge(look.icon, "", tone) : ui.badge(look.icon, tone);
     if (tooltip.length !== 0) {
       nextBadge = ui.tip(nextBadge, tooltip);
     }
     const words = tooltip.length === 0 ? "Pinned" : tooltip;
-    return Decoration.card(ui.tree([ui.row([nextBadge, ui.muted(words)])])).intoAnswer();
+    return Decoration.card(ui.tree([ui.row([nextBadge, ui.muted(words)])])).toAnswer();
   }
   const badge =
-    AuthorBadge.icon_only(look.icon, tooltip, tone) ?? AuthorBadge.create(look.icon, tone).tip(tooltip);
-  return Decoration.author([badge]).intoAnswer();
+    AuthorBadge.iconOnly(look.icon, tooltip, tone) ?? AuthorBadge.create(look.icon, tone).tip(tooltip);
+  return Decoration.author([badge]).toAnswer();
 }
-
 export class Look {
   icon = "";
 
@@ -41,9 +40,8 @@ export class Look {
   tooltip = "";
 }
 const host = new Host();
-const picker = ScopePicker.defaults();
+const picker = new ScopePicker();
 let currentLook: Look | undefined = undefined;
-
 function withLook() {
   const nextLook = currentLook;
   if (nextLook != null) {
@@ -58,13 +56,12 @@ function withLook() {
   currentLook = look;
   return look;
 }
-
 function page() {
   const look = withLook();
-  const tone = tone_or(look.tone, "muted");
+  const tone = toneOr(look.tone, "muted");
   const tooltip = look.tooltip.trim();
   let place;
-  const placement = asString(look.place);
+  const placement = look.place;
   if (placement === "card") {
     place = "A card under each pinned message";
   } else {
@@ -84,39 +81,35 @@ function page() {
         ui.setting(
           place,
           tip,
-          ui.is_icon(look.icon) ? ui.icon_badge(look.icon, "", tone) : ui.badge(look.icon, tone),
+          ui.isIcon(look.icon) ? ui.iconBadge(look.icon, "", tone) : ui.badge(look.icon, tone),
         ),
       ]),
     ]),
   );
   rows.push(
     ...ui.group("The pin", [
-      ui.row([ui.settings_form(["icon", "custom_icon", "place", "tone", "tooltip", "own"])]),
+      ui.row([ui.settingsForm(["icon", "custom_icon", "place", "tone", "tooltip", "own"])]),
     ]),
   );
   rows.push(...picker.rows("Show the pin"));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(host);
   page();
 }
-
 function decorate(row: Message) {
   if (!row.pinned || (row.own && !host.boolean("own")) || !picker.scope.covers(row.room)) return;
   const look = withLook();
   return answer(true, look);
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   picker.load(host);
   currentLook = undefined;
   refreshPage();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
@@ -134,7 +127,6 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind !== "widget") return;
   const slot = input.slot;
@@ -150,7 +142,6 @@ function handleInput(input: Input): undefined {
     page();
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));

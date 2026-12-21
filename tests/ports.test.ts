@@ -1,6 +1,8 @@
+import { civilFromDays, daysFromCivil, parseDiscordTime, timeoutEnd } from "../kit/calendar";
+import { ensureOwn } from "../kit/collections";
+import { getField, setField, removeField } from "../kit/helpers";
 import { expect, test } from "bun:test";
 import { encode } from "fast-png";
-import { collect, filter_map, iter, next_back, skip, zip } from "../kit/helpers";
 import { migrate, marker } from "../kit/settings";
 import { Host, getStored } from "../kit/host";
 import { xxh64 } from "../packages/irc-colors/hash";
@@ -24,19 +26,6 @@ test("preserve the colour hash and the complete Unicode emoji sequence", () => {
   expect(xxh64([])).toBe(0xef46db3751d8e999n);
   expect(xxh64(new TextEncoder().encode("!hello!").subarray(1, 6))).toBe(0x26c7827d889f6da3n);
   expect(unicodeIn("ok 👍🏽 and 🇫🇮 and 🐈‍⬛")).toEqual(["👍🏽", "🇫🇮", "🐈‍⬛"]);
-});
-
-test("sequence operations use the remaining rows even when a callback moves the cursor", () => {
-  const rows = iter(["seen", "a", "b", "c"]);
-  rows.next();
-  const values = filter_map(rows, (row) => {
-    if (row === "a") next_back(rows);
-    return row === "b" ? undefined : row;
-  });
-  expect(collect(values)).toEqual(["a", "c"]);
-  expect(collect(zip(rows, [1]))).toEqual([["a", 1]]);
-  expect(collect(skip(rows, 1))).toEqual(["b"]);
-  expect(collect(rows.take(1))).toEqual(["a"]);
 });
 
 test("settings changes and pending calls are independent, and storage reads are snapshots", () => {
@@ -142,4 +131,25 @@ test("migration retries a pending read and keeps a value saved in the meantime",
     if (prior) Object.defineProperty(globalThis, "yapfast", prior);
     else Reflect.deleteProperty(globalThis, "yapfast");
   }
+});
+
+test("calendar dates preserve early years, leap days and the viewer's midnight", () => {
+  expect(civilFromDays(-1)).toEqual([1969, 12, 31]);
+  expect(civilFromDays(daysFromCivil(42, 1, 1))).toEqual([42, 1, 1]);
+  expect(civilFromDays(daysFromCivil(2000, 3, 1) - 1)).toEqual([2000, 2, 29]);
+  expect(civilFromDays(daysFromCivil(1900, 3, 1) - 1)).toEqual([1900, 2, 28]);
+  expect(parseDiscordTime("1970-01-01T01:00:00.123400+01:00")).toBe(123);
+  const now = Date.UTC(2024, 1, 28, 22, 45);
+  expect(timeoutEnd(now + 30 * 60_000, now, 60)).toBe("29 Feb 00:15");
+  expect(timeoutEnd(now + 30 * 60_000, now, 0)).toBe("23:15");
+});
+
+test("stored keys never read or replace inherited properties", () => {
+  const data: Record<string, string[]> = JSON.parse("{}");
+  expect(getField(data, "constructor")).toBeUndefined();
+  ensureOwn(data, "__proto__", (): string[] => []).push("saved");
+  expect(Object.getPrototypeOf(data)).toBe(Object.prototype);
+  expect(setField(data, "__proto__", ["new"])).toEqual(["saved"]);
+  expect(removeField(data, "__proto__")).toEqual(["new"]);
+  expect(Object.hasOwn(data, "__proto__")).toBeFalse();
 });

@@ -1,6 +1,6 @@
 import type { Json } from "@yapfast/sdk";
-import { as_array as asArray, get as getField, parse as parseInteger } from "../../kit/helpers";
-import { discord_id as discordId } from "../../kit/text";
+import { asArray, getField, parseInteger } from "../../kit/helpers";
+import { discordId } from "../../kit/text";
 
 /** The bare Discord id in a Yapfast id, or the id as it is. */
 export function bare(id: string) {

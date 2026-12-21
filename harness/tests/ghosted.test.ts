@@ -5,7 +5,6 @@ import {
   includes,
   isEmpty,
   must,
-  noneOr,
   ok,
   range,
   stringify,
@@ -52,7 +51,8 @@ function tip(fake: Fake) {
 test("starts_with_the_button_off_the_rail_and_no_calls_of_its_own", async () => {
   const fake = await makeFake();
   assert.deepEqual(button(fake).hidden, true);
-  assert(noneOr(asArray(button(fake).badges), isEmpty));
+  const value = asArray(button(fake).badges);
+  assert(value == null || isEmpty(value));
   assert(isEmpty(fake.called_with("messages.send")));
   fake.assert_clean();
 });
@@ -75,7 +75,8 @@ test("an_unanswered_dm_is_counted_and_named_until_you_answer", async () => {
   assert.deepEqual(tip(fake), "Bob");
   await said(fake, DM2, real.ME, "me", "hey");
   assert.deepEqual(button(fake).hidden, true, `nobody waiting: the ghost goes`);
-  assert(noneOr(asArray(button(fake).badges), isEmpty));
+  const matchedValue = asArray(button(fake).badges);
+  assert(matchedValue == null || isEmpty(matchedValue));
   fake.assert_clean();
 });
 
@@ -152,7 +153,8 @@ test("the_tooltip_counts_past_five_and_can_stay_unnamed", async () => {
 test("badge_and_icon_settings_change_the_button", async () => {
   const fake = await new Builder("ghosted").setting("badge", false).setting("icon", "bell").start();
   await said(fake, DM, real.ALICE, "Alice", "hi");
-  assert(noneOr(asArray(button(fake).badges), isEmpty));
+  const matchedValue2 = asArray(button(fake).badges);
+  assert(matchedValue2 == null || isEmpty(matchedValue2));
   assert.deepEqual(button(fake).icon, "bell");
   assert.deepEqual(tip(fake), "Alice");
 });

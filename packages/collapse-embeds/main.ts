@@ -10,33 +10,27 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  equal,
-  failed,
-  get_mut as getMutableField,
+  asArray,
+  isFailure,
   hydrate,
-  insert,
   isMessage,
-  map as mapValue,
   message as messageFromEvent,
-  remove,
-  retain,
-  split as splitText,
-  strip_prefix as stripPrefix,
+  filterInPlace,
+  stripPrefix,
+  getField,
+  setField,
+  addUnique,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, appNowMs, getStored, integerSetting, putStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import { words_of as wordsOf, FLAG_SUPPRESS_EMBEDS } from "../../kit/message";
-import { discord_id as discordId } from "../../kit/text";
+import { wordsOf, FLAG_SUPPRESS_EMBEDS } from "../../kit/message";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const NOTED = 3000;
 export const SAVE_EVERY_MS = 60_000;
-
 export const STATES = 20_000;
 export const DAY_MS = 86_400_000;
-
 export const SECTIONS = [
   ["Collapsing", ["collapse_by_default", "embeds", "attachments", "names"]],
   ["Remembering", ["save_states", "save_days"]],
@@ -60,7 +54,7 @@ export function label(embed: EmbedView) {
 export function hostOf(url: string) {
   const rest = stripPrefix(url, "https://") ?? stripPrefix(url, "http://");
   if (rest == null) return;
-  const host = splitText(rest, ["/", "?", "#"]).next() ?? "";
+  const host = rest.split(/[/?#]/)[0] ?? "";
   return !!host?.length ? host : undefined;
 }
 
@@ -72,24 +66,20 @@ export function key(kind: string, id: string) {
 /** The folded or open control of one kind: Yapfast's own icon button, an eye to open what is folded and a crossed eye to fold what is open, with its words as the tooltip. */
 export function control(id: string, shown: boolean, what: string) {
   const [icon, words] = shown ? ["eye-off", `Collapse ${what}`] : ["eye", `Show ${what}`];
-  return ui.tip(ui.icon_button(id, icon, words), words);
+  return ui.tip(ui.iconButton(id, icon, words), words);
 }
-
 export function count(n: number, noun: string) {
   if (n === 1) return `1 ${noun}`;
   return `${n} ${noun}s`;
 }
-
 export type Contents = {
   /** One word per embed: its site, author, title or address. */ embeds: string[];
   files: string[];
 };
-
 export type State = {
   shown: boolean;
   seen: number;
 };
-
 const currentHost = new Host();
 let currentStates: Record<string, State> | undefined;
 const noted: Record<string, Contents> = Object.create(null);
@@ -101,7 +91,6 @@ let currentNow = 0;
 let dirty = false;
 /** When the states were last saved. */
 let savedAt = 0;
-
 function loadStates(): Record<string, State> {
   return (currentStates ??= getStored(currentHost, "states") ?? Object.create(null));
 }
@@ -110,25 +99,19 @@ function isShown(kind: string, id: string) {
   const byDefault = !currentHost.boolean("collapse_by_default");
   if (!currentHost.boolean("save_states")) return byDefault;
   const [nextKey, now] = [key(kind, id), currentNow] as const;
-  const kept = mapValue(getMutableField(loadStates(), nextKey), (state) => {
-    const changed = state.seen !== now;
-    state.seen = now;
-    return [state.shown, changed];
-  });
-  if (kept != null) {
-    const [shown, changed] = kept;
-    dirty ||= changed;
-    return shown;
-  } else return byDefault;
+  const state = getField(loadStates(), nextKey);
+  if (!state) return byDefault;
+  dirty ||= state.seen !== now;
+  state.seen = now;
+  return state.shown;
 }
-
 function toggle(kind: string, id: string) {
   const shown = !isShown(kind, id);
   currentNow = appNowMs();
   if (currentHost.boolean("save_states")) {
     const [nextKey, seen] = [key(kind, id), currentNow] as const;
     const states = loadStates();
-    insert(states, nextKey, {
+    setField(states, nextKey, {
       shown,
       seen,
     });
@@ -143,14 +126,13 @@ function toggle(kind: string, id: string) {
     save();
   } else {
     const [nextKey, seen] = [key(kind, id), currentNow] as const;
-    insert(loadStates(), nextKey, {
+    setField(loadStates(), nextKey, {
       shown,
       seen,
     });
   }
   redecorate();
 }
-
 function save() {
   const states = loadStates();
   putStored(currentHost, "states", states);
@@ -170,40 +152,37 @@ function cleanup() {
     currentNow - Math.trunc(Math.max(integerSetting(currentHost, "save_days"), 0)) * DAY_MS,
   );
   const before = Object.keys(loadStates()).length;
-  retain(loadStates(), (item, state) => state.seen >= oldest);
-  if (!equal(Object.keys(loadStates()).length, before)) {
+  filterInPlace(loadStates(), (item, state) => state.seen >= oldest);
+  if (!(Object.keys(loadStates()).length === before)) {
     save();
   }
 }
-
 function note(message: MessageView) {
   const userId = discordId(message.id);
   if (userId == null) return;
   const id = userId;
   const seen = contents(message);
-  if (insert(noted, id, seen) == null) {
+  if (setField(noted, id, seen) == null) {
     order.push(id);
     if (order.length > NOTED) {
-      const old = remove(order, 0);
+      const old = order.shift()!;
       delete noted[old];
     }
   }
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = currentHost.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer)) return;
   const value = answer.ok;
   if (tag === "history") {
     for (const message of asArray(value) ?? []) {
-      if (!failed(message)) {
-        insert(asked, message.id);
+      if (!isFailure(message)) {
+        addUnique(asked, message.id);
         note(message);
       }
     }
@@ -211,14 +190,12 @@ function handleReply(tag: string, answer: Answer) {
     note(value);
   }
 }
-
 function page() {
   showForm(
     "Adds a button under messages with embeds or attachments that folds them into one line.",
     SECTIONS,
   );
 }
-
 function decorate(request: DecorateRequest) {
   currentNow = appNowMs();
   flush();
@@ -226,7 +203,7 @@ function decorate(request: DecorateRequest) {
     asked = [];
   }
   const id = discordId(request.message) ?? request.message;
-  if (!Object.hasOwn(noted, id) && insert(asked, id)) {
+  if (!Object.hasOwn(noted, id) && addUnique(asked, id)) {
     const payload = {
       room: request.room,
       message: id,
@@ -262,9 +239,8 @@ function decorate(request: DecorateRequest) {
     }
   }
   answer.tree = ui.tree([ui.row(cells)]);
-  return answer.intoAnswer();
+  return answer.toAnswer();
 }
-
 function handleResults(batch: Batch) {
   const answers = currentHost.absorb(batch);
   const late = answers.replies.length !== 0;
@@ -281,7 +257,6 @@ function handleResults(batch: Batch) {
     redecorate();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     const room = event.room ?? "";
@@ -303,14 +278,13 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
     currentNow = appNowMs();
     loadStates();
     cleanup();

@@ -1,44 +1,30 @@
+import { encodeUtf8 } from "@yapfast/sdk";
 import { register, type Answer, type Batch, type Event, type Fields, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
+  readJson,
   isHttpResponse,
-  eq_ignore_ascii_case as equalIgnoreCase,
-  insert,
-  sort_by_key as sortByKey,
-  all as allMatch,
-  bytes,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  has as hasField,
-  as_str as asString,
-  get as getField,
-  remove,
-  filter as filterValue,
+  sortBy as sortByKey,
+  isAsciiAlphanumeric,
+  hasField,
+  asString,
+  getField,
   clone,
-  len as lengthOf,
-  clear,
-  split_once as splitOnce,
-  as_array as asArray,
-  requireValue,
-  is_empty as isEmpty,
-  as_bool as asBoolean,
-  propagate,
-  reason as answerReason,
-  ok as success,
-  http_body as httpBody,
-  json_from_slice as jsonFromSlice,
-  collect,
-  and_then as andThen,
-  http_HttpRequest_get as httpGet,
-  split_at as splitAt,
-  items,
+  splitOnce,
+  asArray,
+  isEmpty,
+  asBoolean,
+  answerReason,
+  httpBody,
+  httpGet,
   clamp,
-  call_send as callHost,
-  failed,
-  clipboard_write as writeClipboard,
-  parse as parseInteger,
-  keys as keysOf,
-  is_some_and as matchesValue,
+  send as callHost,
+  isFailure,
+  clipboardWrite as writeClipboard,
+  parseInteger,
+  setField,
+  removeField,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import {
@@ -51,9 +37,8 @@ import {
   settingRows,
 } from "../../kit/host";
 import { ProfileOpen } from "../../kit/index";
-import { url_encode as urlEncode } from "../../kit/text";
+import { urlEncode } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const SECTIONS = [
   ["Where", ["section", "show_popout", "show_sidebar", "load", "cache_minutes"]],
   ["Look", ["layout", "icon_size", "icon_spacing", "max_shown", "order"]],
@@ -93,7 +78,6 @@ export const NAMED = [
 
 /** A connection's kind as the services list knows it: Discord's `twitter_legacy` and `playstation-stg` are Twitter and PlayStation; a kind the list has no name for is `other`. */
 const serviceNames = new Map([...KNOWN, ...NAMED].map(([key, name]) => [key, name]));
-
 export function serviceKey(kind: string) {
   const key = kind
     .trim()
@@ -101,7 +85,6 @@ export function serviceKey(kind: string) {
     .replace(/(_legacy|-stg)$/, "");
   return serviceNames.has(key) ? key : "other";
 }
-
 export function serviceName(kind: string) {
   const name = serviceNames.get(serviceKey(kind));
   if (name) return name;
@@ -111,17 +94,14 @@ export function serviceName(kind: string) {
 
 /** The logo variant for a theme: the light logos are for light themes, the dark ones (also what an unknown answer gets) for dark. */
 export function variant(theme: string) {
-  if (equalIgnoreCase(theme, "light")) return "light";
+  if (theme.toLowerCase() === "light".toLowerCase()) return "light";
   return "dark";
 }
 
 /** The logo's asset for a service in a theme (a transparent picture of that service's logo, light or dark): `undefined` for a service with no logo of its own, which is drawn as Yapfast's chain glyph. */
 export function logo(kind: string, theme: string) {
   const key = serviceKey(kind);
-  return KNOWN.some((item) => {
-    const known = item[0];
-    return known === key;
-  })
+  return KNOWN.some(([known]) => known === key)
     ? `asset:assets/services/${key}-${variant(theme)}.png`
     : undefined;
 }
@@ -138,7 +118,7 @@ export const MAX_KEPT_ORGS = 64;
 
 /** Keeps `orgs` for `login` in the one kept map, dropping the oldest accounts beyond [`MAX_KEPT_ORGS`]. */
 export function keepOrgs(kept: Record<string, KeptOrgs>, login: string, entry: KeptOrgs) {
-  insert(kept, login.toLowerCase(), entry);
+  setField(kept, login.toLowerCase(), entry);
   const keys = Object.keys(kept);
   if (keys.length <= MAX_KEPT_ORGS) return;
   keys.sort((a, b) => kept[a].at - kept[b].at);
@@ -168,7 +148,7 @@ export function validLogin(login: string) {
   return (
     login.length !== 0 &&
     login.length <= 39 &&
-    allMatch(bytes(login), (byte) => isAsciiAlphanumeric(byte) || byte === "-".charCodeAt(0))
+    encodeUtf8(login).every((byte) => isAsciiAlphanumeric(byte) || byte === "-".charCodeAt(0))
   );
 }
 
@@ -195,7 +175,6 @@ export function spacers(spacing: string) {
   if (spacing === "roomy") return 2;
   return 1;
 }
-
 export function namesOf(rest: Conn[]) {
   return rest.map((conn) => `${serviceName(conn.kind)}: ${conn.name}`).join(", ");
 }
@@ -207,19 +186,16 @@ export function buttonTree() {
     uiLib.row([uiLib.small(uiLib.secondary("show", "Show connections"))]),
   ]);
 }
-
 export class Conn {
   kind = "";
   name = "";
   verified = false;
   url: string | undefined = undefined;
 }
-
 export class KeptOrgs {
   at = 0;
   orgs: string[] = [];
 }
-
 export class Loaded {
   at = 0;
   conns: Conn[] = [];
@@ -233,7 +209,6 @@ export class Loaded {
   /** The profile couldn't be read. */
   problem: string | undefined = undefined;
 }
-
 export class Target {
   url: string | undefined = undefined;
   name = "";
@@ -247,12 +222,11 @@ let loaded: Record<string, Loaded> = Object.create(null);
 
 /** What each person's drawn logos do, by place. */
 const currentTargets: Record<string, any> = Object.create(null);
-
 function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  uiLib.clear_slot("profile.section");
+  uiLib.clearSlot("profile.section");
   showForm(undefined, SECTIONS);
   readTheme();
 }
@@ -265,14 +239,12 @@ function readTheme() {
     setTheme(value);
   }
 }
-
 function setTheme(value: Json) {
   const mode = asString(getField(value, "theme_mode")) ?? asString(value);
   if (mode != null) {
     currentTheme = variant(mode);
   }
 }
-
 function getListed() {
   return settingRows(host, "services")
     .map((row) => settingField(row, "service"))
@@ -286,8 +258,8 @@ function profileOpened(person: string, server: string | undefined, large: boolea
     host.boolean("section") &&
     surfaceOn(large, besideDm, host.boolean("show_popout"), host.boolean("show_sidebar"));
   if (!on) {
-    uiLib.clear_slot_for("profile.section", person);
-    remove(loaded, person);
+    uiLib.clearSlotFor("profile.section", person);
+    delete loaded[person];
     return;
   }
   const entry = Object.assign(new Loaded(), {
@@ -298,8 +270,8 @@ function profileOpened(person: string, server: string | undefined, large: boolea
   if (go) {
     read(person, entry);
   } else {
-    insert(loaded, person, entry);
-    uiLib.set_slot_for("profile.section", person, buttonTree());
+    setField(loaded, person, entry);
+    uiLib.setSlotFor("profile.section", person, buttonTree());
   }
 }
 
@@ -307,20 +279,24 @@ function profileOpened(person: string, server: string | undefined, large: boolea
 function read(person: string, entry: Loaded) {
   const minutes = Math.trunc(Math.max(integerSetting(host, "cache_minutes"), 0));
   const now = appNowMs();
-  const kept = filterValue(
-    getField(loaded, person),
-    (kept) => kept.problem == null && kept.at !== 0 && Math.max(0, now - kept.at) < minutes * 60_000,
-  );
+  const matchedKept = getField(loaded, person);
+  const kept =
+    matchedKept != null &&
+    matchedKept.problem == null &&
+    matchedKept.at !== 0 &&
+    Math.max(0, now - matchedKept.at) < minutes * 60_000
+      ? matchedKept
+      : undefined;
   if (kept != null) {
     entry.at = kept.at;
     entry.conns = clone(kept.conns);
     entry.orgs = clone(kept.orgs);
-    insert(loaded, person, entry);
+    setField(loaded, person, entry);
     finish(person);
     return;
   }
-  if (lengthOf(loaded) > 64) {
-    loaded = clear(loaded);
+  if (Object.keys(loaded).length > 64) {
+    loaded = Object.create(null);
   }
   const payload: Fields = {
     person,
@@ -329,102 +305,93 @@ function read(person: string, entry: Loaded) {
   if (nextServer != null) {
     payload.server = nextServer;
   }
-  insert(loaded, person, entry);
+  setField(loaded, person, entry);
   const tag = `profile:${person}`;
   const answer = host.ask("people.profile", payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
-  try {
-    const parts = splitOnce(tag, ":");
-    if (parts == null) return;
-    const [kind, rest] = parts;
-    if (kind === "theme") {
-      if (answer !== "unsupported" && "ok" in answer) {
-        const value = answer.ok;
-        setTheme(value);
-      }
-    } else if (kind === "profile") {
-      const record = getField(loaded, rest);
-      if (record == null) return;
-      if (answer !== "unsupported" && "ok" in answer) {
-        const profile = answer.ok;
-        record.conns = (asArray(getField(profile, "connections")) ?? [])
-          .map((c) => {
-            try {
-              const name = requireValue(asString(c?.name)).trim();
-              return !isEmpty(name)
-                ? Object.assign(new Conn(), {
-                    kind: asString(c?.kind) ?? "",
-                    name,
-                    verified: asBoolean(c?.verified) ?? false,
-                    url: filterValue(asString(c?.url), (url) => url.startsWith("http")),
-                  })
-                : undefined;
-            } catch (error) {
-              return propagate(error);
-            }
-          })
-          .filter((value) => value != null);
-        record.at = appNowMs();
-      } else if (answer === "unsupported") {
-        record.problem = "This Yapfast can't read profiles yet.";
-      } else if (hasField(answer, "error")) {
-        const message = answerReason(answer);
-        record.problem = `Their profile couldn't be read: ${message}`;
-      } else if (hasField(answer, "denied")) {
-        const reason = answerReason(answer);
-        record.problem = reason;
-      } else {
-        record.problem = "Yapfast gave an answer this plugin didn't expect.";
-      }
-      finish(rest);
-    } else if (kind === "orgs") {
-      const nextSplitOnce = splitOnce(rest, "|");
-      if (nextSplitOnce == null) return;
-      const [person, login] = nextSplitOnce;
-      const orgs = orgsOf(answer);
-      if (orgs != null) {
-        const kept = getStored(host, "orgs") ?? Object.create(null);
-        keepOrgs(
-          kept,
-          login,
-          Object.assign(new KeptOrgs(), {
-            at: appNowMs(),
-            orgs: clone(orgs),
-          }),
-        );
-        putStored(host, "orgs", kept);
-        const entry = getField(loaded, person);
-        if (entry != null) {
-          entry.orgs = orgs;
-        }
-        draw(person);
-      }
+  const parts = splitOnce(tag, ":");
+  if (parts == null) return;
+  const [kind, rest] = parts;
+  if (kind === "theme") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      const value = answer.ok;
+      setTheme(value);
     }
-  } catch (error) {
-    return propagate(error);
+  } else if (kind === "profile") {
+    const record = getField(loaded, rest);
+    if (record == null) return;
+    if (answer !== "unsupported" && "ok" in answer) {
+      const profile = answer.ok;
+      record.conns = (asArray(getField(profile, "connections")) ?? [])
+        .map((c) => {
+          const rawName = asString(c?.name);
+          if (rawName == null) return;
+          const name = rawName.trim();
+          return name.length !== 0
+            ? Object.assign(new Conn(), {
+                kind: asString(c?.kind) ?? "",
+                name,
+                verified: asBoolean(c?.verified) ?? false,
+                url: asString(c?.url)?.startsWith("http") ? c.url : undefined,
+              })
+            : undefined;
+        })
+        .filter((value) => value != null);
+      record.at = appNowMs();
+    } else if (answer === "unsupported") {
+      record.problem = "This Yapfast can't read profiles yet.";
+    } else if (hasField(answer, "error")) {
+      const message = answerReason(answer);
+      record.problem = `Their profile couldn't be read: ${message}`;
+    } else if (hasField(answer, "denied")) {
+      const reason = answerReason(answer);
+      record.problem = reason;
+    } else {
+      record.problem = "Yapfast gave an answer this plugin didn't expect.";
+    }
+    finish(rest);
+  } else if (kind === "orgs") {
+    const nextSplitOnce = splitOnce(rest, "|");
+    if (nextSplitOnce == null) return;
+    const [person, login] = nextSplitOnce;
+    const orgs = orgsOf(answer);
+    if (orgs != null) {
+      const kept = getStored(host, "orgs") ?? Object.create(null);
+      keepOrgs(
+        kept,
+        login,
+        Object.assign(new KeptOrgs(), {
+          at: appNowMs(),
+          orgs: clone(orgs),
+        }),
+      );
+      putStored(host, "orgs", kept);
+      const entry = getField(loaded, person);
+      if (entry != null) {
+        entry.orgs = orgs;
+      }
+      draw(person);
+    }
   }
 }
 
 /** The organisations of a GitHub answer; nothing when it failed (quietly). */
 function orgsOf(answer: Answer) {
-  try {
-    if (!(answer !== "unsupported" && "ok" in answer)) return;
-    const value = answer.ok;
-    const response = requireValue(success(value));
-    if (!isHttpResponse(response) || response.status !== 200) return;
-    const body = requireValue(success(httpBody(response)));
-    const list = requireValue(success(jsonFromSlice(body)));
-    return Array.isArray(list)
-      ? list.map((org) => org?.login).filter((login) => typeof login === "string" && validLogin(login))
-      : [];
-  } catch (error) {
-    return propagate(error);
-  }
+  if (!(answer !== "unsupported" && "ok" in answer)) return;
+  const response = answer.ok;
+  if (response == null) return;
+  if (!isHttpResponse(response) || response.status !== 200) return;
+  const body = httpBody(response);
+  if ("failure" in body) return;
+  const list = readJson(body);
+  if (list == null) return;
+  return Array.isArray(list)
+    ? list.map((org) => org?.login).filter((login) => typeof login === "string" && validLogin(login))
+    : [];
 }
 
 /** Accounts are known: ask for the organisations if wanted, then draw. */
@@ -436,17 +403,17 @@ function finish(person: string) {
   if (!isEmpty(record.orgs)) return;
   const listed = getListed();
   const mode = host.string("service_mode");
-  const match = filterValue(
-    record.conns.find((conn: Conn) => serviceKey(conn.kind) === "github" && allowed(mode, listed, conn.kind))
-      ?.name,
-    (login) => validLogin(login),
-  );
+  const matchedLogin = record.conns.find(
+    (conn: Conn) => serviceKey(conn.kind) === "github" && allowed(mode, listed, conn.kind),
+  )?.name;
+  const match = matchedLogin != null && validLogin(matchedLogin) ? matchedLogin : undefined;
   if (match == null) return;
   const login = match;
   const minutes = Math.trunc(Math.max(integerSetting(host, "cache_minutes"), 0));
   const now = appNowMs();
-  const kept = andThen(getStored(host, "orgs"), (all) => remove(all, login.toLowerCase()));
-  const nextFilter = filterValue(kept, (nextKept) => Math.max(0, now - nextKept.at) < minutes * 60_000);
+  const matchedAll = getStored(host, "orgs");
+  const kept = matchedAll == null ? undefined : removeField(matchedAll, login.toLowerCase());
+  const nextFilter = kept != null && Math.max(0, now - kept.at) < minutes * 60_000 ? kept : undefined;
   if (nextFilter != null) {
     const nextEntry = getField(loaded, person);
     if (nextEntry != null) {
@@ -473,13 +440,13 @@ function draw(person: string) {
   const nextProblem = record.problem;
   if (nextProblem != null) {
     if (record.manual) {
-      uiLib.set_slot_for(
+      uiLib.setSlotFor(
         "profile.section",
         person,
         uiLib.tree([uiLib.row([uiLib.heading("Connections")]), uiLib.row([uiLib.muted(nextProblem)])]),
       );
     } else {
-      uiLib.clear_slot_for("profile.section", person);
+      uiLib.clearSlotFor("profile.section", person);
     }
     return;
   }
@@ -494,46 +461,45 @@ function draw(person: string) {
       const words = isEmpty(record.conns)
         ? "No linked accounts."
         : "None of their linked accounts are shown by your service choice.";
-      uiLib.set_slot_for(
+      uiLib.setSlotFor(
         "profile.section",
         person,
         uiLib.tree([uiLib.row([uiLib.heading("Connections")]), uiLib.row([uiLib.muted(words)])]),
       );
     } else {
-      uiLib.clear_slot_for("profile.section", person);
+      uiLib.clearSlotFor("profile.section", person);
     }
     return;
   }
   const orgs = host.boolean("show_github_orgs") ? record.orgs : [];
   const [tree, targets] = getTree(shown, orgs);
-  insert(currentTargets, person, targets);
-  uiLib.set_slot_for("profile.section", person, tree);
+  setField(currentTargets, person, targets);
+  uiLib.setSlotFor("profile.section", person, tree);
 }
-
 function getTree(shown: Conn[], orgs: string[]) {
   const verified = host.boolean("show_verified");
   const service = host.boolean("tooltip_service");
   const copyAll = host.string("click") === "copy";
   const max = Math.trunc(Math.max(integerSetting(host, "max_shown"), 0));
   const [visible, rest] =
-    max > 0 && shown.length > max ? splitAt(shown, max) : [shown, [].slice(0, undefined)];
+    max > 0 && shown.length > max ? [shown.slice(0, max), shown.slice(max)] : [shown, [].slice()];
   const targets = [];
   const rows = [uiLib.row([uiLib.heading("Connections")])];
   const theme = currentTheme;
   if (host.string("layout") === "list") {
-    for (const conn of items(visible)) {
+    for (const conn of visible) {
       const copies = copyAll || openTarget(conn.kind, conn.name, conn.url) == null;
       const sub = serviceName(conn.kind);
       const actions = [];
       if (verified && conn.verified) {
-        actions.push(uiLib.icon_badge("check", "Verified", "success"));
+        actions.push(uiLib.iconBadge("check", "Verified", "success"));
       }
-      actions.push(uiLib.icon_button(`copy.${lengthOf(targets)}`, "copy", "Copy name"));
+      actions.push(uiLib.iconButton(`copy.${targets.length}`, "copy", "Copy name"));
       if (conn.url != null) {
-        actions.push(uiLib.icon_button(`link.${lengthOf(targets)}`, "chain", "Copy link"));
+        actions.push(uiLib.iconButton(`link.${targets.length}`, "chain", "Copy link"));
       }
-      const row = uiLib.list_row(logo(conn.kind, theme) ?? "", conn.name, sub, false, actions);
-      row.id = `c.${lengthOf(targets)}`;
+      const row = uiLib.listRow(logo(conn.kind, theme) ?? "", conn.name, sub, false, actions);
+      row.id = `c.${targets.length}`;
       row.width = 32;
       row.tooltip = uiLib.clip(tooltip(conn, false, false, copies), 256);
       targets.push(
@@ -545,8 +511,8 @@ function getTree(shown: Conn[], orgs: string[]) {
       rows.push(uiLib.row([row]));
     }
     for (const org of orgs) {
-      const row = uiLib.list_row(logo("github", theme) ?? "", org, "GitHub organisation", false, []);
-      row.id = `c.${lengthOf(targets)}`;
+      const row = uiLib.listRow(logo("github", theme) ?? "", org, "GitHub organisation", false, []);
+      row.id = `c.${targets.length}`;
       row.width = 32;
       targets.push(
         Object.assign(new Target(), {
@@ -556,8 +522,8 @@ function getTree(shown: Conn[], orgs: string[]) {
       );
       rows.push(uiLib.row([row]));
     }
-    if (!isEmpty(rest)) {
-      rows.push(uiLib.row([uiLib.tip(uiLib.muted(`+${lengthOf(rest)} more`), namesOf(rest))]));
+    if (rest.length !== 0) {
+      rows.push(uiLib.row([uiLib.tip(uiLib.muted(`+${rest.length} more`), namesOf(rest))]));
     }
   } else {
     const size = clamp(integerSetting(host, "icon_size"), 8, 128);
@@ -577,7 +543,7 @@ function getTree(shown: Conn[], orgs: string[]) {
         image.height = size;
         cell = image;
       } else {
-        cell = uiLib.tip(uiLib.icon_button(id, "chain", alt), hover);
+        cell = uiLib.tip(uiLib.iconButton(id, "chain", alt), hover);
       }
       cell.id = id;
       if (ring) {
@@ -585,17 +551,11 @@ function getTree(shown: Conn[], orgs: string[]) {
       }
       return cell;
     };
-    for (const conn of items(visible)) {
+    for (const conn of visible) {
       const copies = copyAll || openTarget(conn.kind, conn.name, conn.url) == null;
       const hover = tooltip(conn, service, verified, copies);
       cells.push(
-        logoCell(
-          logo(conn.kind, theme),
-          conn.name,
-          `c.${lengthOf(targets)}`,
-          hover,
-          verified && conn.verified,
-        ),
+        logoCell(logo(conn.kind, theme), conn.name, `c.${targets.length}`, hover, verified && conn.verified),
       );
       targets.push(
         Object.assign(new Target(), {
@@ -606,7 +566,7 @@ function getTree(shown: Conn[], orgs: string[]) {
     }
     for (const org of orgs) {
       cells.push(
-        logoCell(logo("github", theme), org, `c.${lengthOf(targets)}`, `GitHub organisation: ${org}`, false),
+        logoCell(logo("github", theme), org, `c.${targets.length}`, `GitHub organisation: ${org}`, false),
       );
       targets.push(
         Object.assign(new Target(), {
@@ -622,36 +582,33 @@ function getTree(shown: Conn[], orgs: string[]) {
       }
       row.push(clone(cell));
     }
-    if (!isEmpty(row)) {
+    if (row.length !== 0) {
       rows.push(uiLib.row(row));
     }
-    if (!isEmpty(rest)) {
-      rows.push(uiLib.row([uiLib.tip(uiLib.muted(`+${lengthOf(rest)} more`), namesOf(rest))]));
+    if (rest.length !== 0) {
+      rows.push(uiLib.row([uiLib.tip(uiLib.muted(`+${rest.length} more`), namesOf(rest))]));
     }
   }
   return [uiLib.tree(rows), targets] as const;
 }
-
 function openUrl(url: string) {
   const reply = callHost("open.url", {
     url,
   });
-  if (!failed(reply) && (hasField(reply, "denied") || hasField(reply, "error"))) {
+  if (!isFailure(reply) && (hasField(reply, "denied") || hasField(reply, "error"))) {
     const reason = answerReason(reply);
     uiLib.toast(`Couldn't open the link: ${reason}`);
   }
 }
-
 function copy(text: string, what: string) {
   const clipboardWrite = writeClipboard(text);
-  if (!failed(clipboardWrite)) {
-    uiLib.toast_icon(`Copied ${what}`, "check");
-  } else if (failed(clipboardWrite)) {
+  if (!isFailure(clipboardWrite)) {
+    uiLib.toastIcon(`Copied ${what}`, "check");
+  } else if (isFailure(clipboardWrite)) {
     const error = clipboardWrite.failure;
     uiLib.toast(`Couldn't copy ${what}: ${error}`);
   }
 }
-
 function pressed(person: string, id: string) {
   if (id === "show") {
     const entry = clone(getField(loaded, person)) ?? "";
@@ -668,7 +625,8 @@ function pressed(person: string, id: string) {
   const [kind, index] = parts;
   const parsed = parseInteger(index);
   if (parsed == null) return;
-  const target = clone(andThen(getField(currentTargets, person), (list) => getField(list, parsed)));
+  const matchedList = getField(currentTargets, person);
+  const target = clone(matchedList == null ? undefined : getField(matchedList, parsed));
   if (target == null) return;
   if (kind === "copy") {
     copy(target.name, target.name);
@@ -689,23 +647,23 @@ function pressed(person: string, id: string) {
 
 /** A setting changed: every drawn profile is drawn again from what it holds. */
 function redrawAll() {
-  const people = collect(clone(keysOf(loaded)));
+  const people = clone(Object.keys(loaded));
   for (const person of people) {
+    const entry = getField(loaded, person);
     const on =
       host.boolean("section") &&
-      matchesValue(getField(loaded, person), (e) =>
-        surfaceOn(false, e.beside_dm, host.boolean("show_popout"), host.boolean("show_sidebar")),
-      );
+      entry != null &&
+      surfaceOn(false, entry.beside_dm, host.boolean("show_popout"), host.boolean("show_sidebar"));
     if (!on) {
-      uiLib.clear_slot_for("profile.section", person);
+      uiLib.clearSlotFor("profile.section", person);
       continue;
     }
-    if (matchesValue(getField(loaded, person), (e) => e.at !== 0 || e.problem != null)) {
+    const matchedValue = getField(loaded, person);
+    if (matchedValue != null && (matchedValue.at !== 0 || matchedValue.problem != null)) {
       finish(person);
     }
   }
 }
-
 function handleEvent(event: Event) {
   start();
   const opened = ProfileOpen.of(event);
@@ -713,7 +671,6 @@ function handleEvent(event: Event) {
     profileOpened(opened.person, opened.server, opened.large, opened.beside_dm);
   }
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -725,7 +682,6 @@ function handleResults(ctx: Batch) {
     redrawAll();
   }
 }
-
 register({
   activate() {
     start();

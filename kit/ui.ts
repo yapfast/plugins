@@ -1,7 +1,7 @@
 import { call, type Cell, type Row, type Line, type Tree, type Variant, type Tone } from "@yapfast/sdk";
 import { clamp } from "./helpers";
 import { post } from "./host";
-import { own_colour } from "./look";
+import { ownColour } from "./look";
 import { colour as parseColour } from "./text";
 export function tree(rows: Row[]) {
   return { rows: [...rows] };
@@ -25,12 +25,12 @@ export function code(text: string) {
   return cell("code", text);
 }
 export function badge(text: string, tone: string): Cell {
-  return { kind: "badge", text: clip(text, 64), tone: cell_tone(tone) };
+  return { kind: "badge", text: clip(text, 64), tone: cellTone(tone) };
 }
 export function button(id: string, text: string): Cell {
   return { kind: "button", id, text: clip(text, 64) };
 }
-export function icon_button(id: string, icon: string, text: string): Cell {
+export function iconButton(id: string, icon: string, text: string): Cell {
   return { kind: "button", id, icon, text: clip(text, 64), tooltip: clip(text, 256) };
 }
 
@@ -56,14 +56,14 @@ export function progress(text: string, value: number, min: number, max: number, 
   return {
     kind: "progress",
     text: clip(text, 200),
-    value: number_text(value),
+    value: numberText(value),
     min,
     max,
     tone,
   };
 }
 export function slider(id: string, text: string, value: number, min: number, max: number): Cell {
-  return { kind: "slider", id, text: clip(text, 64), value: number_text(value), min, max };
+  return { kind: "slider", id, text: clip(text, 64), value: numberText(value), min, max };
 }
 export function number(
   id: string,
@@ -77,7 +77,7 @@ export function number(
     kind: "number",
     id,
     text: clip(text, 64),
-    value: number_text(value),
+    value: numberText(value),
     min,
     max,
     step,
@@ -86,16 +86,16 @@ export function number(
 export function spinner(text: string): Cell {
   return { kind: "spinner", text: clip(text, 200) };
 }
-export function settings_form(keys: readonly string[]): Cell {
+export function settingsForm(keys: readonly string[]): Cell {
   return { kind: "settings_form", options: [...keys] };
 }
 export function color(id: string, value: string): Cell {
-  return { kind: "color", id, value: hex_colour(value) ?? "" };
+  return { kind: "color", id, value: hexColour(value) ?? "" };
 }
-export function color_setting(label: string, description: string, id: string, value: string) {
+export function colorSetting(label: string, description: string, id: string, value: string) {
   return setting(label, description, color(id, value));
 }
-export function hex_colour(text: unknown) {
+export function hexColour(text: unknown) {
   if (typeof text !== "string") return;
   const colour = parseColour(text);
   return colour == null ? undefined : "#" + colour.toString(16).padStart(6, "0");
@@ -104,7 +104,7 @@ export function enabled(cell: Cell, enabled: boolean) {
   cell.enabled = enabled;
   return cell;
 }
-export function number_text(value: number) {
+export function numberText(value: number) {
   return String(value);
 }
 export function list(items: string[], ordered: boolean): Cell {
@@ -129,32 +129,32 @@ export function tip(cell: Cell, tooltip: string | undefined) {
   return cell;
 }
 export function swatch(colour: string, text: string): Cell {
-  return { kind: "swatch", colour: own_colour(colour) ?? "", text: clip(text, 200) };
+  return { kind: "swatch", colour: ownColour(colour) ?? "", text: clip(text, 200) };
 }
 
-export function button_kind(id: string, text: string, kind: Variant): Cell {
+export function buttonKind(id: string, text: string, kind: Variant): Cell {
   return { kind: "button", id, text: clip(text, 64), variant: kind };
 }
 export function primary(id: string, text: string) {
-  return button_kind(id, text, "primary");
+  return buttonKind(id, text, "primary");
 }
 export function secondary(id: string, text: string) {
-  return button_kind(id, text, "secondary");
+  return buttonKind(id, text, "secondary");
 }
 export function danger(id: string, text: string) {
-  return button_kind(id, text, "danger");
+  return buttonKind(id, text, "danger");
 }
 export function ghost(id: string, text: string) {
-  return button_kind(id, text, "ghost");
+  return buttonKind(id, text, "ghost");
 }
-export function link_button(id: string, text: string) {
-  return button_kind(id, text, "link");
+export function linkButton(id: string, text: string) {
+  return buttonKind(id, text, "link");
 }
 export function small(cell: Cell) {
   cell.small = true;
   return cell;
 }
-export function at_end(cell: Cell) {
+export function atEnd(cell: Cell) {
   cell.end = true;
   return cell;
 }
@@ -168,9 +168,9 @@ export function title(text: string) {
   return cell("title", text);
 }
 export function setting(label: string, description: string, control: Cell) {
-  return setting_with(label, description, [control]);
+  return settingWith(label, description, [control]);
 }
-export function setting_with(label: string, description: string, controls: Cell[]): Cell {
+export function settingWith(label: string, description: string, controls: Cell[]): Cell {
   return {
     kind: "setting",
     text: clip(label, 200),
@@ -181,7 +181,7 @@ export function setting_with(label: string, description: string, controls: Cell[
 export function switch_(id: string, label: string, description: string, on: boolean): Cell {
   return { kind: "toggle", id, text: clip(label, 200), description: clip(description, 600), checked: on };
 }
-export function picker_with_icons(id: string, label: string, options: string[][], value: string): Cell {
+export function pickerWithIcons(id: string, label: string, options: string[][], value: string): Cell {
   const names = options.map(([name]) => name);
   const icons = options.map(([, icon]) => icon);
   return { kind: "dropdown", id, text: clip(label, 64), options: names, icons, value };
@@ -189,7 +189,7 @@ export function picker_with_icons(id: string, label: string, options: string[][]
 export function segmented(id: string, options: string[], value: string): Cell {
   return { kind: "segmented", id, options, value };
 }
-export function list_row(picture: string, name: string, sub: string, round: boolean, actions: Cell[]): Cell {
+export function listRow(picture: string, name: string, sub: string, round: boolean, actions: Cell[]): Cell {
   const item: Cell = {
     kind: "item",
     src: picture,
@@ -203,7 +203,7 @@ export function list_row(picture: string, name: string, sub: string, round: bool
 
   return item;
 }
-export function list_choice(
+export function listChoice(
   id: string,
   picture: string,
   name: string,
@@ -211,12 +211,12 @@ export function list_choice(
   round: boolean,
   selected: boolean,
 ) {
-  const item = list_row(picture, name, sub, round, []);
+  const item = listRow(picture, name, sub, round, []);
   item.id = id;
   item.selected = selected;
   return item;
 }
-export function empty_state(icon: string, title: string, description: string): Cell {
+export function emptyState(icon: string, title: string, description: string): Cell {
   return { kind: "empty", icon, text: clip(title, 200), description: clip(description, 600) };
 }
 export function group(caption_text: string, rows: Row[]) {
@@ -225,14 +225,14 @@ export function group(caption_text: string, rows: Row[]) {
 export function card(cells: Cell[]) {
   return { framed: true, cells: [grid(1, cells)] };
 }
-export function dialog_buttons(cancel: string[] | undefined | null, confirm: string[], kind: Variant) {
+export function dialogButtons(cancel: string[] | undefined | null, confirm: string[], kind: Variant) {
   const cells: Cell[] = [];
-  if (cancel) cells.push(at_end(ghost(cancel[0], cancel[1])));
-  cells.push(at_end(button_kind(confirm[0], confirm[1], kind)));
+  if (cancel) cells.push(atEnd(ghost(cancel[0], cancel[1])));
+  cells.push(atEnd(buttonKind(confirm[0], confirm[1], kind)));
   return row(cells);
 }
-export function end_buttons(buttons: Cell[]) {
-  return row(buttons.map(at_end));
+export function endButtons(buttons: Cell[]) {
+  return row(buttons.map(atEnd));
 }
 export const ICONS = [
   "previous",
@@ -306,28 +306,28 @@ export const ICONS = [
   "external",
   "chain",
 ];
-export function is_icon(name: string) {
+export function isIcon(name: string) {
   return ICONS.includes(name);
 }
-export function with_icon(cell: Cell, icon: string) {
-  if (is_icon(icon)) {
+export function withIcon(cell: Cell, icon: string) {
+  if (isIcon(icon)) {
     cell.icon = icon;
   }
 
   return cell;
 }
 export function glyph(icon: string, tone: string) {
-  return with_icon({ kind: "icon", text: "", tone: cell_tone(tone) }, icon);
+  return withIcon({ kind: "icon", text: "", tone: cellTone(tone) }, icon);
 }
 
-export function icon_text(icon: string, words: string) {
-  return with_icon(text(words), icon);
+export function iconText(icon: string, words: string) {
+  return withIcon(text(words), icon);
 }
-export function icon_muted(icon: string, words: string) {
-  return with_icon(muted(words), icon);
+export function iconMuted(icon: string, words: string) {
+  return withIcon(muted(words), icon);
 }
 export function toned(cell: Cell, tone: string) {
-  cell.tone = cell_tone(tone);
+  cell.tone = cellTone(tone);
   return cell;
 }
 const CELL_TONES = [
@@ -342,28 +342,28 @@ const CELL_TONES = [
   "status_idle",
   "status_dnd",
 ];
-export function cell_tone(tone: string) {
+export function cellTone(tone: string) {
   if (CELL_TONES.includes(tone)) {
     return tone as Tone;
   } else {
     return "normal";
   }
 }
-export function solid_badge(words: string, tone: string) {
-  return button_face(badge(words, tone), "primary");
+export function solidBadge(words: string, tone: string) {
+  return buttonFace(badge(words, tone), "primary");
 }
-export function plain_badge(words: string, tone: string) {
-  return button_face(badge(words, tone), "ghost");
+export function plainBadge(words: string, tone: string) {
+  return buttonFace(badge(words, tone), "ghost");
 }
-export function icon_badge(icon: string, tooltip: string, tone: string) {
-  const cell = with_icon({ kind: "badge", text: "", tone: cell_tone(tone) }, icon);
+export function iconBadge(icon: string, tooltip: string, tone: string) {
+  const cell = withIcon({ kind: "badge", text: "", tone: cellTone(tone) }, icon);
   if (!tooltip.trim()) {
     return cell;
   } else {
     return tip(cell, tooltip);
   }
 }
-export function button_face(cell: Cell, variant: Variant) {
+export function buttonFace(cell: Cell, variant: Variant) {
   cell.variant = variant;
   return cell;
 }
@@ -373,24 +373,24 @@ export function fill(cell: Cell) {
   return cell;
 }
 export function embed(colour: string, cells: Cell[]) {
-  return { ...card(cells), colour: own_colour(colour) };
+  return { ...card(cells), colour: ownColour(colour) };
 }
-export function embed_title(words: string) {
+export function embedTitle(words: string) {
   return toned(heading(words), "link");
 }
-export function menu_button(id: string, label: string, icon: string) {
-  return with_icon(button(id, label), icon);
+export function menuButton(id: string, label: string, icon: string) {
+  return withIcon(button(id, label), icon);
 }
 
-export function toast_icon(words: string, icon: string) {
-  toast_full(words, icon, undefined, "");
+export function toastIcon(words: string, icon: string) {
+  toastFull(words, icon, undefined, "");
 }
-export function toast_full(words: string, icon: string, room: string | undefined, id: string) {
-  post("ui.toast", toast_payload(words, icon, room, id));
+export function toastFull(words: string, icon: string, room: string | undefined, id: string) {
+  post("ui.toast", toastPayload(words, icon, room, id));
 }
-export function toast_payload(words: string, icon: string, room: string | undefined, id: string) {
+export function toastPayload(words: string, icon: string, room: string | undefined, id: string) {
   const payload: Line = { text: clip(words, 400) };
-  if (is_icon(icon)) payload.icon = icon;
+  if (isIcon(icon)) payload.icon = icon;
   if (id) payload.id = id;
   if (room) payload.room = room;
   return payload;
@@ -407,35 +407,35 @@ export function clip(text: string, most: number) {
   }
   return text;
 }
-export function set_slot(slot: string, tree: Tree) {
+export function setSlot(slot: string, tree: Tree) {
   post("ui.set_slot", { slot, tree });
 }
 
-export function clear_slot(slot: string) {
+export function clearSlot(slot: string) {
   post("ui.clear_slot", { slot });
 }
-export function set_slot_for(slot: string, person: string, tree: Tree) {
+export function setSlotFor(slot: string, person: string, tree: Tree) {
   post("ui.set_slot", { slot, person, tree });
 }
-export function clear_slot_for(slot: string, person: string) {
+export function clearSlotFor(slot: string, person: string) {
   post("ui.clear_slot", { slot, person });
 }
-export function open_profile(person: string, server: string | undefined) {
+export function openProfile(person: string, server: string | undefined) {
   return call("ui.open_profile", { person, server: server || undefined });
 }
-export function open_role_settings(server: string, role: string) {
+export function openRoleSettings(server: string, role: string) {
   return call("ui.open_role_settings", { server, role });
 }
 export function dialog(tree: Tree) {
   post("ui.open_dialog", { tree });
 }
-export function dialog_about(subject: string, tree: Tree) {
+export function dialogAbout(subject: string, tree: Tree) {
   post("ui.open_dialog", { tree, subject });
 }
 export function toast(text: string) {
   post("ui.toast", { text: clip(text, 400) });
 }
-export function toast_with(text: string, room: string | undefined, id: string) {
+export function toastWith(text: string, room: string | undefined, id: string) {
   post("ui.toast", { text: clip(text, 400), room: room ?? undefined, id });
 }
 export function notice(text: string) {
@@ -508,7 +508,7 @@ export class Toast {
     for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
       if (this[key].trim()) payload[key] = clip(this[key], limits[key]);
     }
-    if (is_icon(this.icon)) payload.icon = this.icon;
+    if (isIcon(this.icon)) payload.icon = this.icon;
     if (this.message && this.room) payload.message = this.message;
     if (this.timeout_ms != null) payload.timeout_ms = this.timeout_ms;
     if (this.sticky) payload.sticky = true;
@@ -519,7 +519,7 @@ export class Toast {
   }
 }
 
-export const pin_pane = (pane: string, pinned: boolean) => call("ui.pin_pane", { pane, pinned });
+export const pinPane = (pane: string, pinned: boolean) => call("ui.pin_pane", { pane, pinned });
 export const ColumnEntry = {
   folder: (id: string) => ({ kind: "folder", id }),
   server: (id: string) => ({ kind: "server", id }),

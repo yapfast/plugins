@@ -9,7 +9,7 @@ export function focus(to: string) {
 export function mark(dot: boolean) {
   return Request.create("ui.mark_beside", { dot });
 }
-export function row_drop(input: Input) {
+export function rowDrop(input: Input) {
   if (input.kind === "row_drop" && input.zone === "beside") return input.room;
 }
 export function open(room: string) {
@@ -25,7 +25,7 @@ export class BesideFocus {
   beside = false;
   room?: string;
   static read(payload: unknown) {
-    if (h.object(payload) && typeof payload.beside === "boolean")
+    if (h.isObject(payload) && typeof payload.beside === "boolean")
       return { beside: payload.beside, room: payload.room };
   }
 }
@@ -34,7 +34,7 @@ export class BesideChange {
   split = false;
   open?: boolean;
   static read(payload: unknown) {
-    if (h.object(payload)) return h.ok(h.clone(payload));
+    if (h.isObject(payload)) return h.clone(payload);
   }
   closed() {
     return this.room == null;

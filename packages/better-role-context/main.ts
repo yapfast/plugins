@@ -2,31 +2,25 @@ import { register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
+  asArray,
+  asString,
   equal,
-  error as failure,
-  failed,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  insert,
-  is_some_and as matchesValue,
-  map as mapValue,
-  parse as parseInteger,
-  push_front as pushFront,
-  reason as answerReason,
-  remove,
-  strip_prefix as stripPrefix,
+  failure,
+  isFailure,
+  getField,
+  hasField,
+  parseInteger,
+  answerReason,
+  stripPrefix,
+  addUnique,
+  removeValue,
 } from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
 import { Role, bare, hex, permissionNames, rolesOf } from "./roles";
-import { role_mention as roleMention, role_target as roleTarget } from "../../kit/text";
+import { roleMention, roleTarget } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const FRESH_MS = 60_000;
 export const NAMES_SHOWN = 40;
-
 export const ADMINISTRATOR = 1 << 3;
 export const MANAGE_ROLES = 1 << 28;
 
@@ -52,13 +46,12 @@ export function iconAddress(icon: string, format: string, size: string) {
   const nextStem = base.replace(/\.[^./]*$/, "");
   const nextFormat = format === "webp" || format === "jpg" ? format : "png";
   const nextSize = parseInteger(size);
-  if (!failed(nextSize) && (nextSize ?? 0) > 0) {
+  if (!isFailure(nextSize) && (nextSize ?? 0) > 0) {
     return `${nextStem}.${nextFormat}?size=${nextSize}`;
   } else {
     return `${nextStem}.${nextFormat}`;
   }
 }
-
 export type Search = {
   role: string;
   action: string;
@@ -68,7 +61,6 @@ export type Search = {
   named: boolean /** The server whose roles are being read now. */;
   waiting: string | undefined;
 };
-
 const host = new Host();
 /** Each server's roles, and when they were read. */
 const currentRoles: Record<string, [number, Role[]]> = Object.create(null);
@@ -78,7 +70,6 @@ const currentPermissions: Record<string, string> = Object.create(null);
 let currentSearch: Search | undefined;
 /** The role the open details dialog shows, and its server. */
 let shown: [string, Role] | undefined;
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
@@ -91,12 +82,12 @@ function selectedServer() {
   if (reply == null) return;
   if (hasField(reply, "ok")) {
     const room = reply.ok;
-    return mapValue(asString(getField(room, "server")) || undefined, bare);
+    const matchedValue = asString(getField(room, "server")) || undefined;
+    return matchedValue == null ? undefined : bare(matchedValue);
   } else {
     return;
   }
 }
-
 function fresh(server: string) {
   const cached = currentRoles[server];
   if (!cached) return;
@@ -104,12 +95,11 @@ function fresh(server: string) {
   const now = appNowMs();
   if (!now || now - at < FRESH_MS) return roles;
 }
-
 function start(action: string, target: string) {
   const [named, role] = roleTarget(target);
   const nextRole = bare(role);
   if (action === "edit") {
-    const mapped = mapValue(named, bare);
+    const mapped = named == null ? undefined : bare(named);
     if (mapped != null) {
       edit(mapped, nextRole);
     } else {
@@ -141,11 +131,13 @@ function start(action: string, target: string) {
 }
 /** The role in its server's settings, unless the account is known not to manage roles there. */
 function edit(server: string, role: string) {
-  if (mapValue(currentPermissions[server], (bits) => mayManageRoles(bits)) === false) {
+  if (
+    (currentPermissions[server] == null ? undefined : mayManageRoles(currentPermissions[server])) === false
+  ) {
     ui.toast("Couldn't open the role: editing it needs Manage Roles in that server");
     return;
   }
-  const opened = ui.open_role_settings(server, role);
+  const opened = ui.openRoleSettings(server, role);
   if (hasField(opened, "denied")) {
     const reason = answerReason(opened);
     ui.toast(`Couldn't open the role's settings: ${reason}`);
@@ -163,7 +155,7 @@ function advance() {
     const roleId = nextSearch.role;
     const server = nextSearch.queue.shift();
     if (server != null) {
-      if (!insert(nextSearch.tried, server)) continue;
+      if (!addUnique(nextSearch.tried, server)) continue;
       const found =
         roleId === server ? Role.everyone(server) : fresh(server)?.find((role) => role.id === roleId);
       if (found != null) {
@@ -204,7 +196,6 @@ function advance() {
     return;
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   {
     const server = stripPrefix(tag, "details:");
@@ -225,8 +216,8 @@ function handleReply(tag: string, answer: Answer) {
       if (nextSearch != null) {
         if (nextSearch.waiting === server) {
           nextSearch.waiting = undefined;
-          remove(nextSearch.tried, server);
-          pushFront(nextSearch.queue, server);
+          removeValue(nextSearch.tried, server);
+          nextSearch.queue.unshift(server);
           advance();
         }
       }
@@ -260,7 +251,6 @@ function handleReply(tag: string, answer: Answer) {
     advance();
   }
 }
-
 function copy(text: string, what: string) {
   const reply = host.ask(
     "clipboard.write",
@@ -281,7 +271,6 @@ function copy(text: string, what: string) {
     return true;
   }
 }
-
 function act(action: string, server: string, role: Role) {
   let done;
   if (action === "copy-colour") {
@@ -323,7 +312,7 @@ function act(action: string, server: string, role: Role) {
         picture.width = 128;
         picture.height = 128;
         shown = [server, role];
-        ui.dialog(ui.tree([ui.row([picture]), ui.row([ui.link_button("open-icon", "Open in browser")])]));
+        ui.dialog(ui.tree([ui.row([picture]), ui.row([ui.linkButton("open-icon", "Open in browser")])]));
         done = true;
       }
     } else {
@@ -334,7 +323,7 @@ function act(action: string, server: string, role: Role) {
     showMembers(server, role);
     done = true;
   } else if (action.startsWith("open.")) {
-    const opened = ui.open_profile(action.slice("open.".length), server);
+    const opened = ui.openProfile(action.slice("open.".length), server);
     if (hasField(opened, "denied") || hasField(opened, "error")) {
       const reason = answerReason(opened);
       ui.toast(`Couldn't open the profile: ${reason}`);
@@ -363,16 +352,19 @@ function holders(server: string, role: Role) {
     .filter(
       (member) =>
         everyone ||
-        matchesValue(asArray(getField(member, "roles")), (roles) =>
-          roles.some((id) => equal(mapValue(asString(id), bare), asString(role.id))),
-        ),
+        asArray(getField(member, "roles"))?.some((id) => {
+          const matchedValue2 = asString(id);
+          return equal(matchedValue2 == null ? undefined : bare(matchedValue2), role.id);
+        }),
     )
     .map((member) => {
       const name = asString(getField(member, "name"));
       if (name == null) return;
+      const matchedAvatar = asString(getField(member, "avatar"));
       const avatar =
-        filterValue(asString(getField(member, "avatar")), (avatar) => avatar.startsWith("https://")) ?? "";
-      const id = mapValue(asString(getField(member, "id")), bare) ?? "";
+        (matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined) ?? "";
+      const rawId = asString(getField(member, "id"));
+      const id = (rawId == null ? undefined : bare(rawId)) ?? "";
       return [id, name, avatar];
     })
     .filter((value) => value != null);
@@ -419,16 +411,13 @@ function showDetails(server: string, role: Role) {
   }
   const colour = role.colour == null ? undefined : hex(role.colour);
   const colourRow = colour
-    ? ui.setting_with("Colour", "", [
-        ui.swatch(colour, colour),
-        ui.small(ui.secondary("copy-colour", "Copy")),
-      ])
+    ? ui.settingWith("Colour", "", [ui.swatch(colour, colour), ui.small(ui.secondary("copy-colour", "Copy"))])
     : ui.setting("Colour", "", ui.badge("No colour", "muted"));
   rows.push(ui.row([colourRow]));
   if (role.icon != null) {
     rows.push(
       ui.row([
-        ui.setting_with("Icon", "", [
+        ui.settingWith("Icon", "", [
           ui.small(ui.secondary("view-icon", "View icon")),
           ui.small(ui.secondary("copy-icon", "Copy address")),
         ]),
@@ -448,10 +437,13 @@ function showDetails(server: string, role: Role) {
     ui.small(ui.secondary("copy-id", "Copy ID")),
     ui.small(ui.secondary("copy-mention", "Copy mention")),
   ];
-  if (role.id !== server && mapValue(currentPermissions[server], (bits) => mayManageRoles(bits)) !== false) {
+  if (
+    role.id !== server &&
+    (currentPermissions[server] == null ? undefined : mayManageRoles(currentPermissions[server])) !== false
+  ) {
     buttons.push(ui.tip(ui.primary("edit", "Edit role"), "Opens it in the server's settings"));
   }
-  rows.push(ui.end_buttons(buttons));
+  rows.push(ui.endButtons(buttons));
   shown = [server, role];
   ui.dialog(ui.tree(rows));
 }
@@ -459,17 +451,14 @@ function showDetails(server: string, role: Role) {
 function showMembers(server: string, role: Role) {
   const rows = [];
   const members = holders(server, role);
-  if (!failed(members)) {
+  if (!isFailure(members)) {
     const [people, count] = members;
     rows.push(ui.row([ui.title(`${role.name}: ${count}`)]));
     if (!people?.length) {
       rows.push(ui.row([ui.muted("Nobody the member list holds has it.")]));
     }
-    for (const item of people.slice(0, NAMES_SHOWN)) {
-      const id = item[0];
-      const name = item[1];
-      const avatar = item[2];
-      rows.push(ui.row([ui.list_choice(`open.${id}`, avatar, name, "", true, false)]));
+    for (const [id, name, avatar] of people.slice(0, NAMES_SHOWN)) {
+      rows.push(ui.row([ui.listChoice(`open.${id}`, avatar, name, "", true, false)]));
     }
     if (count > NAMES_SHOWN) {
       rows.push(ui.row([ui.muted(`And ${count - NAMES_SHOWN} more`)]));
@@ -481,7 +470,7 @@ function showMembers(server: string, role: Role) {
         ),
       ]),
     );
-  } else if (failed(members)) {
+  } else if (isFailure(members)) {
     const why = members.failure;
     rows.push(ui.row([ui.title(role.name)]));
     rows.push(ui.row([ui.muted(why)]));
@@ -489,14 +478,12 @@ function showMembers(server: string, role: Role) {
   shown = [server, role];
   ui.dialog(ui.tree(rows));
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, answer] of answers.replies) {
     handleReply(tag, answer);
   }
 }
-
 register({
   activate() {
     host.load(manifest);

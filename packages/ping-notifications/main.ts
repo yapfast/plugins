@@ -1,35 +1,29 @@
+import { encodeUtf8 } from "@yapfast/sdk";
 import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  all,
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  bytes,
-  filter as filterValue,
+  asArray,
+  asBoolean,
+  asString,
   find as findItem,
-  get as getField,
-  has as hasField,
-  insert,
-  is_ascii_digit as isAsciiDigit,
-  is_some_and as matchesValue,
-  map as mapValue,
+  getField,
+  hasField,
+  isAsciiDigit,
   message as eventMessage,
-  split_once as splitOnce,
-  strip_prefix as stripPrefix,
+  splitOnce,
+  stripPrefix,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import { Shown, Stack } from "./stack";
-import { discord_id, is_dm, is_snowflake, room_parts } from "../../kit/text";
+import { discordId, isDm, isSnowflake, roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const KEEP_MS = 5500;
 
 /** A person's Discord id, however Yapfast wrote it. */
 export function plain(id: string) {
-  return discord_id(id) ?? id;
+  return discordId(id) ?? id;
 }
 
 /** Turns `<@id>`, `<@!id>`, `<@&id>`, `<#id>` and `<:name:id>` into words. */
@@ -50,40 +44,32 @@ export function readable(body: string, nameOf: (id: string) => string | undefine
     let words;
     const id = stripPrefix(inner, "@&");
     if (id != null) {
-      words = is_snowflake(id) ? "@role" : undefined;
+      words = isSnowflake(id) ? "@role" : undefined;
     } else {
       const otherwiseValue = stripPrefix(inner, "@!") ?? stripPrefix(inner, "@");
       if (otherwiseValue != null) {
         const id = otherwiseValue;
-        words = is_snowflake(id) ? `@${nameOf(id) ?? "someone"}` : undefined;
+        words = isSnowflake(id) ? `@${nameOf(id) ?? "someone"}` : undefined;
       } else {
         const stamp = stripPrefix(inner, "t:");
         if (stamp != null) {
-          words = matchesValue(
-            stamp.split(":")[0],
-            (n) => !!n?.length && all(bytes(n), (b) => isAsciiDigit(b) || b === "-".charCodeAt(0)),
-          )
-            ? "a date"
-            : undefined;
+          const matchedValue = stamp.split(":")[0];
+          words =
+            matchedValue != null &&
+            !!matchedValue?.length &&
+            encodeUtf8(matchedValue).every((b) => isAsciiDigit(b) || b === "-".charCodeAt(0))
+              ? "a date"
+              : undefined;
         } else {
           const id = stripPrefix(inner, "#");
           if (id != null) {
-            words = is_snowflake(id) ? "#channel" : undefined;
+            words = isSnowflake(id) ? "#channel" : undefined;
           } else {
             const emoji = stripPrefix(inner, "a:") ?? stripPrefix(inner, ":");
-            words = mapValue(
-              filterValue(
-                andThen(emoji, (e) => splitOnce(e, ":")),
-                (item) => {
-                  const id = item[1];
-                  return is_snowflake(id);
-                },
-              ),
-              (item) => {
-                const name = item[0];
-                return `:${name}:`;
-              },
-            );
+            const matchedValue2 = emoji == null ? undefined : splitOnce(emoji, ":");
+            const matchedValue3 =
+              matchedValue2 != null && isSnowflake(matchedValue2[1]) ? matchedValue2 : undefined;
+            words = matchedValue3 == null ? undefined : `:${matchedValue3[0]}:`;
           }
         }
       }
@@ -131,7 +117,6 @@ function refresh() {
     if (answer) processAnswer("servers", answer);
   }
 }
-
 function processAnswer(tag: string, answer: Answer) {
   if (!(hasField(answer, "ok") && Array.isArray(answer.ok))) return;
   const items = answer.ok;
@@ -166,12 +151,11 @@ function processAnswer(tag: string, answer: Answer) {
 
 /** Ignore Muted: the room's server or the channel itself is muted. */
 function withMuted(room: string) {
-  const roomPartsValue = room_parts(room);
+  const roomPartsValue = roomParts(room);
   if (roomPartsValue == null) return false;
   const [server, channel] = roomPartsValue;
   return mutedServers.includes(server) || mutedChannels.includes(channel);
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget") {
     const id = input.id;
@@ -180,13 +164,11 @@ function handleInput(input: Input): undefined {
     stack.clear();
   }
 }
-
 function activate(): undefined {
   host.load(manifest);
   focused = true;
   refresh();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -197,19 +179,17 @@ function handleResults(ctx: Batch) {
     refresh();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
     refresh();
   } else if (event.kind === "message_create") {
-    const messageValue = eventMessage(event);
-    if (messageValue == null) return;
-    const message = messageValue;
-    insert(currentNames, message.author.id, message.author.name);
+    const message = eventMessage(event);
+    if (message == null) return;
+    setField(currentNames, message.author.id, message.author.name);
     if (message.author.own || event.own) return;
     if (!focused && !host.boolean("when_away")) return;
-    const direct = is_dm(message.room);
+    const direct = isDm(message.room);
     if (host.boolean("ignore_muted") && withMuted(message.room)) return;
     const friend = !direct && host.boolean("friends") && friends.includes(plain(message.author.id));
     const wanted =
@@ -230,7 +210,8 @@ function handleEvent(event: Event) {
       place = undefined;
     }
     const theirs = (name: string) => name === message.author.name || message.author.display_name === name;
-    const nextPlace = filterValue(place, (name) => !!name?.length && !(direct && theirs(name))) ?? "DM";
+    const nextPlace =
+      (place != null && !!place?.length && !(direct && theirs(place)) ? place : undefined) ?? "DM";
     const names = currentNames;
     const body = readable(message.body, (id: string) => getField(names, id));
     const most = Math.trunc(Math.max(integerSetting(host, "length"), 20));
@@ -245,7 +226,6 @@ function handleEvent(event: Event) {
     focused = asBoolean(getField(event.payload, "focused")) ?? true;
   }
 }
-
 register({
   input: handleInput,
   activate,

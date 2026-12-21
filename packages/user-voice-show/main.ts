@@ -1,3 +1,5 @@
+import { twoDigits } from "../../kit/calendar";
+import { validIndex } from "../../kit/collections";
 import {
   register,
   type Answer,
@@ -10,30 +12,19 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_str as asString,
+  asArray,
+  asString,
   clone,
   equal,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
+  getField,
+  hasField,
   hydrate,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  items,
-  iter as sequence,
-  map as mapValue,
-  otherwise,
-  parse as parseInteger,
-  position,
-  remove,
-  replace as replaceText,
-  retain,
-  split_once as splitOnce,
-  timers_cancel as timersCancel,
-  timers_every as timersEvery,
+  isEmpty,
+  parseInteger,
+  filterInPlace,
+  splitOnce,
+  cancelTimer as timersCancel,
+  every as timersEvery,
 } from "../../kit/helpers";
 import { Clock, Host, integerSetting, post, putStored } from "../../kit/host";
 import {
@@ -43,11 +34,11 @@ import {
   MemberRequest,
   ProfileOpen,
   redecorate,
-  redecorate_members,
+  redecorateMembers,
 } from "../../kit/index";
 import { BadgeLook, MemberBadge } from "../../kit/look";
 import * as scopeLib from "../../kit/scope";
-import { discord_id, person_id } from "../../kit/text";
+import { discordId, personId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
 export const OPENED = 16;
 
@@ -55,27 +46,33 @@ export const OPENED = 16;
 export function readRooms(rooms: Json) {
   const sidebar = new Sidebar();
   for (const room of asArray(rooms) ?? []) {
-    const people = filterValue(asArray(room?.voice), (people) => people.length !== 0);
+    const matchedPeople = asArray(room?.voice);
+    const people = matchedPeople != null && matchedPeople.length !== 0 ? matchedPeople : undefined;
     const entry = [people, asString(room?.id)] as const;
     if (!(entry[0] != null && entry[1] != null)) continue;
     const [nextPeople, id] = entry;
     const dm = room?.dm === true;
     const channel = asString(room?.name) ?? "";
-    const server = filterValue(asString(room?.server), (server) => !isEmpty(server) && !dm);
+    const matchedServer = asString(room?.server);
+    const server = matchedServer != null && matchedServer.length !== 0 && !dm ? matchedServer : undefined;
     for (const person of nextPeople) {
-      const mapResult = mapValue(asString(person?.id), (who) => discord_id(who) ?? who);
+      const matchedWho = asString(person?.id);
+      const mapResult = matchedWho == null ? undefined : (discordId(matchedWho) ?? matchedWho);
       if (mapResult == null) continue;
       if (person?.own === true) {
         sidebar.mine = id;
       }
       const others = nextPeople
         .filter((other) => !equal(other?.id, person?.id))
-        .map((other) => filterValue(asString(other?.name), (name) => !isEmpty(name)))
+        .map((other) => {
+          const matchedName = asString(other?.name);
+          return matchedName != null && matchedName.length !== 0 ? matchedName : undefined;
+        })
         .filter((item) => item != null);
       sidebar.voices[mapResult] = Object.assign(new Voice(), {
         room: id,
-        channel: clone(channel),
-        server: clone(server),
+        channel: channel,
+        server: server,
         dm,
         muted: person?.muted === true,
         deafened: person?.deafened === true,
@@ -124,8 +121,8 @@ export function lasted(ms: number, style: string) {
       return `${plural(d, "day")} ${plural(h12, "hour")}`;
     }
   } else if (style === "clock") {
-    if (days === 0) return `${hours}:${format(nextMinutes, "02")}`;
-    return `${days}d ${hours}:${format(nextMinutes, "02")}`;
+    if (days === 0) return `${hours}:${twoDigits(nextMinutes)}`;
+    return `${days}d ${hours}:${twoDigits(nextMinutes)}`;
   } else {
     const nextEntry = [days, hours, nextMinutes] as const;
     if (nextEntry[0] === 0 && nextEntry[1] === 0 && nextEntry[2] === 0) return "<1m";
@@ -136,7 +133,7 @@ export function lasted(ms: number, style: string) {
     if (nextEntry[0] === 0) {
       const h15 = nextEntry[1];
       const m = nextEntry[2];
-      return `${h15}h ${format(m, "02")}m`;
+      return `${h15}h ${twoDigits(m)}m`;
     } else {
       const [d, h16] = nextEntry;
       return `${d}d ${h16}h`;
@@ -175,7 +172,7 @@ export function place(voice: Voice, server: string) {
 
 /** A button's id for opening a room: widget ids can't hold `@`, so a DM's `discord:@me:5` is `view.me:5`. */
 export function viewId(room: string) {
-  return `view.${replaceText((room.startsWith("discord:") ? room.slice("discord:".length) : undefined) ?? room, "@", "")}`;
+  return `view.${((room.startsWith("discord:") ? room.slice("discord:".length) : undefined) ?? room).replaceAll("@", "")}`;
 }
 
 /** The room a [`view_id`] names. */
@@ -186,7 +183,7 @@ export function viewRoom(id: string) {
   if (parts == null) return;
   const [server, channel] = parts;
   const nextServer = server === "me" ? "@me" : server;
-  return !isEmpty(channel) ? `discord:${nextServer}:${channel}` : undefined;
+  return channel.length !== 0 ? `discord:${nextServer}:${channel}` : undefined;
 }
 
 /** `Ann, Bo and 3 more`, the first `most` of them. */
@@ -224,10 +221,10 @@ export function mark(voice: Voice, here: boolean, server: string, look: Look, ti
   if (streaming) {
     text = "LIVE";
   } else {
-    const textValue = look.words;
-    if (textValue === "channel") {
+    const words = look.words;
+    if (words === "channel") {
       text = voice.channel;
-    } else if (textValue === "server") {
+    } else if (words === "server") {
       text = place(voice, server);
     } else {
       text = "";
@@ -244,7 +241,7 @@ export function mark(voice: Voice, here: boolean, server: string, look: Look, ti
     tooltip += ` (${state.join(", ").toLowerCase()})`;
   }
   const with_ = naming(voice.others, 4);
-  if (!isEmpty(with_)) {
+  if (with_.length !== 0) {
     tooltip += `. With ${with_}`;
   }
   if (time != null) {
@@ -318,9 +315,10 @@ export class Joins {
       );
       return;
     }
-    retain(this.seen, (id, item) => Object.hasOwn(side.voices, id));
+    filterInPlace(this.seen, (id, item) => Object.hasOwn(side.voices, id));
     for (const [id, voice] of Object.entries(side.voices)) {
-      if (matchesValue(getField(this.seen, id), (seen) => seen.room === voice.room)) continue;
+      const matchedSeen = getField(this.seen, id);
+      if (matchedSeen != null && matchedSeen.room === voice.room) continue;
       this.seen[id] = Object.assign(new Seen(), {
         room: voice.room,
         since: now,
@@ -357,7 +355,7 @@ export class Mark {
   tooltip = "";
 }
 const host = new Host();
-const picker = scopeLib.Picker.defaults();
+const picker = new scopeLib.Picker();
 let currentSide = new Sidebar();
 /** A `voice_state` event's call, which is the freshest word on your own. */
 let call: string | undefined | undefined = undefined;
@@ -394,9 +392,8 @@ function timeFor(person: string, now: number) {
   return [lasted(ms, host.string("time_format")), approx] as const;
 }
 function timeSentence(person: string, now: number) {
-  const value = filterValue(joins.elapsed(person, now, host.boolean("time_unknown")), (item) =>
-    host.boolean("show_time"),
-  );
+  const matchedValue = joins.elapsed(person, now, host.boolean("time_unknown"));
+  const value = matchedValue != null && host.boolean("show_time") ? matchedValue : undefined;
   if (value == null) return;
   const [ms, approx] = value;
   return inVoice(ms, approx, host.string("time_format"));
@@ -415,7 +412,7 @@ function mine() {
   return currentSide.mine;
 }
 function serverName(voice: Voice) {
-  return clone(andThen(voice.server, (server) => getField(servers, server))) ?? "";
+  return clone(voice.server == null ? undefined : getField(servers, voice.server)) ?? "";
 }
 /** Who may be shown: the original's checks, in its order. */
 function withShown(person: string, own: boolean) {
@@ -433,9 +430,9 @@ function start() {
   if (started) return;
   started = true;
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   picker.load(host);
-  uiLib.clear_slot("profile.section");
+  uiLib.clearSlot("profile.section");
   const answer = host.ask("servers.list", {}, "servers");
   if (answer != null) {
     handleReply("servers", answer);
@@ -508,21 +505,21 @@ function handleReply(tag: string, answer: Answer) {
 /** Everything drawn is asked for again. */
 function redrawAll() {
   if (host.boolean("members")) {
-    redecorate_members();
+    redecorateMembers();
   }
   if (host.boolean("messages")) {
     redecorate();
   }
-  for (const person of items(clone(currentOpened))) {
+  for (const person of clone(currentOpened)) {
     profile(person);
   }
 }
 /** A profile's section: the channel, the server, what they are doing and who else is there, with a button that opens the channel. */
 function profile(person: string) {
-  const id = discord_id(person) ?? person;
+  const id = discordId(person) ?? person;
   const drawn = host.boolean("profile") ? clone(withShown(id, false)) : undefined;
   if (drawn == null) {
-    uiLib.clear_slot_for("profile.section", person);
+    uiLib.clearSlotFor("profile.section", person);
     return;
   }
   const look = withLook();
@@ -531,9 +528,7 @@ function profile(person: string) {
   const header = drawn.server != null ? "In a Voice Channel" : "In a Call";
   const tone = here && look.here_colour ? look.tone_here : "normal";
   const rows = [uiLib.row([uiLib.heading(header)])];
-  rows.push(
-    uiLib.row([uiLib.toned(uiLib.icon_text(iconFor(drawn, look.status_icons), drawn.channel), tone)]),
-  );
+  rows.push(uiLib.row([uiLib.toned(uiLib.iconText(iconFor(drawn, look.status_icons), drawn.channel), tone)]));
   if (drawn.server != null && !isEmpty(server)) {
     rows.push(uiLib.row([uiLib.muted(server)]));
   }
@@ -545,28 +540,28 @@ function profile(person: string) {
     const now = clock.read();
     const sentence = timeSentence(id, now);
     if (sentence != null) {
-      rows.push(uiLib.row([uiLib.toned(uiLib.icon_text("clock", sentence), "muted")]));
+      rows.push(uiLib.row([uiLib.toned(uiLib.iconText("clock", sentence), "muted")]));
     }
   }
   const with_ = naming(
     drawn.others,
     Math.trunc(Math.min(20, Math.max(0, integerSetting(host, "profile_people")))),
   );
-  if (!isEmpty(with_)) {
+  if (with_.length !== 0) {
     rows.push(uiLib.row([uiLib.muted(`With ${with_}`)]));
   }
   const label = drawn.server != null ? "View Channel" : "View Call";
   rows.push(uiLib.row([uiLib.small(uiLib.secondary(viewId(drawn.room), label))]));
-  uiLib.set_slot_for("profile.section", person, uiLib.tree(rows));
+  uiLib.setSlotFor("profile.section", person, uiLib.tree(rows));
   if (!currentOpened.some((known) => known === person)) {
     if (currentOpened.length >= OPENED) {
-      remove(currentOpened, 0);
+      currentOpened.shift();
     }
     currentOpened.push(person);
   }
 }
 function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows: Row[] = [];
   rows.push(
     ...uiLib.group("Where to show it", [form(["profile", "members", "messages", "private_calls", "own"])]),
@@ -584,7 +579,7 @@ function drawPage() {
   rows.push(...uiLib.group("Profile", [form(["profile_people"])]));
   rows.push(...uiLib.group("Looking", [form(["ignore_menus", "refresh"])]));
   rows.push(...picker.rows("Show the voice icon"));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function refreshPage() {
   picker.refresh(host);
@@ -594,22 +589,20 @@ function refreshPage() {
 function ignore(what: string, target: string) {
   const [id, name] = (() => {
     if (what === "server") {
-      const id = discord_id(target) ?? target;
-      const name = otherwise(clone(getField(servers, id)), () => `Server ${id}`);
+      const id = discordId(target) ?? target;
+      const name = clone(getField(servers, id)) ?? `Server ${id}`;
       return [id, name];
     } else {
-      const name = otherwise(
-        mapValue(getField(currentRooms, target), (channel) => `#${channel}`),
-        () => target,
-      );
+      const matchedChannel = getField(currentRooms, target);
+      const name = (matchedChannel == null ? undefined : `#${matchedChannel}`) ?? target;
       return [target, name];
     }
   })();
   const scope = picker.scope;
   const list = what === "server" ? scope.servers : scope.channels;
-  const at = position(sequence(list), (named) => named.id === id);
+  const at = validIndex(list.findIndex((named) => named.id === id));
   if (at != null) {
-    remove(list, at);
+    list.splice(at, 1);
   } else {
     list.push(
       Object.assign(new scopeLib.Named(), {
@@ -620,11 +613,11 @@ function ignore(what: string, target: string) {
     );
   }
   const kept = clone(picker.scope);
-  putStored(host, picker.withName(), kept);
-  const room = what === "server" ? `discord:${discord_id(target) ?? target}:` : target;
+  putStored(host, picker.name, kept);
+  const room = what === "server" ? `discord:${discordId(target) ?? target}:` : target;
   const shown = what === "server" ? picker.scope.covers(`${room}x`) : picker.scope.covers(room);
   const where_ = what === "server" ? "this server" : "this channel";
-  uiLib.toast_icon(
+  uiLib.toastIcon(
     shown ? `The voice icon shows for ${where_}` : `The voice icon is ignored for ${where_}`,
     shown ? "eye" : "eye-off",
   );
@@ -633,7 +626,7 @@ function ignore(what: string, target: string) {
 }
 function member(request: MemberRequest) {
   if (!host.boolean("members")) return;
-  const id = discord_id(request.member) ?? request.member;
+  const id = discordId(request.member) ?? request.member;
   const shown = withShown(id, request.own);
   if (shown == null) return;
   const voice = clone(shown);
@@ -655,11 +648,11 @@ function member(request: MemberRequest) {
   if (style != null) {
     badge = badge.withLook(style);
   }
-  return badge.intoAnswer();
+  return badge.toAnswer();
 }
 function decorate(row: Message) {
   if (!host.boolean("messages")) return;
-  const id = person_id(row.author);
+  const id = personId(row.author);
   const shown = withShown(id, row.own === true);
   if (shown == null) return;
   const voice = clone(shown);
@@ -674,7 +667,7 @@ function decorate(row: Message) {
   if (style != null) {
     badge = badge.withLook(style);
   }
-  return Decoration.author([badge]).intoAnswer();
+  return Decoration.author([badge]).toAnswer();
 }
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
@@ -734,14 +727,14 @@ register({
       const action = input.action;
       const target = input.target;
       if (action === "goto") {
-        const id = discord_id(target) ?? target;
+        const id = discordId(target) ?? target;
         const voice = getField(currentSide.voices, id);
         if (voice != null) {
           post("discord.open_room", {
             room: voice.room,
           });
         } else {
-          uiLib.toast_icon("They aren't in a voice channel", "volume-off");
+          uiLib.toastIcon("They aren't in a voice channel", "volume-off");
         }
       } else if (action === "ignore_channel") {
         ignore("channel", target);

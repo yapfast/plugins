@@ -3,7 +3,7 @@ import {
   append,
   asString,
   base64,
-  chunksExact,
+  completeChunks,
   includes,
   intBytes,
   isEmpty,
@@ -67,7 +67,7 @@ function played(fake: Fake) {
   const file = unbase64(must(asString(fake.last("audio.play").sound_base64)));
   assert.deepEqual(file.slice(0, 4), Buffer.from("RIFF", "latin1"));
   const rate = Buffer.from(must(file.slice(24, 28))).readUInt32LE();
-  return [rate, chunksExact(file.slice(44), 2).map((b) => Buffer.from([b[0], b[1]]).readInt16LE())];
+  return [rate, completeChunks(file.slice(44), 2).map((b) => Buffer.from([b[0], b[1]]).readInt16LE())];
 }
 
 test("the_originals_samples_are_fetched_one_after_another", async () => {

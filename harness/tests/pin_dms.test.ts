@@ -1,4 +1,4 @@
-import { Builder, asArray, includes, isEmpty, must, ok, size, someValue, test, words, type Fake } from "../src/helpers";
+import { Builder, asArray, includes, isEmpty, must, ok, size, test, words, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // Pin DMs in the helper: the Pin DM window pins a DM into a category (storage, ui.mark_row order and badge), a second
@@ -140,10 +140,8 @@ test("custom_order_offers_moving_and_unpin_all_asks_first", async () => {
   await fake.click("settings.page", "fold.c1", "");
   await fake.click("settings.page", "unpin_all", "");
   assert(includes(words(fake.slots.dialog), "Are you sure"));
-  assert(
-    someValue(asArray(fake.storage.categories?.[0]?.dms), (dms) => size(dms) === 2),
-    `nothing unpinned before the answer`,
-  );
+  const matchedDms = asArray(fake.storage.categories?.[0]?.dms);
+  assert(matchedDms != null && size(matchedDms) === 2, `nothing unpinned before the answer`);
   await fake.click("dialog", "unpin_all_yes", "");
   assert.deepEqual(fake.storage.categories, []);
   fake.keep_drawings("pin-dms");

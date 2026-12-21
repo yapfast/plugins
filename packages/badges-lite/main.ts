@@ -1,8 +1,8 @@
 import { call, register, type Answer, type Cell, type Json } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { equal, reason as answerReason } from "../../kit/helpers";
+import { equal, answerReason } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { discord_id as discordId } from "../../kit/text";
+import { discordId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 type Badge = {
@@ -74,7 +74,7 @@ function draw() {
         const index = profile.links.push(link) - 1;
         actions.push(ui.small(ui.secondary(`open.${index}`, "Open")));
       }
-      rows.push(ui.row([ui.list_row(icon, description, "", false, actions)]));
+      rows.push(ui.row([ui.listRow(icon, description, "", false, actions)]));
     }
   const tree = ui.tree(rows);
   if (equal(profile.drawn, tree)) return;

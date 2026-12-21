@@ -1,26 +1,12 @@
 import { register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  and_then as andThen,
-  clone,
-  contains,
-  filter as filterValue,
-  get as getField,
-  insert,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  map as mapValue,
-  records,
-  remove as removeItem,
-  split as splitText,
-  strip_prefix as stripPrefix,
-} from "../../kit/helpers";
+import { clone, getField, isEmpty, records, stripPrefix, removeField, setField } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
-import { own_colour as ownColour } from "../../kit/look";
+import { ownColour } from "../../kit/look";
 import { PlaceMark, clear } from "../../kit/rail";
-import { server_id as serverId } from "../../kit/text";
+import { serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const SERVERS = "servers";
 export const SECTIONS = [["Server list", ["guild_list", "add_original_tooltip"]]];
@@ -29,20 +15,15 @@ export const CDN = ["cdn.discordapp.com", "media.discordapp.net"];
 /** Whether `icon` is a picture on Discord's CDN, the only kind the rail loads. */
 export function cdnPicture(icon: string) {
   const nextIcon = icon.trim();
-  return (
-    nextIcon.length <= 512 &&
-    matchesValue(
-      andThen(stripPrefix(nextIcon, "https://"), (rest) => splitText(rest, ["/", "?", "#"]).next()),
-      (host) => CDN.some((cdn) => host.toLowerCase() === cdn.toLowerCase()),
-    )
-  );
+  if (nextIcon.length > 512 || !nextIcon.startsWith("https://")) return false;
+  const domain = nextIcon.slice(8).split(/[/?#]/)[0].toLowerCase();
+  return CDN.some((cdn) => domain === cdn.toLowerCase());
 }
 
 /** A menu target's server: a bare guild, or `discord:<guild>`. */
 export function serverOf(target: string) {
   return serverId(target.trim());
 }
-
 export function serversOf(answer: Answer) {
   if (answer === "unsupported" || !("ok" in answer) || !Array.isArray(answer.ok)) return;
   const servers: Server[] = [];
@@ -57,7 +38,6 @@ export function serversOf(answer: Answer) {
   }
   return servers;
 }
-
 export class Edit {
   name = "";
   icon = "";
@@ -84,7 +64,7 @@ export class Edit {
     const name = this.withName();
     if (name != null) {
       if (tooltip) {
-        const entry = filterValue(original, (original7) => original7.length !== 0 && original7 !== name);
+        const entry = original != null && original.length !== 0 && original !== name ? original : undefined;
         if (entry != null) {
           const nextOriginal = entry;
           mark = mark.withTooltip(`Originally ${nextOriginal}`);
@@ -120,13 +100,11 @@ export class Edit {
     return parts.join(" \u{b7} ");
   }
 }
-
 type Server = {
   id: string;
   name: string;
   icon: string;
 };
-
 const host = new Host();
 let servers: Server[] = [];
 /** Whom the open dialog edits, and what it holds so far. */
@@ -138,30 +116,24 @@ let marked: string[] = [];
 /** The server picked on the page, to edit. */
 let currentPicked = "";
 let pageOpen = false;
-
 function editsById(): Record<string, Edit> {
   return records(getStored(host, "edits"), Edit);
 }
-
 function save(edits: Record<string, Edit>) {
   putStored(host, "edits", edits);
 }
-
 function findServer(id: string) {
   return servers.find((server) => server.id === id);
 }
-
 function nameOf(id: string) {
   return (findServer(id)?.name || undefined) ?? "The server";
 }
-
 function askServers() {
   const answer = host.ask("servers.list", {}, SERVERS);
   if (answer != null) {
     listed(answer);
   }
 }
-
 function listed(answer: Answer) {
   const list = serversOf(answer);
   if (list != null) {
@@ -175,16 +147,10 @@ function apply() {
   const edits = host.boolean("guild_list") ? editsById() : Object.create(null);
   const tooltip = host.boolean("add_original_tooltip");
   const wanted = Object.entries(edits)
-    .filter((item) => {
-      const edit = item[1];
-      return !isEmpty(edit);
-    })
-    .map((item) => {
-      const id = item[0];
-      return id;
-    });
+    .filter(([, edit]) => !isEmpty(edit))
+    .map(([id]) => id);
   for (const id of marked) {
-    if (!contains(wanted, id)) {
+    if (!wanted.includes(id)) {
       clear("Server", id).done();
     }
   }
@@ -194,13 +160,11 @@ function apply() {
   }
   marked = wanted;
 }
-
 function labelOf(server: Server) {
   if (servers.filter((other) => other.name === server.name).length > 1)
     return `${server.name} · ${server.id}`;
   return server.name;
 }
-
 function pickerOptions() {
   return servers.map((server) => [labelOf(server), server.icon]);
 }
@@ -221,7 +185,7 @@ function page() {
   if (changed.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "pencil",
           "No server changed yet",
           "Pick one below, or right-click a server and choose Local server settings.",
@@ -234,7 +198,7 @@ function page() {
     const name = (findServer(id)?.name || undefined) ?? `Server ${id}`;
     rows.push(
       ui.row([
-        ui.list_row(picture, name, edit.summary(), false, [
+        ui.listRow(picture, name, edit.summary(), false, [
           ui.ghost(`open.${id}`, "Edit"),
           ui.ghost(`remove.${id}`, "Remove"),
         ]),
@@ -243,10 +207,11 @@ function page() {
   }
   if (servers.length !== 0) {
     const options = pickerOptions();
-    const value = mapValue(findServer(currentPicked), (server) => labelOf(server)) ?? "";
+    const matchedServer = findServer(currentPicked);
+    const value = (matchedServer == null ? undefined : labelOf(matchedServer)) ?? "";
     rows.push(ui.row([ui.caption("Edit a server")]));
     rows.push(
-      ui.row([ui.picker_with_icons("pick", "Server", options, value), ui.primary("edit_picked", "Edit")]),
+      ui.row([ui.pickerWithIcons("pick", "Server", options, value), ui.primary("edit_picked", "Edit")]),
     );
   }
   if (changed.length !== 0) {
@@ -260,7 +225,7 @@ function page() {
       ]),
     );
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 /** EditServers' "Change Server Settings" window: the server's name under the header, a Server tab (name, icon) and a Colour tab, and Save. */
 function dialog() {
@@ -293,11 +258,10 @@ function dialog() {
         ["Colour", colour],
       ]),
     ]),
-    ui.end_buttons([ui.danger("reset", "Reset server"), ui.primary("save", "Save")]),
+    ui.endButtons([ui.danger("reset", "Reset server"), ui.primary("save", "Save")]),
   ];
   ui.dialog(ui.tree(rows));
 }
-
 function open(id: string) {
   if (id.length === 0) return;
   confirming = false;
@@ -308,23 +272,20 @@ function open(id: string) {
   }
   dialog();
 }
-
 function remove(id: string) {
   const edits = editsById();
-  const had = removeItem(edits, id) != null;
+  const had = removeField(edits, id) != null;
   if (had) {
     save(edits);
     apply();
   }
   return had;
 }
-
 function redraw() {
   if (pageOpen) {
     page();
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -337,17 +298,15 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "server_join" || event.kind === "server_remove") {
     askServers();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     apply();
     page();
     askServers();
@@ -384,7 +343,7 @@ register({
           ui.tree([
             ui.row([ui.title("Reset all")]),
             ui.row([ui.text("Are you sure you want to reset all Servers?")]),
-            ui.dialog_buttons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
+            ui.dialogButtons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
           ]),
         );
       } else {
@@ -402,7 +361,7 @@ register({
     } else if (input.kind === "widget" && input.slot === "dialog" && confirming) {
       const id = input.id;
       confirming = false;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       if (id === "reset_all_yes") {
         save(Object.create(null));
         apply();
@@ -420,7 +379,7 @@ register({
       } else if (id === "icon") {
         edit.icon = value;
       } else if (id === "colour") {
-        const colour = ui.hex_colour(value);
+        const colour = ui.hexColour(value);
         if (colour != null) {
           edit.colour = colour;
         } else if (value.trim().length === 0) {
@@ -432,13 +391,13 @@ register({
         const saved = id === "save" && !isEmpty(nextEdit);
         const droppedIcon = id === "save" && nextEdit.icon.trim() !== "" && nextEdit.withIcon() == null;
         if (saved) {
-          insert(edits, server, nextEdit);
+          setField(edits, server, nextEdit);
         } else {
-          removeItem(edits, server);
+          delete edits[server];
         }
         save(edits);
         currentEditing = undefined;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
         apply();
         page();
         const name = nameOf(server);

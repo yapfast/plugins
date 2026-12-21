@@ -1,4 +1,4 @@
-import { Builder, asString, includes, mapValue, stringify, test, type Fake } from "../src/helpers";
+import { Builder, asString, includes, stringify, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 import { ALICE, CHANNEL, DM_CHANNEL, GUILD } from "../src/real";
 // Notification Title in the helper: a message notification's title is put together as the settings say (name,
@@ -41,7 +41,7 @@ async function note(fake: Fake, room, message) {
 }
 
 function title(outcome) {
-  return mapValue(asString(outcome?.changed?.notification?.title), String);
+  return asString(outcome?.changed?.notification?.title);
 }
 
 test("starts_with_no_settings_and_draws_its_page", async () => {

@@ -6,12 +6,10 @@ import {
   denied,
   includes,
   isEmpty,
-  mapValue,
   ok,
   pending,
   range,
   size,
-  someValue,
   stringify,
   test,
   type Fake,
@@ -57,7 +55,7 @@ function shown(outcome) {
 }
 
 function button(fake: Fake) {
-  return mapValue(fake.slots.composer, (tree) => stringify(tree)) ?? "";
+  return (fake.slots.composer == null ? null : stringify(fake.slots.composer)) ?? "";
 }
 
 test("it_starts_hiding_the_text_and_leaves_the_rest", async () => {
@@ -306,8 +304,9 @@ test("the_menus_give_a_place_its_next_level", async () => {
   await fake.menu("server", "10");
   assert.deepEqual(fake.storage.ov_show?.servers?.[0]?.id, "10");
   assert.deepEqual(fake.storage.ov_show?.servers?.[0]?.name, "Fox Den");
+  const matchedValue = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "Fox Den") && includes(t, "show everything")),
+    matchedValue != null && includes(matchedValue, "Fox Den") && includes(matchedValue, "show everything"),
     `${inspect(fake.toasts)}`,
   );
   assert.deepEqual(await note(fake, ROOM), "unchanged");
@@ -321,14 +320,16 @@ test("the_menus_give_a_place_its_next_level", async () => {
   assert.deepEqual((await note(fake, ROOM))?.changed?.notification?.show, false);
   await fake.menu("server", "10");
   assert.deepEqual(fake.storage.ov_none?.servers, []);
+  const matchedValue2 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "level in settings again")),
+    matchedValue2 != null && includes(matchedValue2, "level in settings again"),
     `${inspect(fake.toasts)}`,
   );
   // A channel and a DM.
   await fake.menu("room", ROOM);
   await fake.menu("room", DM);
-  assert.deepEqual(mapValue(asArray(fake.storage.ov_show?.channels), size), 2);
+  const matchedValue3 = asArray(fake.storage.ov_show?.channels);
+  assert.deepEqual(matchedValue3 == null ? null : size(matchedValue3), 2);
   fake.assert_clean();
 });
 
@@ -336,10 +337,8 @@ test("the_button_the_keybind_and_the_command_flip_the_switch", async () => {
   const fake = await builder().start();
   await fake.click("composer", "toggle", "");
   assert.deepEqual(await note(fake, ROOM), "unchanged");
-  assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "off")),
-    `${inspect(fake.toasts)}`,
-  );
+  const matchedValue4 = fake.toasts.at(-1);
+  assert(matchedValue4 != null && includes(matchedValue4, "off"), `${inspect(fake.toasts)}`);
   await fake.input({ kind: "keybind", action: "toggle" });
   assert.notDeepEqual(await note(fake, ROOM), "unchanged");
   let out = await fake.command("private-notifications", { value: false });
@@ -361,8 +360,9 @@ test("it_says_what_it_hid_when_asked", async () => {
   await fake.change({ toast: true });
   await note(fake, ROOM);
   await fake.tick("said");
+  const matchedValue5 = fake.toasts.at(-1);
   assert(
-    someValue(fake.toasts.at(-1), (t) => includes(t, "Ann") && includes(t, "message")),
+    matchedValue5 != null && includes(matchedValue5, "Ann") && includes(matchedValue5, "message"),
     `${inspect(fake.toasts)}`,
   );
   assert(!fake.toasts.some((t) => includes(t, "secret")), `the words are never repeated: ${inspect(fake.toasts)}`);

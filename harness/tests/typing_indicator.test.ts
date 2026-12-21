@@ -1,4 +1,4 @@
-import { Builder, asString, isEmpty, must, noneOr, test, type Fake } from "../src/helpers";
+import { Builder, asString, isEmpty, must, test, type Fake } from "../src/helpers";
 import assert from "node:assert/strict";
 // typing-indicator in the helper: a server channel's typing event marks that channel's row (icon badge, count,
 // tooltip), a message or the settings take it back, DMs are left to Yapfast's own dots.
@@ -66,7 +66,8 @@ test("ignored_people_and_the_mode_settings_change_the_mark", async () => {
   assert(isEmpty(marks(fake, ROOM)));
   await typing(fake, ROOM, ADA, "Ada");
   const mark = must(marks(fake, ROOM).pop());
-  assert(noneOr(asString(mark?.badges?.[0]?.text), isEmpty));
+  const value = asString(mark?.badges?.[0]?.text);
+  assert(value == null || isEmpty(value));
   assert(mark?.tooltip == null);
   fake.assert_clean();
 });

@@ -2,25 +2,18 @@ import { post, register, type Answer, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_str as asString,
-  as_u64 as asUnsigned,
-  call_send as callHost,
-  failed,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  integer,
-  map as mapValue,
-  map_or as mapOr,
-  nth,
-  otherwise,
-  split as splitText,
-  split_once as splitOnce,
-  splitn,
+  asArray,
+  asString,
+  asUnsigned,
+  send as callHost,
+  isFailure,
+  getField,
+  hasField,
+  splitOnce,
+  splitLimit,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { person_id as personId } from "../../kit/text";
+import { personId } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 /** The id of the message a history page's end names: the first page's first message, the newest page's last. */
@@ -40,9 +33,7 @@ export function pickHit(answer: Json, which: string) {
   if (hit == null) return;
   return asString(hit?.message) || undefined;
 }
-
 const host = new Host();
-
 function jump(room: string, message: string) {
   post("messages.jump_to", {
     room,
@@ -52,17 +43,10 @@ function jump(room: string, message: string) {
 /** The conversation a menu row is about: the room itself for a channel, thread or group chat, the open conversation for a DM's person and for the header. */
 function roomOf(ctx: Input, target: string) {
   if (target.startsWith("discord:")) return target;
-  return otherwise(ctx.room, () => {
-    const response = callHost("rooms.selected");
-    if (!failed(response) && hasField(response, "ok")) {
-      const view = response.ok;
-      return view?.id;
-    } else {
-      return;
-    }
-  });
+  if (ctx.room != null) return ctx.room;
+  const response = callHost("rooms.selected");
+  if (!isFailure(response) && hasField(response, "ok")) return response.ok?.id;
 }
-
 function go(room: string, which: string) {
   let payload;
   if (which === "First") {
@@ -90,13 +74,13 @@ function goPerson(room: string, message: string, which: string) {
     room,
     message,
   });
-  if (!failed(response) && hasField(response, "ok")) {
+  if (!isFailure(response) && hasField(response, "ok")) {
     const view = response.ok;
-    author = mapValue(view?.author?.id, (id) => personId(id));
+    author = view?.author?.id == null ? undefined : personId(view?.author?.id);
   } else {
     author = undefined;
   }
-  const candidate = filterValue(author, (id) => id.length !== 0);
+  const candidate = author != null && author.length !== 0 ? author : undefined;
   if (candidate == null) return ui.toast("Couldn't tell who wrote that message");
   const tag = `person:${which === "First" ? "first" : "last"}:${candidate}:${room}`;
   const answer = host.ask(
@@ -111,7 +95,6 @@ function goPerson(room: string, message: string, which: string) {
     arrived(tag, answer);
   }
 }
-
 function arrived(tag: string, answer: Answer) {
   const [kind, rest] = splitOnce(tag, ":") ?? [tag, ""];
   if (!(answer !== "unsupported" && "ok" in answer))
@@ -127,17 +110,14 @@ function arrived(tag: string, answer: Answer) {
       ui.toast("There are no messages here");
     }
   } else if (kind === "person") {
-    const parts = splitn(rest, 3, ":");
-    const which = parts.next() === "first" ? "First" : "Last";
-    parts.next();
-    const room = parts.next() ?? "";
+    const parts = splitLimit(rest, 3, ":");
+    const which = parts[0] === "first" ? "First" : "Last";
+    parts[1];
+    const room = parts[2] ?? "";
     const total = asUnsigned(getField(value, "total")) ?? 0;
     if (total === 0) return ui.toast("No messages found from this person in this conversation");
-    if (
-      which === "First" &&
-      total > mapOr(asArray(getField(value, "hits")), 0, (hits) => integer(hits.length))
-    ) {
-      const author = nth(splitText(tag, ":"), 2) ?? "";
+    if (which === "First" && total > (asArray(getField(value, "hits"))?.length ?? 0)) {
+      const author = tag.split(":")[2] ?? "";
       const again = `personend:${author}:${room}`;
       const nextAnswer = host.ask(
         "messages.search",
@@ -171,7 +151,6 @@ function arrived(tag: string, answer: Answer) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);

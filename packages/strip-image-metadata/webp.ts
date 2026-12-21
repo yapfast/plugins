@@ -1,3 +1,4 @@
+import { isFailure as isReadError } from "../../kit/helpers";
 import {
   EXIF_PREFIX as fileBytesEXIF_PREFIX,
   RIFF,
@@ -14,38 +15,24 @@ import {
 } from "../../kit/markers";
 import {
   clone,
-  to_le_bytes as toLeBytes,
-  extend_from_slice as appendBytes,
-  concat,
-  integer,
-  len as lengthOf,
-  extended,
+  toLittleEndian as toLeBytes,
+  appendBytes,
+  integerValue,
   equal,
-  requireValue,
-  error as failure,
-  from_le_bytes as fromLeBytes,
-  strip_prefix as stripPrefix,
-  filter as filterValue,
-  ok as success,
-  contains,
-  range,
-  propagate,
-  is_empty as isEmpty,
-  starts_with as startsWith,
-  otherwise,
-  failed,
+  failure,
+  fromLittleEndian as fromLeBytes,
+  stripPrefix,
+  startsWith,
+  isFailure,
 } from "../../kit/helpers";
 import { inspect, rotationOnly, unreadable, removeGps } from "./exif";
 import { Options, Found } from "./filter";
 import { blank, isLocation } from "./xmp";
-
 export const EXIF_PREFIX = fileBytesEXIF_PREFIX;
 export const READ_MOST = 1 << 20;
-
 export function padded(size: number) {
   return Math.trunc(size) + (Math.trunc(size) & 1);
 }
-
 export function chunk(fourcc: number[], data: number[]) {
   const out = clone(fourcc);
   out.push(...toLeBytes(data.length));
@@ -55,16 +42,14 @@ export function chunk(fourcc: number[], data: number[]) {
   }
   return out;
 }
-
 export function riff(chunks: number[][]) {
-  const body = concat(chunks);
+  const body = chunks.flat();
   let out = clone(RIFF);
-  out.push(...toLeBytes(integer(lengthOf(body)) + 4));
+  out.push(...toLeBytes(integerValue(body.length) + 4));
   out.push(...WEBP);
-  out = extended(out, body);
+  out = out.concat(body);
   return out;
 }
-
 export class Plan {
   /** The bytes that will leave the RIFF, chunks and their padding. */
   removed = 0;
@@ -75,7 +60,6 @@ export class Plan {
   /** The new EXIF chunk's whole size (header and padding) in place of the old. */
   rotation_chunk = 0;
 }
-
 export class Scan {
   options = new Options();
   total = 0;
@@ -109,55 +93,53 @@ export class Scan {
 
   /** Reads up to `budget` chunk headers; `done` when there are no more. */
   step(read: (offset: number, length: number) => number[] | Uint8Array | undefined, budget: number) {
-    try {
-      if (!this.started) {
-        const head = requireValue(read(0, 12));
-        if (lengthOf(head) < 12 || !equal(head.slice(0, 4), RIFF) || !equal(head.slice(8, 12), WEBP))
-          return failure("not a WebP");
-        this.riff_end = Math.min(integer(fromLeBytes([head[4], head[5], head[6], head[7]])) + 8, this.total);
-        this.started = true;
+    if (!this.started) {
+      const head = read(0, 12);
+      if (head == null || isReadError(head)) return head;
+      if (head.length < 12 || !equal(head.slice(0, 4), RIFF) || !equal(head.slice(8, 12), WEBP))
+        return failure("not a WebP");
+      this.riff_end = Math.min(Math.trunc(fromLeBytes([head[4], head[5], head[6], head[7]])) + 8, this.total);
+      this.started = true;
+    }
+    for (let remaining = budget; remaining > 0; remaining--) {
+      if (this.at + 8 > this.riff_end) {
+        this.done = true;
+        return;
       }
-      for (let remaining = budget; remaining > 0; remaining--) {
-        if (this.at + 8 > this.riff_end) {
-          this.done = true;
-          return;
-        }
-        this.seen += 1;
-        if (this.seen > 100_000) return failure("the WebP has too many chunks");
-        const head = requireValue(read(this.at, 8));
-        if (lengthOf(head) < 8) return failure("the WebP's chunk list is cut short");
-        const size = fromLeBytes([head[4], head[5], head[6], head[7]]);
-        const whole = 8 + padded(size);
-        if (this.at + whole > this.riff_end + 1) return failure("a WebP chunk runs past the end of the file");
-        if (Scan.drops(this.options, head.slice(0, 4))) {
-          this.plan.removed += whole;
-          if (
-            equal(head.slice(0, 4), EXIF) &&
-            this.options.keep_orientation &&
-            size <= READ_MOST &&
-            this.plan.rotation == null
-          ) {
-            const data = requireValue(read(this.at + 8, size));
-            const tiff = stripPrefix(data, EXIF_PREFIX) ?? data;
-            const turn = filterValue(success(inspect(tiff))?.orientation, (t) =>
-              contains(range(2, 8 + 1), t),
-            );
-            if (turn != null) {
-              this.plan.rotation = turn;
-              this.plan.rotation_chunk = 8 + padded(rotationOnly(turn).length);
-              this.plan.removed -= this.plan.rotation_chunk;
-            }
+      this.seen += 1;
+      if (this.seen > 100_000) return failure("the WebP has too many chunks");
+      const head = read(this.at, 8);
+      if (head == null || isReadError(head)) return head;
+      if (head.length < 8) return failure("the WebP's chunk list is cut short");
+      const size = fromLeBytes([head[4], head[5], head[6], head[7]]);
+      const whole = 8 + padded(size);
+      if (this.at + whole > this.riff_end + 1) return failure("a WebP chunk runs past the end of the file");
+      if (Scan.drops(this.options, head.slice(0, 4))) {
+        this.plan.removed += whole;
+        if (
+          equal(head.slice(0, 4), EXIF) &&
+          this.options.keep_orientation &&
+          size <= READ_MOST &&
+          this.plan.rotation == null
+        ) {
+          const data = read(this.at + 8, size);
+          if (data == null || isReadError(data)) return data;
+          const tiff = stripPrefix(data, EXIF_PREFIX) ?? data;
+          const info = inspect(tiff);
+          const value = isFailure(info) ? undefined : info.orientation;
+          const turn = value != null && value >= 2 && value < 8 + 1 ? value : undefined;
+          if (turn != null) {
+            this.plan.rotation = turn;
+            this.plan.rotation_chunk = 8 + padded(rotationOnly(turn).length);
+            this.plan.removed -= this.plan.rotation_chunk;
           }
         }
-        this.at += whole;
       }
-      return;
-    } catch (error) {
-      return propagate(error);
+      this.at += whole;
     }
+    return;
   }
 }
-
 export class Webp {
   options = new Options();
   plan = new Plan();
@@ -204,7 +186,7 @@ export class Webp {
     const data = clone(this.chunk.slice(0, size));
     const fourcc = this.fourcc;
     if (equal(fourcc, VP8X)) {
-      if (this.all() && !isEmpty(data)) {
+      if (this.all() && data.length !== 0) {
         if (!this.options.keep_icc) {
           data[0] &= ~0x20;
         }
@@ -217,11 +199,12 @@ export class Webp {
     } else if (equal(fourcc, EXIF)) {
       const prefix = startsWith(data, EXIF_PREFIX) ? EXIF_PREFIX.length : 0;
       if (this.all()) {
-        const report = otherwise(inspect(data.slice(prefix)), (item: unknown) => unreadable());
+        const metadata = inspect(data.slice(prefix));
+        const report = isFailure(metadata) ? unreadable() : metadata;
         this.found.location ||= report.gps;
         this.found.camera ||= report.camera;
         this.found.thumbnail ||= report.thumbnail;
-        const turn = filterValue(this.plan.rotation, (item) => !this.rotation_done);
+        const turn = this.plan.rotation != null && !this.rotation_done ? this.plan.rotation : undefined;
         if (turn != null) {
           this.rotation_done = true;
           Webp.emit(out, fourcc, rotationOnly(turn));
@@ -229,11 +212,11 @@ export class Webp {
       } else {
         const tiff = data.slice(prefix);
         const had = removeGps(tiff);
-        if (!failed(had)) {
+        if (!isFailure(had)) {
           if (had) for (let i = 0; i < tiff.length; ++i) data[prefix + i] = tiff[i];
           this.found.location ||= had;
           Webp.emit(out, fourcc, data);
-        } else if (failed(had)) {
+        } else if (isFailure(had)) {
           this.found.location = true;
           this.found.camera = true;
         }
@@ -258,7 +241,7 @@ export class Webp {
         if (this.head.length === 12) {
           if (!equal(this.head.slice(0, 4), RIFF) || !equal(this.head.slice(8, 12), WEBP))
             return failure("not a WebP");
-          const old = integer(fromLeBytes([this.head[4], this.head[5], this.head[6], this.head[7]]));
+          const old = Math.trunc(fromLeBytes([this.head[4], this.head[5], this.head[6], this.head[7]]));
           const outputSize = Math.max(0, old - this.plan.removed);
           out.push(...RIFF);
           out.push(...toLeBytes(Math.trunc(outputSize)));

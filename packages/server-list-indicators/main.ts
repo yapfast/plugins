@@ -1,21 +1,10 @@
 import { register, type Answer, type Batch, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  is_some_and as matchesValue,
-  as_object as asObject,
-  as_str as asString,
-  to_string as toString,
-  equal,
-  clone,
-  timers_after as after,
-  clamp,
-  get as getField,
-} from "../../kit/helpers";
+import { asObject, asString, equal, clone, after, clamp, getField } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import { PlaceMark } from "../../kit/rail";
-
 export const REFRESH = "refresh";
 export const FRIENDS = "friends";
 export const SERVERS = "servers";
@@ -28,13 +17,14 @@ export function counts(status: string, idle: boolean, dnd: boolean) {
   if (status === "dnd") return dnd;
   return false;
 }
-
 export function personOnline(platforms: Json, idle: boolean, dnd: boolean) {
-  return matchesValue(asObject(platforms), (clients) =>
-    Object.values(clients)
+  const matchedClients = asObject(platforms);
+  return (
+    matchedClients != null &&
+    Object.values(matchedClients)
       .map(asString)
       .filter((value) => value != null)
-      .some((status) => counts(status, idle, dnd)),
+      .some((status) => counts(status, idle, dnd))
   );
 }
 const host = new Host();
@@ -47,14 +37,12 @@ let waiting = 0;
 let onlineNow: number | undefined;
 let servers: number | undefined;
 let shown: [string, object | null][] = [];
-
 function wants(which: string) {
   const mode = host.string("mode");
   if (mode === "both") return true;
   if (mode === "server") return which === SERVERS;
   return which === FRIENDS;
 }
-
 function draw() {
   const now: [string, object | null][] = [];
   for (const [which, count, noun, label] of [
@@ -67,9 +55,7 @@ function draw() {
       let mark = PlaceMark.rail_item(which).withName(words).withTooltip(words);
       {
         if (count != null) {
-          mark = mark.badge(
-            MemberBadge.create(toString(count), equal(which, FRIENDS) ? "success" : "accent"),
-          );
+          mark = mark.badge(MemberBadge.create(String(count), equal(which, FRIENDS) ? "success" : "accent"));
         }
       }
       nextMark = mark;
@@ -100,11 +86,9 @@ function read() {
   }
   after(Number(refresh()) * 1000, REFRESH);
 }
-
 function refresh() {
   return Math.trunc(clamp(integerSetting(host, "refresh_seconds"), 15, 600));
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok))) return;
   const list = answer.ok;
@@ -144,7 +128,6 @@ function handleReply(tag: string, answer: Answer) {
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   for (const [tag, answer] of answers.replies) {
@@ -155,17 +138,15 @@ function handleResults(ctx: Batch) {
     read();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === REFRESH) {
     read();
   }
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     draw();
     read();
   },

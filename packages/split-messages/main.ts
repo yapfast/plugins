@@ -1,6 +1,6 @@
 import { register, type Batch, type Hook, post } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { clamp, base64_encode as encodeBase64, as_bytes as utf8 } from "../../kit/helpers";
+import { clamp, encodeBase64, utf8Bytes as utf8 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, integerSetting, numericSetting } from "../../kit/host";
 

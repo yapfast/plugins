@@ -1,22 +1,18 @@
+import { twoDigits } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Command, type Hook, post } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
+  readJson,
+  asString,
   clamp,
-  failed,
-  format,
-  from_u32 as fromU32,
-  http_HttpRequest_get as httpGet,
-  integer,
-  is_alphabetic as isAlphabetic,
-  is_alphanumeric as isAlphanumeric,
-  is_some_and as matchesValue,
-  is_uppercase as isUppercase,
-  json,
-  ok as success,
-  rem_euclid as modulo,
-  strip_prefix as stripPrefix,
+  isFailure,
+  httpGet,
+  integerValue,
+  isAlphabetic,
+  isAlphanumeric,
+  isUppercase,
+  modulo,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host, appNowMs, httpBodyText, settingField, settingRows } from "../../kit/host";
 import * as ui from "../../kit/ui";
@@ -41,13 +37,14 @@ export function spongebob(text: string) {
 export function freaky(text: string) {
   return [...text]
     .map((c) => {
-      if (c >= "a" && c <= "z") return fromU32(0x1d4ea + (integer(c) - integer("a"))) ?? c;
-      if (c >= "A" && c <= "Z") return fromU32(0x1d4d0 + (integer(c) - integer("A"))) ?? c;
+      if (c >= "a" && c <= "z")
+        return String.fromCodePoint(0x1d4ea + (integerValue(c) - integerValue("a"))) ?? c;
+      if (c >= "A" && c <= "Z")
+        return String.fromCodePoint(0x1d4d0 + (integerValue(c) - integerValue("A"))) ?? c;
       return c;
     })
     .join("");
 }
-
 export const MORSE = [
   ["a", ".-"],
   ["b", "-..."],
@@ -126,7 +123,7 @@ export function uwuify(text: string, face: string) {
         out += "w";
       } else if (c === "R" || c === "L") {
         out += "W";
-      } else if ((c === "n" || c === "N") && matchesValue(chars[at + 1], (next) => "aeoAEO".includes(next))) {
+      } else if ((c === "n" || c === "N") && "aeoAEO".includes(chars[at + 1])) {
         out += c;
         out += isUppercase(c) ? "Y" : "y";
       } else {
@@ -139,7 +136,6 @@ export function uwuify(text: string, face: string) {
   if (said.trim().length === 0) return said;
   return `${said} ${face}`;
 }
-
 export const FACES = [
   ["dissatisfaction", "＞﹏＜"],
   ["smug", "ಠ_ಠ"],
@@ -179,10 +175,9 @@ export function options(list: string) {
 export function time(ms: number, offset: number) {
   const secs = Math.trunc(ms / 1000) + offset * 3600;
   const day = modulo(secs, 86_400);
-  const zone = offset === 0 ? "UTC" : `UTC${format(offset, "+")}`;
-  return `${format(Math.trunc(day / 3600), "02")}:${format(Math.trunc((day % 3600) / 60), "02")}:${format(day % 60, "02")} ${zone}`;
+  const zone = offset === 0 ? "UTC" : `UTC${(offset >= 0 ? "+" : "") + offset}`;
+  return `${twoDigits(Math.trunc(day / 3600))}:${twoDigits(Math.trunc((day % 3600) / 60))}:${twoDigits(day % 60)} ${zone}`;
 }
-
 const currentHost = new Host();
 let state = 0;
 
@@ -192,9 +187,8 @@ let asked = 0;
 /** One of the faces an uwu line ends with. */
 function getFace() {
   const ENDINGS = ["uwu", "owo", ":3", "(>⩊<)", "x3", "rawr"];
-  return ENDINGS[Math.trunc(withRandom(integer(ENDINGS.length)))];
+  return ENDINGS[Math.trunc(withRandom(Math.trunc(ENDINGS.length)))];
 }
-
 function withRandom(below: number) {
   if (state === 0) {
     state = appNowMs() | 1;
@@ -204,7 +198,6 @@ function withRandom(below: number) {
   state ^= state << 17;
   return (state >>> 0) % Math.max(below, 1);
 }
-
 function getAnswer(room: string, text: string) {
   if (currentHost.boolean("send") && room.length !== 0) {
     post("messages.send", {
@@ -220,16 +213,16 @@ function getAnswer(room: string, text: string) {
     };
   }
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of currentHost.absorb(ctx).replies) {
     const room = stripPrefix(tag, "animal:");
     if (room == null) continue;
     let found;
     const response = httpBodyText(answer);
-    if (!failed(response) && response[0] === 200) {
+    if (!isFailure(response) && response[0] === 200) {
       const body = response[1];
-      found = andThen(success(json(body)), (v) => asString(v[0]?.url));
+      const matchedValue = readJson(body);
+      found = matchedValue == null ? undefined : asString(matchedValue[0]?.url);
     } else {
       found = undefined;
     }
@@ -249,22 +242,20 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function answeredNow(tag: string, answer: Answer) {
   const room = stripPrefix(tag, "animal:");
   if (room == null) return;
   const response = httpBodyText(answer);
-  if (failed(response) || response[0] !== 200) return;
-  const url = asString(success(json(response[1]))?.[0]?.url);
+  if (isFailure(response) || response[0] !== 200) return;
+  const url = asString(readJson(response[1])?.[0]?.url);
   if (!url) return;
   const reply = getAnswer(room, url);
   if (typeof reply === "object" && "notice" in reply) ui.notice(reply.notice.text);
 }
-
 register({
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
   },
   hook(hook: Hook) {
     if (hook.hook !== "message_pre_send" || !currentHost.boolean("uwu_every")) return "unchanged";
@@ -294,7 +285,7 @@ register({
             message: "Give at least two options, separated by commas",
           },
         };
-      const pick = Math.trunc(withRandom(integer(choices.length)));
+      const pick = Math.trunc(withRandom(Math.trunc(choices.length)));
       nextText = `I choose: ${choices[pick]}`;
     } else if (name === "rolldice") {
       const sides = Math.trunc(clamp(Number(args.sides ?? 6), 2, 1_000_000));
@@ -323,7 +314,7 @@ register({
             message: "There are no answers in the settings",
           },
         };
-      const pick = Math.trunc(withRandom(integer(answers.length)));
+      const pick = Math.trunc(withRandom(Math.trunc(answers.length)));
       nextText = `🎱 ${question}\n${answers[pick]}`;
     } else if (name === "randomnumber") {
       const [a, b] = [Number(args.min ?? 0), Number(args.max ?? 100)] as const;
@@ -350,7 +341,7 @@ register({
         {
           length: times,
         },
-        () => asString(one),
+        () => one,
       ).join(" ");
       if ([...out].length > 1900) {
         out = [...out].slice(0, 1900).join("");

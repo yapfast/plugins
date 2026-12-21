@@ -3,27 +3,22 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   isMessage,
-  actions_reply_ping as actionsReplyPing,
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_str as asString,
-  discord_person_id as discordPersonId,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  is_some_and as matchesValue,
-  map as mapValue,
+  actionsReplyPing,
+  asArray,
+  asBoolean,
+  asString,
+  discordPersonId,
+  getField,
+  hasField,
 } from "../../kit/helpers";
 import { formSections } from "../../kit/form";
-import { notification, reply_ping as replyPing } from "../../kit/hooks";
+import { notification, replyPing } from "../../kit/hooks";
 import { Host } from "../../kit/host";
 import { Labels as PeopleLabels, Picker as PeoplePicker } from "../../kit/people";
 import { Labels as RolesLabels, Picker as RolesPicker } from "../../kit/roles";
 import { EXCEPT, Labels as ScopeLabels, ONLY, Picker as ScopePicker } from "../../kit/scope";
-import { discord_id, room_parts } from "../../kit/text";
+import { discordId, roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const PAGE = [["Replies", ["others", "bots", "skip_own", "notify"]]];
 
 /** Whether the reply should ping: `undefined` leaves the reply bar's choice. Never beats always (a person's own entry beats their roles), then the bot choice, then the choice for everyone else. */
@@ -36,7 +31,6 @@ export function decide(facts: Facts, rules: Rules) {
   if (facts.bot && rules.bots !== "Keep") return Choice.ping(rules.bots);
   return Choice.ping(rules.others);
 }
-
 export class Facts {
   own = false;
   bot = false;
@@ -45,40 +39,49 @@ export class Facts {
   never_role = false;
   always_role = false;
 }
-
 export class Rules {
   others = "Keep";
   bots = "Keep";
   skip_own = false;
 }
 const peopleLabels = (list: string, empty: string) =>
-  Object.assign(PeopleLabels.defaults(), {
+  Object.assign(new PeopleLabels(), {
     list,
     empty_only: empty,
   });
 const roleLabels = (list: string, empty: string) =>
-  Object.assign(RolesLabels.defaults(), {
+  Object.assign(new RolesLabels(), {
     list,
     empty_only: empty,
   });
 const currentHost = new Host();
-const never = PeoplePicker.named("never")
-  .withFixed(true)
-  .withLabels(peopleLabels("Never ping these people", "Nobody yet."));
-const always = PeoplePicker.named("always")
-  .withFixed(true)
-  .withLabels(peopleLabels("Always ping these people", "Nobody yet."));
-const quiet = PeoplePicker.named("quiet_from")
-  .withFixed(true)
-  .withLabels(peopleLabels("Don't notify me of their replies", "Nobody yet."));
-const neverRoles = RolesPicker.named("never_roles")
-  .withFixed(true)
-  .withLabels(roleLabels("Never ping people with these roles", "No role yet."));
-const alwaysRoles = RolesPicker.named("always_roles")
-  .withFixed(true)
-  .withLabels(roleLabels("Always ping people with these roles", "No role yet."));
-const places = ScopePicker.defaults().withLabels(
-  Object.assign(new ScopeLabels(), {
+const never = new PeoplePicker({
+  name: "never",
+  fixed: true,
+  labels: peopleLabels("Never ping these people", "Nobody yet."),
+});
+const always = new PeoplePicker({
+  name: "always",
+  fixed: true,
+  labels: peopleLabels("Always ping these people", "Nobody yet."),
+});
+const quiet = new PeoplePicker({
+  name: "quiet_from",
+  fixed: true,
+  labels: peopleLabels("Don't notify me of their replies", "Nobody yet."),
+});
+const neverRoles = new RolesPicker({
+  name: "never_roles",
+  fixed: true,
+  labels: roleLabels("Never ping people with these roles", "No role yet."),
+});
+const alwaysRoles = new RolesPicker({
+  name: "always_roles",
+  fixed: true,
+  labels: roleLabels("Always ping people with these roles", "No role yet."),
+});
+const places = new ScopePicker({
+  labels: Object.assign(new ScopeLabels(), {
     mode: "Where it works",
     except: EXCEPT,
     only: ONLY,
@@ -87,11 +90,10 @@ const places = ScopePicker.defaults().withLabels(
     empty_except: "None yet, so the lists work everywhere.",
     empty_only: "None yet, so the lists work nowhere.",
   }),
-);
+});
 
 /** The account's own person id, for replies to you. */
 let currentMe: string | undefined = undefined;
-
 function readRules() {
   return Object.assign(new Rules(), {
     others: Choice.of(currentHost.string("others")),
@@ -122,10 +124,8 @@ function repliedTo(room: string, message: string) {
 /** The role ids the person has in the server, when a role list needs them. */
 function rolesOf(room: string, person: string) {
   const wanted = neverRoles.roles.roles.length !== 0 || alwaysRoles.roles.roles.length !== 0;
-  const match = filterValue(room_parts(room), (item) => {
-    const server = item[0];
-    return wanted && server !== "@me";
-  });
+  const matchedValue = roomParts(room);
+  const match = matchedValue != null && wanted && matchedValue[0] !== "@me" ? matchedValue : undefined;
   if (match == null) return [];
   const server = match[0];
   const reply = currentHost.ask(
@@ -139,9 +139,9 @@ function rolesOf(room: string, person: string) {
   if (reply != null && hasField(reply, "ok")) {
     const member = reply.ok;
     return (
-      mapValue(asArray(getField(member, "roles")), (roles) =>
-        roles.map((role) => asString(role)).filter((value) => value != null),
-      ) ?? []
+      asArray(getField(member, "roles"))
+        ?.map((role) => asString(role))
+        .filter((value) => value != null) ?? []
     );
   } else {
     return [];
@@ -166,14 +166,15 @@ function quietReply(n: NotificationPending) {
     !places.scope.covers(n.room)
   )
     return false;
-  return matchesValue(withMe(), (me) => discordPersonId(n.reply_author) === me);
+  const matchedMe = withMe();
+  return matchedMe != null && discordPersonId(n.reply_author) === matchedMe;
 }
 
 /** What the lists say about replying to `author` in `room`: the ping to set, if any. */
 function decision(room: string, author: string, own: boolean, bot: boolean) {
-  const person = discord_id(author) ?? author;
+  const person = discordId(author) ?? author;
   const roles = rolesOf(room, person);
-  const server = room_parts(room)?.[0] ?? "";
+  const server = roomParts(room)?.[0] ?? "";
   const facts = Object.assign(new Facts(), {
     own,
     bot,
@@ -198,18 +199,15 @@ function replyStart(event: Event) {
   const message = entry[1];
   const author = entry[2];
   if (!places.scope.covers(room)) return;
-  const bot =
-    readRules().bots !== "Keep" && matchesValue(repliedTo(room, message), (original) => original.author.bot);
-  const decisionValue = decision(room, author, asBoolean(getField(start, "own")) ?? false, bot);
-  if (decisionValue == null) return;
-  const ping = decisionValue;
+  const bot = readRules().bots !== "Keep" && (repliedTo(room, message)?.author.bot ?? false);
+  const ping = decision(room, author, asBoolean(getField(start, "own")) ?? false, bot);
+  if (ping == null) return;
   if (asBoolean(getField(start, "ping")) === ping || !(actionsReplyPing(room, ping) ?? false)) return;
   if (currentHost.boolean("notify")) {
     const name = (asString(getField(start, "author_name")) || undefined) ?? "them";
-    ui.toast_icon(ping ? `Pinging ${name}` : `Not pinging ${name}`, "at");
+    ui.toastIcon(ping ? `Pinging ${name}` : `Not pinging ${name}`, "at");
   }
 }
-
 function page() {
   const rows = [
     ui.row([
@@ -229,9 +227,8 @@ function page() {
   );
   rows.push(ui.row([ui.caption("Where")]));
   rows.push(...places.rows("The lists work everywhere except what you list, or only in what you list."));
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function refreshPage() {
   never.refresh(currentHost);
   always.refresh(currentHost);
@@ -241,10 +238,9 @@ function refreshPage() {
   places.refresh(currentHost);
   page();
 }
-
 function activate(): undefined {
   currentHost.load(manifest);
-  currentHost.read_all();
+  currentHost.readAll();
   never.load(currentHost);
   always.load(currentHost);
   quiet.load(currentHost);
@@ -253,7 +249,6 @@ function activate(): undefined {
   places.load(currentHost);
   refreshPage();
 }
-
 function handleResults(ctx: Batch) {
   const answers = currentHost.absorb(ctx);
   let redraw = answers.touched();
@@ -269,7 +264,6 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind !== "widget") return;
   const slot = input.slot;
@@ -300,44 +294,41 @@ function handleInput(input: Input): undefined {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "reply_start") {
     replyStart(event);
   }
 }
-
 function handleHook(hook: Hook) {
   const n = hook.hook === "notification_pre_show" ? hook.subject.notification : undefined;
   if (n != null) {
     return quietReply(n) ? notification(n).keepBack() : "unchanged";
   }
-  const nextMatch = filterValue(
-    "draft" in hook.subject ? hook.subject.draft : undefined,
-    (draft) => hook.hook === "message_pre_send" && draft.reply_to != null,
-  );
+  const matchedDraft = "draft" in hook.subject ? hook.subject.draft : undefined;
+  const nextMatch =
+    matchedDraft != null && hook.hook === "message_pre_send" && matchedDraft.reply_to != null
+      ? matchedDraft
+      : undefined;
   if (nextMatch == null) return "unchanged";
   const draft = nextMatch;
   if (!places.scope.covers(draft.room)) return "unchanged";
-  const match = andThen(draft.reply_to, (id) => repliedTo(draft.room, id));
+  const match = draft.reply_to == null ? undefined : repliedTo(draft.room, draft.reply_to);
   if (match == null) return "unchanged";
   const message = match;
-  const decisionValue = decision(
+  const ping = decision(
     draft.room,
     message.author.id,
     message.author.own ?? false,
     message.author.bot ?? false,
   );
-  if (decisionValue == null) return "unchanged";
-  const ping = decisionValue;
+  if (ping == null) return "unchanged";
   const outcome = replyPing(draft, ping);
   if (currentHost.boolean("notify") && outcome !== "unchanged") {
     const name = message.author.display_name ?? message.author.name;
-    ui.toast_icon(ping ? `Pinging ${name}` : `Not pinging ${name}`, "at");
+    ui.toastIcon(ping ? `Pinging ${name}` : `Not pinging ${name}`, "at");
   }
   return outcome;
 }
-
 export class Choice {
   static of(setting: string) {
     if (setting === "never") return "Never";
@@ -350,7 +341,6 @@ export class Choice {
     if (kind === "Always") return true;
   }
 }
-
 register({
   activate,
   input: handleInput,

@@ -1,3 +1,4 @@
+import { isFailure as isReadError } from "../../kit/helpers";
 import {
   register,
   type AttachmentPending,
@@ -9,23 +10,15 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  format,
-  map_err as mapErr,
-  uploads_read as uploadsRead,
-  to_string as toString,
-  requireValue,
-  uploads_write as uploadsWrite,
-  equal,
-  error as failure,
-  propagate,
-  timers_after as scheduleAfter,
-  uploads_finish as uploadsFinish,
-  failed,
+  uploadsRead,
+  uploadsWrite,
+  failure,
+  after as scheduleAfter,
+  uploadsFinish,
+  isFailure,
   clone,
-  contains,
-  filter as filterValue,
-  as_str as asString,
-  strip_prefix as stripPrefix,
+  asString,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Found, guess as filterGuess } from "./filter";
 import { formSections } from "../../kit/form";
@@ -33,7 +26,6 @@ import { Host, getStored, putStored } from "../../kit/host";
 import { Job } from "./job";
 import { Picker, EXCEPT, ONLY } from "../../kit/scope";
 import * as uiLib from "../../kit/ui";
-
 export const PIECES = 1;
 export const BEFORE = [["Hidden data", ["enabled", "mode", "ask_dismiss"]]];
 export const MIDDLE = [
@@ -43,43 +35,33 @@ export const MIDDLE = [
 export const AFTER = [
   ["The button, the menu and the toast", ["show_button", "composer_menu", "toast", "toast_clean"]],
 ];
-
 export function modeOf(text: string) {
   if (text === "location") return "Location";
   return "All";
 }
-
 export function modeWords(mode: string) {
   if (mode === "ask") return "You are asked about each picture";
   if (mode === "location") return "Only where a picture was taken is removed";
   return "All hidden data is removed";
 }
-
 export function bytesWords(bytes: number) {
-  if (bytes >= 1 << 20) return `${format(bytes / (1 << 20), ".1")} MB`;
-  if (bytes >= 1 << 10) return `${format(bytes / 1024.0, ".1")} KB`;
+  if (bytes >= 1 << 20) return `${Number(bytes / (1 << 20)).toFixed(1)} MB`;
+  if (bytes >= 1 << 10) return `${Number(bytes / 1024.0).toFixed(1)} KB`;
   return `${bytes} bytes`;
 }
-
 export class Held {
   constructor(private upload: number) {}
   read(offset: number, length: number) {
     return uploadsRead(this.upload, offset, length);
   }
   write(offset: number, bytes: number[]) {
-    try {
-      const written = requireValue(
-        mapErr(uploadsWrite(this.upload, offset, bytes), (error: unknown) => toString(error)),
-      );
-      if (!equal(written, offset + bytes.length))
-        return failure(`the host kept ${written} bytes of the copy, not ${offset + bytes.length}`);
-      return;
-    } catch (error) {
-      return propagate(error);
-    }
+    const written = uploadsWrite(this.upload, offset, bytes);
+    if (written == null || isReadError(written)) return written;
+    if (!(written === offset + bytes.length))
+      return failure(`the host kept ${written} bytes of the copy, not ${offset + bytes.length}`);
+    return;
   }
 }
-
 export class Item {
   name = "";
   stage = "Look";
@@ -88,14 +70,13 @@ export class Item {
   /** The mode the clean pass uses. */
   mode = "All";
 }
-
 export class Question {
   upload = 0;
   name = "";
   found = new Found();
 }
 const host = new Host();
-let picker = Picker.defaults();
+let picker = new Picker();
 let currentRoom = "";
 const work: Item[] = [];
 const questions: Question[] = [];
@@ -105,7 +86,6 @@ let asking: number | undefined;
 
 /** Lines for toasts, said once the hook is over. */
 let currentSaid: [string, string][] = [];
-
 function options(mode: string) {
   return {
     mode,
@@ -114,20 +94,16 @@ function options(mode: string) {
     trailing: host.boolean("trailing"),
   };
 }
-
 function kinds() {
   return [host.boolean("do_jpeg"), host.boolean("do_png"), host.boolean("do_webp"), host.boolean("do_gif")];
 }
-
 function here(room: string) {
   return host.boolean("enabled") && picker.scope.covers(room);
 }
-
 function say(words: string, icon: string) {
   currentSaid.push([words, icon]);
   scheduleAfter(10, "said");
 }
-
 function wake() {
   scheduleAfter(2, "work");
 }
@@ -190,21 +166,20 @@ function unreadable(upload: number, name: string, why: string) {
     uploadsFinish(upload, "Original", undefined, undefined);
   }
 }
-
 function workStep() {
   const frontMut = work[0];
   if (frontMut == null) return;
   const upload = frontMut.job.upload;
   const result = frontMut.job.step(new Held(upload), PIECES);
-  if (!failed(result) && result === "More") {
+  if (!isFailure(result) && result === "More") {
     wake();
-  } else if (!failed(result) && typeof result !== "string" && result?.variant === "Done") {
+  } else if (!isFailure(result) && typeof result !== "string" && result?.variant === "Done") {
     const outcome = result.data;
     const nextItem = work.shift();
     if (nextItem != null) {
       done(upload, nextItem, outcome);
     }
-  } else if (failed(result)) {
+  } else if (isFailure(result)) {
     const why = result.failure;
     const nextItem = work.shift();
     if (nextItem != null) {
@@ -215,7 +190,6 @@ function workStep() {
     wake();
   }
 }
-
 function done(upload: number, item: Item, outcome: any) {
   const { name, stage, mode } = item;
   if (stage === "Look" && outcome?.variant === "Cleaned") {
@@ -250,7 +224,6 @@ function done(upload: number, item: Item, outcome: any) {
     unreadable(upload, name, "it isn't a JPEG, PNG, WebP or GIF");
   }
 }
-
 function count(bytes: number) {
   const stats = getStored(host, "stats") ?? new Stats();
   stats.pictures += 1;
@@ -263,7 +236,7 @@ function ask() {
   if (asking != null) return;
   const front = questions[0];
   if (front == null) {
-    uiLib.clear_slot("dialog");
+    uiLib.clearSlot("dialog");
     return;
   }
   const question = front;
@@ -281,8 +254,8 @@ function ask() {
   if (found.location && hasOtherMetadata(found)) {
     buttons.push(uiLib.secondary("ask.location", "Remove only the location"));
   }
-  buttons.push(uiLib.button_kind("ask.all", "Remove all", "primary"));
-  rows.push(uiLib.end_buttons(buttons));
+  buttons.push(uiLib.buttonKind("ask.all", "Remove all", "primary"));
+  rows.push(uiLib.endButtons(buttons));
   uiLib.dialog(uiLib.tree(rows));
 }
 
@@ -314,16 +287,14 @@ function getAnswer(choice: string) {
   }
   ask();
 }
-
 function dismissed() {
   if (asking == null) return;
   const choice = host.string("ask_dismiss");
   getAnswer(choice.length === 0 ? "all" : choice);
 }
-
 function draw() {
   if (!host.boolean("show_button") || currentRoom.length === 0) {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
     return;
   }
   const on = here(currentRoom);
@@ -342,14 +313,13 @@ function draw() {
       words = "Pictures lose their hidden data before they go up";
     }
   }
-  const button = uiLib.icon_button("toggle", "shield", words);
+  const button = uiLib.iconButton("toggle", "shield", words);
   if (!on) {
     button.tone = "danger";
     button.selected = true;
   }
-  uiLib.set_slot("composer", uiLib.tree([uiLib.row([button])]));
+  uiLib.setSlot("composer", uiLib.tree([uiLib.row([button])]));
 }
-
 function labels() {
   return {
     mode: "Remove hidden data",
@@ -361,12 +331,10 @@ function labels() {
     empty_only: "None yet, so no picture is cleaned until you add one.",
   };
 }
-
 function save() {
   const scope = clone(picker.scope);
-  putStored(host, picker.withName(), scope);
+  putStored(host, picker.name, scope);
 }
-
 function page() {
   const rows = [
     uiLib.row([
@@ -383,7 +351,7 @@ function page() {
   );
   rows.push(
     uiLib.row([
-      uiLib.setting_with("Start over", "Takes every server, channel and DM off the list.", [
+      uiLib.settingWith("Start over", "Takes every server, channel and DM off the list.", [
         uiLib.secondary("reset", "Clear the list"),
       ]),
     ]),
@@ -401,28 +369,25 @@ function page() {
   const stats = getStored(host, "stats") ?? new Stats();
   rows.push(
     uiLib.row([
-      uiLib.setting_with(
+      uiLib.settingWith(
         `${stats.pictures} pictures cleaned, ${bytesWords(stats.bytes)} removed`,
         "Since the plugin was installed, or the count last started over.",
         [uiLib.secondary("reset_stats", "Start over")],
       ),
     ]),
   );
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function refreshPage() {
   picker.refresh(host);
   page();
 }
-
 function flip() {
   const on = !host.boolean("enabled");
   host.set("enabled", on);
   if (on) return "Pictures lose their hidden data before they go up";
   return "Pictures go up as they are";
 }
-
 function nextMode() {
   let next;
   const mode = host.string("mode");
@@ -436,12 +401,10 @@ function nextMode() {
   host.set("mode", next);
   return modeWords(next);
 }
-
 function refreshAll() {
   page();
   draw();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
@@ -456,47 +419,42 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     currentRoom = event.room ?? "";
     draw();
   }
 }
-
 function handleHook(hook: Hook) {
   const file = hook.hook === "attachment_pre_upload" ? hook.subject.attachment : undefined;
   if (file == null) return "unchanged";
   return take(file);
 }
-
 function handleTimer(tag: string) {
   if (tag === "work") {
     workStep();
   } else if (tag === "said") {
     if (host.boolean("toast") || currentSaid.length !== 0) {
       for (const [words, icon] of currentSaid.splice(0)) {
-        if (host.boolean("toast") || contains(words, "still has") || contains(words, "wasn't sent")) {
-          uiLib.toast_icon(words, icon);
+        if (host.boolean("toast") || words.includes("still has") || words.includes("wasn't sent")) {
+          uiLib.toastIcon(words, icon);
         }
       }
     }
   }
 }
-
 function handleCommand(command: Command) {
   const said = [];
-  const nextValue = command.options.value;
-  if (nextValue != null) {
-    host.set("enabled", nextValue);
+  const value = command.options.value;
+  if (value != null) {
+    host.set("enabled", value);
     said.push(
-      nextValue ? "Removing hidden data from pictures is on" : "Removing hidden data from pictures is off",
+      value ? "Removing hidden data from pictures is on" : "Removing hidden data from pictures is off",
     );
   }
-  const mode = filterValue(
-    asString(command.options.mode),
-    (mode) => !!["all", "ask", "location"].includes(mode),
-  );
+  const matchedMode = asString(command.options.mode);
+  const mode =
+    matchedMode != null && !!["all", "ask", "location"].includes(matchedMode) ? matchedMode : undefined;
   if (mode != null) {
     host.set("mode", mode);
     said.push(modeWords(mode));
@@ -511,21 +469,20 @@ function handleCommand(command: Command) {
     },
   };
 }
-
 export class Stats {
   pictures = 0;
   bytes = 0;
 }
-
 function hasOtherMetadata(found: Found) {
   return Object.entries(found).some(([field, present]) => field !== "location" && present);
 }
-
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
-    picker = Picker.defaults().withLabels(labels());
+    host.readAll();
+    picker = new Picker({
+      labels: labels(),
+    });
     picker.load(host);
     refreshPage();
     draw();

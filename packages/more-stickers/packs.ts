@@ -1,45 +1,33 @@
+import { leadingItems, firstMatch } from "../../kit/collections";
+import { encodeUtf8 } from "@yapfast/sdk";
 import type { Json } from "@yapfast/sdk";
 import {
-  all as dataAll,
-  and_then as andThen,
-  as_array as asArray,
-  as_object as asObject,
-  as_str as asString,
-  bytes,
-  chars,
-  error as failure,
-  failed,
-  filter as filterValue,
+  asArray,
+  asObject,
+  asString,
+  failure,
+  isFailure,
   find as findItem,
-  find_map as findMap,
-  get as getField,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_ascii_hexdigit as isAsciiHexdigit,
-  is_none_or as missingOrMatches,
-  joinText,
-  json,
-  json_to_string as jsonToString,
-  map as mapOptional,
-  object,
-  replace as replaceText,
-  rfind,
-  split as splitText,
-  take_while as takeWhile,
-  to_string as stringify,
-  trim_end_matches as trimEndMatches,
-  trim_start_matches as trimStartMatches,
-  values,
+  getField,
+  isAsciiAlphanumeric,
+  isHexDigit as isAsciiHexdigit,
+  parseJson as json,
+  isObject as object,
+  findLastIndex,
+  trimEndMatches,
+  trimStartMatches,
 } from "../../kit/helpers";
-
 export const CDN = "https://stickershop.line-scdn.net";
 
 /** A LINE store link's pack: `store.line.me/stickershop/product/<id>/…` or `…/emojishop/product/<id>/…`, or a bare id (digits for stickers, 24 hex characters for emoji). */
-export type LinePack = { variant: "Stickers" | "Emoji"; data: string };
-
+export type LinePack = {
+  variant: "Stickers" | "Emoji";
+  data: string;
+};
 export function linePack(text: string): LinePack | undefined {
   const nextText = text.trim();
   const okId = (id: string) =>
-    id.length !== 0 && id.length <= 40 && dataAll(bytes(id), (b) => isAsciiAlphanumeric(b));
+    id.length !== 0 && id.length <= 40 && encodeUtf8(id).every((b) => isAsciiAlphanumeric(b));
   for (const [shop, emoji] of [
     ["/stickershop/product/", false],
     ["/emojishop/product/", true],
@@ -50,7 +38,7 @@ export function linePack(text: string): LinePack | undefined {
         trimStartMatches(trimStartMatches(nextText.slice(0, at), "https://"), "http://"),
         "/",
       ).endsWith("line.me");
-      const id = splitText(nextText.slice(at + shop.length), ["/", "?", "#"]).next() ?? "";
+      const id = nextText.slice(at + shop.length).split(/[/?#]/)[0] ?? "";
       if (hostOk && okId(id))
         return emoji
           ? {
@@ -69,7 +57,7 @@ export function linePack(text: string): LinePack | undefined {
       variant: "Stickers",
       data: nextText,
     };
-  if (nextText.length === 24 && dataAll(bytes(nextText), (b) => isAsciiHexdigit(b)))
+  if (nextText.length === 24 && encodeUtf8(nextText).every((b) => isAsciiHexdigit(b)))
     return {
       variant: "Emoji",
       data: nextText.toLowerCase(),
@@ -79,22 +67,15 @@ export function linePack(text: string): LinePack | undefined {
 /** The pack a LINE store page's HTML is about, for MoreStickers' "Add from HTML" (a page pasted when the link itself won't load): the first sticker or emoji shop product the page links to. */
 export function linePackInHtml(html: string) {
   if (!html.includes("line.me")) return;
-  let best = undefined;
+  let best: [number, LinePack] | undefined;
   for (const [shop, emoji] of [
     ["/stickershop/product/", false],
     ["/emojishop/product/", true],
   ] as const) {
     const at = findItem(html, shop);
     if (at != null) {
-      const id = joinText(takeWhile(chars(html.slice(at + shop.length)), isAsciiAlphanumeric));
-      if (
-        id.length !== 0 &&
-        id.length <= 40 &&
-        missingOrMatches(best, (nextItem) => {
-          const first = nextItem[0];
-          return at < first;
-        })
-      ) {
+      const id = leadingItems(Array.from(html.slice(at + shop.length)), isAsciiAlphanumeric).join("");
+      if (id.length !== 0 && id.length <= 40 && (best == null || at < best[0])) {
         best = [
           at,
           emoji
@@ -142,7 +123,6 @@ export function storeUrl(line: LinePack, language: string) {
     return `https://store.line.me/emojishop/product/${id}/${lang}`;
   }
 }
-
 export function localized(names: Json, language: string) {
   let keys;
   if (language === "zh_TW") {
@@ -160,7 +140,8 @@ export function localized(names: Json, language: string) {
       return name;
     }
   }
-  return andThen(asObject(names), (all) => findMap(values(all), asString)) ?? "";
+  const matchedAll = asObject(names);
+  return (matchedAll == null ? undefined : firstMatch(Object.values(matchedAll), asString)) ?? "";
 }
 
 /** A sticker pack from LINE's `productInfo.meta`. */
@@ -176,7 +157,7 @@ export function stickerPack(id: string, meta: Json, language: string) {
       let sid;
       const n = sticker?.id;
       if (typeof n === "number") {
-        sid = stringify(n);
+        sid = String(n);
       } else if (typeof n === "string") {
         sid = n;
       } else {
@@ -220,7 +201,7 @@ export function emojiPack(id: string, meta: Json, title: string) {
     .map((order) =>
       Object.assign(new Sticker(), {
         id: `${id}:${order}`,
-        title: asString(getField(meta, "altTexts")[order]) ?? order,
+        title: asString(getField(meta, "altTexts")?.[order]) ?? order,
         image: `${CDN}/sticonshop/v1/sticon/${id}/iPhone/${order}.png`,
         anim: "",
         pack,
@@ -234,29 +215,23 @@ export function emojiPack(id: string, meta: Json, title: string) {
     stickers,
   });
 }
-
 export function unescape(text: string) {
-  return replaceText(
-    replaceText(
-      replaceText(
-        replaceText(replaceText(replaceText(text, "&quot;", '"'), "&#39;", "'"), "&#x27;", "'"),
-        "&lt;",
-        "<",
-      ),
-      "&gt;",
-      ">",
-    ),
-    "&amp;",
-    "&",
-  );
+  return text
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
 }
 
 /** A pack's name from its store page's `og:title`, without " – LINE …". */
 export function pageTitle(html: string) {
   const at = findItem(html, 'property="og:title"');
   if (at == null) return "";
-  const tagStart = rfind(html.slice(0, at), "<") ?? 0;
-  const tagEnd = mapOptional(findItem(html.slice(at), ">"), (end) => at + end) ?? html.length;
+  const tagStart = findLastIndex(html.slice(0, at), "<") ?? 0;
+  const matchedEnd = findItem(html.slice(at), ">");
+  const tagEnd = (matchedEnd == null ? undefined : at + matchedEnd) ?? html.length;
   const tag = html.slice(tagStart, tagEnd);
   const contentStart = findItem(tag, 'content="');
   if (contentStart == null) return "";
@@ -270,17 +245,16 @@ export function pageTitle(html: string) {
 
 /** The smaller picture LINE keeps beside the larger. */
 export function small(url: string) {
-  return replaceText(url, "@2x.", ".");
+  return url.replaceAll("@2x.", ".");
 }
 
 /** Whether a picture can be shown and fetched: on a host the manifest lists. */
 export function reachable(url: string) {
   return url.startsWith("https://stickershop.line-scdn.net/") || url.startsWith("https://store.line.me/");
 }
-
 export function import_(text: string) {
   const list = json(text);
-  if (failed(list)) return failure(`it isn't JSON: ${list.failure}`);
+  if (isFailure(list)) return failure(`it isn't JSON: ${list.failure}`);
   let nextList;
   if (Array.isArray(list)) {
     nextList = list;
@@ -294,7 +268,8 @@ export function import_(text: string) {
     const id = asString(item?.id) ?? "";
     const stickers = (asArray(item?.stickers) ?? [])
       .map((sticker) => {
-        const image = filterValue(asString(sticker?.image), (image) => image.startsWith("https://"));
+        const matchedImage = asString(sticker?.image);
+        const image = matchedImage != null && matchedImage.startsWith("https://") ? matchedImage : undefined;
         if (image == null) return;
         const moving = sticker?.isAnimated === true;
         return Object.assign(new Sticker(), {
@@ -315,9 +290,10 @@ export function import_(text: string) {
       author = asString(other?.name) ?? "";
     }
     const logo = asString(item?.logo?.image) ?? asString(item?.logo) ?? stickers[0].image;
+    const title = asString(item?.title);
     packs.push(
       Object.assign(new Pack(), {
-        title: filterValue(asString(item?.title), (t) => t !== "null") ?? id,
+        title: (title != null && title !== "null" ? title : undefined) ?? id,
         id,
         author,
         logo,
@@ -328,7 +304,6 @@ export function import_(text: string) {
   if (!packs?.length) return failure("it holds no sticker pack with pictures");
   return packs;
 }
-
 export function export_(packs: Pack[]) {
   const asSticker = (sticker: Sticker) => {
     const moving = sticker.anim.length !== 0;
@@ -354,9 +329,8 @@ export function export_(packs: Pack[]) {
     },
     stickers: pack.stickers.map(asSticker),
   }));
-  return jsonToString(list) ?? "";
+  return JSON.stringify(list) ?? "";
 }
-
 export class Sticker {
   toJSON() {
     const result: Partial<this> = {
@@ -375,7 +349,6 @@ export class Sticker {
   anim = "";
   pack = "";
 }
-
 export class Pack {
   id = "";
   title = "";

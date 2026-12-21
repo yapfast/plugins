@@ -5,7 +5,6 @@ import {
   includes,
   isEmpty,
   must,
-  noneOr,
   ok,
   size,
   stringify,
@@ -77,10 +76,7 @@ test("a_timeout_shows_a_clock_to_everyone", async () => {
   assert.deepEqual(badge?.author?.[0]?.icon, "clock");
   assert.deepEqual(badge?.author?.[0]?.tone, "warning");
   assert.deepEqual(badge?.author?.[0]?.tooltip, "Timed out until 02:00");
-  assert(
-    noneOr(badge?.author?.[0]?.text, (t) => noneOr(asString(t), isEmpty)),
-    `the clock alone`,
-  );
+  assert(!asString(badge?.author?.[0]?.text), `the clock alone`);
   assert((await fake.decorate("discord:1:2", "d:2", BOB, "hi", false)) == null, `not timed out`);
   await fake.change({ timeout_words: "words" });
   badge = await fake.decorate("discord:1:2", "d:3", ADA, "hi", false);

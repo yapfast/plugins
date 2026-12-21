@@ -1,23 +1,17 @@
 import { post, register, type Batch, type Command, type Event, type Hook } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
-  entry,
-  error as failure,
-  failed,
+  asString,
+  failure,
+  isFailure,
   find as findItem,
-  get as getField,
-  insert,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  items,
-  ok as success,
-  remove,
-  replace as replaceText,
-  split_once as splitOnce,
+  getField,
+  isAsciiAlphanumeric,
+  splitOnce,
+  removeField,
+  setField,
 } from "../../kit/helpers";
 import { Host, getStored, putStored, settingField, settingFlag, settingRows } from "../../kit/host";
-
 export function parseArguments(text: string) {
   const entries: [string, string][] = [];
   for (const pair of text.split(";")) {
@@ -27,7 +21,6 @@ export function parseArguments(text: string) {
   }
   return entries;
 }
-
 export function fill(text: string, given: [string, string][]) {
   let out = "";
   let rest = text;
@@ -50,7 +43,7 @@ export function fill(text: string, given: [string, string][]) {
     rest = rest.slice(open + close + 2);
   }
   out += rest;
-  return replaceText(out, "\\n", "\n");
+  return out.replaceAll("\\n", "\n");
 }
 
 /** `;;name` replaced by each tag's text, for the inline prefix. */
@@ -66,8 +59,9 @@ export function expand(body: string, prefix: string, tags: Record<string, Tag>) 
     const length =
       findItem(after, (c) => !(isAsciiAlphanumeric(c) || c === "-" || c === "_")) ?? after.length;
     const name = after.slice(0, length).toLowerCase();
-    const match = andThen(getField(tags, name), (tag) => success(fill(tag.text, [])));
-    if (match != null) {
+    const matchedTag = getField(tags, name);
+    const match = matchedTag == null ? undefined : fill(matchedTag.text, []);
+    if (typeof match === "string") {
       out += match;
     } else {
       out += prefix;
@@ -78,11 +72,8 @@ export function expand(body: string, prefix: string, tags: Record<string, Tag>) 
   out += rest;
   return out;
 }
-
 const host = new Host();
-
 let currentRoom = "";
-
 function openRoom() {
   return currentRoom;
 }
@@ -98,34 +89,30 @@ function allTags() {
       };
     }
   }
-  const made = getStored(host, "made") ?? Object.create(null);
-  for (const item of items(made)) {
+  const made: Record<string, [string, boolean]> = getStored(host, "made") ?? Object.create(null);
+  for (const item of Object.entries(made)) {
     const name = item[0];
     const text = item[1][0];
     const isPrivate = item[1][1];
-    entry(all, name).orInsert({
+    all[name] ??= {
       text,
       private: isPrivate,
-    });
+    };
   }
   return all;
 }
-
 function handleResults(batch: Batch) {
   host.absorb(batch);
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
   }
 }
-
 export type Tag = {
   text: string;
   private: boolean;
 };
-
 register({
   activate() {
     host.load(manifest);
@@ -149,7 +136,7 @@ register({
     const name = (asString(command.options.name) ?? "").trim().toLowerCase();
     const selectedName = command.name;
     if (selectedName === "tag") {
-      const tag = remove(allTags(), name);
+      const tag = removeField(allTags(), name);
       if (tag == null)
         return {
           failed: {
@@ -157,7 +144,7 @@ register({
           },
         };
       const expanded = fill(tag.text, parseArguments(String(command.options.args ?? "")));
-      if (failed(expanded)) {
+      if (isFailure(expanded)) {
         const why = expanded.failure;
         return {
           failed: {
@@ -192,8 +179,8 @@ register({
         };
       const text = command.options.text;
       if (typeof text !== "string") return "none" as const;
-      const made = getStored(host, "made") ?? Object.create(null);
-      insert(made, name, [text, false]);
+      const made: Record<string, [string, boolean]> = getStored(host, "made") ?? Object.create(null);
+      setField(made, name, [text, false]);
       putStored(host, "made", made);
       return {
         notice: {
@@ -201,8 +188,8 @@ register({
         },
       };
     } else if (selectedName === "tag-delete") {
-      const made = getStored(host, "made") ?? Object.create(null);
-      if (remove(made, name) == null)
+      const made: Record<string, [string, boolean]> = getStored(host, "made") ?? Object.create(null);
+      if (removeField(made, name) == null)
         return {
           failed: {
             message: `No tag \`${name}\` made with /tag-add; tags in settings are removed there.`,

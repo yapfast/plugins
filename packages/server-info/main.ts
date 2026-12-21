@@ -1,42 +1,28 @@
+import { civilFromDays } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Cell, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  div_euclid as floorDiv,
-  rem_euclid as modulo,
-  to_string as toString,
-  is_some_and as matchesValue,
-  split as splitText,
-  has as hasField,
-  as_i64 as asInteger,
-  get as getField,
-  as_str as asString,
-  eq_ignore_ascii_case as equalIgnoreCase,
-  and_then as andThen,
-  remove,
-  contains_key as hasKey,
-  insert,
-  requireValue,
-  propagate,
-  strip_prefix as stripPrefix,
+  modulo,
+  hasField,
+  asInteger,
+  getField,
+  asString,
+  stripPrefix,
   clone,
-  reason as answerReason,
+  answerReason,
   equal,
   contains,
-  timers_after as after,
-  joinText,
-  chars,
-  collect,
-  keys,
-  map as mapValue,
+  after,
+  addUnique,
+  setField,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, appNowMs } from "../../kit/host";
-import { clear, PlaceMark, clear_list as clearList } from "../../kit/rail";
-import { about_answer as aboutAnswer } from "../../kit/server";
-import { discord_id as discordId } from "../../kit/text";
+import { clear, PlaceMark, clearList } from "../../kit/rail";
+import { aboutAnswer } from "../../kit/server";
+import { discordId } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const PER_TICK = 5;
 export const SECTIONS = [
   ["The dialog", ["show_icon", "show_banner"]],
@@ -60,12 +46,11 @@ export const SECTIONS = [
     ],
   ],
 ];
-
 export function discordDate(ms: number, now: number, offsetMinutes: number, us: boolean, time: boolean) {
   const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const local = (at: number) => Math.trunc(Math.trunc(at) / 1000) + offsetMinutes * 60;
   const [then, today] = [local(ms), local(now)] as const;
-  const [thenDay, todayDay] = [floorDiv(then, 86_400), floorDiv(today, 86_400)] as const;
+  const [thenDay, todayDay] = [Math.floor(then / 86_400), Math.floor(today / 86_400)] as const;
   const ofDay = modulo(then, 86_400);
   const [hours, m] = [Math.trunc(ofDay / 3600), Math.trunc((ofDay % 3600) / 60)];
   const clock = us
@@ -85,18 +70,8 @@ export function discordDate(ms: number, now: number, offsetMinutes: number, us: 
 export function date(ms: number, offsetMinutes: number, format: string, time: boolean) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const seconds = Math.trunc(Math.trunc(ms) / 1000) + offsetMinutes * 60;
-  const days = floorDiv(seconds, 86_400);
-  const z = days + 719_468;
-  const era = floorDiv(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const days = Math.floor(seconds / 86_400);
+  const [year, month, day] = civilFromDays(days);
   const name = MONTHS[Math.trunc(month - 1)];
   let dayPart;
   if (format === "mdy") {
@@ -120,7 +95,7 @@ export function date(ms: number, offsetMinutes: number, format: string, time: bo
 
 /** `1,234,567`. */
 export function grouped(n: number) {
-  const digits = toString(n);
+  const digits = String(n);
   let out = "";
   for (const [i, c] of Array.from(digits).entries()) {
     if (i > 0 && (digits.length - i) % 3 === 0) {
@@ -130,7 +105,6 @@ export function grouped(n: number) {
   }
   return out;
 }
-
 export function plural(n: number, one: string, many: string) {
   return `${grouped(n)} ${n === 1 ? one : many}`;
 }
@@ -162,7 +136,7 @@ export function features(about: any, nowMs: number) {
   }
   if (about.invites_disabled) {
     out.push(["Invites off", "danger"]);
-  } else if (matchesValue(about.invites_paused_until, (until) => until > nowMs)) {
+  } else if (about.invites_paused_until != null && about.invites_paused_until > nowMs) {
     out.push(["Invites paused", "warning"]);
   }
   return out;
@@ -177,7 +151,6 @@ export function iconSrc(address: string) {
 export function bannerSrc(address: string) {
   return cdn(address, 1024);
 }
-
 export function cdn(address: string, size: number) {
   const lower = address.toLowerCase();
   if (
@@ -185,10 +158,9 @@ export function cdn(address: string, size: number) {
     address.length > 2000
   )
     return;
-  const bare = splitText(address, ["?", "#"]).next() ?? address;
+  const bare = address.split(/[?#]/)[0] ?? address;
   return `${bare}?size=${size}`;
 }
-
 export function drawPage() {
   showForm(
     "Server Info opens from a server's menu. Yapfast's own server card already shows the member and channel counts.",
@@ -222,7 +194,6 @@ const queue: string[] = [];
 
 /** Servers whose details were asked for the rail already. */
 const fetched: string[] = [];
-
 function start() {
   if (started) return;
   started = true;
@@ -231,28 +202,26 @@ function start() {
   if (reply != null && hasField(reply, "ok")) {
     const locale = reply.ok;
     currentOffsetMinutes = asInteger(getField(locale, "utc_offset_minutes")) ?? 0;
-    currentUs = matchesValue(asString(getField(locale, "locale")), (l) => equalIgnoreCase(l, "en-us"));
+    const rawLocale = asString(getField(locale, "locale"));
+    currentUs = rawLocale != null && rawLocale.toLowerCase() === "en-us".toLowerCase();
   }
   if (host.boolean("rail_tooltip")) {
     readServers();
   }
 }
-
 function when(ms: number) {
   const format = host.string("date_format");
   if (format === "discord")
     return discordDate(ms, appNowMs(), currentOffsetMinutes, currentUs, host.boolean("show_time"));
   return date(ms, currentOffsetMinutes, format, host.boolean("show_time"));
 }
-
 function nameOf(id: string) {
   return servers.find((s) => s[0] === id)?.[1] ?? `Server ${id}`;
 }
-
 function iconOf(id: string) {
-  return andThen(servers.find((s) => s[0] === id)?.[2], iconSrc) ?? "";
+  const matchedValue2 = servers.find((s) => s[0] === id)?.[2];
+  return (matchedValue2 == null ? undefined : iconSrc(matchedValue2)) ?? "";
 }
-
 function readServers() {
   if (askedServers) return;
   askedServers = true;
@@ -261,7 +230,6 @@ function readServers() {
     handleReply("servers", answer);
   }
 }
-
 function readAbout(id: string) {
   const tag = `about:${id}`;
   const answer = host.ask(
@@ -275,11 +243,10 @@ function readAbout(id: string) {
     handleReply(tag, answer);
   }
 }
-
 function open(target: string) {
   const id = discordId(target) ?? target;
   currentShown = id;
-  remove(problems, id);
+  delete problems[id];
   draw();
   readServers();
   readAbout(id);
@@ -290,10 +257,9 @@ function open(target: string) {
 function wantsOwner() {
   return host.boolean("owner") || (host.boolean("rail_tooltip") && host.boolean("tip_owner"));
 }
-
 function askOwner(owner: string) {
   if (!wantsOwner()) return;
-  if (hasKey(owners, owner) || !insert(ownerAsked, owner)) return;
+  if (Object.hasOwn(owners, owner) || !addUnique(ownerAsked, owner)) return;
   const tag = `owner:${owner}`;
   const answer = host.ask(
     "people.get",
@@ -306,103 +272,85 @@ function askOwner(owner: string) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
-  try {
-    if (tag === "servers") {
-      if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
-        const list = answer.ok;
-        servers = list
-          .map((s) => {
-            try {
-              return [
-                discordId(requireValue(asString(getField(s, "id")))) ?? "",
-                requireValue(asString(getField(s, "name"))),
-                asString(getField(s, "icon")),
-              ];
-            } catch (error) {
-              return propagate(error);
-            }
-          })
-          .filter((value) => value != null);
-        if (host.boolean("rail_tooltip")) {
-          queueAll();
-        }
-        draw();
-        remark();
+  if (tag === "servers") {
+    if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
+      const list = answer.ok;
+      servers = list
+        .map((s): [string, string, string | undefined] | undefined => {
+          const id = asString(getField(s, "id"));
+          if (id == null) return;
+          const name = asString(getField(s, "name"));
+          if (name == null) return;
+          return [discordId(id) ?? "", name, asString(getField(s, "icon"))];
+        })
+        .filter((value) => value != null);
+      if (host.boolean("rail_tooltip")) {
+        queueAll();
       }
-    } else {
-      const id = stripPrefix(tag, "about:");
-      if (id != null) {
-        if (answer !== "unsupported" && "ok" in answer) {
-          const about = aboutAnswer(answer);
-          if (about != null) {
-            const owner = clone(about.owner);
-            remove(problems, id);
-            insert(currentAbout, id, about);
-            if (typeof owner === "string") {
-              askOwner(owner);
-            }
+      draw();
+      remark();
+    }
+  } else {
+    const id = stripPrefix(tag, "about:");
+    if (id != null) {
+      if (answer !== "unsupported" && "ok" in answer) {
+        const about = aboutAnswer(answer);
+        if (about != null) {
+          const owner = clone(about.owner);
+          delete problems[id];
+          setField(currentAbout, id, about);
+          if (typeof owner === "string") {
+            askOwner(owner);
           }
-        } else if (hasField(answer, "denied") || hasField(answer, "error")) {
-          const reason = answerReason(answer);
-          insert(problems, id, reason);
-        } else if (answer === "unsupported") {
-          insert(problems, id, "This Yapfast can't read a server's details yet.");
         }
-        ownerFallback();
-        if (equal(currentShown, id)) {
-          draw();
+      } else if (hasField(answer, "denied") || hasField(answer, "error")) {
+        const reason = answerReason(answer);
+        setField(problems, id, reason);
+      } else if (answer === "unsupported") {
+        setField(problems, id, "This Yapfast can't read a server's details yet.");
+      }
+      ownerFallback();
+      if (equal(currentShown, id)) {
+        draw();
+      }
+      mark(id);
+    } else {
+      const owner = stripPrefix(tag, "owner:");
+      if (typeof owner === "string") {
+        if (answer !== "unsupported" && "ok" in answer) {
+          const found = answer.ok;
+          const name =
+            asString(getField(found, "display_name")) ?? asString(getField(found, "name")) ?? "Unknown user";
+          ownerKnown(owner, name);
+        } else {
+          addUnique(ownerFailed, owner);
+          ownerFallback();
         }
-        mark(id);
       } else {
-        const owner = stripPrefix(tag, "owner:");
+        const owner = stripPrefix(tag, "ownerp:");
         if (typeof owner === "string") {
+          let name;
           if (answer !== "unsupported" && "ok" in answer) {
             const found = answer.ok;
-            const name =
-              asString(getField(found, "display_name")) ??
-              asString(getField(found, "name")) ??
-              "Unknown user";
-            ownerKnown(owner, name);
+            name =
+              asString(getField(found, "name")) ?? asString(getField(found, "username")) ?? "Unknown user";
           } else {
-            insert(ownerFailed, owner);
-            ownerFallback();
+            name = "Unknown user";
           }
-        } else {
-          const owner = stripPrefix(tag, "ownerp:");
-          if (typeof owner === "string") {
-            let name;
-            if (answer !== "unsupported" && "ok" in answer) {
-              const found = answer.ok;
-              name =
-                asString(getField(found, "name")) ?? asString(getField(found, "username")) ?? "Unknown user";
-            } else {
-              name = "Unknown user";
-            }
-            ownerKnown(owner, name);
-          }
+          ownerKnown(owner, name);
         }
       }
     }
-  } catch (error) {
-    return propagate(error);
   }
 }
-
 function ownerKnown(owner: string, name: string) {
-  insert(owners, owner, name);
+  setField(owners, owner, name);
   draw();
   if (host.boolean("rail_tooltip") && host.boolean("tip_owner")) {
     const ids = Object.entries(currentAbout)
-      .filter((item) => {
-        const a = item[1];
-        return a.owner === owner;
-      })
-      .map((item) => {
-        const id = item[0];
-        return id;
-      });
+      .filter(([, a]) => a.owner === owner)
+      .map(([id]) => id);
     for (const id of ids) {
       mark(id);
     }
@@ -412,13 +360,16 @@ function ownerKnown(owner: string, name: string) {
 /** `people.get` knows only friends and the open member list; for the server the dialog shows, `people.profile` with the server names the owner once. */
 function ownerFallback() {
   if (!host.boolean("owner")) return;
-  const match = andThen(
-    andThen(currentShown, (id) => getField(currentAbout, id)),
-    (a) => clone(a?.owner),
-  );
+  const matchedValue3 = currentShown == null ? undefined : getField(currentAbout, currentShown);
+  const match = matchedValue3 == null ? undefined : clone(matchedValue3?.owner);
   if (match == null) return;
   const owner = match;
-  if (hasKey(owners, owner) || !contains(ownerFailed, owner) || !insert(ownerProfiled, clone(owner))) return;
+  if (
+    Object.hasOwn(owners, owner) ||
+    !contains(ownerFailed, owner) ||
+    !addUnique(ownerProfiled, clone(owner))
+  )
+    return;
   const tag = `ownerp:${owner}`;
   const server = currentShown ?? "";
   const answer = host.ask(
@@ -433,17 +384,15 @@ function ownerFallback() {
     handleReply(tag, answer);
   }
 }
-
 function queueAll() {
   for (const item of servers) {
     const id = item[0];
-    if (insert(fetched, id)) {
+    if (addUnique(fetched, id)) {
       queue.push(id);
     }
   }
   pump();
 }
-
 function pump() {
   for (let remaining = PER_TICK; remaining > 0; remaining--) {
     const queued = queue.shift();
@@ -465,13 +414,12 @@ function mark(id: string) {
   if (lines.length === 0) {
     clear("Server", id).call();
   } else {
-    const text = joinText(chars(lines.join("\n")).take(200));
+    const text = Array.from(lines.join("\n")).slice(0, 200).join("");
     PlaceMark.server(id).withTooltip(text).send();
   }
 }
-
 function remark() {
-  const ids = collect(clone(keys(currentAbout)));
+  const ids = clone(Object.keys(currentAbout));
   for (const id of ids) {
     mark(id);
   }
@@ -513,19 +461,18 @@ function getLines(about: any, prefix: string, Dialog: boolean) {
   }
   return out;
 }
-
 function draw() {
   const shown = currentShown;
   if (shown == null) return;
   const rows = [];
   const name = nameOf(shown);
   if (host.boolean("show_icon")) {
-    rows.push(uiLib.row([uiLib.list_row(iconOf(shown), name, "", false, [])]));
+    rows.push(uiLib.row([uiLib.listRow(iconOf(shown), name, "", false, [])]));
   } else {
     rows.push(uiLib.row([uiLib.title(name)]));
   }
   const entry = [getField(currentAbout, shown), getField(problems, shown)] as const;
-  if (entry[1] != null && !hasKey(currentAbout, shown)) {
+  if (entry[1] != null && !Object.hasOwn(currentAbout, shown)) {
     const why = entry[1];
     rows.push(uiLib.row([uiLib.muted(`Couldn't read this server: ${why}`)]));
   } else if (entry[0] == null) {
@@ -536,9 +483,12 @@ function draw() {
   }
   uiLib.dialog(uiLib.tree(rows));
 }
-
 function facts(rows: Json[], id: string, about: any) {
-  const banner = host.boolean("show_banner") ? andThen(about.banner, bannerSrc) : undefined;
+  const banner = host.boolean("show_banner")
+    ? about.banner == null
+      ? undefined
+      : bannerSrc(about.banner)
+    : undefined;
   if (banner != null) {
     rows.push(uiLib.row([uiLib.image(banner, "Server banner")]));
   }
@@ -550,7 +500,7 @@ function facts(rows: Json[], id: string, about: any) {
     const name = getField(owners, owner);
     if (name != null) {
       shown = name;
-    } else if (name == null && (contains(ownerProfiled, owner) || !contains(ownerFailed, owner))) {
+    } else if (name == null && (ownerProfiled.includes(owner) || !ownerFailed.includes(owner))) {
       shown = "Loading";
     } else if (name == null) {
       shown = "Not loaded";
@@ -561,13 +511,16 @@ function facts(rows: Json[], id: string, about: any) {
     pair("Created", uiLib.text(when(about.created_ms)));
   }
   if (on("join_date")) {
-    pair("Joined", uiLib.text(mapValue(about.joined_ms, (ms) => when(ms)) ?? "-"));
+    pair("Joined", uiLib.text((about.joined_ms == null ? undefined : when(about.joined_ms)) ?? "-"));
   }
   if (on("boosts")) {
     pair("Server boosts", uiLib.text(boostsLine(about)));
   }
   if (on("members")) {
-    pair("Members", uiLib.text(mapValue(about.member_count, grouped) ?? "-"));
+    pair(
+      "Members",
+      uiLib.text((about.member_count == null ? undefined : grouped(about.member_count)) ?? "-"),
+    );
   }
   if (on("channels")) {
     pair("Channels", uiLib.text(channelsLine(about)));
@@ -584,7 +537,6 @@ function facts(rows: Json[], id: string, about: any) {
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   start();
   const answers = host.absorb(ctx);
@@ -610,13 +562,11 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "pump") {
     pump();
   }
 }
-
 register({
   activate() {
     start();
@@ -631,7 +581,7 @@ register({
       if (shown != null) {
         const owner = getField(currentAbout, shown)?.owner;
         if (typeof owner === "string") {
-          uiLib.open_profile(owner, shown);
+          uiLib.openProfile(owner, shown);
         }
       }
     } else if (input.kind === "widget" && input.slot === "settings.page" && input.id === "#opened") {

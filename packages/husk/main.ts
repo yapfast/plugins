@@ -2,22 +2,18 @@ import { post, register, type Answer, type Batch, type Event, type Json } from "
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  cmp,
-  discord_Emoji_custom as discord_EmojiCustom,
-  discord_emoji_url as discordEmojiUrl,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  insert,
-  is_empty as isEmpty,
-  len as lengthOf,
-  map as mapValue,
-  strip_prefix as stripPrefix,
-  trim_matches as trimMatches,
+  asString,
+  compare,
+  customEmoji as discord_EmojiCustom,
+  discordEmojiUrl,
+  getField,
+  hasField,
+  stripPrefix,
+  trimMatches,
+  setField,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { room_parts as roomParts } from "../../kit/text";
+import { roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const OPTIONS = 64;
 
@@ -46,7 +42,6 @@ export function emojisOf(details: Json) {
   }
   return result;
 }
-
 export class Emoji {
   id = "";
   name = "";
@@ -57,7 +52,6 @@ export class Emoji {
     return `${discordEmojiUrl(this.id, this.animated)}?size=48`;
   }
 }
-
 const host = new Host();
 let room = "";
 /** Each server's emoji, as `servers.details` said. */
@@ -67,17 +61,16 @@ let currentServers: [string, string, string][] = [];
 /** The page's chosen server (by name) and emoji (by name). */
 let currentServer = "";
 let currentChosen = "";
-
 function draw() {
   if (host.boolean("button")) {
     const label = host.string("label");
     const nextLabel = label.trim().length === 0 ? "Husk" : label;
-    ui.set_slot(
+    ui.setSlot(
       "message.actions",
-      ui.tree([ui.row([ui.tip(ui.icon_button("react", "smile", nextLabel), nextLabel)])]),
+      ui.tree([ui.row([ui.tip(ui.iconButton("react", "smile", nextLabel), nextLabel)])]),
     );
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
 /** The server's emoji, asking for them the first time. */
@@ -92,20 +85,17 @@ function serverEmojis(server: string): Emoji[] | undefined {
     );
     if (entry != null && hasField(entry, "ok")) {
       const details = entry.ok;
-      insert(emojis, server, emojisOf(details));
+      setField(emojis, server, emojisOf(details));
     }
   }
   return emojis[server];
 }
-
 function emojiId() {
   const id = host.string("emoji_id");
   const name = trimMatches(host.string("emoji_name").trim(), ":");
   if (!host.boolean("find_in_server") || id.trim().length === 0) return id;
-  const candidate = filterValue(roomParts(room), (item) => {
-    const server = item[0];
-    return server !== "@me";
-  });
+  const matchedValue = roomParts(room);
+  const candidate = matchedValue != null && matchedValue[0] !== "@me" ? matchedValue : undefined;
   if (candidate == null) return id;
   const server = candidate[0];
   const found = serverEmojis(server)
@@ -116,11 +106,10 @@ function emojiId() {
     return found.id;
   } else return id;
 }
-
 function react(message: string) {
   const id = emojiId();
   const nextEmoji = emoji(host.string("emoji_name"), id);
-  if (isEmpty(nextEmoji) || message.length === 0) return;
+  if (nextEmoji.length === 0 || message.length === 0) return;
   post("messages.react", {
     room,
     message,
@@ -128,79 +117,51 @@ function react(message: string) {
     add: true,
   });
 }
-
 function chosenServer() {
-  return mapValue(
-    currentServers.find((item) => {
-      const name = item[1];
-      return name === currentServer;
-    }) ?? currentServers?.[0],
-    (item) => {
-      const id = item[0];
-      return id;
-    },
-  );
+  return (currentServers.find(([, name]) => name === currentServer) ?? currentServers?.[0])?.[0];
 }
 /** The settings page: the original's three rows, an emoji picked from your servers by its picture (which fills Emoji Name and Emoji ID), then the port's own rows. */
 function page() {
-  const rows = [ui.row([ui.settings_form(["find_in_server", "emoji_name", "emoji_id"])])];
+  const rows = [ui.row([ui.settingsForm(["find_in_server", "emoji_name", "emoji_id"])])];
   const pick = [];
   if (currentServers.length === 0) {
     pick.push(ui.row([ui.muted("Your servers load here.")]));
   } else {
-    const options = currentServers.map((item) => {
-      const name = item[1];
-      const icon = item[2];
-      return [name, icon];
-    });
-    const serverName = currentServers.some((item) => {
-      const name = item[1];
-      return name === currentServer;
-    })
+    const options = currentServers.map(([, name, icon]) => [name, icon]);
+    const serverName = currentServers.some(([, name]) => name === currentServer)
       ? currentServer
       : options[0][0];
-    pick.push(ui.row([ui.setting("Server", "", ui.picker_with_icons("server", "", options, serverName))]));
+    pick.push(ui.row([ui.setting("Server", "", ui.pickerWithIcons("server", "", options, serverName))]));
     const selected = chosenServer();
     const list = selected == null ? undefined : emojis[selected];
     if (list == null) {
       pick.push(ui.row([ui.muted("Its emoji load here.")]));
-    } else if (list != null && isEmpty(list)) {
+    } else if (list != null && list.length === 0) {
       pick.push(ui.row([ui.muted("This server has no custom emoji.")]));
     } else if (list != null) {
       const nextOptions = list
         .slice(0, OPTIONS)
         .map((nextEmoji) => [`:${nextEmoji.name}:`, nextEmoji.picture()]);
-      const chosen =
-        mapValue(
-          nextOptions.find((item) => {
-            const name = item[0];
-            return name === currentChosen;
-          }),
-          (item) => {
-            const name = item[0];
-            return name;
-          },
-        ) ?? nextOptions[0][0];
+      const chosen = nextOptions.find(([name]) => name === currentChosen)?.[0] ?? nextOptions[0][0];
       pick.push(
         ui.row([
-          ui.setting_with("Emoji", "Fills Emoji Name and Emoji ID.", [
-            ui.picker_with_icons("emoji", "", nextOptions, chosen),
+          ui.settingWith("Emoji", "Fills Emoji Name and Emoji ID.", [
+            ui.pickerWithIcons("emoji", "", nextOptions, chosen),
             ui.small(ui.secondary("use", "Use")),
           ]),
         ]),
       );
-      if (lengthOf(list) > OPTIONS) {
+      if (list.length > OPTIONS) {
         pick.push(
-          ui.row([ui.muted(`${lengthOf(list) - OPTIONS} more not shown: type the name and ID for those.`)]),
+          ui.row([ui.muted(`${list.length - OPTIONS} more not shown: type the name and ID for those.`)]),
         );
       }
     }
   }
   rows.push(...ui.group("Pick from your servers", pick));
-  rows.push(ui.row([ui.settings_form(["label", "button"])]));
-  ui.set_slot("settings.page", ui.tree(rows));
+  rows.push(ui.row([ui.settingsForm(["label", "button"])]));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function serversAnswered(answer: Answer) {
   if (!(answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok))) return;
   const servers = answer.ok;
@@ -212,7 +173,7 @@ function serversAnswered(answer: Answer) {
     const icon = asString(getField(server, "icon"));
     currentServers.push([id, name, icon?.startsWith("https://") ? icon : ""]);
   }
-  currentServers.sort((a, b) => cmp(a[1].toLowerCase(), b[1].toLowerCase()));
+  currentServers.sort((a, b) => compare(a[1].toLowerCase(), b[1].toLowerCase()));
   askChosen();
 }
 /** Asks for the chosen server's emoji, when not known yet. */
@@ -222,7 +183,6 @@ function askChosen() {
     serverEmojis(server);
   }
 }
-
 function useChosen() {
   const server = chosenServer();
   if (server == null) return;
@@ -248,7 +208,6 @@ function useChosen() {
   );
   ui.toast(`Husk reacts with :${found.name}: now`);
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = false;
@@ -272,15 +231,12 @@ function handleResults(ctx: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "room_selected") {
     room = event.room ?? "";
     if (host.boolean("find_in_server")) {
-      const entry = filterValue(roomParts(room), (item) => {
-        const server = item[0];
-        return server !== "@me";
-      });
+      const matchedValue2 = roomParts(room);
+      const entry = matchedValue2 != null && matchedValue2[0] !== "@me" ? matchedValue2 : undefined;
       if (entry != null) {
         const server = entry[0];
         const nextServer = server;
@@ -289,7 +245,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);

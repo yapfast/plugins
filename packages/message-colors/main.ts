@@ -133,7 +133,7 @@ function decorate(request: DecorateRequest) {
   const render = host.string("render");
   if (render === "block") {
     const cells = found.map(([written, color]) => ui.swatch(color, ui.clip(written, 40)));
-    return Decoration.card(ui.tree([ui.row(cells)])).intoAnswer();
+    return Decoration.card(ui.tree([ui.row(cells)])).toAnswer();
   }
   const decoration = new Decoration();
   for (const [written, color] of found) {
@@ -143,7 +143,7 @@ function decorate(request: DecorateRequest) {
         : Mark.coloured(written, color);
     decoration.marks.push(mark);
   }
-  return decoration.intoAnswer();
+  return decoration.toAnswer();
 }
 
 function handleResults(ctx: Batch) {
@@ -158,7 +158,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     if (batch.results.length) handleResults(batch);

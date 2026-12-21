@@ -2,7 +2,7 @@ import { register, type Answer, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { isMessage } from "../../kit/helpers";
 import { Host, appNowMs } from "../../kit/host";
-import { discord_id as discordId, user_mention as userMention } from "../../kit/text";
+import { discordId, userMention } from "../../kit/text";
 
 export function replace(text: string, trigger: string, every: boolean, pick: () => string | undefined) {
   if (!trigger) return;
@@ -55,7 +55,7 @@ function next(bound: number) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     for (const [tag, answer] of host.absorb(batch).replies) if (tag === "history") history(answer);

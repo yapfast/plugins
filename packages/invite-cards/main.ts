@@ -1,25 +1,19 @@
+import { encodeUtf8 } from "@yapfast/sdk";
 import { type InviteView, post, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  all,
-  and_then as andThen,
-  as_str as asString,
-  bytes,
-  contains,
-  get as getField,
+  asString,
+  getField,
   hydrate,
-  insert,
-  is_ascii_alphanumeric as isAsciiAlphanumeric,
-  is_empty as isEmpty,
-  is_whitespace as isWhitespace,
-  items,
-  remove,
-  retain,
+  isAsciiAlphanumeric,
+  isEmpty,
+  isWhitespace,
+  filterInPlace,
   split as splitText,
-  strip_prefix as stripPrefix,
+  stripPrefix,
   truncate,
-  values_mut as valuesMut,
+  setField,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
@@ -37,10 +31,10 @@ export function messageCodes(content: string) {
   const codes: string[] = [];
   if (!content.includes("discord")) return codes;
   const ends = (c: string) => isWhitespace(c) || "<>()[]\"'`|*,!".includes(c);
-  for (const word of items(splitText(content, ends))) {
+  for (const word of splitText(content, ends)) {
     const code = linkCode(word);
     if (code != null) {
-      if (!contains(codes, code)) {
+      if (!codes.includes(code)) {
         codes.push(code);
       }
     }
@@ -75,13 +69,18 @@ export function valid(code: string) {
   return (
     code.length !== 0 &&
     code.length <= 64 &&
-    all(bytes(code), (byte) => isAsciiAlphanumeric(byte) || byte === "-".charCodeAt(0))
+    encodeUtf8(code).every((byte) => isAsciiAlphanumeric(byte) || byte === "-".charCodeAt(0))
   );
 }
 
 /** Words with the counts, as the card's second line: `1,234 Online · 56,789 Members`. */
-type CardState = "Looking" | "Invalid" | { variant: "Server"; data: InviteView };
-
+type CardState =
+  | "Looking"
+  | "Invalid"
+  | {
+      variant: "Server";
+      data: InviteView;
+    };
 export function countsLine(invite: InviteView, online: boolean, members: boolean) {
   const parts = [];
   if (online && invite.online != null) parts.push(`${grouped(invite.online)} Online`);
@@ -132,17 +131,15 @@ export function card(
     }
     const buttons = [];
     if (look.copy) {
-      buttons.push(
-        ui.icon_button(`copy.${code}`, copied ? "check" : "copy", copied ? "Copied" : "Copy link"),
-      );
+      buttons.push(ui.iconButton(`copy.${code}`, copied ? "check" : "copy", copied ? "Copied" : "Copy link"));
     }
     const label = invite.member ? "Joined" : "Join";
-    let join = ui.button_kind(`join.${code}`, label, invite.member ? "secondary" : "primary");
+    let join = ui.buttonKind(`join.${code}`, label, invite.member ? "secondary" : "primary");
     if (invite.member) {
       join = ui.tip(join, "Open the server");
     }
     buttons.push(join);
-    const row = ui.list_row(
+    const row = ui.listRow(
       invite.icon ?? "",
       invite.name,
       countsLine(invite, look.online, look.members),
@@ -174,14 +171,12 @@ export function drawing(cards: ReturnType<typeof card>[]) {
   }
   return !isEmpty(rows) ? ui.tree(rows) : undefined;
 }
-
 export type Look = {
   header: boolean;
   online: boolean;
   members: boolean;
   copy: boolean;
 };
-
 const host = new Host();
 const currentCards: Record<string, CardState> = Object.create(null);
 /** Oldest first, for the memory cap. */
@@ -190,7 +185,6 @@ const order: string[] = [];
 let currentFailed: string[] = [];
 /** The code whose Copy link was just pressed. */
 let currentCopied: string | undefined;
-
 function withLook() {
   return {
     header: host.boolean("show_header"),
@@ -199,20 +193,18 @@ function withLook() {
     copy: host.boolean("copy_button"),
   };
 }
-
 function remember(code: string, nextCard: CardState) {
-  if (insert(currentCards, code, nextCard) == null) {
+  if (setField(currentCards, code, nextCard) == null) {
     order.push(code);
     if (order.length > KEPT) {
-      const oldest = remove(order, 0);
-      remove(currentCards, oldest);
+      const oldest = order.shift()!;
+      delete currentCards[oldest];
     }
   }
 }
-
 function forget(code: string) {
-  remove(currentCards, code);
-  retain(order, (kept) => kept !== code);
+  delete currentCards[code];
+  filterInPlace(order, (kept) => kept !== code);
 }
 /** A lookup's answer: the card, Discord's invalid one, or nothing kept when Discord was out of reach. */
 function lookedUp(code: string, answer: Answer) {
@@ -240,16 +232,14 @@ function lookedUp(code: string, answer: Answer) {
   }
   redecorate();
 }
-
 function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Cards", [form(["max_cards", "invalid_card", "own_messages"])]);
   rows.push(
     ...ui.group("What a card shows", [form(["show_header", "show_online", "show_members", "copy_button"])]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function ask(code: string) {
   remember(code, "Looking");
   const answer = lookup(code).ask(host, `invite:${code}`);
@@ -257,7 +247,6 @@ function ask(code: string) {
     lookedUp(code, answer);
   }
 }
-
 function decorate(request: DecorateRequest) {
   const text = request.body_raw.length === 0 ? request.body : request.body_raw;
   if (text.length === 0 || (request.own && !host.boolean("own_messages"))) return;
@@ -277,9 +266,9 @@ function decorate(request: DecorateRequest) {
       cards.push(card(code, state, request.own, request.author_name, look, copied));
     }
   }
-  return andThen(drawing(cards), (tree) => Decoration.card(tree).intoAnswer());
+  const matchedTree = drawing(cards);
+  return matchedTree == null ? undefined : Decoration.card(matchedTree).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -293,14 +282,13 @@ function handleResults(ctx: Batch) {
     }
   }
 }
-
 function handleEvent(event: Event) {
   const kind = event.kind;
   if (kind !== "server_join" && kind !== "server_remove") return;
   const server = asString(getField(event.payload, "server")) ?? "";
   let changed = false;
-  for (const nextCard of items(valuesMut(currentCards))) {
-    if (nextCard?.variant === "Server") {
+  for (const nextCard of Object.values(currentCards)) {
+    if (typeof nextCard !== "string" && nextCard.variant === "Server") {
       const invite = nextCard.data;
       if (invite.server === server) {
         invite.member = kind === "server_join";
@@ -312,7 +300,6 @@ function handleEvent(event: Event) {
     redecorate();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "uncopy" && currentCopied != null) {
     currentCopied = undefined;
@@ -323,14 +310,13 @@ function handleTimer(tag: string) {
     redecorate();
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     page();
   },
   input(input: Input) {

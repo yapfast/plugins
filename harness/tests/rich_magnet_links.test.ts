@@ -4,11 +4,8 @@ import {
   asObject,
   includes,
   isEmpty,
-  mapValue,
   must,
-  noneOr,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -18,7 +15,8 @@ import assert from "node:assert/strict";
 // size and hash, a highlight over its text, and Copy and Open buttons.
 // A decoration that says nothing.
 function nothing(decoration) {
-  return noneOr(asObject(decoration), (object) => isEmpty(object));
+  const matchedObject = asObject(decoration);
+  return matchedObject == null || isEmpty(matchedObject);
 }
 
 const LINK =
@@ -66,7 +64,7 @@ test("magnet_links_become_cards", async () => {
   assert.deepEqual(fake.last("open.url"), { url: LINK });
   await fake.click("message", "copy.0", "d:10");
   assert.deepEqual(fake.last("clipboard.write"), { text: LINK });
-  assert.deepEqual(mapValue(fake.toasts.at(-1), String), "Copied the magnet link");
+  assert.deepEqual(fake.toasts.at(-1), "Copied the magnet link");
   assert(nothing(await fake.decorate("discord:1:2", "d:11", "5", "no magnets here", false)));
   fake.assert_clean();
 });
@@ -109,7 +107,7 @@ test("a_link_shows_as_its_name", async () => {
   await fake.change({ highlight: true });
   const long = `magnet:?xt=urn:btih:abc&dn=Big&tr=${"x".repeat(520)}`;
   const kept = await fake.decorate("discord:1:2", "d:3", "5", long, false);
-  assert(kept.replace == null && someValue(asArray(kept.marks), (m) => !isEmpty(m)), `${kept}`);
+  assert(kept.replace == null && asArray(kept.marks)?.length, `${kept}`);
   assert(includes(words(kept.tree), "Big"), `the card names it`);
   // Off: the link's words stay.
   await fake.change({ replace: false });
@@ -123,10 +121,8 @@ test("a_link_in_code_stays_and_a_replaced_link_keeps_its_tip", async () => {
   const coded = await fake.decorate("discord:1:2", "d:20", "5", `try \`${LINK}\` here`, false);
   assert(coded.replace == null, `no swap inside code: ${coded}`);
   const plain = await fake.decorate("discord:1:2", "d:21", "5", `try ${LINK} here`, false);
-  assert(
-    someValue(asArray(plain.replace), (r) => !isEmpty(r)),
-    `${plain}`,
-  );
+  const value = asArray(plain.replace);
+  assert(value != null && !isEmpty(value), `${plain}`);
   assert.deepEqual(plain.marks?.[0]?.text, "Cosmos Laundromat.mp4", `${plain}`);
   assert.deepEqual(plain.marks?.[0]?.tooltip, "Cosmos Laundromat.mp4 · 1.5 GB · 2 trackers");
 });

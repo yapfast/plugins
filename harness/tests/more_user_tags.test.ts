@@ -1,4 +1,4 @@
-import { Builder, asArray, includes, isEmpty, noneOr, ok, someValue, stringify, test } from "../src/helpers";
+import { Builder, asArray, includes, ok, stringify, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // More User Tags in the helper: bots, roles, listed and picked people get
@@ -15,7 +15,7 @@ test("tags_follow_the_settings", async () => {
   assert.deepEqual(await fake.member("7", "nobody", false, ["1"]), null);
   // Migrated people and role rows tag nobody from the menu.
   assert(
-    noneOr(fake.storage.menu_tagged, (set) => someValue(asArray(set), isEmpty)),
+    fake.storage.menu_tagged == null || asArray(fake.storage.menu_tagged)?.length === 0,
     `${inspect(fake.storage)}`,
   );
   assert.deepEqual(await fake.member("777777777777777777", "tagged", false, []), null);

@@ -1,16 +1,6 @@
 import { register, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  as_str as asString,
-  equal,
-  get as getField,
-  has as hasField,
-  is_empty as isEmpty,
-  retain,
-  rsplit,
-  split as splitText,
-  timers_after as timersAfter,
-} from "../../kit/helpers";
+import { asString, equal, getField, hasField, filterInPlace, after as timersAfter } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import { MemberBadge } from "../../kit/look";
 import * as railLib from "../../kit/rail";
@@ -21,23 +11,23 @@ export const MUTED_FOR_MS = 30_000;
 
 /** The bare id of a person or of the id's last part: `discord:12` and `12` are the same person. */
 export function bare(id: string) {
-  return rsplit(id, ":").next() ?? id;
+  return id.split(":").reverse()[0] ?? id;
 }
 
 /** A server channel's room id (`discord:<server>:<channel>`), not a DM's. */
 export function serverOf(room: string) {
-  const parts = splitText(room, ":");
-  const value = parts.next();
+  const parts = room.split(":");
+  const value = parts[0];
   if (value == null) return;
-  const value1 = parts.next();
+  const value1 = parts[1];
   if (value1 == null) return;
-  const value2 = parts.next();
+  const value2 = parts[2];
   if (value2 == null) return;
   const entry = [value, value1, value2] as const;
   const net = entry[0];
   const server = entry[1];
   const channel = entry[2];
-  return net === "discord" && server !== "@me" && !isEmpty(channel) ? `${net}:${server}` : undefined;
+  return net === "discord" && server !== "@me" && channel.length !== 0 ? `${net}:${server}` : undefined;
 }
 
 /** Discord's own wording for who is typing. */
@@ -81,7 +71,7 @@ function hold() {
   return Math.trunc(Math.min(30, Math.max(3, integerSetting(host, "hold_seconds"))));
 }
 function ignored(person: string) {
-  const one = (id: string) => equal(bare(id), bare(person));
+  const one = (id: string) => bare(id) === bare(person);
   const configured = host.setting("ignored_people");
   if (configured != null && Array.isArray(configured)) {
     return configured
@@ -96,10 +86,7 @@ function ignored(person: string) {
 }
 function isMuted(room: string) {
   const now = appNowMs();
-  const match = currentMuted.find((item) => {
-    const r = item[0];
-    return r === room;
-  });
+  const match = currentMuted.find(([r]) => r === room);
   if (match != null) {
     const muted = match[1];
     const at = match[2];
@@ -115,10 +102,7 @@ function isMuted(room: string) {
   } else {
     nextMuted = false;
   }
-  retain(currentMuted, (item) => {
-    const r = item[0];
-    return r !== room;
-  });
+  filterInPlace(currentMuted, ([r]) => r !== room);
   currentMuted.push([room, nextMuted, now]);
   return nextMuted;
 }
@@ -130,7 +114,7 @@ function shownPeople(room: string) {
   for (const one of typing.filter((one) => one.room === room)) {
     if (
       !people.some((seen) => seen.person === one.person) &&
-      (blockedOk || !blocked.some((b) => equal(bare(b), bare(one.person))))
+      (blockedOk || !blocked.some((b) => bare(b) === bare(one.person)))
     ) {
       people.push(one);
     }
@@ -169,10 +153,7 @@ function draw() {
     rowsNow.push([room, mark]);
     const server = host.boolean("server_tiles") ? serverOf(room) : undefined;
     if (server != null) {
-      const entry = tiles.find((nextItem) => {
-        const s = nextItem[0];
-        return equal(s, server);
-      });
+      const entry = tiles.find(([s]) => s === server);
       if (entry != null) {
         entry[1] += people.length;
       } else {
@@ -192,21 +173,13 @@ function draw() {
   }
   for (const item of shownRows) {
     const room = item[0];
-    if (
-      !rowsNow.some((nextItem) => {
-        const r = nextItem[0];
-        return r === room;
-      })
-    ) {
+    if (!rowsNow.some(([r]) => r === room)) {
       rowsLib.clear(room).done();
     }
   }
   shownRows = rowsNow;
   const tilesNow: [string, railLib.PlaceMark][] = [];
-  for (const item of tiles) {
-    const server = item[0];
-    const count = item[1];
-    const tooltip = item[2];
+  for (const [server, count, tooltip] of tiles) {
     let mark = railLib.PlaceMark.server(server).badge(getBadge(count));
     if (host.boolean("tooltip")) {
       mark = mark.withTooltip(tooltip);
@@ -223,12 +196,7 @@ function draw() {
   }
   for (const item of shownTiles) {
     const server = item[0];
-    if (
-      !tilesNow.some((nextItem) => {
-        const s = nextItem[0];
-        return s === server;
-      })
-    ) {
+    if (!tilesNow.some(([s]) => s === server)) {
       railLib.clear("Server", server).done();
     }
   }
@@ -258,7 +226,7 @@ function typed(room: string, person: string, name: string) {
 }
 function sent(room: string, person: string) {
   const before = typing.length;
-  retain(typing, (one) => !(one.room === room && one.person === person));
+  filterInPlace(typing, (one) => !(one.room === room && one.person === person));
   if (typing.length !== before) {
     draw();
   }
@@ -287,7 +255,7 @@ function handleResults(ctx: Batch) {
     shownRows = [];
     shownTiles = [];
     rowsLib.clear(undefined).done();
-    railLib.clear_list("Server").done();
+    railLib.clearList("Server").done();
     draw();
   }
 }
@@ -313,7 +281,7 @@ function handleTimer(tag: string) {
   for (const one of typing) {
     one.left = Math.max(0, one.left - 1);
   }
-  retain(typing, (one) => one.left > 0);
+  filterInPlace(typing, (one) => one.left > 0);
   draw();
   if (typing.length !== 0) {
     timersAfter(1000, SWEEP);
@@ -322,7 +290,7 @@ function handleTimer(tag: string) {
 register({
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     askBlocked();
   },
   event(batch) {

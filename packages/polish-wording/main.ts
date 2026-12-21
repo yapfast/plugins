@@ -1,30 +1,21 @@
+import { leadingItems } from "../../kit/collections";
 import { register, type Batch, type Hook } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  chars as kitChars,
   clamp,
   clone,
   find as findItem,
-  is_alphabetic as isAlphabetic,
-  is_alphanumeric as isAlphanumeric,
-  is_some_and as matchesValue,
-  is_uppercase as isUppercase,
-  is_whitespace as isWhitespace,
-  joinText,
-  len_utf8 as lenUtf8,
-  map as mapValue,
-  map_or as mapOr,
-  parse as parseInteger,
-  repeat,
-  rev,
-  rfind,
-  strip_suffix as stripSuffix,
-  take_while as takeWhile,
-  trim_end_matches as trimEndMatches,
+  isAlphabetic,
+  isAlphanumeric,
+  isUppercase,
+  isWhitespace,
+  parseInteger,
+  findLastIndex,
+  stripSuffix,
+  trimEndMatches,
 } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
-
 export const SECTIONS = [
   ["Words", ["off", "blocked", "apostrophes", "expand"]],
   ["Sentences", ["capitals", "punctuate", "frequency"]],
@@ -82,11 +73,9 @@ export const CONTRACTIONS = [
   ["y'all", "you all"],
 ];
 export const NOT_GUESSED = ["ill", "shed", "wed", "its", "hed", "hes", "lets", "were", "id"];
-
 export function straight(word: string) {
   return word.replaceAll("\u{2019}", "'");
 }
-
 export function withoutApostrophe(word: string) {
   return [...word].filter((c) => c !== "'").join("");
 }
@@ -95,7 +84,7 @@ export function withoutApostrophe(word: string) {
 export function like(word: string, shape: string) {
   const letters = [...shape].filter((c) => isAlphabetic(c));
   if (letters.length > 1 && letters.every((c) => isUppercase(c))) return word.toUpperCase();
-  if (matchesValue(letters?.[0], (c) => isUppercase(c))) {
+  if (letters?.[0] != null && isUppercase(letters?.[0])) {
     return capitalize(word);
   }
   return word;
@@ -126,8 +115,8 @@ export function setAside(text: string): [string, string[]] {
   let at;
   while ((at = rest.indexOf("`")) >= 0) {
     out += rest.slice(0, at);
-    const ticks = takeWhile(kitChars(rest.slice(at)), (c) => c === "`").count();
-    const fence = repeat("`", ticks >= 3 ? 3 : 1);
+    const ticks = leadingItems(Array.from(rest.slice(at)), (c) => c === "`").length;
+    const fence = "`".repeat(ticks >= 3 ? 3 : 1);
     const after = rest.slice(at + fence.length);
     const end = findItem(after, fence);
     if (end != null) {
@@ -143,7 +132,6 @@ export function setAside(text: string): [string, string[]] {
   out += rest;
   return [out, spans];
 }
-
 export function putBack(text: string, spans: string[]) {
   let out = "";
   const parts = text.split("\u0001");
@@ -155,14 +143,14 @@ export function putBack(text: string, spans: string[]) {
   }
   return out;
 }
-
 export function wordCore(word: string) {
   const start = findItem(word, (c) => isAlphanumeric(c)) ?? word.length;
+  const matchedValue = findLastIndex(word, (c: string) => isAlphanumeric(c));
   const end =
-    mapValue(
-      rfind(word, (c: string) => isAlphanumeric(c)),
-      (i) => i + mapOr([...word.slice(i)][0], 1, lenUtf8),
-    ) ?? start;
+    (matchedValue == null
+      ? undefined
+      : matchedValue +
+        ([...word.slice(matchedValue)][0] == null ? 1 : [...word.slice(matchedValue)][0].length)) ?? start;
   if (start >= end) return [word, "", ""];
   return [word.slice(0, start), word.slice(start, end), word.slice(end)];
 }
@@ -174,7 +162,7 @@ export function endsSentence(word: string) {
   if (trimmed.endsWith("?") || trimmed.endsWith("!")) return true;
   const stem = stripSuffix(trimmed, ".");
   if (stem != null) {
-    const letters = joinText(takeWhile(rev(kitChars(stem)), (c) => isAlphanumeric(c) || c === "."));
+    const letters = leadingItems(Array.from(stem).reverse(), (c) => isAlphanumeric(c) || c === ".").join("");
     return !(
       ([...letters].length === 1 && [...letters].every((c) => isAlphabetic(c))) ||
       letters.includes(".")
@@ -182,7 +170,6 @@ export function endsSentence(word: string) {
   }
   return false;
 }
-
 export function polish(text: string, options: Options, period: boolean) {
   const setAsideValue = setAside(text);
   const [plain, spans] = setAsideValue;
@@ -247,18 +234,19 @@ export function polish(text: string, options: Options, period: boolean) {
       .map((line) => {
         const kept = line.trimEnd();
         const last = [...kept].at(-1);
-        const link = matchesValue(
-          kept.split(" ").at(-1),
-          (w) => w.includes("://") || w.startsWith("www.") || w.startsWith("@"),
-        );
-        if (matchesValue(last, (c) => isAlphanumeric(c)) && !link) return `${kept}.`;
+        const matchedValue2 = kept.split(" ").at(-1);
+        const link =
+          matchedValue2 != null &&
+          (matchedValue2.includes("://") ||
+            matchedValue2.startsWith("www.") ||
+            matchedValue2.startsWith("@"));
+        if (last != null && isAlphanumeric(last) && !link) return `${kept}.`;
         return line;
       })
       .join("\n");
   }
   return putBack(out, spans);
 }
-
 export class Options {
   apostrophes = false;
   expand = false;
@@ -267,17 +255,14 @@ export class Options {
   blocked: string[] = [];
 }
 const host = new Host();
-
 function activate(): undefined {
   host.load(manifest);
   showForm(undefined, SECTIONS);
-  host.read_all();
+  host.readAll();
 }
-
 function handleResults(ctx: Batch) {
   host.absorb(ctx);
 }
-
 function handleHook(hook: Hook) {
   const match = hook.hook === "message_pre_send" ? hook.subject.draft : undefined;
   if (match == null) return "unchanged";
@@ -305,7 +290,6 @@ function handleHook(hook: Hook) {
     },
   };
 }
-
 register({
   activate,
   hook: handleHook,

@@ -1,4 +1,4 @@
-import { is_dm, room_parts } from "../../kit/text";
+import { isDm, roomParts } from "../../kit/text";
 
 export function has(list: string[], id: string) {
   return id.length !== 0 && list.some((item) => item === id);
@@ -7,9 +7,9 @@ export function has(list: string[], id: string) {
 /** Whether the message is left out of the log. */
 export function shouldIgnore(rules: Rules, world: World, muted: Muted, subject: Subject) {
   if (subject.edit ? !rules.log_edits : !rules.log_deletes) return true;
-  const [server, channel] = room_parts(subject.room) ?? ["", subject.room];
+  const [server, channel] = roomParts(subject.room) ?? ["", subject.room];
   const nextServer = server === "@me" ? "" : server;
-  const dm = is_dm(subject.room);
+  const dm = isDm(subject.room);
   const isCurrent = world.current === subject.room;
   if (rules.ignore_self && subject.own) return true;
   if (subject.own && subject.edit && rules.ignore_self_edits) return true;

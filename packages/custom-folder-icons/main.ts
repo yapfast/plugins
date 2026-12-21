@@ -1,44 +1,24 @@
 import { register, type Answer, type Batch, type Event, type RailEntry } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  and_then as andThen,
-  as_str as asString,
-  clone,
-  eq_ignore_ascii_case as eqIgnoreAsciiCase,
-  equal,
-  filter as filterValue,
-  get as getField,
-  insert,
-  is_some_and as matchesValue,
-  records,
-  remove as removeEntry,
-  split as splitText,
-  strip_prefix as stripPrefix,
-} from "../../kit/helpers";
-import { folder_of_target as folderOfTarget, folders as foldersFolders, read } from "../../kit/folders";
+import { asString, clone, getField, records, stripPrefix, removeField, setField } from "../../kit/helpers";
+import { folderOfTarget, folders as foldersFolders, read } from "../../kit/folders";
 import { formSections } from "../../kit/form";
 import { Host, getStored, putStored } from "../../kit/host";
-import { own_colour as ownColour } from "../../kit/look";
+import { ownColour } from "../../kit/look";
 import { PlaceMark, clear } from "../../kit/rail";
 import * as ui from "../../kit/ui";
-
 export const SERVERS = "servers";
 export const FOLDERS = "folders";
-
 export const SECTIONS = [["Folder icons", ["show_icons"]]];
 export const CDN = ["cdn.discordapp.com", "media.discordapp.net"];
 
 /** Whether `icon` is a picture on Discord's CDN, the only kind the rail loads. */
 export function cdnPicture(icon: string) {
   const nextIcon = icon.trim();
-  return (
-    nextIcon.length <= 512 &&
-    matchesValue(
-      andThen(stripPrefix(nextIcon, "https://"), (rest) => splitText(rest, ["/", "?", "#"]).next()),
-      (host) => CDN.some((cdn) => eqIgnoreAsciiCase(host, cdn)),
-    )
-  );
+  if (nextIcon.length > 512 || !nextIcon.startsWith("https://")) return false;
+  const domain = nextIcon.slice(8).split(/[/?#]/)[0].toLowerCase();
+  return CDN.some((cdn) => domain === cdn.toLowerCase());
 }
 
 /** The folders (with an id) of a rail list. */
@@ -51,13 +31,12 @@ export function places(list: RailEntry[]) {
       if (id == null) return;
       return {
         id,
-        name: filterValue(folder.name, (n) => !!n.trim()?.length),
+        name: folder.name != null && !!folder.name.trim()?.length ? folder.name : undefined,
         servers: entry.servers,
       };
     })
     .filter((value) => value != null);
 }
-
 export class Choice {
   /** The picture of the closed folder. */
   icon = "";
@@ -97,13 +76,11 @@ export class Choice {
     return parts.join(" \u{b7} ");
   }
 }
-
 export type Place = {
   id: string;
   name: string | undefined;
   servers: string[];
 };
-
 const currentHost = new Host();
 let folders: Place[] = [];
 /** Server id -> name, to name a folder that has none the way Discord does. */
@@ -113,15 +90,12 @@ let confirming = false;
 let marked: string[] = [];
 let currentPicked = "";
 let pageOpen = false;
-
 function loadChoices(): Record<string, Choice> {
   return records(getStored(currentHost, "choices"), Choice);
 }
-
 function save(choices: Record<string, Choice>) {
   putStored(currentHost, "choices", choices);
 }
-
 function findPlace(id: string) {
   return folders.find((p) => p.id === id);
 }
@@ -140,13 +114,11 @@ function nameOf(id: string) {
   if (names.length === 0) return "Folder";
   return ui.clip(names.join(", "), 48);
 }
-
 function labelOf(place: Place) {
   const name = nameOf(place.id);
-  if (folders.filter((p) => equal(nameOf(p.id), name)).length > 1) return `${name} · ${place.id}`;
+  if (folders.filter((p) => nameOf(p.id) === name).length > 1) return `${name} · ${place.id}`;
   return name;
 }
-
 function ask() {
   {
     const answer = foldersFolders().ask(currentHost, FOLDERS);
@@ -161,7 +133,6 @@ function ask() {
     }
   }
 }
-
 function listed(answer: Answer) {
   const list = read(answer);
   if (list != null) {
@@ -169,7 +140,6 @@ function listed(answer: Answer) {
     redraw();
   }
 }
-
 function serversListed(answer: Answer) {
   if (answer !== "unsupported" && "ok" in answer && Array.isArray(answer.ok)) {
     const list = answer.ok;
@@ -201,7 +171,6 @@ function apply() {
   }
   marked = wanted;
 }
-
 function page() {
   const choices = loadChoices();
   const rows = [
@@ -218,7 +187,7 @@ function page() {
   if (changed.length === 0) {
     rows.push(
       ui.row([
-        ui.empty_state(
+        ui.emptyState(
           "folder",
           "No folder changed yet",
           "Pick one below, or right-click a folder and choose Change folder icon.",
@@ -229,7 +198,7 @@ function page() {
   for (const [id, choice] of changed) {
     rows.push(
       ui.row([
-        ui.list_row(choice.withIcon() ?? "", nameOf(id), choice.summary(), false, [
+        ui.listRow(choice.withIcon() ?? "", nameOf(id), choice.summary(), false, [
           ui.ghost(`open.${id}`, "Edit"),
           ui.ghost(`remove.${id}`, "Remove"),
         ]),
@@ -237,14 +206,12 @@ function page() {
     );
   }
   if (folders.length !== 0) {
-    const options = folders.map((p) => [
-      labelOf(p),
-      andThen(getField(choices, p.id), (v) => v.withIcon()) ?? "",
-    ]);
-    const value = andThen(findPlace(currentPicked), labelOf) ?? "";
+    const options = folders.map((p) => [labelOf(p), getField(choices, p.id)?.withIcon() ?? ""]);
+    const matchedValue = findPlace(currentPicked);
+    const value = (matchedValue == null ? undefined : labelOf(matchedValue)) ?? "";
     rows.push(ui.row([ui.caption("Edit a folder")]));
     rows.push(
-      ui.row([ui.picker_with_icons("pick", "Folder", options, value), ui.primary("edit_picked", "Edit")]),
+      ui.row([ui.pickerWithIcons("pick", "Folder", options, value), ui.primary("edit_picked", "Edit")]),
     );
   }
   if (changed.length !== 0) {
@@ -258,9 +225,8 @@ function page() {
       ]),
     );
   }
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 function dialog() {
   const editing = currentEditing;
   if (editing == null) return;
@@ -290,11 +256,10 @@ function dialog() {
         ["Colour", tint],
       ]),
     ]),
-    ui.end_buttons([ui.danger("reset", "Unset"), ui.primary("save", "Save")]),
+    ui.endButtons([ui.danger("reset", "Unset"), ui.primary("save", "Save")]),
   ];
   ui.dialog(ui.tree(rows));
 }
-
 function open(id: string) {
   if (id.length === 0) return;
   confirming = false;
@@ -305,27 +270,24 @@ function open(id: string) {
   }
   dialog();
 }
-
 function remove(id: string) {
   const choices = loadChoices();
-  const had = removeEntry(choices, id) != null;
+  const had = removeField(choices, id) != null;
   if (had) {
     save(choices);
     apply();
   }
   return had;
 }
-
 function redraw() {
   if (pageOpen) {
     page();
   }
 }
-
 function handleResults(batch: Batch) {
   const answers = currentHost.absorb(batch);
   for (const [tag, answer] of answers.replies) {
-    const text = asString(tag);
+    const text = tag;
     if (text === FOLDERS) {
       listed(answer);
     } else if (text === SERVERS) {
@@ -337,18 +299,16 @@ function handleResults(batch: Batch) {
     page();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "folders_change" && "entries" in event.payload) {
     folders = places(event.payload.entries);
     redraw();
   }
 }
-
 register({
   activate() {
     currentHost.load(manifest);
-    currentHost.read_all();
+    currentHost.readAll();
     apply();
     page();
     ask();
@@ -384,7 +344,7 @@ register({
           ui.tree([
             ui.row([ui.title("Reset all")]),
             ui.row([ui.text("Are you sure you want to reset every folder icon?")]),
-            ui.dialog_buttons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
+            ui.dialogButtons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
           ]),
         );
       } else {
@@ -402,7 +362,7 @@ register({
     } else if (input.kind === "widget" && input.slot === "dialog" && confirming) {
       const id = input.id;
       confirming = false;
-      ui.clear_slot("dialog");
+      ui.clearSlot("dialog");
       if (id === "reset_all_yes") {
         save(Object.create(null));
         apply();
@@ -417,7 +377,7 @@ register({
       if (id === "icon") {
         choice.icon = value;
       } else if (id === "colour") {
-        const colour = ui.hex_colour(value);
+        const colour = ui.hexColour(value);
         if (colour != null) {
           choice.colour = colour;
         } else if (value.trim().length === 0) {
@@ -429,13 +389,13 @@ register({
         const saved = id === "save" && !nextChoice.isEmpty();
         const dropped = id === "save" && !!nextChoice.icon.trim()?.length && nextChoice.withIcon() == null;
         if (saved) {
-          insert(choices, folder, nextChoice);
+          setField(choices, folder, nextChoice);
         } else {
-          removeEntry(choices, folder);
+          delete choices[folder];
         }
         save(choices);
         currentEditing = undefined;
-        ui.clear_slot("dialog");
+        ui.clearSlot("dialog");
         apply();
         page();
         const name = nameOf(folder);

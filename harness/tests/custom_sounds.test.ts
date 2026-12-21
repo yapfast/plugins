@@ -1,4 +1,4 @@
-import { Builder, asString, includes, isEmpty, must, noneOr, ok, size, test, words } from "../src/helpers";
+import { Builder, asString, includes, isEmpty, must, ok, size, test, words } from "../src/helpers";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 // Custom Sounds in the helper: nothing is replaced until a sound is switched
@@ -51,7 +51,7 @@ test("a_custom_file_is_handed_over_as_it_starts", async () => {
   await fake.click("settings.page", "preview.user_join", "");
   assert.deepEqual(fake.last("audio.play"), { sound_base64: "UklGRg==", volume: 70 });
   await fake.click("settings.page", "delete.user_join", "");
-  assert(noneOr(fake.storage["file.1.0"], (value) => value == null));
+  assert(fake.storage["file.1.0"] == null || fake.storage["file.1.0"] == null);
   assert.deepEqual(fake.last("sounds.replace"), { event: "join", volume: 70 }, `back to its own sound`);
 });
 

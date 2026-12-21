@@ -4,9 +4,7 @@ import {
   asString,
   includes,
   isEmpty,
-  mapValue,
   must,
-  noneOr,
   ok,
   range,
   stringify,
@@ -66,7 +64,8 @@ async function start(settings) {
 }
 
 function tooltip(fake: Fake) {
-  return mapValue(fake.place("server", SERVER), (mark) => asString(mark?.tooltip) ?? "") ?? "";
+  const matchedMark = fake.place("server", SERVER);
+  return (matchedMark == null ? null : (asString(matchedMark?.tooltip) ?? "")) ?? "";
 }
 
 async function settle(fake: Fake) {
@@ -111,7 +110,8 @@ test("the_rail_badge_follows_its_choice", async () => {
   assert(includes(stringify(mark?.badges), "12K"), `${mark}`);
   await fake.change({ rail_badge: "off" });
   mark = must(fake.place("server", SERVER), "a mark");
-  assert(noneOr(asArray(mark?.badges), isEmpty), `${mark}`);
+  const matchedValue = asArray(mark?.badges);
+  assert(matchedValue == null || isEmpty(matchedValue), `${mark}`);
   fake.assert_clean();
 });
 

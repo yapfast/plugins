@@ -1,3 +1,4 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import {
   register,
   type Answer,
@@ -9,31 +10,28 @@ import {
 } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_array as asArray,
-  as_i64 as asInteger,
-  as_str as asString,
+  asArray,
+  asInteger,
+  asString,
   clamp,
   clone,
-  div_euclid as floorDivide,
-  failed as dataFailed,
-  filter as filterValue,
-  format,
-  get as getField,
-  has as hasField,
+  isFailure as dataFailed,
+  getField,
+  hasField,
   hydrate,
-  insert,
   isMessage,
-  is_ascii as isAscii,
-  is_control as isControl,
-  rem_euclid as modulo,
-  remove,
-  strip_prefix as stripPrefix,
+  isAscii,
+  isControl,
+  modulo,
+  stripPrefix,
+  removeValue,
+  setField,
+  addUnique,
 } from "../../kit/helpers";
 import { Host, integerSetting } from "../../kit/host";
 import { DecorateRequest, Decoration, Tooltip, redecorate } from "../../kit/index";
-import { discord_id, is_snowflake, room_parts } from "../../kit/text";
+import { discordId, isSnowflake, roomParts } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const HELD = 2000;
 export const FETCHES = 8;
 
@@ -60,7 +58,6 @@ export function addresses(text: string) {
   }
   return found;
 }
-
 export function links(body: string) {
   const out: Link[] = [];
   for (const url of addresses(body)) {
@@ -70,9 +67,9 @@ export function links(body: string) {
     const [server, channel, message] = match[1].split(/[/?#]/);
     if (
       !message ||
-      !(server === "@me" || is_snowflake(server)) ||
-      !is_snowflake(channel) ||
-      !is_snowflake(message)
+      !(server === "@me" || isSnowflake(server)) ||
+      !isSnowflake(channel) ||
+      !isSnowflake(message)
     )
       continue;
     if (!out.some((link) => link.url === url))
@@ -88,7 +85,7 @@ export function links(body: string) {
 
 /** A message's id without its `d:`. */
 export function bare(id: string) {
-  return discord_id(id) ?? id;
+  return discordId(id) ?? id;
 }
 
 /** Text as one line a tooltip may carry: breaks and control characters become spaces, characters that hide or turn text are dropped, and runs of space are one. */
@@ -111,7 +108,6 @@ export function oneLine(text: string) {
   }
   return out.split(/\s+/u).filter(Boolean).join(" ");
 }
-
 export function invisible(c: string) {
   return !!(
     c === "\u{00AD}" ||
@@ -142,23 +138,12 @@ export function clip(text: string, most: number) {
 /** A Unix time in milliseconds as `12 Jan 2026, 14:03`, `offset` minutes east. */
 export function when(atMs: number, offset: number) {
   const seconds = Math.trunc(atMs / 1000) + offset * 60;
-  const days = floorDivide(seconds, 86_400);
+  const days = Math.floor(seconds / 86_400);
   const ofDay = modulo(seconds, 86_400);
-  const z = days + 719_468;
-  const era = floorDivide(z, 146_097);
-  const doe = z - era * 146_097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}, ${format(Math.trunc(ofDay / 3600), "02")}:${format(Math.trunc((ofDay % 3600) / 60), "02")}`;
+  return `${day} ${MONTHS[Math.trunc(month - 1)]} ${year}, ${twoDigits(Math.trunc(ofDay / 3600))}:${twoDigits(Math.trunc((ofDay % 3600) / 60))}`;
 }
-
 export function readable(text: string, names: Record<string, string>, time: (value: number) => string) {
   return text.replace(/<([^>]{0,64})>/g, (original, token: string) => {
     if (/^@&\d+$/.test(token)) return "@role";
@@ -190,8 +175,9 @@ export function describe(message: MessageView, shape: Shape) {
   }
   if (shape.author) {
     const name =
-      filterValue(message.author.display_name, (name) => (name.trim()?.length ?? 0) > 0) ??
-      message.author.name;
+      (message.author.display_name != null && (message.author.display_name.trim()?.length ?? 0) > 0
+        ? message.author.display_name
+        : undefined) ?? message.author.name;
     const nextName = oneLine(name);
     if (nextName.length !== 0) {
       line += `${clip(nextName, 40)}: `;
@@ -219,16 +205,15 @@ export function describe(message: MessageView, shape: Shape) {
 
 /** The settings page: the manifest's form in two groups. */
 export function page() {
-  const form = (keys: string[]) => ui.row([ui.settings_form(keys)]);
+  const form = (keys: string[]) => ui.row([ui.settingsForm(keys)]);
   const rows = ui.group("Tooltips", [form(["on_link", "own", "loading"])]);
   rows.push(
     ...ui.group("What a tooltip shows", [
       form(["length", "author", "channel", "server", "time", "attachments"]),
     ]),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
-
 export class Link {
   /** The address exactly as written, which is what a tooltip names. */
   url = "";
@@ -238,7 +223,6 @@ export class Link {
   server = "";
   message = "";
 }
-
 export interface Shape {
   length: number;
   author: boolean;
@@ -246,7 +230,6 @@ export interface Shape {
   time: string | undefined;
   attachments: boolean;
 }
-
 const host = new Host();
 const held: Record<string, MessageView> = Object.create(null);
 const order: string[] = [];
@@ -271,22 +254,22 @@ const currentNames: Record<string, string> = Object.create(null);
 /** The open conversation, whose server needs no name. */
 let currentOpen = "";
 let currentOffset = 0;
-
 function hold(message: MessageView) {
   const id = bare(message.id);
-  const authorId = discord_id(message.author.id);
+  const authorId = discordId(message.author.id);
   if (authorId != null) {
     const author = authorId;
     const name =
-      filterValue(message.author.display_name, (name) => (name.trim()?.length ?? 0) > 0) ??
-      message.author.name;
+      (message.author.display_name != null && (message.author.display_name.trim()?.length ?? 0) > 0
+        ? message.author.display_name
+        : undefined) ?? message.author.name;
     if ((name?.length ?? 0) > 0 && Object.keys(currentNames).length < 4000) {
       currentNames[author] = name;
     }
   }
-  remove(asked, id);
-  remove(failed, id);
-  if (insert(held, id, message) == null) {
+  removeValue(asked, id);
+  removeValue(failed, id);
+  if (setField(held, id, message) == null) {
     order.push(id);
     while (order.length > HELD) {
       const old = order.shift();
@@ -296,7 +279,6 @@ function hold(message: MessageView) {
     }
   }
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
@@ -310,7 +292,7 @@ function handleReply(tag: string, answer: Answer) {
   if (id != null) {
     if (hasField(answer, "ok") && isMessage(answer.ok)) hold(answer.ok);
     else {
-      remove(asked, id);
+      removeValue(asked, id);
       if (!failed.includes(id)) failed.push(id);
     }
     return true;
@@ -368,7 +350,7 @@ function place(link: Link) {
     } else if (stored == null) {
     }
   }
-  const openServer = room_parts(currentOpen)?.[0] ?? "";
+  const openServer = roomParts(currentOpen)?.[0] ?? "";
   if (server && link.server !== "@me" && link.server !== openServer) {
     const name = servers[link.server];
     if (name != null) {
@@ -379,7 +361,6 @@ function place(link: Link) {
   }
   return parts.length !== 0 ? parts.join(" in ") : undefined;
 }
-
 function decorate(request: DecorateRequest) {
   if (!host.boolean("on_link") || (request.own && !host.boolean("own"))) return;
   const found = links(request.body);
@@ -395,7 +376,11 @@ function decorate(request: DecorateRequest) {
   const loading = host.boolean("loading");
   const tips = [];
   for (const link of found.slice(0, 16)) {
-    if (!Object.hasOwn(held, link.message) && !failed.includes(link.message) && insert(asked, link.message)) {
+    if (
+      !Object.hasOwn(held, link.message) &&
+      !failed.includes(link.message) &&
+      addUnique(asked, link.message)
+    ) {
       currentWanted.push([link.room, link.message]);
       if (!fetching) {
         fetching = true;
@@ -428,9 +413,8 @@ function decorate(request: DecorateRequest) {
   }
   return Object.assign(new Decoration(), {
     tooltips: tips,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let changed = answers.touched();
@@ -441,7 +425,6 @@ function handleResults(ctx: Batch) {
     redecorate();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag !== "fetch") return;
   fetching = false;
@@ -474,7 +457,6 @@ function handleTimer(tag: string) {
     redecorate();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentOpen = event.room ?? "";
@@ -505,14 +487,13 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     page();
     ask("app.locale", {}, "locale");
     ask(

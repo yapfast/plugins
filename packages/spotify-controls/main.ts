@@ -12,24 +12,20 @@ import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   clamp,
-  get as getField,
-  as_str as asString,
-  as_bool as asBoolean,
-  as_u64 as asUnsigned,
-  as_i64 as asInteger,
-  requireValue,
-  strip_prefix as stripPrefix,
-  propagate,
+  getField,
+  asString,
+  asBoolean,
+  asUnsigned,
+  asInteger,
+  stripPrefix,
   clone,
-  is_empty as isEmpty,
   equal,
   decimal as parseDecimal,
-  has as hasField,
-  reason as answerReason,
+  hasField,
+  answerReason,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
-
 export const IDLE_MS = 5 * 60 * 1000;
 export const NOW_RETRIES = 4;
 
@@ -41,7 +37,7 @@ export function clock(ms: number) {
 
 /** One of the player's 32 px icon buttons. */
 export function playerButton(id: string, icon: string, label: string) {
-  const button = uiLib.icon_button(id, icon, label);
+  const button = uiLib.iconButton(id, icon, label);
   button.width = 32;
   return button;
 }
@@ -67,7 +63,7 @@ export function player(now: Playing, shown: Shown) {
     lines.push(`${on}${now.album}`);
   }
   const art = shown.art && now.art.startsWith("https://") ? now.art : "";
-  const info = uiLib.list_choice("song", art, now.track, lines.join("\n"), false, false);
+  const info = uiLib.listChoice("song", art, now.track, lines.join("\n"), false, false);
   info.small = true;
   info.width = 40;
   if (art.length !== 0) {
@@ -84,7 +80,7 @@ export function player(now: Playing, shown: Shown) {
     rows.push(
       uiLib.row([
         uiLib.muted(clock(Math.min(now.position, now.duration))),
-        uiLib.at_end(uiLib.muted(clock(now.duration))),
+        uiLib.atEnd(uiLib.muted(clock(now.duration))),
       ]),
     );
   }
@@ -147,12 +143,11 @@ export function player(now: Playing, shown: Shown) {
 /** Previous, play or pause, and next: the voice panel's and the message box's. */
 export function transport(playing: boolean) {
   return [
-    uiLib.icon_button("previous", "previous", "Previous"),
-    playing ? uiLib.icon_button("toggle", "pause", "Pause") : uiLib.icon_button("toggle", "play", "Play"),
-    uiLib.icon_button("next", "next", "Next"),
+    uiLib.iconButton("previous", "previous", "Previous"),
+    playing ? uiLib.iconButton("toggle", "pause", "Pause") : uiLib.iconButton("toggle", "play", "Play"),
+    uiLib.iconButton("next", "next", "Next"),
   ];
 }
-
 export class Playing {
   playing = false;
   track = "";
@@ -192,15 +187,11 @@ export class Playing {
 
   /** The song's page, or its `spotify:` URI when the setting asks for it. */
   link(uri: boolean) {
-    try {
-      const id = requireValue(stripPrefix(this.uri, "spotify:track:"));
-      return uri ? this.uri : `https://open.spotify.com/track/${id}`;
-    } catch (error) {
-      return propagate(error);
-    }
+    const id = stripPrefix(this.uri, "spotify:track:");
+    if (id == null) return;
+    return uri ? this.uri : `https://open.spotify.com/track/${id}`;
   }
 }
-
 export class Shown {
   art = false;
   album = false;
@@ -256,7 +247,6 @@ let volumeOpen = false;
 
 /** How many times what plays was asked again after Spotify said no. */
 let nowRetries = 0;
-
 function withShown() {
   return Object.assign(new Shown(), {
     art: host.boolean("art"),
@@ -317,36 +307,35 @@ function getPosition(at: number) {
   if (currentNow.playing) return currentNow.position + Math.max(0, at - readAt);
   return currentNow.position;
 }
-
 function draw() {
   const at = appNowMs();
   const now = clone(currentNow);
   now.position = Math.min(getPosition(at), Math.max(now.duration, now.position));
   const idle = pausedAt != null && Math.max(0, at - pausedAt) >= IDLE_MS;
-  if (isEmpty(now.track) || idle) {
-    uiLib.clear_slot("account.panel");
+  if (now.track.length === 0 || idle) {
+    uiLib.clearSlot("account.panel");
   } else {
-    uiLib.set_slot("account.panel", player(now, withShown()));
+    uiLib.setSlot("account.panel", player(now, withShown()));
   }
-  if (host.boolean("panel") && !isEmpty(now.track)) {
-    uiLib.set_slot("voice.panel", uiLib.tree([uiLib.row(transport(now.playing))]));
+  if (host.boolean("panel") && now.track.length !== 0) {
+    uiLib.setSlot("voice.panel", uiLib.tree([uiLib.row(transport(now.playing))]));
   } else {
-    uiLib.clear_slot("voice.panel");
+    uiLib.clearSlot("voice.panel");
   }
-  if (host.boolean("composer") && !isEmpty(now.track)) {
+  if (host.boolean("composer") && now.track.length !== 0) {
     const buttons = transport(now.playing).slice(1);
-    uiLib.set_slot("composer", uiLib.tree([uiLib.row(buttons)]));
+    uiLib.setSlot("composer", uiLib.tree([uiLib.row(buttons)]));
   } else {
-    uiLib.clear_slot("composer");
+    uiLib.clearSlot("composer");
   }
-  if (host.boolean("title") && now.playing && !isEmpty(now.track)) {
+  if (host.boolean("title") && now.playing && now.track.length !== 0) {
     post("window.set_title", {
       suffix: uiLib.clip(`♪ ${now.track}`, 32),
     });
   } else {
     post("window.set_title", {});
   }
-  const tick = !isEmpty(now.track) && (now.playing || !idle);
+  const tick = now.track.length !== 0 && (now.playing || !idle);
   const every = now.playing && host.boolean("seek") ? 1000 : 60_000;
   const wanted = tick ? every : undefined;
   if (!equal(wanted, ticking)) {
@@ -364,7 +353,6 @@ function draw() {
     ticking = wanted;
   }
 }
-
 function control(what: string, value: string, at: number): [string, object] | undefined {
   const step = clamp(integerSetting(host, "step"), 1, 50);
   if (what === "toggle" && currentNow.playing) return ["spotify.pause", {}];
@@ -464,7 +452,6 @@ function control(what: string, value: string, at: number): [string, object] | un
     return;
   }
 }
-
 function act(what: string, value: string) {
   const at = appNowMs();
   const result = control(what, value, at);
@@ -484,7 +471,7 @@ function act(what: string, value: string) {
 
 /** The page: the manifest's settings in groups, Vencord's own three first, then the player, its buttons (BD's list) and the other places. */
 function page() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Controls", [
     form(["use_spotify_uris", "previous_button_restarts_track", "step"]),
   ]);
@@ -504,14 +491,13 @@ function page() {
     ]),
   );
   rows.push(...uiLib.group("Elsewhere", [form(["panel", "composer", "title"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   let redraw = answers.touched();
   for (const [tag, answer] of answers.replies) {
-    const entry = [asString(tag), answer] as const;
+    const entry = [tag, answer] as const;
     if (entry[0] === "now") {
       const nextAnswer = entry[1];
       tookNow(nextAnswer);
@@ -528,7 +514,6 @@ function handleResults(ctx: Batch) {
     draw();
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "tick") {
     draw();
@@ -536,11 +521,10 @@ function handleTimer(tag: string) {
     askNow();
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "spotify_state") {
     const heard = Playing.read(event.payload);
-    if (isEmpty(heard.track) && currentNow.track.length !== 0) {
+    if (heard.track.length === 0 && currentNow.track.length !== 0) {
       const paused = clone(currentNow);
       paused.position = Math.min(getPosition(appNowMs()), Math.max(paused.duration, paused.position));
       paused.playing = false;
@@ -553,7 +537,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 register({
   activate() {
     host.load(manifest);

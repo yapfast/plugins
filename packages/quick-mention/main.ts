@@ -10,18 +10,16 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  format as kitFormat,
-  get as getField,
-  has as hasField,
+  getField,
+  hasField,
   isMessage,
-  log_warn as logWarn,
+  logWarn,
   message as eventMessage,
-  strip_prefix as stripPrefix,
+  stripPrefix,
 } from "../../kit/helpers";
 import { Host } from "../../kit/host";
-import { user_mention } from "../../kit/text";
+import { userMention } from "../../kit/text";
 import * as ui from "../../kit/ui";
-
 export const REMEMBERED = 500;
 
 /** `text` as it must be written after `draft`: a quote starts its own line. */
@@ -38,7 +36,7 @@ export function bare(id: string) {
 /** What goes in the composer for `message`. */
 export function textFor(message: MessageView, format: string, space: boolean) {
   const name = `@${message.author.display_name ?? message.author.name}`;
-  const mention = user_mention(message.author.id) ?? name;
+  const mention = userMention(message.author.id) ?? name;
   let out;
   if (format === "name") {
     out = name;
@@ -65,7 +63,6 @@ const order: string[] = [];
 
 /** A quote waiting for the draft to be read, by room. */
 const pending: Record<string, string> = Object.create(null);
-
 function remember(message: MessageView) {
   const id = message.id;
   if (!Object.hasOwn(seen, id)) {
@@ -74,15 +71,13 @@ function remember(message: MessageView) {
   }
   seen[id] = message;
 }
-
 function draw() {
   if (host.boolean("button")) {
-    ui.set_slot("message.actions", ui.tree([ui.row([ui.icon_button("mention", "at", "Quick Mention")])]));
+    ui.setSlot("message.actions", ui.tree([ui.row([ui.iconButton("mention", "at", "Quick Mention")])]));
   } else {
-    ui.clear_slot("message.actions");
+    ui.clearSlot("message.actions");
   }
 }
-
 function insertMention(message: MessageView) {
   if (message.author.own && host.boolean("skip_self")) return;
   const text = textFor(message, host.string("format"), host.boolean("space"));
@@ -109,7 +104,6 @@ function insertMention(message: MessageView) {
     text,
   });
 }
-
 function clicked(subject: string) {
   const id = bare(subject);
   {
@@ -129,14 +123,12 @@ function clicked(subject: string) {
     "get",
   );
 }
-
 function ask(method: string, payload: Json | object, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag.startsWith("draft:")) {
     const room = tag.slice("draft:".length);
@@ -157,14 +149,12 @@ function handleReply(tag: string, answer: Answer) {
     }
   } else if (tag === "history" && hasField(answer, "ok") && Array.isArray(answer.ok)) {
     for (const message of answer.ok) if (isMessage(message)) remember(message);
-  } else logWarn(`${tag}: ${kitFormat(answer, "?")}`);
+  } else logWarn(`${tag}: ${JSON.stringify(answer)}`);
 }
-
 function activate(): undefined {
   host.load(manifest);
   draw();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -174,7 +164,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
@@ -194,7 +183,6 @@ function handleEvent(event: Event) {
     }
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "widget" && input.id === "mention") {
     const subject = input.subject;
@@ -204,7 +192,6 @@ function handleInput(input: Input): undefined {
     clicked(target);
   }
 }
-
 register({
   activate,
   input: handleInput,

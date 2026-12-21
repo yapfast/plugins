@@ -1,9 +1,9 @@
 import { register, post, type Answer, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import { as_str as asString, get as getField, isMessage, message as eventMessage } from "../../kit/helpers";
+import { asString, getField, isMessage, message as eventMessage } from "../../kit/helpers";
 import { showForm } from "../../kit/form";
 import { Host } from "../../kit/host";
-import { person_id } from "../../kit/text";
+import { personId } from "../../kit/text";
 
 export const SECTIONS = [
   ["Which messages", ["ignore_blocked", "ignore_bots", "reply_own"]],
@@ -36,7 +36,7 @@ function walk(mode: "reply" | "edit", up: boolean) {
     if (mode === "edit") return author.own;
     if (author.own) return host.boolean("reply_own");
     if (author.bot && host.boolean("ignore_bots")) return false;
-    return !host.boolean("ignore_blocked") || !blocked.has(person_id(author.id));
+    return !host.boolean("ignore_blocked") || !blocked.has(personId(author.id));
   });
   if (!candidates.length) return;
   const at = candidates.findIndex((item) => item.id === cursors[mode]);

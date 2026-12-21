@@ -1,9 +1,9 @@
 import type { Answer, PersonView } from "@yapfast/sdk";
 import type { Host } from "./host";
 import * as h from "./helpers";
-import { own_colour } from "./look";
+import { ownColour } from "./look";
 import { Request, answer as requestAnswer } from "./request";
-export function words_of(field: unknown) {
+export function wordsOf(field: unknown) {
   if (typeof field === "string") return field;
   if (!field || typeof field !== "object") return "";
   const value = ("name" in field ? field.name : null) ?? ("text" in field ? field.text : null);
@@ -11,12 +11,18 @@ export function words_of(field: unknown) {
 }
 export const FLAG_SUPPRESS_EMBEDS = 4;
 // The parent groups embeds by requested URL and also returns unmatched embeds.
-type Unfurled = { links?: { url: string; embeds?: Embed[] }[]; other?: Embed[] };
-export function unfurl_answer(reply: Answer) {
+type Unfurled = {
+  links?: {
+    url: string;
+    embeds?: Embed[];
+  }[];
+  other?: Embed[];
+};
+export function unfurlAnswer(reply: Answer) {
   const data = requestAnswer(reply);
   if (data && typeof data === "object" && !Array.isArray(data)) return data as Unfurled;
 }
-export function reaction_users(room: string, message: string, emoji: string) {
+export function reactionUsers(room: string, message: string, emoji: string) {
   return Object.assign(new ReactionUsers(), {
     room,
     message,
@@ -26,13 +32,17 @@ export function reaction_users(room: string, message: string, emoji: string) {
     limit: undefined,
   });
 }
-export function reactors_answer(answer: Answer): PersonView[] | undefined {
+export function reactorsAnswer(answer: Answer): PersonView[] | undefined {
   const data = requestAnswer(answer);
   if (Array.isArray(data)) return data as PersonView[];
 }
 export class Embed {
   toJSON() {
-    const result: Partial<this> & { type?: string } = { ...this };
+    const result: Partial<this> & {
+      type?: string;
+    } = {
+      ...this,
+    };
     if (!this.kind.length) delete result.kind;
     result.type = result.kind;
     delete result.kind;
@@ -60,18 +70,17 @@ export class Embed {
   image?: unknown;
   thumbnail?: unknown;
   providerName() {
-    return words_of(this.provider);
+    return wordsOf(this.provider);
   }
   authorName() {
-    return words_of(this.author);
+    return wordsOf(this.author);
   }
   colourCode() {
-    if (typeof this.colour === "string") return own_colour(this.colour);
+    if (typeof this.colour === "string") return ownColour(this.colour);
     if (this.colour != null && Number.isInteger(this.colour) && this.colour >= 0 && this.colour <= 0xffffff)
       return "#" + this.colour.toString(16).padStart(6, "0");
   }
 }
-
 export class MessageClick {
   message = "";
   clicks = 0;
@@ -81,7 +90,8 @@ export class MessageClick {
   alt = false;
   meta = false;
   static read(payload: unknown) {
-    return h.filter(Object.assign(new MessageClick(), payload), (click) => !h.is_empty(click.message));
+    const matchedClick = Object.assign(new MessageClick(), payload);
+    return matchedClick != null && matchedClick.message.length !== 0 ? matchedClick : undefined;
   }
   double() {
     return this.clicks >= 2;
@@ -92,7 +102,9 @@ export class MessageClick {
 }
 export class ReactionUsers {
   toJSON() {
-    const result: Partial<this> = { ...this };
+    const result: Partial<this> = {
+      ...this,
+    };
     if (!this.burst) delete result.burst;
     return result;
   }
@@ -121,13 +133,13 @@ export class ReactionUsers {
     return this.request().ask(host, tag);
   }
 }
-
 export class Reaction {
   message = "";
   key = "";
   emoji = "";
   person = "";
   static read(payload: unknown) {
-    return h.filter(Object.assign(new Reaction(), payload), (reaction) => !h.is_empty(reaction.message));
+    const matchedReaction = Object.assign(new Reaction(), payload);
+    return matchedReaction != null && matchedReaction.message.length !== 0 ? matchedReaction : undefined;
   }
 }

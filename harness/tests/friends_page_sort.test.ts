@@ -5,9 +5,7 @@ import {
   asString,
   includes,
   isEmpty,
-  mapValue,
   must,
-  noneOr,
   ok,
   size,
   test,
@@ -70,14 +68,16 @@ async function start_with(settings, stored, members) {
 }
 
 function order(fake: Fake, person) {
-  return mapValue(fake.place("friend", person), (mark) => asNumber(mark?.order));
+  const matchedMark = fake.place("friend", person);
+  return matchedMark == null ? null : asNumber(matchedMark?.order);
 }
 
 function badges(fake: Fake, person) {
+  const matchedMark2 = fake.place("friend", person);
   return (
-    mapValue(fake.place("friend", person), (mark) =>
-      (asArray(mark?.badges) ?? []).flat().map((badge) => asString(badge?.text) ?? ""),
-    ) ?? []
+    (matchedMark2 == null
+      ? null
+      : (asArray(matchedMark2?.badges) ?? []).flat().map((badge) => asString(badge?.text) ?? "")) ?? []
   );
 }
 
@@ -140,7 +140,8 @@ test("favorite_and_hide_from_the_menu_and_back_from_the_page", async () => {
   assert(includes(page, "1 hidden"), `${page}`);
   fake.keep_drawings("friends-page-sort");
   await fake.click("settings.page", `show:${BOB}`, "");
-  assert(noneOr(fake.place("friend", BOB), (mark) => mark?.hidden !== true));
+  const matchedMark3 = fake.place("friend", BOB);
+  assert(matchedMark3 == null || matchedMark3?.hidden !== true);
   assert.deepEqual(fake.storage.hidden, []);
   // Hiding a favorite makes them no favorite.
   await fake.menu("hide", CY);
@@ -151,9 +152,11 @@ test("favorite_and_hide_from_the_menu_and_back_from_the_page", async () => {
   assert(includes(must(fake.toasts.at(-1)), "aren't on your friends list"));
   // The switches turn the features off.
   await fake.change({ add_hidden_category: false, add_favorized_category: false });
-  assert(noneOr(fake.place("friend", CY), (mark) => mark?.hidden !== true));
+  const matchedMark4 = fake.place("friend", CY);
+  assert(matchedMark4 == null || matchedMark4?.hidden !== true);
   assert(isEmpty(badges(fake, CY)));
-  assert(noneOr(fake.place("friend", ADA), (mark) => mark?.hidden !== true));
+  const matchedMark5 = fake.place("friend", ADA);
+  assert(matchedMark5 == null || matchedMark5?.hidden !== true);
   fake.assert_clean();
 });
 

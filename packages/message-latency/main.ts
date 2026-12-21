@@ -71,16 +71,16 @@ function decorate(request: Message) {
       `Reached you ${said} after it was sent`,
       nextTone === "danger" ? "warning" : nextTone,
     );
-    decoration.annotation = line.intoValue();
+    decoration.annotation = line.toValue();
   }
-  return decoration.intoAnswer();
+  return decoration.toAnswer();
 }
 
 register({
   decorate,
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
   },
   event(batch) {
     if (batch.results.length && host.absorb(batch).touched()) redecorate();

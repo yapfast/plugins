@@ -3,22 +3,19 @@ import { RIFF, WAVE_FORMAT, data as fileBytesData } from "../../kit/markers";
 import { post, register, type Answer, type Batch, type Event } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  as_str as asString,
-  base64_encode as base64Encode,
+  asString,
+  encodeBase64 as base64Encode,
   clamp,
-  get as getField,
-  http_HttpRequest_get as httpGet,
-  http_HttpResponse_is_success as successful,
-  http_body as httpBody,
-  ok as success,
-  parse as parseInteger,
+  getField,
+  httpGet,
+  isSuccessful as successful,
+  httpBody,
+  parseInteger,
 } from "../../kit/helpers";
 import { Host, appNowMs, integerSetting, numericSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
-
 export const BASE = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/animalese";
 export const SOUNDS = 30;
-
 export const LONGEST_SECONDS = 10.0;
 export const MOST_BYTES = 512 << 10;
 
@@ -118,7 +115,6 @@ export function babble(
   }
   return [rate, out] as const;
 }
-
 export function wav(rate: number, samples: Int16Array, pitch: number, volume: number) {
   const played = Math.max(Math.round(Number(rate) * pitch), 1.0);
   const kept = Math.min(samples.length, Math.trunc(played * LONGEST_SECONDS));
@@ -155,11 +151,9 @@ export function wav(rate: number, samples: Int16Array, pitch: number, volume: nu
   }
   return bytes;
 }
-
 export function hasLink(text: string) {
   return /https?:\/\/\S/u.test(text);
 }
-
 const host = new Host();
 let currentRoom = "";
 /** The quality folder the samples come from, once loading started. */
@@ -177,7 +171,6 @@ function fetchSample(index: number) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
   if (tag === "room") {
     if (answer !== "unsupported" && "ok" in answer) {
@@ -199,13 +192,13 @@ function handleReply(tag: string, answer: Answer) {
   )
     return;
   if (!successful(answer.ok)) return;
-  const file = success(httpBody(answer.ok));
+  const file = httpBody(answer.ok);
+  if ("failure" in file) return;
   const sample = file && readWav(file);
   if (!sample) return;
   currentSamples[index] = sample;
   fetchSample(index + 1);
 }
-
 function randomPitch() {
   let x = Math.max(currentRandom, 1);
   x ^= x >> 12;
@@ -214,7 +207,6 @@ function randomPitch() {
   currentRandom = x;
   return (Math.imul(x, 0x4f6cdd1d) >>> 0) / 4294967296;
 }
-
 function playMessage(event: Event<"message_create">) {
   if (event.room !== currentRoom || !("author" in event.payload)) return;
   const message = event.payload;
@@ -231,14 +223,12 @@ function playMessage(event: Event<"message_create">) {
     volume: 100,
   });
 }
-
 function handleResults(batch: Batch) {
   const answers = host.absorb(batch);
   for (const [tag, answer] of answers.replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "room_selected") {
     currentRoom = event.room ?? "";
@@ -246,12 +236,10 @@ function handleEvent(event: Event) {
     playMessage(event);
   }
 }
-
 type Sample = {
   rate: number;
   data: Int16Array;
 };
-
 register({
   activate() {
     host.load(manifest);
@@ -273,8 +261,8 @@ register({
     if (input.kind === "widget") {
       const { slot, id } = input;
       if (slot === "settings.page" && id === "#opened") {
-        const form = ui.row([ui.settings_form(["volume", "speed", "pitch", "max_length", "own", "quality"])]);
-        ui.set_slot("settings.page", ui.tree(ui.group("Animalese", [form])));
+        const form = ui.row([ui.settingsForm(["volume", "speed", "pitch", "max_length", "own", "quality"])]);
+        ui.setSlot("settings.page", ui.tree(ui.group("Animalese", [form])));
       }
     }
   },

@@ -1,37 +1,22 @@
+import { civilFromDays, twoDigits } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Event, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_str as asString,
-  call_send as callHost,
-  chain,
+  readJson,
+  asString,
+  send as callHost,
   clone,
-  contains,
-  div_euclid as divEuclid,
   equal,
-  extended,
-  failed,
-  format,
-  get as getField,
-  get_mut as getMutableField,
-  has as hasField,
-  http_HttpRequest_post as httpPost,
-  is_empty as isEmpty,
-  items,
-  iter as sequence,
-  iter_once as iterOnce,
-  json,
-  map as mapValue,
-  ok as success,
-  otherwise,
-  range,
-  rem_euclid as remEuclid,
-  remove,
+  isFailure,
+  getField,
+  hasField,
+  httpPost,
   replace as replaceText,
-  sort_by_key as sortByKey,
-  split_once as splitOnce,
-  to_string as toString,
+  sortBy as sortByKey,
+  splitOnce,
+  stringify as toString,
+  removeField,
 } from "../../kit/helpers";
 import { Host, appNowMs, getStored, httpBodyText, integerSetting, putStored } from "../../kit/host";
 import * as uiLib from "../../kit/ui";
@@ -55,18 +40,8 @@ export function endpoint(provider: string) {
 export function clock(ms: number) {
   const secs = Math.trunc(ms / 1000);
   const [days, rest] = [Math.trunc(secs / 86_400), secs % 86_400] as const;
-  const z = Math.trunc(days) + 719_468;
-  const era = divEuclid(z, 146_097);
-  const doe = remEuclid(z, 146_097);
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
-  return `${format(year, "04")}-${format(month, "02")}-${format(day, "02")} ${format(Math.trunc(rest / 3600), "02")}:${format(Math.trunc((rest % 3600) / 60), "02")} UTC`;
+  const [year, month, day] = civilFromDays(days);
+  return `${String(year).padStart(4, "0")}-${twoDigits(month)}-${twoDigits(day)} ${twoDigits(Math.trunc(rest / 3600))}:${twoDigits(Math.trunc((rest % 3600) / 60))} UTC`;
 }
 
 /** The request body for a chat. */
@@ -77,9 +52,8 @@ export function body(model: string, maxTokens: number, system: string, turns: [s
       content: system,
     },
   ];
-  messages = extended(
-    messages,
-    mapValue(sequence(turns), (item) => {
+  messages = messages.concat(
+    turns.map((item) => {
       const [role, text] = item;
       return {
         role,
@@ -96,12 +70,12 @@ export function body(model: string, maxTokens: number, system: string, turns: [s
 
 /** The answer's text out of a chat completion. */
 export function answerOf(nextBody: string) {
-  const value = success(json(nextBody));
+  const value = readJson(nextBody);
   if (value == null) return;
   const content = asString(value?.choices[0]?.message?.content);
   if (content == null) return;
   const text = content.trim();
-  return !isEmpty(text) ? text : undefined;
+  return text.length !== 0 ? text : undefined;
 }
 export function show(text: string) {
   uiLib.dialog(uiLib.tree([uiLib.row([uiLib.title("Answer with AI")]), uiLib.row([uiLib.text(text)])]));
@@ -150,11 +124,11 @@ function handleReply(tag: string, answer: Answer) {
   const entry = [step, answer] as const;
   if (entry[0] === "get" && hasField(entry[1], "ok")) {
     const value = entry[1].ok;
-    if (failed(value)) return;
+    if (isFailure(value)) return;
     const context = Math.min(100, Math.max(0, integerSetting(host, "context")));
     const room = clone(getField(value, "room"));
     const id = clone(getField(value, "id"));
-    const found = getMutableField(jobs, job);
+    const found = getField(jobs, job);
     if (found != null) {
       found.target = value;
     }
@@ -176,7 +150,7 @@ function handleReply(tag: string, answer: Answer) {
     const list = clone(getField(value, "messages")) ?? value;
     const before = Array.isArray(list) ? list : [];
     sortByKey(before, (message) => message.at);
-    const found = getMutableField(jobs, job);
+    const found = getField(jobs, job);
     if (found != null) {
       found.before = before;
     }
@@ -199,7 +173,7 @@ function send(job: string) {
   if (copy == null) return;
   const [names, mine] = [host.boolean("names"), host.boolean("self_assistant")] as const;
   const turns: [string, string][] = [];
-  for (const message of items(chain(sequence(field.before), iterOnce(copy)))) {
+  for (const message of [...field.before, ...[copy]]) {
     if (message.body.trim().length === 0) continue;
     const assistant = message.author.own && mine && !equal(message.id, copy.id);
     const who = message.author.display_name ?? message.author.name;
@@ -213,7 +187,7 @@ function send(job: string) {
   }
   let me;
   const response = callHost("account.me");
-  if (!failed(response) && hasField(response, "ok")) {
+  if (!isFailure(response) && hasField(response, "ok")) {
     const value = response.ok;
     me = value?.name ?? "the user";
   } else {
@@ -232,29 +206,27 @@ function send(job: string) {
   ask("http.fetch", request, `ai:${job}`);
 }
 function respond(job: any, answer: any) {
-  const removed = remove(jobs, job);
+  const removed = removeField(jobs, job);
   if (removed == null) return;
   let text;
   const bodyTextResult = httpBodyText(answer);
   if (
-    !failed(bodyTextResult) &&
+    !isFailure(bodyTextResult) &&
     (() => {
       const [status] = bodyTextResult;
-      return contains(range(200, 300), status);
+      return status >= 200 && status < 300;
     })()
   ) {
     const [, nextBody] = bodyTextResult;
     text = answerOf(nextBody);
-  } else if (!failed(bodyTextResult)) {
+  } else if (!isFailure(bodyTextResult)) {
     const [status, nextBody] = bodyTextResult;
-    const said = andThen(success(json(nextBody)), (value) => asString(value?.error?.message));
-    const nextSaid = otherwise(said, () => {
-      if (nextBody.trim().length === 0) return "";
-      return uiLib.clip(nextBody.trim(), 160);
-    });
-    uiLib.toast(isEmpty(nextSaid) ? `Status ${status}` : `Status ${status}: ${nextSaid}`);
+    const matchedValue = readJson(nextBody);
+    const said = matchedValue == null ? undefined : asString(matchedValue?.error?.message);
+    const nextSaid = said ?? uiLib.clip(nextBody.trim(), 160);
+    uiLib.toast(nextSaid.length === 0 ? `Status ${status}` : `Status ${status}: ${nextSaid}`);
     return;
-  } else if (failed(bodyTextResult)) {
+  } else if (isFailure(bodyTextResult)) {
     const why = bodyTextResult.failure;
     uiLib.toast(`Error getting response from AI model: ${why}`);
     return;
@@ -298,11 +270,11 @@ function delivered(answer: Answer | undefined, text: string) {
 }
 /** The system prompt: the page's text area keeps it in storage (a manifest string is one line, and the prompt has several). */
 function prompt() {
-  return otherwise(getStored(host, PROMPT), () => PROMPT_DEFAULT);
+  return getStored(host, PROMPT) ?? PROMPT_DEFAULT;
 }
 /** The settings page in the original's order, its System Prompt as the text area the original draws. */
 function drawPage() {
-  const form = (keys: string[]) => uiLib.row([uiLib.settings_form(keys)]);
+  const form = (keys: string[]) => uiLib.row([uiLib.settingsForm(keys)]);
   const rows = uiLib.group("Model", [
     form(["api_key", "model"]),
     uiLib.row([uiLib.textarea(PROMPT, "System Prompt", prompt())]),
@@ -310,7 +282,7 @@ function drawPage() {
     form(["max_tokens", "provider"]),
   ]);
   rows.push(...uiLib.group("Messages", [form(["context", "names", "self_assistant", "mode"])]));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of host.absorb(ctx).replies) {
@@ -330,9 +302,9 @@ export class Job {
 register({
   activate() {
     host.load(manifest);
-    uiLib.set_slot(
+    uiLib.setSlot(
       "message.actions",
-      uiLib.tree([uiLib.row([uiLib.icon_button("answer", "bot", "Answer with AI")])]),
+      uiLib.tree([uiLib.row([uiLib.iconButton("answer", "bot", "Answer with AI")])]),
     );
   },
   input(input: Input) {

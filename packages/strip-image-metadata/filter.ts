@@ -1,5 +1,5 @@
 import { RIFF, WEBP, GIF87a, GIF89a } from "../../kit/markers";
-import { from_be_bytes as fromBeBytes, starts_with as startsWith, equal } from "../../kit/helpers";
+import { fromBigEndian as fromBeBytes, startsWith, equal } from "../../kit/helpers";
 
 export function guess(name: string, contentType: string) {
   const lower = name.toLowerCase();

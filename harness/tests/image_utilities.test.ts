@@ -10,13 +10,11 @@ import {
   includes,
   intBytes,
   isEmpty,
-  mapValue,
   must,
   ok,
   pending,
   range,
   size,
-  someValue,
   stringify,
   test,
   words,
@@ -105,7 +103,7 @@ function image_cell(tree) {
       if (asObject(matchValue) != null) {
         const map = matchValue;
         {
-          if (mapValue(map.kind, asString) === "image") {
+          if (asString(map.kind) === "image") {
             return value;
           }
           return Object.values(map)
@@ -142,7 +140,8 @@ test("the_rows_are_the_manifests_and_every_one_has_a_switch", async () => {
   for (const row of menus) {
     const key = must(asString(row?.when?.setting?.setting), "each row has a switch");
     assert(includes(settings, key), `${key}`);
-    assert(someValue(asString(row?.icon), (icon) => !isEmpty(icon)));
+    const matchedIcon = asString(row?.icon);
+    assert(matchedIcon != null && !isEmpty(matchedIcon));
   }
   const labels = menus.map((row) => asString(row?.label)).filter((x) => x != null);
   for (const key of ["show_copy_link", "show_open_link", "show_save"]) {

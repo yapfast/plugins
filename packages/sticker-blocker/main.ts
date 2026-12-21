@@ -11,45 +11,27 @@ import {
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  collect,
-  rev,
-  chars,
-  as_str as asString,
+  asString,
   equal,
-  get as getField,
-  remove,
-  retain,
+  getField,
+  filterInPlace,
   clone,
-  find as findItem,
-  flatten,
-  values,
-  len as lengthOf,
-  contains_key as hasKey,
-  keys,
-  insert,
-  filter as filterValue,
-  as_array as asArray,
-  requireValue,
-  propagate,
-  sort_by_key as sortByKey,
-  and_then as andThen,
-  strip_prefix as stripPrefix,
-  entry as mapEntry,
-  map as mapValue,
-  is_empty as isEmpty,
-  is_some_and as matchesValue,
-  split_once as splitOnce,
-  parse as parseInteger,
-  has as hasField,
+  asArray,
+  sortBy as sortByKey,
+  stripPrefix,
+  isEmpty,
+  splitOnce,
+  parseInteger,
+  hasField,
   hydrate,
+  setField,
+  addUnique,
 } from "../../kit/helpers";
 import { Host, getStored, putStored } from "../../kit/host";
 import { DecorateRequest, Decoration, redecorate } from "../../kit/index";
-import { discord_id as discordId, person_id as personId, room_parts as roomParts } from "../../kit/text";
+import { discordId, personId, roomParts } from "../../kit/text";
 import * as uiLib from "../../kit/ui";
-
 export const NAMES = 2000;
-
 export function has(list: Named[], id: string) {
   return list.some((entry) => entry.id === id);
 }
@@ -59,10 +41,7 @@ export function labels(entries: Named[]) {
   return entries.map((entry) => {
     const twice = entries.filter((other) => other.name === entry.name).length > 1;
     if (twice) {
-      const tail = collect(rev(chars(entry.id)).take(4))
-        .slice()
-        .reverse()
-        .join("");
+      const tail = Array.from(entry.id).reverse().slice(0, 4).slice().reverse().join("");
       return `${entry.name} · ${tail}`;
     } else {
       return entry.name;
@@ -78,7 +57,7 @@ export function serversOfRooms(rooms: Json[]) {
     const choice = asString(room?.server);
     if (choice == null) continue;
     const server = choice;
-    if (server === "@me" || servers.some((entry) => equal(entry.id, server))) continue;
+    if (server === "@me" || servers.some((entry) => entry.id === server)) continue;
     const names = rooms
       .filter((other) => equal(getField(other, "server"), server))
       .map((other) => asString(getField(other, "name")))
@@ -112,12 +91,10 @@ export function narrowed(from: Named[], find: string) {
   const more = Math.max(0, matching.length - OPTIONS);
   return [matching.slice(0, OPTIONS), more] as const;
 }
-
 export class Named {
   id = "";
   name = "";
 }
-
 export class Lists {
   /** Stickers hidden wherever they are. */
   blocked: Named[] = [];
@@ -136,7 +113,7 @@ export class Lists {
     if (name === "servers") return this.servers;
     return this.blocked;
   }
-  listMut(name: string) {
+  editableList(name: string) {
     if (name === "allowed") return this.allowed;
     if (name === "people") return this.people;
     if (name === "servers") return this.servers;
@@ -156,7 +133,7 @@ export class Lists {
 
   /** Adds or takes away one entry; whether it is listed now. */
   toggle(list: string, entry: Named) {
-    const items = this.listMut(list);
+    const items = this.editableList(list);
     const at = items.findIndex((item) => item.id === entry.id);
     if (at >= 0) {
       items.splice(at, 1);
@@ -170,13 +147,13 @@ export class Lists {
   /** A sticker shown or hidden from its menu: one that hides now shows (it leaves the blocklist, and joins the always-shown when another rule still hides it); one that shows is blocked. */
   flipSticker(blockAll: boolean, sticker: Named, author: string, server: string | undefined) {
     if (this.hides(blockAll, sticker.id, author, server) != null) {
-      retain(this.blocked, (entry) => entry.id !== sticker.id);
+      filterInPlace(this.blocked, (entry) => entry.id !== sticker.id);
       if (this.hides(blockAll, sticker.id, author, server) != null) {
         this.allowed.push(sticker);
       }
       return false;
     } else {
-      retain(this.allowed, (entry) => entry.id !== sticker.id);
+      filterInPlace(this.allowed, (entry) => entry.id !== sticker.id);
       if (!has(this.blocked, sticker.id)) {
         this.blocked.push(sticker);
       }
@@ -202,7 +179,6 @@ const pictures: Record<string, string> = Object.create(null);
 
 /** The sticker menu was asked about this id before its server was known. */
 let pageOpen = false;
-
 function save() {
   const lists = clone(currentLists);
   putStored(host, "lists", lists);
@@ -211,24 +187,27 @@ function save() {
     drawPage();
   }
 }
-
 function stickerName(id: string) {
   {
     const name = getField(currentNames, id);
     if (name != null) return name;
   }
-  return findItem(flatten(values(currentStickers)), (entry) => entry.id === id)?.name ?? `Sticker ${id}`;
+  return (
+    Object.values(currentStickers)
+      .flat()
+      .filter((value) => value != null)
+      .find((entry) => entry.id === id)?.name ?? `Sticker ${id}`
+  );
 }
-
 function learn(id: string, name: string) {
   if (id.length === 0 || name.length === 0) return;
-  if (lengthOf(currentNames) >= NAMES && !hasKey(currentNames, id)) {
-    const first = keys(currentNames).next();
+  if (Object.keys(currentNames).length >= NAMES && !Object.hasOwn(currentNames, id)) {
+    const first = Object.keys(currentNames)[0];
     if (first != null) {
-      remove(currentNames, first);
+      delete currentNames[first];
     }
   }
-  insert(currentNames, id, name);
+  setField(currentNames, id, name);
   let renamed = false;
   for (const list of [currentLists.blocked, currentLists.allowed]) {
     for (const item of list) {
@@ -242,90 +221,80 @@ function learn(id: string, name: string) {
     putStored(host, "lists", lists);
   }
 }
-
 function ask(method: string, payload: Json, tag: string) {
   const answer = host.ask(method, payload, tag);
   if (answer != null) {
     handleReply(tag, answer);
   }
 }
-
 function handleReply(tag: string, answer: Answer) {
-  try {
-    if (tag === "servers" && answer === "unsupported") {
-      ask(
-        "rooms.list",
-        {
-          limit: 400,
-        },
-        "rooms",
-      );
-      return;
+  if (tag === "servers" && answer === "unsupported") {
+    ask(
+      "rooms.list",
+      {
+        limit: 400,
+      },
+      "rooms",
+    );
+    return;
+  }
+  if (!(answer !== "unsupported" && "ok" in answer)) return;
+  const value = answer.ok;
+  if (tag === "rooms") {
+    const rooms = clone(asArray(value)) ?? [];
+    currentServers = serversOfRooms(rooms);
+  } else if (tag === "servers") {
+    currentServers = (asArray(value) ?? [])
+      .map((server) => {
+        const id = asString(server?.id);
+        if (id == null) return;
+        return Object.assign(new Named(), {
+          id: id,
+          name: asString(server?.name) ?? "Server",
+        });
+      })
+      .filter((value) => value != null);
+    for (const server of asArray(value) ?? []) {
+      keepPicture(asString(server?.id), asString(server?.icon));
     }
-    if (!(answer !== "unsupported" && "ok" in answer)) return;
-    const value = answer.ok;
-    if (tag === "rooms") {
-      const rooms = clone(asArray(value)) ?? [];
-      currentServers = serversOfRooms(rooms);
-    } else if (tag === "servers") {
-      currentServers = (asArray(value) ?? [])
-        .map((server) => {
-          try {
-            return Object.assign(new Named(), {
-              id: requireValue(asString(server?.id)),
-              name: asString(server?.name) ?? "Server",
-            });
-          } catch (error) {
-            return propagate(error);
-          }
+    sortByKey(currentServers, (server) => server.name.toLowerCase());
+  } else if (tag === "friends" || tag === "blocked") {
+    for (const person of asArray(value) ?? []) {
+      const rawId = asString(person?.id);
+      const match = rawId == null ? undefined : discordId(rawId);
+      if (match == null) continue;
+      const id = match;
+      const name = asString(person?.name) ?? asString(person?.username) ?? id;
+      setField(peopleNames, id, name);
+      keepPicture(id, asString(person?.avatar));
+    }
+    refreshPeople();
+  } else {
+    const server = stripPrefix(tag, "details:");
+    if (server != null) {
+      const list = (asArray(getField(value, "stickers")) ?? [])
+        .map((sticker) => {
+          const id2 = asString(sticker?.id);
+          if (id2 == null) return;
+          return Object.assign(new Named(), {
+            id: id2,
+            name: asString(sticker?.name) ?? "sticker",
+          });
         })
         .filter((value) => value != null);
-      for (const server of asArray(value) ?? []) {
-        keepPicture(asString(server?.id), asString(server?.icon));
+      for (const sticker of list) {
+        currentNames[sticker.id] ??= sticker.name;
       }
-      sortByKey(currentServers, (server) => server.name.toLowerCase());
-    } else if (tag === "friends" || tag === "blocked") {
-      for (const person of asArray(value) ?? []) {
-        const match = andThen(asString(person?.id), discordId);
-        if (match == null) continue;
-        const id = match;
-        const name = asString(person?.name) ?? asString(person?.username) ?? id;
-        insert(peopleNames, id, name);
-        keepPicture(id, asString(person?.avatar));
+      for (const sticker of asArray(getField(value, "stickers")) ?? []) {
+        keepPicture(asString(sticker?.id), asString(sticker?.url));
       }
-      refreshPeople();
-    } else {
-      const server = stripPrefix(tag, "details:");
-      if (server != null) {
-        const list = (asArray(getField(value, "stickers")) ?? [])
-          .map((sticker) => {
-            try {
-              return Object.assign(new Named(), {
-                id: requireValue(asString(sticker?.id)),
-                name: asString(sticker?.name) ?? "sticker",
-              });
-            } catch (error) {
-              return propagate(error);
-            }
-          })
-          .filter((value) => value != null);
-        for (const sticker of list) {
-          mapEntry(currentNames, sticker.id).orInsertWith(() => sticker.name);
-        }
-        for (const sticker of asArray(getField(value, "stickers")) ?? []) {
-          keepPicture(asString(sticker?.id), asString(sticker?.url));
-        }
-        insert(currentStickers, server, list);
-      }
+      setField(currentStickers, server, list);
     }
-    if (pageOpen) {
-      drawPage();
-    }
-  } catch (error) {
-    return propagate(error);
+  }
+  if (pageOpen) {
+    drawPage();
   }
 }
-
 function refreshPeople() {
   people = Object.entries(peopleNames).map(([id, name]) =>
     Object.assign(new Named(), {
@@ -335,7 +304,6 @@ function refreshPeople() {
   );
   sortByKey(people, (person) => person.name.toLowerCase());
 }
-
 function openPage() {
   pageOpen = true;
   refreshPeople();
@@ -348,16 +316,19 @@ function openPage() {
 /** What a picker offers under its search: `servers`, `people`, or a sticker picker's `<list>.server`. */
 function getOffered(key: string) {
   const from = key === "people" ? people : currentServers;
-  return narrowed(from, mapValue(getField(currentFinding, key), asString) ?? "");
+  return narrowed(from, asString(getField(currentFinding, key)) ?? "");
 }
 
 /** Keeps an `https://` picture for `id`, at most `NAMES` of them. */
 function keepPicture(id: string | undefined, picture: string | undefined) {
-  if (id != null && picture?.startsWith("https://") && (lengthOf(pictures) < NAMES || hasKey(pictures, id))) {
-    insert(pictures, id, picture);
+  if (
+    id != null &&
+    picture?.startsWith("https://") &&
+    (Object.keys(pictures).length < NAMES || Object.hasOwn(pictures, id))
+  ) {
+    setField(pictures, id, picture);
   }
 }
-
 function getPicture(id: string) {
   return clone(getField(pictures, id)) ?? "";
 }
@@ -391,9 +362,15 @@ function pickerServer(list: string) {
   const [servers] = getOffered(key);
   const server = selectedEntry(servers, key);
   if (!server) return;
-  if (!hasKey(currentStickers, server.id)) {
-    insert(currentStickers, server.id, []);
-    ask("servers.details", { server: server.id }, `details:${server.id}`);
+  if (!Object.hasOwn(currentStickers, server.id)) {
+    setField(currentStickers, server.id, []);
+    ask(
+      "servers.details",
+      {
+        server: server.id,
+      },
+      `details:${server.id}`,
+    );
   }
   return server;
 }
@@ -409,7 +386,7 @@ function listRows(list: string, title: string, empty: Cell) {
   for (const [index, entry] of entries.entries()) {
     rows.push(
       uiLib.row([
-        uiLib.list_row(getPicture(entry.id), entry.name, "", list === "people", [
+        uiLib.listRow(getPicture(entry.id), entry.name, "", list === "people", [
           uiLib.ghost(`remove.${list}.${index}`, "Remove"),
         ]),
       ]),
@@ -417,7 +394,6 @@ function listRows(list: string, title: string, empty: Cell) {
   }
   return rows;
 }
-
 function stickerPicker(list: string) {
   const key = `${list}.server`;
   const [offered, more] = getOffered(key);
@@ -449,7 +425,7 @@ function stickerPicker(list: string) {
       uiLib.setting(
         "Add a sticker from",
         "",
-        uiLib.picker_with_icons(`pick.${list}.server`, "", servers, serverLabel),
+        uiLib.pickerWithIcons(`pick.${list}.server`, "", servers, serverLabel),
       ),
     ]),
   );
@@ -458,19 +434,17 @@ function stickerPicker(list: string) {
     rows.push(uiLib.row([uiLib.muted("No stickers in this server, or they are still loading.")]));
   } else {
     const options = getOptions(stickers);
+    const matchedLabel = getField(currentChosen, `${list}.sticker`);
     const chosen =
       clone(
-        filterValue(getField(currentChosen, `${list}.sticker`), (label) =>
-          options.some((item) => {
-            const name = item[0];
-            return equal(name, label);
-          }),
-        ),
+        matchedLabel != null && options.some(([name]) => equal(name, matchedLabel))
+          ? matchedLabel
+          : undefined,
       ) ?? clone(options[0][0]);
     rows.push(
       uiLib.row([
-        uiLib.setting_with("Sticker", "", [
-          uiLib.picker_with_icons(`pick.${list}.sticker`, "", options, chosen),
+        uiLib.settingWith("Sticker", "", [
+          uiLib.pickerWithIcons(`pick.${list}.sticker`, "", options, chosen),
           uiLib.small(uiLib.secondary(`add.${list}`, "Add")),
         ]),
       ]),
@@ -478,38 +452,35 @@ function stickerPicker(list: string) {
   }
   return rows;
 }
-
 function simplePicker(list: string, label: string, what: string, none: string) {
   const [from, more] = getOffered(list);
   const rows = searchRows(list, more, what);
   if (from.length === 0) {
-    const searched = matchesValue(getField(currentFinding, list), (find) => !!find.trim());
+    const matchedFind = getField(currentFinding, list);
+    const searched = matchedFind != null && !!matchedFind.trim();
     rows.push(uiLib.row([uiLib.muted(searched ? "Nothing matches the search." : none)]));
     return rows;
   }
   const options = getOptions(from);
+  const matchedValue2 = getField(currentChosen, list);
   const chosen =
     clone(
-      filterValue(getField(currentChosen, list), (value) =>
-        options.some((item) => {
-          const name = item[0];
-          return equal(name, value);
-        }),
-      ),
+      matchedValue2 != null && options.some(([name]) => equal(name, matchedValue2))
+        ? matchedValue2
+        : undefined,
     ) ?? clone(options[0][0]);
   rows.push(
     uiLib.row([
-      uiLib.setting_with(label, "", [
-        uiLib.picker_with_icons(`pick.${list}`, "", options, chosen),
+      uiLib.settingWith(label, "", [
+        uiLib.pickerWithIcons(`pick.${list}`, "", options, chosen),
         uiLib.small(uiLib.secondary(`add.${list}`, "Add")),
       ]),
     ]),
   );
   return rows;
 }
-
 function drawPage() {
-  const rows = [uiLib.row([uiLib.settings_form(["picture", "line", "button"])])];
+  const rows = [uiLib.row([uiLib.settingsForm(["picture", "line", "button"])])];
   rows.push(
     ...listRows(
       "blocked",
@@ -527,7 +498,7 @@ function drawPage() {
       ),
     ]),
   );
-  rows.push(uiLib.row([uiLib.settings_form(["block_all", "spare_own"])]));
+  rows.push(uiLib.row([uiLib.settingsForm(["block_all", "spare_own"])]));
   rows.push(
     ...listRows(
       "allowed",
@@ -559,9 +530,8 @@ function drawPage() {
     ),
   );
   rows.push(...simplePicker("servers", "Add a server", "a server", "Your servers load here."));
-  uiLib.set_slot("settings.page", uiLib.tree(rows));
+  uiLib.setSlot("settings.page", uiLib.tree(rows));
 }
-
 function pageInput(id: string, value: string) {
   if (id === "#opened") {
     openPage();
@@ -569,13 +539,13 @@ function pageInput(id: string, value: string) {
   }
   const key = stripPrefix(id, "find.");
   if (key != null) {
-    insert(currentFinding, key, value);
+    setField(currentFinding, key, value);
     drawPage();
     return;
   }
   const what = stripPrefix(id, "pick.");
   if (what != null) {
-    insert(currentChosen, what, value);
+    setField(currentChosen, what, value);
     if (what.endsWith(".server")) {
       drawPage();
     }
@@ -590,7 +560,7 @@ function pageInput(id: string, value: string) {
       entry = selectedEntry(getField(currentStickers, server.id) ?? [], list + ".sticker");
     } else if (list === "people" || list === "servers") entry = selectedEntry(getOffered(list)[0], list);
     if (!entry) return;
-    const items = currentLists.listMut(list);
+    const items = currentLists.editableList(list);
     if (!has(items, entry.id)) items.push(clone(entry));
     save();
     return;
@@ -602,15 +572,14 @@ function pageInput(id: string, value: string) {
     const [list, index] = parts;
     const parsed = parseInteger(index);
     if (parsed == null) return;
-    const items = currentLists.listMut(list);
+    const items = currentLists.editableList(list);
     if (parsed < items.length) {
-      remove(items, parsed);
+      items.splice(parsed, 1);
     }
     save();
     return;
   }
 }
-
 function menu(action: string, target: string) {
   const blockAll = host.boolean("block_all");
   if (action === "sticker") {
@@ -653,7 +622,6 @@ function menu(action: string, target: string) {
     save();
   }
 }
-
 function personName(id: string) {
   {
     const name = getField(peopleNames, id);
@@ -673,16 +641,15 @@ function personName(id: string) {
     return `User ${id}`;
   }
 }
-
 function decorationInput(id: string, subject: string) {
   if (id === "show") {
-    insert(shownOnce, subject);
+    addUnique(shownOnce, subject);
     redecorate();
     return;
   }
   const sticker = stripPrefix(id, "unblock-");
   if (sticker != null) {
-    retain(currentLists.blocked, (entry) => entry.id !== sticker);
+    filterInPlace(currentLists.blocked, (entry) => entry.id !== sticker);
     save();
   } else {
     const sticker = stripPrefix(id, "always-");
@@ -700,13 +667,13 @@ function decorationInput(id: string, subject: string) {
     }
   }
 }
-
 function decorate(row: Message) {
   if (isEmpty(row.stickers) || shownOnce.includes(row.message)) return;
   if (row.own && host.boolean("spare_own")) return;
   const blockAll = host.boolean("block_all");
   const author = personId(row.author);
-  const server = filterValue(roomParts(row.room)?.[0], (server) => server !== "@me");
+  const matchedServer = roomParts(row.room)?.[0];
+  const server = matchedServer != null && matchedServer !== "@me" ? matchedServer : undefined;
   const hidden: [string, string][] = [];
   if (!Array.isArray(row.stickers)) return;
   for (const sticker of row.stickers) {
@@ -751,9 +718,8 @@ function decorate(row: Message) {
   return Object.assign(new Decoration(), {
     hide_media: true,
     tree: rows.length !== 0 ? uiLib.tree(rows) : undefined,
-  }).intoAnswer();
+  }).toAnswer();
 }
-
 function handleResults(ctx: Batch) {
   const answers = host.absorb(ctx);
   if (answers.touched()) {
@@ -766,7 +732,6 @@ function handleResults(ctx: Batch) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event?.kind === "message_create") {
     const payload = event.payload;
@@ -776,25 +741,25 @@ function handleEvent(event: Event) {
       learn(id, name);
     }
     const author = getField(payload, "author");
-    const id = andThen(asString(author?.id), discordId);
+    const rawId = asString(author?.id);
+    const id = rawId == null ? undefined : discordId(rawId);
     if (id != null) {
       if (author?.own !== true) {
         const name = asString(author?.display_name) ?? asString(author?.name) ?? id;
-        if (lengthOf(peopleNames) < NAMES || hasKey(peopleNames, id)) {
-          insert(peopleNames, id, name);
+        if (Object.keys(peopleNames).length < NAMES || Object.hasOwn(peopleNames, id)) {
+          setField(peopleNames, id, name);
         }
       }
     }
   }
 }
-
 register({
   decorate(request) {
     return decorate(hydrate(new DecorateRequest(), request));
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     currentLists = getStored(host, "lists") ?? new Lists();
     ask("servers.list", {}, "servers");
   },

@@ -1,18 +1,11 @@
 import { register, type Batch } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
-import {
-  as_bool as asBoolean,
-  clone,
-  get as getField,
-  has as hasField,
-  hydrate,
-  retain,
-} from "../../kit/helpers";
+import { asBoolean, clone, getField, hasField, hydrate, filterInPlace } from "../../kit/helpers";
 import { Channels, SERVERS_TAG, channelOf, ids, store } from "./channels";
 import { Host } from "../../kit/host";
 import { DecorateRequest, redecorate } from "../../kit/index";
-import { is_dm as isDm } from "../../kit/text";
+import { isDm } from "../../kit/text";
 import * as ui from "../../kit/ui";
 
 const host = new Host();
@@ -70,7 +63,7 @@ function toggleChannel(room: string) {
   const covered = covers(room, false);
   if (covered) {
     if (listed.includes(channel)) {
-      retain(listed, (id) => id !== channel);
+      filterInPlace(listed, (id) => id !== channel);
       store(host, "channels", listed);
     }
     if (covers(room, false)) {
@@ -80,7 +73,7 @@ function toggleChannel(room: string) {
     ui.toast("Media here shows without a cover now");
   } else {
     if (ignored.includes(channel)) {
-      retain(ignored, (id) => id !== channel);
+      filterInPlace(ignored, (id) => id !== channel);
       store(host, "ignored", ignored);
     }
     if (!covers(room, false)) {
@@ -97,7 +90,7 @@ function toggleChannel(room: string) {
 }
 /** The settings page: the manifest's rows, with the channel lists picked by name (and their servers' icons) where the original types ids. */
 function page() {
-  const rows = [ui.row([ui.settings_form(["where"])])];
+  const rows = [ui.row([ui.settingsForm(["where"])])];
   if (host.string("where") === "listed") {
     rows.push(
       ...channels.rows(
@@ -109,7 +102,7 @@ function page() {
       ),
     );
   }
-  rows.push(ui.row([ui.settings_form(["dms", "own"])]));
+  rows.push(ui.row([ui.settingsForm(["dms", "own"])]));
   rows.push(
     ...channels.rows(
       "ignored",
@@ -119,7 +112,7 @@ function page() {
       ignored,
     ),
   );
-  ui.set_slot("settings.page", ui.tree(rows));
+  ui.setSlot("settings.page", ui.tree(rows));
 }
 
 function decorate(request: DecorateRequest) {
@@ -154,7 +147,7 @@ register({
   },
   activate() {
     host.load(manifest);
-    host.read_all();
+    host.readAll();
     readLists();
     page();
   },

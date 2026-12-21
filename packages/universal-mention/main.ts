@@ -1,11 +1,6 @@
 import { call, post, register, setting } from "@yapfast/sdk";
 import { value } from "../../kit/replies";
-import {
-  discord_id as discordId,
-  is_dm as isDm,
-  is_snowflake as isSnowflake,
-  user_mention as mention,
-} from "../../kit/text";
+import { discordId, isDm, isSnowflake, userMention as mention } from "../../kit/text";
 
 let people: Map<string, string> | undefined;
 let unsaved = 0;

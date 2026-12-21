@@ -1,4 +1,4 @@
-import { Builder, asArray, asString, includes, isEmpty, mapValue, must, noneOr, test } from "../src/helpers";
+import { Builder, asArray, asString, includes, isEmpty, must, test } from "../src/helpers";
 import assert from "node:assert/strict";
 import * as real from "../src/real";
 // Content Warning against the rendered body the real host decorates with:
@@ -8,7 +8,7 @@ function room() {
 }
 
 function marks(answer) {
-  return mapValue(asArray(answer?.marks), (m) => m.map((m) => must(asString(m.text)))) ?? [];
+  return asArray(answer?.marks)?.map((m) => must(asString(m.text))) ?? [];
 }
 
 // The decorate request's `body` is the TIMELINE body: `@Bob`, `:wave:`, date text.
@@ -46,7 +46,7 @@ test("the_settings_change_what_is_covered", async () => {
   await fake.change({ notice: "words", cover: "message", blur_media: false });
   const answer = await fake.decorate(room(), "d:1", "Alice", body, false);
   assert.deepEqual(answer?.annotation?.text, "Covered: gore");
-  assert(noneOr(answer?.blur_media, (b) => b === false));
+  assert((answer?.blur_media ?? false) === false);
   assert(
     marks(answer).every((text) => !includes(text, "https://")),
     `${answer}`,

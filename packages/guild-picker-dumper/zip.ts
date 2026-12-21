@@ -1,3 +1,4 @@
+import { civilFromDays } from "../../kit/calendar";
 import { encodeUtf8 } from "@yapfast/sdk";
 import { crc32 } from "../../kit/crc32";
 
@@ -16,17 +17,7 @@ export function dosTime(ms: number) {
   const secs = Math.trunc(ms / 1000);
   const days = Math.trunc(secs / 86400);
   const rest = secs % 86_400;
-  const z = days + 719_468;
-  const era = Math.floor(z / 146097);
-  const doe = z - era * 146097;
-  const yoe = Math.trunc(
-    (doe - Math.trunc(doe / 1460) + Math.trunc(doe / 36_524) - Math.trunc(doe / 146_096)) / 365,
-  );
-  const doy = doe - (365 * yoe + Math.trunc(yoe / 4) - Math.trunc(yoe / 100));
-  const mp = Math.trunc((5 * doy + 2) / 153);
-  const day = doy - Math.trunc((153 * mp + 2) / 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  const year = yoe + era * 400 + Number(month <= 2);
+  const [year, month, day] = civilFromDays(days);
   if (year < 1980) return [0x21, 0];
   const date = (Math.trunc(year - 1980) << 9) | (Math.trunc(month) << 5) | Math.trunc(day);
   const time =

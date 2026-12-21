@@ -2,47 +2,31 @@ import { register, type Answer, type Batch, type Event, type Json } from "@yapfa
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  and_then as andThen,
-  as_array as asArray,
-  as_bool as asBoolean,
-  as_deref as asDeref,
-  as_str as asString,
-  as_u64 as asUnsigned,
+  asArray,
+  asBoolean,
+  asString,
+  asUnsigned,
   clone,
-  contains_key as containsKey,
   decimal,
-  discord_person_id as discordPersonId,
-  discord_room_parts as discordRoomParts,
-  discord_server_id as discordServerId,
-  filter as filterValue,
-  get as getField,
-  has as hasField,
-  insert,
-  integer,
-  is_some_and as matchesValue,
-  items,
-  map as mapValue,
-  retain,
-  sort_by_key as sortByKey,
-  strip_prefix as stripPrefix,
-  timers_after as timersAfter,
+  discordPersonId,
+  discordRoomParts,
+  discordServerId,
+  getField,
+  hasField,
+  filterInPlace,
+  sortBy as sortByKey,
+  stripPrefix,
+  after as timersAfter,
+  setField,
 } from "../../kit/helpers";
 import { Host, appNowMs, numericSetting } from "../../kit/host";
 import { Request, refusal } from "../../kit/request";
 import * as ui from "../../kit/ui";
-import {
-  go_live as goLive,
-  join,
-  set_camera as setCamera,
-  set_deafened as setDeafened,
-  set_muted as setMuted,
-} from "../../kit/voice";
-
+import { goLive, join, setCamera, setDeafened, setMuted } from "../../kit/voice";
 export const SLOT = "account.panel";
 export const AFTER_MS = 400;
 export const AFTER_TRIES = 30;
 export const NO_LIMIT = 99;
-
 export function bare(id: string) {
   return discordServerId(id);
 }
@@ -63,7 +47,6 @@ export function stateMatches(who: Who, rules: Rules) {
     (rules.stream && !who.streaming)
   );
 }
-
 export function hasStateFilters(rules: Rules) {
   return rules.mute || rules.deafen || rules.video || rules.stream;
 }
@@ -82,7 +65,6 @@ export function passes(channel: Channel, rules: Rules) {
   const any = channel.people.some((who) => stateMatches(who, rules));
   return !(rules.include && !any) && !(rules.avoid && any);
 }
-
 export function inScope(server: string, rules: Rules) {
   const mode = rules.mode;
   if (mode === "only") return rules.servers.some((s) => bare(s) === server);
@@ -120,15 +102,14 @@ export function candidates(rooms: Json[], rules: Rules, current: string | undefi
         })
         .filter((value) => value != null);
       if (people.length === 0 || people.some((p) => p.own) || current === room) return;
+      const userLimit = asUnsigned(getField(r, "user_limit"));
+      const matchedValue2 = userLimit == null ? undefined : Math.trunc(userLimit);
       return Object.assign(new Channel(), {
         room,
         server,
         channel,
         people,
-        user_limit: filterValue(
-          mapValue(asUnsigned(getField(r, "user_limit")), (n) => integer(n)),
-          (n) => n > 0,
-        ),
+        user_limit: matchedValue2 != null && matchedValue2 > 0 ? matchedValue2 : undefined,
         stage: asString(getField(r, "kind")) === "stage",
       });
     })
@@ -145,7 +126,6 @@ export function pool(found: Channel[], rules: Rules, friends: string[]) {
   }
   return [...found];
 }
-
 export class Who {
   id = "";
   own = false;
@@ -154,7 +134,6 @@ export class Who {
   streaming = false;
   video = false;
 }
-
 export class Channel {
   room = "";
 
@@ -169,7 +148,6 @@ export class Channel {
   /** A stage channel (host-r20 `kind`). */
   stage = false;
 }
-
 export class Rules {
   mode = "";
   servers: string[] = [];
@@ -209,7 +187,6 @@ let after: [string, number] | undefined = undefined;
 /** How many others were in the call this account is in, to tell when it emptied. */
 let currentOthers = 0;
 let seed = 0;
-
 function readRules() {
   let servers: string[];
   const list = host.setting("servers");
@@ -238,7 +215,6 @@ function readRules() {
     avoid_stages: host.boolean("avoid_stages"),
   });
 }
-
 function withRandom(below: number) {
   if (seed === 0) {
     seed = appNowMs() | 1;
@@ -248,14 +224,13 @@ function withRandom(below: number) {
   seed ^= seed << 17;
   return Math.trunc((seed >>> 0) % Math.trunc(Math.max(below, 1)));
 }
-
 function panel() {
-  ui.set_slot(
+  ui.setSlot(
     SLOT,
     ui.tree([
       ui.row([
-        ui.at_end(ui.icon_button("random", "shuffle", "Random Voice")),
-        ui.at_end(ui.icon_button("filters", "settings", "Random Voice filters")),
+        ui.atEnd(ui.iconButton("random", "shuffle", "Random Voice")),
+        ui.atEnd(ui.iconButton("filters", "settings", "Random Voice filters")),
       ]),
     ]),
   );
@@ -288,7 +263,7 @@ function joinRandom() {
       ...new Set(found.map((c) => c.server).filter((server) => !Object.hasOwn(currentAfk, server))),
     ];
     if (missing.length !== 0) {
-      for (const server of items(missing)) {
+      for (const server of missing) {
         const answer = host.ask(
           "servers.details",
           {
@@ -300,7 +275,7 @@ function joinRandom() {
           afkKnown(server, answer);
         }
       }
-      if (missing.some((s) => !containsKey(currentAfk, s))) {
+      if (missing.some((s) => !Object.hasOwn(currentAfk, s))) {
         waiting = [found, missing];
         return;
       }
@@ -308,21 +283,21 @@ function joinRandom() {
   }
   pickChannel(found, rules);
 }
-
 function afkKnown(server: string, answer: Answer) {
   let afk;
   if (hasField(answer, "ok")) {
     const details = answer.ok;
-    afk = mapValue(asString(getField(details, "afk_channel")), (c) => c.split(":").at(-1) ?? c);
+    const afkChannel = asString(getField(details, "afk_channel"));
+    afk = afkChannel == null ? undefined : (afkChannel.split(":").at(-1) ?? afkChannel);
   } else {
     afk = undefined;
   }
-  insert(currentAfk, server, afk);
+  setField(currentAfk, server, afk);
   const pending = waiting;
   waiting = undefined;
   if (pending != null) {
     const [found, servers] = pending;
-    if (servers.every((s) => containsKey(currentAfk, s))) {
+    if (servers.every((s) => Object.hasOwn(currentAfk, s))) {
       const rules = readRules();
       pickChannel(found, rules);
     } else {
@@ -330,11 +305,8 @@ function afkKnown(server: string, answer: Answer) {
     }
   }
 }
-
 function pickChannel(found: Channel[], rules: Rules) {
-  const nextFound = found.filter(
-    (c) => !(rules.avoid_afk && andThen(getField(currentAfk, c.server), asDeref) === c.channel),
-  );
+  const nextFound = found.filter((c) => !(rules.avoid_afk && getField(currentAfk, c.server) === c.channel));
   const friends = currentFriends;
   let chosen;
   const nextPool = pool(nextFound, rules, friends);
@@ -346,7 +318,7 @@ function pickChannel(found: Channel[], rules: Rules) {
   }
   const entry = chosen;
   if (entry == null) {
-    ui.toast_icon("Failed to find a voice channel.", "close");
+    ui.toastIcon("Failed to find a voice channel.", "close");
     return;
   }
   const channel = entry;
@@ -360,7 +332,7 @@ function pickChannel(found: Channel[], rules: Rules) {
 function joinedChannel(room: string, answer: Answer) {
   const why = refusal(answer);
   if (why != null) {
-    ui.toast_icon(`Couldn't join: ${why}`, "close");
+    ui.toastIcon(`Couldn't join: ${why}`, "close");
   } else {
     if (host.boolean("self_deafen")) {
       setDeafened(true);
@@ -368,7 +340,7 @@ function joinedChannel(room: string, answer: Answer) {
       setMuted(true);
     }
     if (host.boolean("notify_join")) {
-      ui.toast_icon("Joining a random voice channel", "shuffle");
+      ui.toastIcon("Joining a random voice channel", "shuffle");
     }
     if (host.boolean("auto_navigate")) {
       Request.create("discord.open_room", {
@@ -417,22 +389,22 @@ function followed(tag: string, answer: Answer) {
   const why = refusal(answer);
   if (why != null) {
     const what = tag === "camera" ? "turn the camera on" : "go live";
-    ui.toast_icon(`Couldn't ${what}: ${why}`, "close");
+    ui.toastIcon(`Couldn't ${what}: ${why}`, "close");
   }
 }
-
 function voiceState(payload: Json) {
   const people = asArray(getField(payload, "people")) ?? [];
   const others = people.filter((p) => !(asBoolean(p?.own) ?? false)).length;
-  const inCall = matchesValue(asString(getField(payload, "room")), (r) => !!r?.length);
+  const room = asString(getField(payload, "room"));
+  const inCall = room != null && !!room?.length;
   const emptied = inCall && currentOthers > 0 && others === 0;
   currentOthers = inCall ? others : 0;
   if (emptied && host.boolean("leave_empty")) {
-    ui.set_slot(
+    ui.setSlot(
       "toast",
       ui.tree([
         ui.row([
-          ui.list_row("", "Everyone left", "Find another voice channel?", false, [
+          ui.listRow("", "Everyone left", "Find another voice channel?", false, [
             ui.small(ui.primary("again", "Find one")),
           ]),
         ]),
@@ -448,10 +420,10 @@ function dialog() {
   rows.push(ui.row([ui.caption("Servers")]));
   const modes = ["All servers", "Only these", "All but these"];
   let mode;
-  const textValue = rules.mode;
-  if (textValue === "only") {
+  const rawMode = rules.mode;
+  if (rawMode === "only") {
     mode = modes[1];
-  } else if (textValue === "except") {
+  } else if (rawMode === "except") {
     mode = modes[2];
   } else {
     mode = modes[0];
@@ -511,9 +483,8 @@ function dialog() {
   ]) {
     rows.push(ui.row([ui.toggle(`t:${key}`, label, host.boolean(key))]));
   }
-  ui.set_slot("dialog", ui.tree(rows));
+  ui.setSlot("dialog", ui.tree(rows));
 }
-
 function dialogInput(id: string, value: string) {
   const key = stripPrefix(id, "t:");
   if (key != null) {
@@ -528,7 +499,7 @@ function dialogInput(id: string, value: string) {
           list.push(full);
         }
       } else {
-        retain(list, (s) => s !== full);
+        filterInPlace(list, (s) => s !== full);
       }
       host.set("servers", list);
     } else if (id === "mode") {
@@ -559,7 +530,6 @@ function dialogInput(id: string, value: string) {
   }
   dialog();
 }
-
 function handleReply(tag: string, answer: Answer) {
   const server = stripPrefix(tag, "afk:");
   if (server != null) return afkKnown(server, answer);
@@ -583,16 +553,12 @@ function handleReply(tag: string, answer: Answer) {
         return [bare(identifier), displayName];
       })
       .filter((value) => value != null);
-    sortByKey(currentServers, (item) => {
-      const n = item[1];
-      return n.toLowerCase();
-    });
+    sortByKey(currentServers, ([, n]) => n.toLowerCase());
   }
 }
-
 function activate(): undefined {
   host.load(manifest);
-  host.read_all();
+  host.readAll();
   panel();
   for (const [method, tag] of [
     ["people.friends", "friends"],
@@ -604,26 +570,22 @@ function activate(): undefined {
     }
   }
 }
-
 function handleResults(ctx: Batch) {
   for (const [tag, answer] of host.absorb(ctx).replies) {
     handleReply(tag, answer);
   }
 }
-
 function handleEvent(event: Event) {
   if (event.kind === "voice_state") {
     const payload = event.payload;
     voiceState(payload);
   }
 }
-
 function handleTimer(tag: string) {
   if (tag === "after") {
     followUp();
   }
 }
-
 function handleInput(input: Input): undefined {
   if (input.kind === "keybind" && input.action === "random") {
     joinRandom();
@@ -636,14 +598,13 @@ function handleInput(input: Input): undefined {
     } else if (slot === SLOT && id === "filters") {
       dialog();
     } else if (slot === "toast" && id === "again") {
-      ui.clear_slot("toast");
+      ui.clearSlot("toast");
       joinRandom();
     } else if (slot === "dialog") {
       dialogInput(id, value);
     }
   }
 }
-
 register({
   activate,
   input: handleInput,

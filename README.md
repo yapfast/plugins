@@ -10,6 +10,8 @@ Each listing points to a specific Git commit. Yapfast checks the download agains
 
 The registry has 216 listed plugins and two [unlisted packages](NOT-LISTED.md). Each plugin ships a self-contained `plugin.js` and an API 2 manifest. Yapfast runs the script in its QuickJS worker. Bun runs only on the author's machine or in CI.
 
+To read a plugin, open its `main.ts` in [packages/](packages/). [Voice Rejoin](packages/voice-rejoin/main.ts) shows how a small plugin handles events. The [kit guide](kit/README.md) covers shared code for settings, pending replies, pickers and dates. Bun generates each `plugin.js` from these TypeScript sources.
+
 ## Verify a checkout
 
 Use a full Git clone and **Bun 1.4.3**. The [SDK snapshot](vendor/README.md) is in this repository.
@@ -39,4 +41,4 @@ The activation check covers every listed package and the demo. The installer che
 
 Xoey ([6gah](https://github.com/6gah)) ported plugins from Vencord, Equicord and BetterDiscord. The [original catalog](https://github.com/6gah/yapfast-plugins-catalog) and [public source snapshot](https://github.com/6gah/yapfast-plugin-ports/tree/0d2af6fa533e8210231b73d718b09799e2943dc6) are part of this repository’s Git history.
 
-Edit the TypeScript in [packages/](packages/). Each plugin starts in `packages/<name>/main.ts`, with any local helpers alongside it. For example, [Image Zoom](packages/image-zoom/main.ts) applies settings and [Signature](packages/signature/main.ts) handles events. Bun generates `plugin.js` for QuickJS. Each package also contains its manifest, credits and license. The plugins share the [SDK](vendor/sdk/) and [kit](kit/). The [ports catalog](catalog.json) records the package versions and credits. [Unlisted ports](NOT-LISTED.md) explains why some packages have no marketplace listing.
+Each package includes its manifest, credits and license. The [ports catalog](catalog.json) records the package versions and credits. [Unlisted ports](NOT-LISTED.md) explains why some packages have no marketplace listing.
