@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.more-stickers",
   "name": "More Stickers",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A tab of its own in the emoji and sticker picker with sticker and emoji packs from LINE, added by their store link, and packs from MoreStickers files: search, recently used and favourites, and a pick sends the sticker as a picture, or its link. Heads up: the packs and pictures come from LINE's servers, which see your address. A port of Equicord's MoreStickers.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/more-stickers",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "2c262b228bd75211065c2c6c98e4445105b1f366460f357d0106eaf33c9663f3",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "5c119dee1cb127e2b3f3e7b0ebbd120a1cc770a2ee9c9abe48cec18eb21744b7",
   "category": "Chat",
   "tags": [
     "stickers",

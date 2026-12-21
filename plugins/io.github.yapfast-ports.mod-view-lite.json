@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.mod-view-lite",
   "name": "Mod View",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Mod View: Discord's moderator panel on a member, beside the channel (Open in Mod View on a member's menu in a server you moderate). Message (their profile), Kick, Ban, Time out, one-click timeouts, Remove timeout, roles you may give or take, timeout time left, new-account flag, message, link and media counts, moderation permissions (with Server Owner), every permission with the roles that give it and what this channel's overwrites change. WARNING: Kick, Ban, Time out, quick timeouts and role changes ACT on the server as you, at once or after the same confirmation Yapfast's own member menu asks; a one-click timeout asks nothing. Discord's own permissions decide what works. A port of Yapfast's Mod View.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/mod-view-lite",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "3428e9d7e304706b1ec21b53a9a7a926522a13e0bbdb181afb532857b515d446",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "f75e5826d1dd817b322b07c383ffea06d6a44fe0f20cf0084e228126edf98cd4",
   "category": "Servers",
   "tags": [
     "moderation",

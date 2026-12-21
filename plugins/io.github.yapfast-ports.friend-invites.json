@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.friend-invites",
   "name": "Friend Invites",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Make and manage your friend invite links: a list of your codes with Copy, Create and Revoke all on the plugin's page, and /create-friend-invite, /view-friend-invites and /revoke-friend-invites as the original's slash commands. A port of Vencord's FriendInvites and Equicord's FriendCodes. Anyone who opens a friend invite can send you a friend request, so share the link with care.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/friend-invites",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "4b4331b197a8812e0e9ec32d520a827e33cb6478bfae5598e9dc1e5a88ec742f",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "179b1cbdf7fccfbc36d9af183ffde5ca96b125b43e3d127fd89b7bb8eef9ee7c",
   "category": "Social",
   "tags": [
     "friends",

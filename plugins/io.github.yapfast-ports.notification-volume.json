@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.notification-volume",
   "name": "Notification Volume",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Set a separate volume for message notification sounds, as a share of the Notifications loudness set in Settings > Sounds, so they stop startling you. One slider for all of them, or a different one for direct messages, mentions and server messages, and only in the servers, channels and DMs you pick. A port of Vencord's and Equicord's NotificationVolume. Yapfast has part of this built in (Settings > Sounds: Event volume, and Adjust each sound with A message and A mention); this port adds a separate volume for direct messages, mentions and server messages, and limits it to the servers, channels and DMs you pick.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/notification-volume",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "13a3176f18c8f5b7cba745f53849b3b63633143544df0bcd9c0c8cdf4e8dce2b",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "988a25106441fd329f1c8f79d56cdc53fea8ae02234784d1ee705f99533a3af9",
   "category": "Notifications",
   "tags": [
     "notifications",

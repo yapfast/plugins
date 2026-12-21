@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.keyword-notify",
   "name": "Keyword Notify",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Sends a notification if a given message matches certain keywords or regexes. Matches show as a toast you click to open the message, and /keyword-log lists them. A port of Equicord's KeywordNotify. Similar: Hop On, Message Notifier.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/keyword-notify",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "23aba64aa58f5822ed4586c5b61c7770606c0812d26a135575940652bf40792c",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "ec251ace8e2f02af99abe2328c06cde87f60de1fc9aa6226e7cdadeeae8ed594",
   "category": "Notifications",
   "tags": [
     "notifications",

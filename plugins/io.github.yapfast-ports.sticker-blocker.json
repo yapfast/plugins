@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.sticker-blocker",
   "name": "Sticker Blocker",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Allows you to block stickers from being displayed. It hides the stickers you block, from a sticker's menu or from your servers' stickers on its page, or every sticker but the ones you allow, or every sticker from some people or in some servers. A hidden sticker leaves a picture, a line naming it and Unblock and Show buttons, as you choose. Hiding a sticker hides that message's pictures and files with it. A port of Equicord's StickerBlocker.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/sticker-blocker",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "06f27119bf406fb94b440794cc4bb79de1ad93b6025c21373d3c8e44288b9429",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "ed76577838b48a7654bd8e0fe9a298eecd48edb859e33daf60c0e59e43410f32",
   "category": "Chat",
   "tags": [
     "stickers",

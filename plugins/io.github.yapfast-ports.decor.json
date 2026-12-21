@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.decor",
   "name": "Decor",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Shows the custom avatar decorations people set with Decor, the free decoration library shared among its users, on their profiles. A port of Vencord's Decor.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/decor",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "40466341c4cb715aac9c527517e7709a8de060df5a09982f04deae3f6f74123e",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "3dcc6b24bd2293483f2b6260779c342e3bd8e48bfe2adf74250e34bd34f67bc7",
   "category": "Appearance",
   "tags": [
     "profiles",

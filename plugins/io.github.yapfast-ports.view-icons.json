@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.view-icons",
   "name": "View Icons",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "View avatar, View server avatar and View banner rows on a person's menu and View icon on a server's: each opens the picture in a window, with a button for the full-size file and one to copy its link. Choose the file format and size, whether a row opens a window, the browser or just copies the link, and whether a banner's colour shows with it. A port of Vencord's and Equicord's ViewIcons and BetterDiscord's ViewProfilePicture.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/view-icons",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "2066eb02d808bc7549f348def437b126b7b72b82a3ed48c0520a030487cc9a89",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "0aa8368e90685b5c2e541455b665f14a32b1e6273134e1d908867c11c84bdb51",
   "category": "Profile",
   "tags": [
     "avatars",

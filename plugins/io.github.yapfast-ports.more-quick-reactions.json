@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.more-quick-reactions",
   "name": "More Quick Reactions",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "One-click reactions of your own choosing: the first two on a message's hover bar and up to four more as rows in its menu. Reacting again with the same emoji takes yours back. A port of Vencord's MoreQuickReactions.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/more-quick-reactions",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "3b51fd6ce5fba0bd72cf03bfeef74210bc238a4b605d4e7441a67ac152995fda",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "f9e267b8c5f9ade40891400e5eb0b7f0febd5fdd4663e53a55067906702e0b9c",
   "category": "Chat",
   "tags": [
     "reactions",

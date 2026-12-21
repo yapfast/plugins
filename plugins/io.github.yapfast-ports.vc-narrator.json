@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.vc-narrator",
   "name": "VC Narrator",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Says out loud, in your system's voice, who joins and leaves your voice call and who mutes, deafens, starts streaming or turns their camera on, with every line's words yours to change. A port of Vencord's VcNarrator.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/vc-narrator",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "ada626ff9781645bbb2bf690af0bdc6fbe94c3f7a3a2c30d2172bbaad6d96622",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "8e3d61fa4ffbe37e4930e3f6d6edb6be7b3d633af778f0a0a1e371a29a3625d0",
   "category": "Voice",
   "tags": [
     "voice",

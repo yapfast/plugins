@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.shortcut-screenshare-screen",
   "name": "Shortcut Screenshare Screen",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Start and stop a screenshare of a screen, a camera or the game you are playing from keyboard shortcuts, switch between them, and turn the share's sound on and off, while you are in a call. A port of ShortcutScreenshareScreen for BetterDiscord. Similar: Instant Screenshare.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/shortcut-screenshare-screen",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "b3ee94ea8d82ffd09ca8cd91d1a280bbe6b6035eff5f995cc0c86d7de26b19be",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "0de404f4b5796ca7469ae4a6af3ca2125e8583dbaf1895cc1632e4b792f7f397",
   "category": "Voice",
   "tags": [
     "voice",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-volume",
   "name": "Better Volume",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Type an exact volume for someone in your call, or for their stream, from their menu. Yapfast's own sliders (up to 400 percent) stay as they are; this adds the number field and keeps your values for the next call. A port of BetterDiscord's BetterVolume.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-volume",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "d2ef5bb7debb2ee66e0acd8fb4e451e1d7992da6495391822e5a1cdbaaefff84",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "580ebaaf9b1504277b5ab6e096fdf0dbd093a9ec0b84c4ff172b5783f43302db",
   "category": "Voice",
   "tags": [
     "calls",

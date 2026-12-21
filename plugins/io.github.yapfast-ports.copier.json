@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.copier",
   "name": "Copier",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A Copy\u2026 row on the menus of messages, people, conversations, servers and roles that opens a list of what Yapfast's own menus don't copy: mentions, names, a message's text as a quote, profile and canary/ptb links, role IDs, custom formats. Yapfast already copies a message's text, link and ID, a server's and channel's link and ID, and a person's ID. A port of BetterDiscord's Copier. Similar: Export Messages (saves messages to a file), Copy User Mention.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/copier",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "1f952c01629b8c19e9d310fb2b2ee2ad692d27e897a8121c430f347d8481b904",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "c0401e5de257ee1e857877f4b277fa7a939467c412189af8382ddbd6b54dc11f",
   "category": "Utility",
   "tags": [
     "clipboard",

@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.save-favorite-gifs",
   "name": "Save Favorite GIFs",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Saves your favourite GIFs to a file you choose: every one, or only the ones that still load, as a text list, JSON, CSV, Markdown or an HTML page to look through. /savegifs and /saveworkinggifs, or the buttons on its settings page. A port of Equicord's SaveFavoriteGIFs.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/save-favorite-gifs",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "c18681c49bf7aa826e16d2a0b41c554983ab81fdc5b2867c6175dac48ea631f1",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "ab6cfed0c2e9212ea744e7f86ea33a5f566af66e5b169ebd91b044fc7e733c01",
   "category": "Utility",
   "tags": [
     "gifs",

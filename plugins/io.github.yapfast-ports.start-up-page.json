@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.start-up-page",
   "name": "Start Up Page",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "Choose which page Yapfast opens to when it starts: Home, a direct message or group, a server or a channel. A port of BetterDiscord's StartUpPage.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/start-up-page",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "561bcf8e0638d733c9fb1f3da057c84d9bb47ae92ed2dc48d4c63ede0c3c3439",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "ce9d2fbb00807b8b6d290b67a0937f48ed65d83da4acdcb7c69f0111ae27d917",
   "category": "Utility",
   "tags": [
     "startup",

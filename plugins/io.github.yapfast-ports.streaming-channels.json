@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.streaming-channels",
   "name": "Streaming Channels",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Hides the channels and categories you mark while you are streaming: their rows leave the channel list and their messages are folded away (with Show Message to load one anyway), so nothing private shows on your stream. Mark a channel or category from its right-click menu. Choose what starts it (streaming, camera, any call, always) and what is hidden. A port of BetterDiscord's StreamingChannels.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/streaming-channels",
-  "rev": "6a10092fea9b0838cfc9e8569673075c55e6e498",
-  "sha256": "d658aa36a9473e940ddd344491467734d5cbbed124369e699513fd28bdb6ab03",
+  "rev": "92e090a648d7660dd5d638a9ce77adfd4c7442d1",
+  "sha256": "1efe5daef1a09ea447304e103375d755b57e4efa9ffd7dcb99da81b30b59cc5b",
   "category": "Voice",
   "tags": [
     "streaming",
