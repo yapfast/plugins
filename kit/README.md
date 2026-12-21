@@ -7,6 +7,12 @@ The API 2 worker loads one script per plugin. Bun includes the imported parts of
 - [Helpers](helpers.js) contains collection, byte, string and result operations shared by the JavaScript ports. Many files started as mechanical translations of the original Rust sources. A method prefixed with a dollar sign can coexist with a serialized field of the same name. Restore stored records into the expected shape before using their methods.
 - [Demo](demo/main.js) exercises shared widgets in the production worker. The [harness](../harness/tests/kit_demo.test.ts) checks the page and migration of old settings.
 
+## Text and binary data
+
+Use `encodeUtf8` and `decodeUtf8` from the [SDK](../vendor/sdk/README.md#text-and-bytes) for text in plugin callbacks. The kit's `as_bytes` returns a `Uint8Array`. Use `subarray` for a read-only range. Use `from_utf8` when malformed text should fail and `from_utf8_lossy` for previews. Test these calls in the worker. They require a worker with the local UTF-8 functions.
+
+For a fixed file signature, export a constant from [markers.js](markers.js). Bun evaluates [fixedBytes](../scripts/fixed-bytes.ts) during the build and keeps only the arrays a bundle uses. Treat them as read-only and copy before modifying one.
+
 ## Bundling a port
 
 The build imports the entry for registration and minifies the result. Source tests can import exported helpers without keeping unused exports in the installed script. Keep registration at the top level and use explicit strings for names that cross the API.

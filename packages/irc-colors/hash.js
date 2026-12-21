@@ -8,8 +8,8 @@ const word = (x) => BigInt.asUintN(64, x);
 const rot = (x, n) => word((word(x) << n) | (word(x) >> (64n - n)));
 const round = (acc, lane) => word(rot(acc + lane * P2, 31n) * P1);
 export function xxh64(input) {
-  const bytes = Uint8Array.from(input),
-    data = new DataView(bytes.buffer);
+  const bytes = input instanceof Uint8Array ? input : Uint8Array.from(input),
+    data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let x = P5,
     i = 0;
   if (bytes.length >= 32) {

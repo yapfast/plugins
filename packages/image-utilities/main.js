@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import * as h from "../../kit/helpers";
@@ -236,9 +237,9 @@ export function dimensions(bytes) {
         }
       } else if (value12 === "webp") {
         const value16 = h.requireValue(h.get(bytes, h.range(12, 16)));
-        if (h.equal(value16, h.bytesArray("VP8 "))) {
+        if (h.equal(value16, fileBytes.VP8)) {
           found11 = [h.requireValue(le16(bytes, 26)) & 0x3fff, h.requireValue(le16(bytes, 28)) & 0x3fff];
-        } else if (h.equal(value16, h.bytesArray("VP8L"))) {
+        } else if (h.equal(value16, fileBytes.VP8L)) {
           let bits = h.from_le_bytes([
             h.requireValue(h.get(bytes, 21)),
             h.requireValue(h.get(bytes, 22)),
@@ -246,7 +247,7 @@ export function dimensions(bytes) {
             h.requireValue(h.get(bytes, 24)),
           ]);
           found11 = [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
-        } else if (h.equal(value16, h.bytesArray("VP8X"))) {
+        } else if (h.equal(value16, fileBytes.VP8X)) {
           let three = (at) => {
             try {
               return h.from_le_bytes([

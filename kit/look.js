@@ -4,7 +4,7 @@ import * as uiLib from "./ui";
 export function own_colour(code) {
   try {
     let hex = h.requireValue(h.strip_prefix(code.trim(), "#"));
-    if (!h.bytes(hex).all((byte) => h.is_ascii_hexdigit(byte))) {
+    if (/[^0-9a-fA-F]/.test(hex)) {
       return undefined;
     }
 

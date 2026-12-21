@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import { readSheet, encode } from "../../kit/image";
 import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
@@ -171,7 +172,7 @@ export function sheet_size(bytes) {
     }
 
     if (
-      (h.starts_with(bytes, h.bytesArray("GIF87a")) || h.starts_with(bytes, h.bytesArray("GIF89a"))) &&
+      (h.starts_with(bytes, fileBytes.GIF87a) || h.starts_with(bytes, fileBytes.GIF89a)) &&
       h.len(bytes) >= 10
     ) {
       let width = h.integer(h.from_le_bytes([bytes[6], bytes[7]]));

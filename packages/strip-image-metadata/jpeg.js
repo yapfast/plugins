@@ -1,12 +1,13 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 import * as exifLib from "./exif";
 import * as filterLib from "./filter";
 import * as xmpLib from "./xmp";
-export const EXIF = h.bytesArray("Exif\0\0");
-export const XMP = h.bytesArray("http://ns.adobe.com/xap/1.0/\0");
-export const XMP_EXTENSION = h.bytesArray("http://ns.adobe.com/xmp/extension/\0");
-export const ICC = h.bytesArray("ICC_PROFILE\0");
-export const PHOTOSHOP = h.bytesArray("Photoshop 3.0\0");
+export const EXIF = fileBytes.EXIF_PREFIX;
+export const XMP = fileBytes.XMP_NAMESPACE;
+export const XMP_EXTENSION = fileBytes.XMP_EXTENSION;
+export const ICC = fileBytes.ICC_PROFILE;
+export const PHOTOSHOP = fileBytes.PHOTOSHOP;
 export const TRAILING_WORTH = 16;
 export function build(segments, scan, trailing) {
   let out = [0xff, 0xd8];
@@ -61,10 +62,10 @@ export class Jpeg {
     let all = this.$all();
     {
       const value2 = code;
-      if (value2 === 0xe0 && (() => h.starts_with(body, h.bytesArray("JFIF\0")))()) {
+      if (value2 === 0xe0 && (() => h.starts_with(body, fileBytes.JFIF))()) {
         this.$put(out, body);
       } else if (value2 === 0xe0 && (() => all)()) {
-        if (h.starts_with(body, h.bytesArray("JFXX\0"))) {
+        if (h.starts_with(body, fileBytes.JFXX)) {
           this.found.thumbnail = true;
         } else {
           this.found.other = true;
@@ -109,7 +110,7 @@ export class Jpeg {
 
           this.$put(out, body5);
         }
-      } else if (value2 === 0xee && (() => h.starts_with(body, h.bytesArray("Adobe")))()) {
+      } else if (value2 === 0xee && (() => h.starts_with(body, fileBytes.Adobe))()) {
         this.$put(out, body);
       } else if (value2 === 0xfe && (() => all)()) {
         this.found.text = true;

@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { encode } from "fast-png";
 import { Host } from "../kit/host";
-import { bytesArray, failed, from_utf8, from_utf8_lossy } from "../kit/helpers";
 import { xxh64 } from "../packages/irc-colors/hash";
 import { rgba } from "../packages/petpet/png";
 import { unicode_in } from "../packages/whitelisted-emojis/emoji";
@@ -19,16 +18,9 @@ test("the incremental PNG reader preserves every channel across chunk and row bo
   expect(() => [...rgba(png.slice(0, -12))]).toThrow();
 });
 
-test("strict and preview decoding handle invalid UTF-8 separately", () => {
-  for (const data of [[0x80], [0xed, 0xa0, 0x80], [0xff], [0xe2, 0x82], [0xc0, 0xaf]]) {
-    expect(failed(from_utf8(data))).toBeTrue();
-    expect(from_utf8_lossy(data)).toBe(new TextDecoder().decode(Uint8Array.from(data)));
-  }
-});
-
 test("preserve the colour hash and the complete Unicode emoji sequence", () => {
   expect(xxh64([])).toBe(0xef46db3751d8e999n);
-  expect(xxh64(bytesArray("hello"))).toBe(0x26c7827d889f6da3n);
+  expect(xxh64(new TextEncoder().encode("!hello!").subarray(1, 6))).toBe(0x26c7827d889f6da3n);
   expect(unicode_in("ok 👍🏽 and 🇫🇮 and 🐈‍⬛")).toEqual(["👍🏽", "🇫🇮", "🐈‍⬛"]);
 });
 

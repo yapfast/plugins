@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 export function guess(name, content_type) {
   let lower = name.toLowerCase();
@@ -189,12 +190,12 @@ export class Kind {
       } else {
         if (
           h.len(head) >= 12 &&
-          h.equal(head.slice(0, 4), h.bytesArray("RIFF")) &&
-          h.equal(head.slice(8, 12), h.bytesArray("WEBP"))
+          h.equal(head.slice(0, 4), fileBytes.RIFF) &&
+          h.equal(head.slice(8, 12), fileBytes.WEBP)
         ) {
           return "Webp";
         } else {
-          if (h.starts_with(head, h.bytesArray("GIF87a")) || h.starts_with(head, h.bytesArray("GIF89a"))) {
+          if (h.starts_with(head, fileBytes.GIF87a) || h.starts_with(head, fileBytes.GIF89a)) {
             return "Gif";
           } else {
             return undefined;

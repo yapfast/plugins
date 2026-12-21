@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import * as h from "../../kit/helpers";
@@ -12,7 +13,7 @@ export function enc(text) {
   let out = "";
   for (const item1 of h.items(h.bytes(text))) {
     let byte = item1;
-    if (h.is_ascii_alphanumeric(byte) || h.contains(h.bytesArray("-_.!~*'()"), byte)) {
+    if (h.is_ascii_alphanumeric(byte) || h.contains(fileBytes.UNESCAPED, byte)) {
       out = h.append(out, String.fromCodePoint(byte));
     } else {
       out += `%${h.format(byte, "02X")}`;

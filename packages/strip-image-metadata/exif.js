@@ -1,11 +1,12 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 export function open(bytes) {
   let big1;
   {
     const value2 = h.get(bytes, h.range(0, 2));
-    if (value2 != null && h.equal(value2, h.bytesArray("MM"))) {
+    if (value2 != null && h.equal(value2, fileBytes.MM)) {
       big1 = true;
-    } else if (value2 != null && h.equal(value2, h.bytesArray("II"))) {
+    } else if (value2 != null && h.equal(value2, fileBytes.II)) {
       big1 = false;
     } else {
       return h.error("EXIF has no byte order");
@@ -190,7 +191,7 @@ export function remove_gps(bytes) {
 }
 export function rotation_only(orientation) {
   let out = [];
-  h.extend_from_slice(out, h.bytesArray("MM\0*\0\0\0\x08\0\x01"));
+  h.extend_from_slice(out, fileBytes.EXIF_HEADER);
   h.extend_from_slice(out, h.to_be_bytes(0x0112, 2));
   h.extend_from_slice(out, h.to_be_bytes(3, 2));
   h.extend_from_slice(out, h.to_be_bytes(1));

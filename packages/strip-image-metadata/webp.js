@@ -1,8 +1,9 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 import * as exifLib from "./exif";
 import * as filterLib from "./filter";
 import * as xmpLib from "./xmp";
-export const EXIF_PREFIX = h.bytesArray("Exif\0\0");
+export const EXIF_PREFIX = fileBytes.EXIF_PREFIX;
 export const READ_MOST = 1 << 20;
 export function padded(size) {
   return h.integer(size) + (h.integer(size) & 1);
@@ -19,9 +20,9 @@ export function chunk(fourcc, data) {
 }
 export function riff(chunks) {
   let body = h.concat(chunks);
-  let out = h.clone(h.bytesArray("RIFF"));
+  let out = h.clone(fileBytes.RIFF);
   h.extend_from_slice(out, h.to_le_bytes(h.integer(h.len(body)) + 4));
-  h.extend_from_slice(out, h.bytesArray("WEBP"));
+  h.extend_from_slice(out, fileBytes.WEBP);
   out = h.extended(out, body);
   return out;
 }
@@ -59,15 +60,15 @@ export class Scan {
     {
       const value1 = fourcc;
       if (
-        h.equal(value1, h.bytesArray("VP8 ")) ||
-        h.equal(value1, h.bytesArray("VP8L")) ||
-        h.equal(value1, h.bytesArray("VP8X")) ||
-        h.equal(value1, h.bytesArray("ALPH")) ||
-        h.equal(value1, h.bytesArray("ANIM")) ||
-        h.equal(value1, h.bytesArray("ANMF"))
+        h.equal(value1, fileBytes.VP8) ||
+        h.equal(value1, fileBytes.VP8L) ||
+        h.equal(value1, fileBytes.VP8X) ||
+        h.equal(value1, fileBytes.ALPH) ||
+        h.equal(value1, fileBytes.ANIM) ||
+        h.equal(value1, fileBytes.ANMF)
       ) {
         return false;
-      } else if (h.equal(value1, h.bytesArray("ICCP"))) {
+      } else if (h.equal(value1, fileBytes.ICCP)) {
         return !options.keep_icc;
       } else {
         return true;
@@ -80,8 +81,8 @@ export class Scan {
         let head = h.requireValue(read(0, 12));
         if (
           h.len(head) < 12 ||
-          !h.equal(head.slice(0, 4), h.bytesArray("RIFF")) ||
-          !h.equal(head.slice(8, 12), h.bytesArray("WEBP"))
+          !h.equal(head.slice(0, 4), fileBytes.RIFF) ||
+          !h.equal(head.slice(8, 12), fileBytes.WEBP)
         ) {
           return h.error("not a WebP");
         }
@@ -118,7 +119,7 @@ export class Scan {
         if (Scan.drops(this.options, head.slice(0, 4))) {
           this.plan.removed += whole;
           if (
-            h.equal(head.slice(0, 4), h.bytesArray("EXIF")) &&
+            h.equal(head.slice(0, 4), fileBytes.EXIF) &&
             this.options.keep_orientation &&
             size <= READ_MOST &&
             this.plan.rotation == null
@@ -198,7 +199,7 @@ export class Webp {
     let fourcc = this.fourcc;
     {
       const value4 = fourcc;
-      if (h.equal(value4, h.bytesArray("VP8X"))) {
+      if (h.equal(value4, fileBytes.VP8X)) {
         if (this.$all() && !h.is_empty(data)) {
           if (!this.options.keep_icc) {
             data[0] &= ~0x20;
@@ -211,7 +212,7 @@ export class Webp {
         }
 
         Webp.emit(out, fourcc, data);
-      } else if (h.equal(value4, h.bytesArray("EXIF"))) {
+      } else if (h.equal(value4, fileBytes.EXIF)) {
         let prefix5;
         if (h.starts_with(data, EXIF_PREFIX)) {
           prefix5 = h.len(EXIF_PREFIX);
@@ -274,17 +275,17 @@ export class Webp {
         at += take;
         if (h.equal(h.len(this.head), 12)) {
           if (
-            !h.equal(this.head.slice(0, 4), h.bytesArray("RIFF")) ||
-            !h.equal(this.head.slice(8, 12), h.bytesArray("WEBP"))
+            !h.equal(this.head.slice(0, 4), fileBytes.RIFF) ||
+            !h.equal(this.head.slice(8, 12), fileBytes.WEBP)
           ) {
             return h.error("not a WebP");
           }
 
           let old = h.integer(h.from_le_bytes([this.head[4], this.head[5], this.head[6], this.head[7]]));
           let new_ = h.saturating_sub(old, this.plan.removed);
-          h.extend_from_slice(out, h.bytesArray("RIFF"));
+          h.extend_from_slice(out, fileBytes.RIFF);
           h.extend_from_slice(out, h.to_le_bytes(h.integer(new_)));
-          h.extend_from_slice(out, h.bytesArray("WEBP"));
+          h.extend_from_slice(out, fileBytes.WEBP);
           this.left = h.saturating_sub(old, 4);
           this.head = h.clear(this.head);
           this.state = (() => {
@@ -314,39 +315,39 @@ export class Webp {
           let readable = this.size <= READ_MOST;
           {
             const value11 = this.fourcc;
-            if (h.equal(value11, h.bytesArray("VP8X"))) {
+            if (h.equal(value11, fileBytes.VP8X)) {
               this.chunk = h.clear(this.chunk);
               this.state = "Buffer";
             } else if (
-              (h.equal(value11, h.bytesArray("EXIF")) || h.equal(value11, h.bytesArray("XMP "))) &&
+              (h.equal(value11, fileBytes.EXIF) || h.equal(value11, fileBytes.XMP)) &&
               (() => readable)()
             ) {
               this.chunk = h.clear(this.chunk);
               this.state = "Buffer";
             } else if (
-              (h.equal(value11, h.bytesArray("EXIF")) || h.equal(value11, h.bytesArray("XMP "))) &&
+              (h.equal(value11, fileBytes.EXIF) || h.equal(value11, fileBytes.XMP)) &&
               (() => all)()
             ) {
-              if (h.equal(this.fourcc, h.bytesArray("EXIF"))) {
+              if (h.equal(this.fourcc, fileBytes.EXIF)) {
                 this.found.camera = true;
               } else {
                 this.found.xmp = true;
               }
 
               this.state = { variant: "Skip", data: whole };
-            } else if (h.equal(value11, h.bytesArray("EXIF")) || h.equal(value11, h.bytesArray("XMP "))) {
+            } else if (h.equal(value11, fileBytes.EXIF) || h.equal(value11, fileBytes.XMP)) {
               this.found.location = true;
               return h.error("a WebP's metadata is too large to read");
-            } else if (h.equal(value11, h.bytesArray("ICCP")) && (() => !this.options.keep_icc && all)()) {
+            } else if (h.equal(value11, fileBytes.ICCP) && (() => !this.options.keep_icc && all)()) {
               this.found.other = true;
               this.state = { variant: "Skip", data: whole };
             } else if (
-              h.equal(value11, h.bytesArray("VP8 ")) ||
-              h.equal(value11, h.bytesArray("VP8L")) ||
-              h.equal(value11, h.bytesArray("ALPH")) ||
-              h.equal(value11, h.bytesArray("ANIM")) ||
-              h.equal(value11, h.bytesArray("ANMF")) ||
-              h.equal(value11, h.bytesArray("ICCP"))
+              h.equal(value11, fileBytes.VP8) ||
+              h.equal(value11, fileBytes.VP8L) ||
+              h.equal(value11, fileBytes.ALPH) ||
+              h.equal(value11, fileBytes.ANIM) ||
+              h.equal(value11, fileBytes.ANMF) ||
+              h.equal(value11, fileBytes.ICCP)
             ) {
               h.extend_from_slice(out, header);
               this.state = { variant: "Pass", data: whole };

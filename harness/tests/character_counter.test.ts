@@ -169,9 +169,9 @@ test("clicking_the_count_says_what_it_comes_to_and_a_failed_read_is_quiet", asyn
 test("selection_offsets_are_bytes", async () => {
   const f = await new Builder("character-counter")
     .setting("show_selected", true)
-    .answer("composer.get_draft", () => ok({ body: "héllo wörld", caret: 6, selection: [0, 6] }))
+    .answer("composer.get_draft", () => ok({ body: "hé🐈world", caret: 7, selection: [7, 3] }))
     .start();
   await selected(f);
-  await typed(f, "héllo wörld");
-  assert(includes(counter(f), "5/11/2000"), `${counter(f)}`);
+  await typed(f, "hé🐈world");
+  assert(includes(counter(f), "2/9/2000"), `${counter(f)}`);
 });

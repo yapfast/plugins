@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import * as h from "../../kit/helpers";
@@ -127,7 +128,7 @@ export function sniff(bytes) {
   if (h.starts_with(bytes, [137, 80, 78, 71, 13, 10, 26, 10])) {
     return "png";
   } else {
-    if (h.starts_with(bytes, h.bytesArray("GIF8"))) {
+    if (h.starts_with(bytes, fileBytes.GIF8)) {
       return "gif";
     } else {
       if (h.starts_with(bytes, [0xff, 0xd8, 0xff])) {
@@ -135,8 +136,8 @@ export function sniff(bytes) {
       } else {
         if (
           h.len(bytes) > 12 &&
-          h.equal(bytes.slice(0, 4), h.bytesArray("RIFF")) &&
-          h.equal(bytes.slice(8, 12), h.bytesArray("WEBP"))
+          h.equal(bytes.slice(0, 4), fileBytes.RIFF) &&
+          h.equal(bytes.slice(8, 12), fileBytes.WEBP)
         ) {
           return "webp";
         } else {

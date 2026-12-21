@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.timezones",
   "name": "Timezones",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Shows the local time of users in profiles and message headers. Set someone's timezone from their menu, and read the timezones people shared on timezone.creations.works. A port of Equicord's Timezones.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

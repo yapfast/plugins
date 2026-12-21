@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.talk-in-reverse",
   "name": "Talk In Reverse",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A composer switch that sends what you write backwards, by letter or by word, leaving code and links as written if you like. A port of Equicord's TalkInReverse.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

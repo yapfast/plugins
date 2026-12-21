@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 export function is_name(byte) {
   return (
@@ -188,7 +189,7 @@ export function has_location(xmp) {
 export function blank_iptc_places(block) {
   let any = false;
   let at = 0;
-  while (at + 12 <= h.len(block) && h.equal(block.slice(at, at + 4), h.bytesArray("8BIM"))) {
+  while (at + 12 <= h.len(block) && h.equal(block.slice(at, at + 4), fileBytes.RESOURCE_BLOCK)) {
     let id = h.from_be_bytes([block[at + 4], block[at + 5]]);
     let name_len = h.integer(block[at + 6]);
     let cursor = at + 7 + name_len;

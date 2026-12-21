@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.character-counter",
   "name": "Character Counter",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Counts the characters in the message box against Discord's limit, beside the composer's buttons or in a banner, and turns yellow and red as you near it. A port of Vencord's CharacterCounter and BetterDiscord's CharCounter.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

@@ -1,7 +1,7 @@
 import * as h from "./helpers";
 export function url_encode(text) {
   let out = "";
-  for (const item1 of h.items(h.bytes(text))) {
+  for (const item1 of h.as_bytes(text)) {
     let byte = item1;
     {
       const value2 = byte;
@@ -83,7 +83,7 @@ export function colour(text) {
   }
 }
 export function is_snowflake(text) {
-  return h.contains(h.range(15, 21 + 1), h.len(text)) && h.bytes(text).all((byte) => h.is_ascii_digit(byte));
+  return h.contains(h.range(15, 21 + 1), h.len(text)) && !/[^0-9]/.test(text);
 }
 export function discord_id(id) {
   try {

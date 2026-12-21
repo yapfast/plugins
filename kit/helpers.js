@@ -1,4 +1,4 @@
-import { call, post, log } from "@yapfast/sdk";
+import { call, post, log, encodeUtf8, decodeUtf8 } from "@yapfast/sdk";
 
 // Collections shared by the ports. A sequence owns its cursor. Ordinary
 // arrays and optional values are kept distinct, including an empty array.
@@ -541,63 +541,20 @@ export function match_indices(x, p) {
 }
 export const matches = (x, p) => map(match_indices(x, p), (pair) => pair[1]);
 
-export function bytesArray(text) {
-  if (typeof text !== "string") return [...text];
-  const out = [];
-  for (const c of text) {
-    const n = c.codePointAt(0);
-    if (n <= 127) out.push(n);
-    else if (n < 2048) out.push(192 | (n >> 6), 128 | (n & 63));
-    else if (n < 65536) out.push(224 | (n >> 12), 128 | ((n >> 6) & 63), 128 | (n & 63));
-    else out.push(240 | (n >> 18), 128 | ((n >> 12) & 63), 128 | ((n >> 6) & 63), 128 | (n & 63));
-  }
-  return out;
-}
-export const as_bytes = bytesArray,
-  into_bytes = bytesArray,
-  bytes = (x) => iter(bytesArray(x));
-// QuickJS has no TextDecoder. Strict reads reject malformed input, while
-// previews can request replacement characters for invalid byte sequences.
-function decodeUtf8(a, lossy) {
+export const as_bytes = encodeUtf8,
+  into_bytes = encodeUtf8,
+  bytes = (text) => iter(encodeUtf8(text));
+
+function decodeBytes(a, lossy) {
   if (!a) return;
-  let s = "";
-  for (let i = 0; i < a.length;) {
-    const first = a[i++];
-    if (first <= 127) {
-      s += String.fromCharCode(first);
-      continue;
-    }
-    const count = first < 194 || first > 244 ? 0 : first < 224 ? 1 : first < 240 ? 2 : 3;
-    let code = first & (127 >> (count + 1)),
-      j = 0;
-    while (j < count && i < a.length) {
-      const b = a[i];
-      if (b < 128 || b > 191) break;
-      if (
-        !j &&
-        ((first === 224 && b < 160) ||
-          (first === 237 && b > 159) ||
-          (first === 240 && b < 144) ||
-          (first === 244 && b > 143))
-      )
-        break;
-      i++;
-      j++;
-      code = code * 64 + (b & 63);
-    }
-    if (!count || j !== count) {
-      if (!lossy) return error("invalid UTF-8");
-      code = 65533;
-    }
-    s += String.fromCodePoint(code);
-  }
-  return s;
+  const bytes = a instanceof Uint8Array ? a : new Uint8Array(a);
+  return decodeUtf8(bytes, lossy) ?? error("invalid UTF-8");
 }
-export const from_utf8 = (a) => decodeUtf8(a, false),
-  from_utf8_lossy = (a) => decodeUtf8(a, true),
+export const from_utf8 = (a) => decodeBytes(a, false),
+  from_utf8_lossy = (a) => decodeBytes(a, true),
   from_utf16 = (a) => String.fromCharCode(...a);
 export function base64_encode(data) {
-  const bytes = typeof data === "string" ? bytesArray(data) : data;
+  const bytes = typeof data === "string" ? encodeUtf8(data) : data;
   return (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)).toBase64();
 }
 

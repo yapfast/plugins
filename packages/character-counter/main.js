@@ -23,10 +23,10 @@ export function length(text, spaces) {
 }
 export function selected(body, selection, spaces) {
   if (!selection) return 0;
-  const bytes = h.bytesArray(body);
+  const bytes = h.as_bytes(body);
   const lo = Math.min(...selection), hi = Math.max(...selection);
   if (lo < 0 || hi > bytes.length) return 0;
-  const part = h.from_utf8(bytes.slice(lo, hi));
+  const part = h.from_utf8(bytes.subarray(lo, hi));
   return typeof part === "string" ? length(part, spaces) : 0;
 }
 export function tone(percent, look) {

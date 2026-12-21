@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-latency",
   "name": "Message Latency",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Marks a message that reached you more than a few seconds after it was sent, with how long it took, so a quiet connection or a slow Discord explains why a reply looks late. A port of Vencord's MessageLatency.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

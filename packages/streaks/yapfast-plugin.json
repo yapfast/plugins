@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.streaks",
   "name": "Streaks",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Counts how many days in a row you and someone in a DM have both written, and shows it after their name in chat. A port of Equicord's Streaks, kept on this computer.",
   "authors": [
     "6gah"

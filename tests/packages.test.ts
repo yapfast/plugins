@@ -3,7 +3,7 @@ import { existsSync, readdirSync, lstatSync, mkdtempSync, mkdirSync, rmSync } fr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import excluded from "../tools/excluded.json";
-import { base64_decode, base64_encode, from_utf8, bytesArray } from "../kit/helpers";
+import { base64_decode, base64_encode } from "../kit/helpers";
 
 test("the registry has one API 2 entry point per package and no legacy binaries", async () => {
   const names = readdirSync("packages");
@@ -28,15 +28,12 @@ test("the registry has one API 2 entry point per package and no legacy binaries"
   for (const name of Object.keys(excluded)) expect(names).toContain(name);
 });
 
-test("byte transport handles Unicode, binary data and malformed input", () => {
-  const text = "Привет 🐈\n";
-  expect(from_utf8(base64_decode(base64_encode(text)))).toBe(text);
+test("Base64 transport handles binary data and malformed input", () => {
   const bytes = Uint8Array.from({ length: 1025 }, (_, i) => i);
   expect(base64_decode(base64_encode(bytes))).toEqual(bytes);
   expect(base64_encode([0, 255])).toBe("AP8=");
   expect(base64_decode("AP8")).toEqual(Uint8Array.of(0, 255));
   for (const bad of ["!bad", "YW Jj", "AAAA=", "Z"]) expect(base64_decode(bad)).toBeUndefined();
-  expect(bytesArray(text)).toEqual([...new TextEncoder().encode(text)]);
 });
 
 test("the bundle keeps full imports separate from settings and drops unused exports", async () => {

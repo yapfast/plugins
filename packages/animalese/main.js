@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import { register } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import * as h from "../../kit/helpers";
@@ -147,9 +148,9 @@ export function wav(rate, samples, pitch, volume) {
   const count = Math.ceil(kept / every);
   const bytes = new Uint8Array(44 + count * 2);
   const view = new DataView(bytes.buffer);
-  bytes.set(h.bytesArray("RIFF"));
-  bytes.set(h.bytesArray("WAVEfmt "), 8);
-  bytes.set(h.bytesArray("data"), 36);
+  bytes.set(fileBytes.RIFF);
+  bytes.set(fileBytes.WAVE_FORMAT, 8);
+  bytes.set(fileBytes.data, 36);
   for (const [at, n] of [
     [4, bytes.length - 8],
     [16, 16],

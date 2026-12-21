@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.friendship-ranks",
   "name": "Friendship Ranks",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Adds badges showcasing how long you have been friends with a user for, from Sprout to Besties, on their profile, and optionally after their name on messages and in the member list. The ranks, their days, words and marks are yours to change. When each friendship began is asked of Discord once per friend and kept. A port of Equicord's FriendshipRanks.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

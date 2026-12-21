@@ -23,7 +23,7 @@ bun run index --check
 
 The build check type-checks TypeScript and compares every bundle byte for byte, including unlisted packages and the demo. The registry check verifies the package trees, script hashes, setting labels, icons, permissions and delistings. Review the code and permissions before trusting a package.
 
-The [behavior tests](harness/) use the same QuickJS worker as Yapfast. Set `YAPFAST_PLUGINS` to the absolute path of the API 2 `yapfast-plugins` executable or put it on `PATH`. You can use the worker that ships with an API 2 build of Yapfast. On Linux x86-64, a trusted [Check registry run](https://github.com/yapfast/plugins/actions/workflows/registry.yml) also provides the worker as an artifact. Unzip it and run `chmod +x yapfast-plugins`.
+The [behavior tests](harness/) use the same QuickJS worker as Yapfast. Set `YAPFAST_PLUGINS` to the absolute path of the API 2 `yapfast-plugins` executable or put it on `PATH`. Use the matching [worker revision](vendor/README.md). Early API 2 development builds lack the UTF-8 helpers. On Linux x86-64, a trusted [Check registry run](https://github.com/yapfast/plugins/actions/workflows/registry.yml) also provides the worker as an artifact. Unzip it and run `chmod +x yapfast-plugins`.
 
 Bun simulates the parent app. It sends messages to the worker and answers host calls with test data, without a Discord account. The catalog checks and tests need no Rust or Python installation.
 

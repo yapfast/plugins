@@ -1,8 +1,8 @@
 // QuickJS has no browser encoding API. The PNG reader uses these for text chunks.
-import { from_utf8_lossy, bytesArray } from "./helpers";
+import { from_utf8_lossy, as_bytes } from "./helpers";
 globalThis.TextEncoder ??= class {
   encode(s) {
-    return Uint8Array.from(bytesArray(s));
+    return as_bytes(s);
   }
 };
 globalThis.TextDecoder ??= class {

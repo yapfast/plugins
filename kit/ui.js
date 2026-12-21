@@ -95,7 +95,7 @@ export function hex_colour(text17) {
   if (typeof text17 !== "string") return;
   try {
     let digits = h.requireValue(h.strip_prefix(text17.trim(), "#"));
-    if (!h.bytes(digits).all((byte) => h.is_ascii_hexdigit(byte))) {
+    if (/[^0-9a-fA-F]/.test(digits)) {
       return undefined;
     }
 

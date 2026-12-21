@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 import * as filterLib from "./filter";
 import * as xmpLib from "./xmp";
@@ -53,8 +54,8 @@ export class Gif {
   $app(out) {
     let ext = h.take(this.chunk, (next) => (this.chunk = next));
     let id = h.get(ext, h.range(3, 14)) ?? "";
-    let plays = h.equal(id, h.bytesArray("NETSCAPE2.0")) || h.equal(id, h.bytesArray("ANIMEXTS1.0"));
-    let is_xmp = h.equal(id, h.bytesArray("XMP DataXMP"));
+    let plays = h.equal(id, fileBytes.NETSCAPE) || h.equal(id, fileBytes.ANIMEXTS);
+    let is_xmp = h.equal(id, fileBytes.XMP_DATA);
     if (plays) {
       h.extend_from_slice(out, ext);
     } else {
@@ -96,7 +97,7 @@ export class Gif {
         at += take;
         if (h.equal(h.len(this.head), want4)) {
           if (h.equal(this.state, "Header")) {
-            if (!h.equal(this.head.slice(0, 3), h.bytesArray("GIF"))) {
+            if (!h.equal(this.head.slice(0, 3), fileBytes.GIF)) {
               return h.error("not a GIF");
             }
 

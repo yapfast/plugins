@@ -1,3 +1,4 @@
+import * as fileBytes from "../../kit/markers";
 import * as h from "../../kit/helpers";
 import * as exifLib from "./exif";
 import * as filterLib from "./filter";
@@ -13,22 +14,22 @@ export const SIGNATURE = [
   0x0a,
 ];
 export const READ_MOST = 1 << 20;
-export const XMP_KEYWORD = h.bytesArray("XML:com.adobe.xmp");
+export const XMP_KEYWORD = fileBytes.XMP_KEYWORD;
 export const PICTURE = [
-  h.bytesArray("tRNS"),
-  h.bytesArray("cHRM"),
-  h.bytesArray("gAMA"),
-  h.bytesArray("sRGB"),
-  h.bytesArray("cICP"),
-  h.bytesArray("mDCV"),
-  h.bytesArray("cLLI"),
-  h.bytesArray("sBIT"),
-  h.bytesArray("bKGD"),
-  h.bytesArray("hIST"),
-  h.bytesArray("pHYs"),
-  h.bytesArray("sPLT"),
-  h.bytesArray("acTL"),
-  h.bytesArray("fcTL"),
+  fileBytes.tRNS,
+  fileBytes.cHRM,
+  fileBytes.gAMA,
+  fileBytes.sRGB,
+  fileBytes.cICP,
+  fileBytes.mDCV,
+  fileBytes.cLLI,
+  fileBytes.sBIT,
+  fileBytes.bKGD,
+  fileBytes.hIST,
+  fileBytes.pHYs,
+  fileBytes.sPLT,
+  fileBytes.acTL,
+  fileBytes.fcTL,
 ];
 export function crc_table() {
   let table = Array.from({ length: 256 }, () => 0);
@@ -115,13 +116,13 @@ export class Png {
     let all = h.equal(this.options.mode, "All");
     if (
       critical ||
-      h.equal(kind, h.bytesArray("fdAT")) ||
+      h.equal(kind, fileBytes.fdAT) ||
       h.iter(PICTURE).any((known) => h.equal(known, kind))
     ) {
       return "Pass";
     }
 
-    if (h.equal(kind, h.bytesArray("iCCP"))) {
+    if (h.equal(kind, fileBytes.iCCP)) {
       return (() => {
         if (this.options.keep_icc || !all) {
           return "Pass";
@@ -135,31 +136,31 @@ export class Png {
     {
       const value4 = kind;
       if (
-        (h.equal(value4, h.bytesArray("eXIf")) ||
-          h.equal(value4, h.bytesArray("iTXt")) ||
-          h.equal(value4, h.bytesArray("tEXt")) ||
-          h.equal(value4, h.bytesArray("zTXt"))) &&
+        (h.equal(value4, fileBytes.eXIf) ||
+          h.equal(value4, fileBytes.iTXt) ||
+          h.equal(value4, fileBytes.tEXt) ||
+          h.equal(value4, fileBytes.zTXt)) &&
         (() => readable)()
       ) {
         return "Buffer";
-      } else if (h.equal(value4, h.bytesArray("eXIf")) && (() => all)()) {
+      } else if (h.equal(value4, fileBytes.eXIf) && (() => all)()) {
         return { variant: "Skip", data: (f) => (f.camera = true) };
-      } else if (h.equal(value4, h.bytesArray("eXIf"))) {
+      } else if (h.equal(value4, fileBytes.eXIf)) {
         return { variant: "Skip", data: (f) => (f.location = true) };
       } else if (
-        (h.equal(value4, h.bytesArray("iTXt")) ||
-          h.equal(value4, h.bytesArray("tEXt")) ||
-          h.equal(value4, h.bytesArray("zTXt"))) &&
+        (h.equal(value4, fileBytes.iTXt) ||
+          h.equal(value4, fileBytes.tEXt) ||
+          h.equal(value4, fileBytes.zTXt)) &&
         (() => all)()
       ) {
         return { variant: "Skip", data: (f) => (f.text = true) };
       } else if (
-        h.equal(value4, h.bytesArray("iTXt")) ||
-        h.equal(value4, h.bytesArray("tEXt")) ||
-        h.equal(value4, h.bytesArray("zTXt"))
+        h.equal(value4, fileBytes.iTXt) ||
+        h.equal(value4, fileBytes.tEXt) ||
+        h.equal(value4, fileBytes.zTXt)
       ) {
         return { variant: "Skip", data: (f) => (f.location = true) };
-      } else if (h.equal(value4, h.bytesArray("tIME")) && (() => all)()) {
+      } else if (h.equal(value4, fileBytes.tIME) && (() => all)()) {
         return { variant: "Skip", data: (f) => (f.camera = true) };
       } else if (true && (() => all)()) {
         return { variant: "Skip", data: (f) => (f.other = true) };
@@ -181,7 +182,7 @@ export class Png {
     };
     {
       const value8 = kind;
-      if (h.equal(value8, h.bytesArray("eXIf"))) {
+      if (h.equal(value8, fileBytes.eXIf)) {
         if (all) {
           let report = h.otherwise(exifLib.inspect(data), (arg9) => exifLib.unreadable());
           this.found.location ||= report.gps;
@@ -213,7 +214,7 @@ export class Png {
             this.found.camera = true;
           }
         }
-      } else if (h.equal(value8, h.bytesArray("iTXt"))) {
+      } else if (h.equal(value8, fileBytes.iTXt)) {
         let key_end = h.iter(data).position((byte) => h.equal(byte, 0)) ?? h.len(data);
         let is_xmp = h.equal(data.slice(0, key_end), XMP_KEYWORD);
         if (all) {
@@ -251,7 +252,7 @@ export class Png {
         if (all) {
           this.found.text = true;
         } else {
-          if (h.starts_with(data.slice(0, key_end), h.bytesArray("Raw profile type"))) {
+          if (h.starts_with(data.slice(0, key_end), fileBytes.RAW_PROFILE)) {
             this.found.location = true;
           } else {
             h.extend_from_slice(out, h.to_be_bytes(h.integer(size)));
@@ -298,7 +299,7 @@ export class Png {
             const value14 = this.$plan();
             if (value14 === "Pass") {
               h.extend_from_slice(out, header);
-              this.iend = h.equal(this.kind, h.bytesArray("IEND"));
+              this.iend = h.equal(this.kind, fileBytes.IEND);
               this.state = { variant: "Pass", data: left };
             } else if (value14?.variant === "Skip") {
               let mark = value14.data;
