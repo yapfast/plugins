@@ -13,7 +13,6 @@ import {
   answerValue as callValue,
   isFailure,
   isSuccessful as isHttpSuccess,
-  httpBody,
   parseJsonBytes as jsonFromSlice,
   asBoolean,
   asArray,
@@ -24,6 +23,7 @@ import {
   addUnique,
   removeValue,
 } from "../../kit/helpers";
+import { largeHttpBody } from "../../kit/http-body";
 import { Clock, Host, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import { EQUICORD_DEVS, VENCORD_DEVS } from "./ids";
 import {
@@ -392,7 +392,7 @@ function fetchLists() {
 function takeList(tag: string, answer: Answer) {
   const response = callValue(answer);
   if (isFailure(response) || !isHttpSuccess(response)) return;
-  const body = httpBody(response);
+  const body = largeHttpBody(response);
   if (isFailure(body)) return;
   const parsed = jsonFromSlice(body);
   if (!parsed || isFailure(parsed) || typeof parsed !== "object") return;

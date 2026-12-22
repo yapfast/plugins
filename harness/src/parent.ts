@@ -31,6 +31,20 @@ export const http_text = (status: number, body: string) =>
     bytes: Buffer.byteLength(body),
     body_base64: base64(body),
   });
+// As the app answers a body too large for one frame: kept, and read in pieces.
+export const http_kept = (body_id: number, body: string) =>
+  ok({
+    status: 200,
+    headers: [["content-type", "application/json"]],
+    url: "https://example.test/",
+    bytes: Buffer.byteLength(body),
+    body_id,
+  });
+export const http_piece = (body: string, offset: number) => {
+  const all = Buffer.from(body);
+  const end = Math.min(offset + 524288, all.length);
+  return ok({ data_base64: base64(all.subarray(offset, end)), offset, bytes: all.length, eof: end === all.length });
+};
 export class Upload {
   written = Buffer.alloc(0);
   finished: Data | null = null;
