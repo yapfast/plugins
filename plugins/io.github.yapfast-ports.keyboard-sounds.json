@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.keyboard-sounds",
   "name": "Keyboard Sounds",
-  "version": "1.2.8",
+  "version": "1.2.9",
   "description": "Adds OperaGX or osu! sound effects when typing on your keyboard. Heads up: it hears every key you press while Yapfast is in front, and when it starts it downloads its sounds from GitHub (raw.githubusercontent.com, Equicord's Equibored repository), as the original does. A port of Equicord's KeyboardSounds.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/keyboard-sounds",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-  "sha256": "66ccb3940d21184f991a995c142a6d4368b8ec756b2097fba082445c3d60c197",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "55d78d1796a5a71ff5aa699db64cdef79b4ec5f8552af22174a6b877d03c25fc",
   "category": "Fun",
   "tags": [
     "sound",

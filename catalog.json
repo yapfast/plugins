@@ -7,15 +7,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.animalese",
       "name": "Animalese",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Plays animal crossing animalese for every message that arrives in the conversation you have open (they yap a lot): each letter is said with Equicord's own Animalese voice samples, at the pitch, speed and volume you choose. Heads up: when it starts it downloads its 30 voice samples from GitHub (raw.githubusercontent.com, Equicord's Equibored repository), as the original does, and it plays a sound for every message, which gets noisy in a busy channel. A port of Equicord's Animalese.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/animalese",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "540c97c704cfd8cf8ae4be57b3cf17dc89fba7e5bfe6d066a40d235cd5fa9bbc",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "abfb3b48757986909bd6ce8ffc2b9ebb2e4fde68d0fa8cdf2c02b95b6fff4634",
       "category": "Sounds",
       "tags": [
         "sounds",
@@ -109,15 +109,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.anonymise-file-names",
       "name": "Anonymise File Names",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Renames the files you upload so their names say nothing about you: random characters, one name for every file, the time, the date in a format you write, or your own pattern with the original name, a prefix and a suffix. Everywhere, or only in the servers, channels and DMs you pick (or everywhere except them), with a button beside the composer, and optional SPOILER_ files. A port of Vencord's and Equicord's AnonymiseFileNames and BetterDiscord's FileNameRandomization.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/anonymise-file-names",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "b04660a98d6f416e81de43a88810a1c2539c5c360fa0506fac6fc243a56a0cf5",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "10b2c56ee1f753feae6d91d4e8b81cf69a4c95fc0169e2035047c657203a04fd",
       "category": "Privacy",
       "tags": [
         "privacy",
@@ -1818,15 +1818,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.better-sessions",
       "name": "Better Sessions",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Your signed-in devices with their exact last-used time, your own name for each, a NEW mark on ones you haven't seen, and a notification when a new device signs in to your account, checked at start and, if you want, every few minutes. A port of Vencord's and Equicord's BetterSessions. It only reads the list; it never signs a device out.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/better-sessions",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "722feee90f4a0eb6ba9ce632bb8af70b6d0cbf58bcf84b240d4b19bf68db13ab",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "01ce817fe8d106299600348fba4de97e6fa1a0548e9ad9ee0c36184b5f7ec0ef",
       "category": "Notifications",
       "tags": [
         "sessions",
@@ -2015,15 +2015,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.block-keywords",
       "name": "Block Keywords",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Blocks messages containing specific user-defined keywords, as if the user sending them was blocked. Words can be plain or regular expressions, and the Regex Helper on the plugin's page tests them against a sample. Heads up: a message that is hidden here can still be read by anyone in the conversation, and a pattern that matches too much hides too much. A port of Equicord's BlockKeywords and BetterDiscord's ChatFilter. Similar: Content Warning (covers the words instead of hiding the message).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/block-keywords",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "fbacb5c4597de6a2418355f0c5e523a93a56a4633405e34f922f63c66060d6cc",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "c5bf30654264d229faac5f61a5bd534f1f8300066d1f819d5cd9342270114767",
       "category": "Chat",
       "tags": [
         "messages",
@@ -3752,15 +3752,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.clear-urls",
       "name": "ClearURLs",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "description": "Adds to the tracking removal Yapfast already does (utm_ tags, fbclid, gclid and the like, under Settings > Messages): ClearURLs' rules for 205 sites, referral tags, redirect links, and parameters of your own to always keep or remove, with a choice of where it works. The rule list is ClearURLs' own, fetched from GitHub each time the plugin starts, as Vencord's does. A port of Vencord's and Equicord's ClearURLs and BetterDiscord's LinkCleaner, trimmed to what Yapfast doesn't do itself.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/clear-urls",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "8ece01a07747193cf5f3f0498e3ba52b14c60a6c0ada191504b17b29ada51047",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "efbe584d65f1f03c7298bcd271cd92937a679eeb1d4f6a8d108543b28e4f44a0",
       "category": "Chat",
       "tags": [
         "privacy",
@@ -4089,15 +4089,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.content-warning",
       "name": "Content Warning",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Allows you to specify certain trigger words that will be covered by default. Clicking on the covered content will reveal it. Words can be plain words or regular expressions, whole words or inside them, with or without matching case. It can cover the whole message instead, cover its pictures too, and say under the text that something was covered. Works everywhere except the servers and channels you pick, or only in those. A port of Equicord's ContentWarning. Similar: Block Keywords (hides the message instead of covering the words).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/content-warning",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "7412c2cefdfb05a0ef57ff6b6be5a83dd83748c5a2ace1ceb6ced375ab717dcd",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "ed0106870c258ceafdb1d8f0b948f7e1bec926eae77b98c49347b85e7e7f1ba6",
       "category": "Safety",
       "tags": [
         "messages",
@@ -6181,15 +6181,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.edit-users",
       "name": "Edit Users",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Change how anyone looks to you alone: their name, name colour, avatar, banner and pronouns. Edit someone from their menu, or pick them on the plugin's page. Nobody else sees it. Yapfast's own friend nickname (person menu) covers friends in the DM and friends lists only; this changes anyone, wherever they are drawn. A port of BetterDiscord's EditUsers and Equicord's CustomUserColors.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/edit-users",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "1201aad4955e3d49a4364b0fcff2338883d6eee7cb86694cfd774fa5939b6ab7",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "213d847d278a95f73585ef913143c12a6cc8bc6cbfd7f9bd753c22d1452ce1a9",
       "category": "Appearance",
       "tags": [
         "people",
@@ -6408,15 +6408,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.exit-sounds",
       "name": "Exit Sounds",
-      "version": "1.2.8",
+      "version": "1.2.9",
       "description": "Plays a soundboard sound into the call as you disconnect from voice, so everyone there hears it, named by its server and sound ID as in the original, and stays quiet while you are deafened. Files of your own, several sounds, and per server and channel rules are added on top; those play on this computer. A port of Equicord's ExitSounds.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/exit-sounds",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "ec3ecafb260a234f6e1aea7a5ac44a92ba5e297a2e41058c7652374823d549f5",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "4beb8b0a7516b350261f19eb91ddd76bb507e860f1b7d7a829897878e847759d",
       "category": "Sounds",
       "tags": [
         "voice",
@@ -6711,14 +6711,14 @@
       "api": 2,
       "id": "io.github.yapfast-ports.fake-nitro",
       "name": "Fake Nitro",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Shows fake emoji and sticker links as real emoji and stickers (the receiving side; sending them waits on the host). A port of Vencord's FakeNitro.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/fake-nitro",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
       "sha256": "818f2b203e5a275c4ebc771650d5bf3f3927fb111a5e1d3e079d6d7641317c7e",
       "category": "Chat",
       "tags": [
@@ -7421,15 +7421,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.file-upload",
       "name": "File Upload",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "description": "Sends files you attach to a host of your choosing instead of Discord, and puts the link in your message: Zipline, E-Z Host, Nest, Catbox, Litterbox (files that expire), 0x0.st, GoFile, tmpfiles.org, buzzheavier, temp.sh, filebin, PixelVault, PixelDrain, a ShareX custom uploader, WebDAV (Nextcloud, ownCloud) or your own server. Only files over a size you set, or every file. A port of Equicord's FileUpload.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/file-upload",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "37cb63ec48c99032819afaea7a24955789e970565bfbdbb56ee47b13bc28b3e3",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "b375883f1215ef8e1353bcea0c37d73ed4fc6e430c0fe7a26eedbf6f6c8e1682",
       "category": "Utility",
       "tags": [
         "uploads",
@@ -8051,15 +8051,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.friend-notifications",
       "name": "Friend Notifications",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Tells you when the people you pick come online, go idle, go do-not-disturb or go offline, as a system notification, a toast or both, with your own words. Pick people from their menu or list their IDs in settings. A port of BetterDiscord's FriendNotifications.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/friend-notifications",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "c16669afae36fbe7147bf80b009b26b136c1276fb90e941200b7b5998000552a",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "1638b7778f20365ef1a8cdb92ea714bd5af91a3f359a1a088e5184dc2e156945",
       "category": "Notifications",
       "tags": [
         "presence",
@@ -8999,15 +8999,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.github-repos",
       "name": "GitHub Repos",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Displays a user's public GitHub repositories in their profile: a GitHub Repositories card that opens them, the list on the full profile with their organisations' as tabs, and the same from their menu. A port of Equicord's GitHubRepos.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/github-repos",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "0151990062fdf5097f615718ba4eae1503c928aa5befac71afe3cb430fb15de5",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "cef2d07c7e40499e59ff5ea13ab26a7bc6057785ff028922fc9bfdcbd84b7d43",
       "category": "Social",
       "tags": [
         "github",
@@ -9603,15 +9603,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.hop-on",
       "name": "Hop On",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "When someone says something that matches your pattern in the conversation you have open, a toast offers a link to open, a game launcher by default. Yapfast only opens an address on a click, so the plugin offers it instead of opening it by itself. Heads up: it can open any address or app you name below. A port of Equicord's HopOn. Similar: Keyword Notify, Message Notifier.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/hop-on",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "0a530a3e402a3dbcd4a1c1aae0b2f0d5620c7076784d82c778d8cd3de5afd03a",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "140927406daa8d1b03ab7bc7b86147c8f07c544746797b0b8846b2b9c0b6d86e",
       "category": "Utility",
       "tags": [
         "notifications",
@@ -10665,15 +10665,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.in-role",
       "name": "In Role",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "See who has a role: right-click a role on a profile, a server's icon or a message that mentions roles, or type /inrole. Pick any of the server's roles from a list, search the people, and copy their names, mentions or IDs or mention them in your message. It lists who the open member list holds, which in a large server is the part Discord has sent. A port of Equicord's InRole and ClickableRoles and BetterDiscord's RoleMembers.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/in-role",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "ef867cca417f6eb7fe557c64d0fa0a2c9611534b1be45b7259d663d00013ad7b",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "4b1a408359d3bcd05d75e69b5b170272a52f9797f38790db4eb14bac3db216f2",
       "category": "Servers",
       "tags": [
         "roles",
@@ -10771,15 +10771,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.ingtoninator",
       "name": "Ingtoninator",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Adds -ington to a random word of each message you send, with a composer switch to turn it on and off. A port of Equicord's Ingtoninator.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/ingtoninator",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "fcc79fbc36306ac2e238d70085bfbc432a20ccd4df88e4681a7cdd1b825368ed",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "c659178583b3475451ae8b8fa06b3465a3aef39142d29ab1eb35f32445b02409",
       "category": "Fun",
       "tags": [
         "fun",
@@ -11482,15 +11482,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.keyboard-sounds",
       "name": "Keyboard Sounds",
-      "version": "1.2.8",
+      "version": "1.2.9",
       "description": "Adds OperaGX or osu! sound effects when typing on your keyboard. Heads up: it hears every key you press while Yapfast is in front, and when it starts it downloads its sounds from GitHub (raw.githubusercontent.com, Equicord's Equibored repository), as the original does. A port of Equicord's KeyboardSounds.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/keyboard-sounds",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "66ccb3940d21184f991a995c142a6d4368b8ec756b2097fba082445c3d60c197",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "55d78d1796a5a71ff5aa699db64cdef79b4ec5f8552af22174a6b877d03c25fc",
       "category": "Fun",
       "tags": [
         "sound",
@@ -11575,15 +11575,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.keyword-notify",
       "name": "Keyword Notify",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Sends a notification if a given message matches certain keywords or regexes. Matches show as a toast you click to open the message, and /keyword-log lists them. A port of Equicord's KeywordNotify. Similar: Hop On, Message Notifier.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/keyword-notify",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "9ffd93cb58e68c0232fcea0154dce811280a1b2cec9f6af5f9089b30d2b1f4cf",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "25d3e9beefdf262ff695e5423f56076044dbe8e3a148683067b6e57d38054f28",
       "category": "Notifications",
       "tags": [
         "notifications",
@@ -13102,15 +13102,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.message-logger",
       "name": "Message Logger",
-      "version": "1.1.8",
+      "version": "1.1.9",
       "description": "Keeps deleted messages on screen in the look you choose, remembers edits, and keeps deleted pictures. Log everything except a blocklist, or only an allowlist, of servers, channels, DMs and people, picked by name or from their menu. /logger opens a searchable, exportable log. A port of Vencord's MessageLogger, Equicord's MessageLoggerEnhanced and BetterDiscord's MessageLoggerV2. Similar: Message Logger Enhanced (running both logs every message twice, so use one).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-logger",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "31b2c3bfbcb29abd453ed473d535485b2c0ca05f70956a843dc7189854eaa32d",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "a9423a2d999fff49844e3c4c700474d9dbe5aaa936507338e4cc42cd31f7f1fb",
       "category": "Chat",
       "tags": [
         "messages",
@@ -13971,15 +13971,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.message-translate",
       "name": "Message Translate",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "description": "Choose Translate this message from a message\u2019s menu to see the translation below it. The selected service (Google Translate or DeepL) receives the message text. Automatic translation is off by default. Direct messages and group chats require a separate opt-in for automatic translation.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/message-translate",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "1256ff3b0dca88e1f4ea80c61789d4cb55d47e1484ab564a4403f29d406ea12d",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "fcc7561173ecd8159bc9b338a38cacc09879c8d9d8f160ccb05718622a69b13f",
       "category": "Chat",
       "tags": [
         "language",
@@ -15706,15 +15706,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.oneko",
       "name": "Oneko",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "The classic Neko cat from oneko.js, 1:1: it runs after your pointer, startles, scratches, gets tired and falls asleep, with the original sprites at 10 frames a second. Pick from 66 cats, dogs and others, or your own sheet. Clicks go straight through it. A port of Vencord's oneko. Sprites: Neko by Masayuki Koba and oneko by Tatsuya Kato; Sakura and Tomoyo skins from Cardcaptor Sakura (CLAMP), drawn by Kiichiroh Mukose and Akihiro Kayama.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/oneko",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "76ad27ae5d1b8e1e433f1ffbcfbf98fd73316072a078d03aafeeb5988d0e480e",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "3b32bd74d4ce4d65ca044ce1ca512fb2dd9595d573fcb4b8becea891d5937b5b",
       "category": "Fun",
       "tags": [
         "overlay",
@@ -16092,15 +16092,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.permissions-viewer",
       "name": "Permissions Viewer",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "See what a member, a channel or a server's roles may do, even where you can't edit them. View permissions on a member's, a channel's, a server's or a role's menu opens a window with every permission a role grants or a channel overwrite allows or denies, who gives each one, and a search; a member's profile can list their permissions too. A port of Vencord's PermissionsViewer and BetterDiscord's PermissionsViewer.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/permissions-viewer",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "cd1a7afdc1d5a9013c5b888914cb4d2db703b2c8f5a80863b23637b77946881f",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "a2ca3c776b1db44aa15c8b140982a40488332b569443c525c563c934edc16524",
       "category": "Servers",
       "tags": [
         "servers",
@@ -18943,15 +18943,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.review-db",
       "name": "ReviewDB",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Review other users: see what people wrote about someone on ReviewDB, from a User Reviews card on their profile or View reviews in their menu, and a server's from its menu. A port of Vencord's ReviewDB (reading).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/review-db",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "c80d45ad48b1752e362316221a39f35696be46d6b777f1f0454296c3cdf3edc8",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "650829d1341d1538a8855268f41a19cf4f8aedd638427bd28b0e66c98c1a7a7c",
       "category": "Social",
       "tags": [
         "profiles",
@@ -19630,15 +19630,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.scheduled-messages",
       "name": "Scheduled Messages",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Schedule a message with /schedule: after a delay (10m, 1h30m) or at a time, in the conversation you typed it in. Yapfast must be running when it is due. It sends as you without you being at the keyboard, which Discord can treat as automation: read the README before using it. A port of Equicord's ScheduledMessages.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/scheduled-messages",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "b9d41319d17def4944cea0c96c521f3088ee416e4c17d76550a37b6cf9b1471a",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "52ccd03c36a39dbae404785c5d9e1d2055b6b953c254f093ba286fa88f249961",
       "category": "Chat",
       "tags": [
         "composer",
@@ -19734,15 +19734,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.sed-enhanced",
       "name": "Sed Enhanced",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Send s/find/replace/ to edit your last message, or the one you are replying to: with a choice of separators (/ | $ # @ !), the flags g i m s, and r to switch between plain text and regular expressions. A replacement that leaves nothing deletes the message. /sed does the same from a command. Heads up: editing as you type a message goes through the permission that lets a plugin act without a click. A port of Equicord's SedEnhanced.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/sed-enhanced",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "4d70a60cd094fe32586085c1bb4115138b53c91c49a689c976ef4edf8fc5bc43",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "29fc5e1cc93afd53cccfe1e25c7dd620a6be117291ec31a95a09e389ecf6d25b",
       "category": "Chat",
       "tags": [
         "messages",
@@ -20702,15 +20702,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.show-badges-in-chat",
       "name": "Show Badges In Chat",
-      "version": "2.0.9",
+      "version": "2.0.10",
       "description": "Shows a person's badges beside their name in chat, the member list and the DM list: Discord's profile badges (Nitro, HypeSquad, Early Supporter and the rest) and the Vencord and Equicord donor and contributor badges, each kind shown or hidden and put in order. A port of Equicord's and BetterDiscord's ShowBadgesInChat.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-badges-in-chat",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "3d22f9671dd1c6a3698b22948318cc0dd418e83c3f7e04c557d94e76999e9c9d",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "e8b81cf596f96143c6eeb6645120d854c16ddaf46c3b10063a562b7f3d1cd1f2",
       "category": "Appearance",
       "tags": [
         "badges",
@@ -21049,15 +21049,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.show-hidden-channels",
       "name": "Show Hidden Channels",
-      "version": "1.1.8",
+      "version": "1.1.9",
       "description": "Lists the channels of a server you can't see, who is connected to the private voice ones and who may see them, and marks them with an eye or a lock in the channel list. A port of Vencord's ShowHiddenChannels (also Equicord's).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-hidden-channels",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "d62ee42323241e7b48123a199a0e5ad0a0230b47a6351165eb9613c1ae54df3d",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "45f8d9dc829fff7833619bca426b9c357de4bdaed1302c2d4de5c1a1ffb6cc45",
       "category": "Servers",
       "tags": [
         "channels",
@@ -21342,15 +21342,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.show-me-your-name",
       "name": "Show Me Your Name",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Shows any mix of a person's custom nickname, friend nickname, server nickname, display name and username as one name: pick a format or write a template such as {custom, friend, nick} [{display}] (@{user}). Choose where it shows, leave people out, and give anyone a custom nickname from their menu. A port of ShowMeYourName from Vencord, Equicord and BetterDiscord.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-me-your-name",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "dd6d5eba6730bceb349f2f94b9d4c9e26aaa53ff814a44fb8349478c7b923fdb",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "0c28265bdaaf786ae2a457701daba18914a9a03343403a87b0e0fbe1942860a8",
       "category": "Appearance",
       "tags": [
         "names",
@@ -21781,15 +21781,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.show-roles-in-chat",
       "name": "Show Roles In Chat",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Shows a person's highest role beside their name in chat and in the member list, with the role's colour. Choose the highest role, the highest with a colour or their top three, hide roles (or show only some) per server from a list of the server's roles or the role's own menu, and add the server owner and user IDs. A port of Equicord's ShowRolesInChat and BetterDiscord's TopRoleEverywhere.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/show-roles-in-chat",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "5be028262545289aa9cffe178fb89e02899384123f609a33a654283f18605e66",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "d4a2bdf55c327dc50e013238eef0261d226de9807b22e25183118e97dad6c6d3",
       "category": "Appearance",
       "tags": [
         "roles",
@@ -24167,15 +24167,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.text-replace",
       "name": "Text Replace",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Find-and-replace rules on what you send: plain words or regular expressions, case and whole-word switches, rules that apply only when a message says something, and code and links left alone. A port of Vencord's TextReplace.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/text-replace",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "b8aded622d8b1ea465ef322fe0fefd302893d5e0f5059d91e87ea93b75f41c6e",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "f40f4f6cd009e921063070756681b7cae651706cdea91ac77cc9b37e8e5b643e",
       "category": "Chat",
       "tags": [
         "composer",
@@ -24683,15 +24683,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.translate",
       "name": "Translate",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Translate any message from its menu, and your own draft before you send it, with Google Translate or DeepL. The translation shows in a dialog and under the message. Pick the languages, the service and how it's shown. A port of Vencord's Translate and BetterDiscord's Translator. Similar: Message Translate (translates every message you read, without a click).",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/translate",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "20c920188837f9268609e69ff23e9dcd36b6f0e5ef64a0516b9ccf91e8022f8e",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "b5a765dd1ab594fc5647540b5c6d1bd76f963489670b0a76a094fced7650202d",
       "category": "Chat",
       "tags": [
         "language",
@@ -24923,15 +24923,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.trivia-ai",
       "name": "Trivia AI",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "A message's menu row, Answer with AI, that sends the message (and as many before it as you choose) to an AI service with your own API key, then puts the answer in your composer, shows it, or sends it. The message text leaves your computer for the service you pick. A port of Equicord's TriviaAI.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/trivia-ai",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "645b963f1f0e3ff7baf17d611c3b4fcc7d12894c7b0bdb9c54af792f8a8e256c",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "7866920809f2f17f001b23ede7664eb44130e88510f0386c6a30bb6da6524d74",
       "category": "Utility",
       "tags": [
         "ai",
@@ -25626,15 +25626,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.url-highlighter",
       "name": "URL Highlighter",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "description": "Points out the links in messages that match your patterns (wildcards, a domain, some text or a regular expression), each with its own label and colour: a line over the link on hover, and a line or a card under the message naming them in that colour. The link itself is recoloured in its pattern's colour. Everywhere, or only in the servers and channels you pick. A port of Equicord's UrlHighlighter.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/url-highlighter",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "95d75abe0d95f9c8f37e3a82f4a153b38d894367beff3cd7eb194579b2788e3b",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "786dce31c5b5b8d965967d1f58d1e14f29c06e4ff7bb82b1984b54b7e51460e0",
       "category": "Chat",
       "tags": [
         "links",
@@ -25707,15 +25707,15 @@
       "api": 2,
       "id": "io.github.yapfast-ports.user-messages-pronouns",
       "name": "User Messages Pronouns",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "description": "Shows people's pronouns beside their names in chat, from their Discord profile (their server profile first) or from PronounDB, whichever you prefer, lowercase or capitalised. Yapfast already shows Discord's pronouns on profile cards, so the plugin adds PronounDB's there. A port of Vencord's UserMessagesPronouns and its earlier PronounDB.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/user-messages-pronouns",
-      "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-      "sha256": "fa6030c3f5b1832071fd174d4519937bf76ab364de96e74da0ee8a762bf15f7e",
+      "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+      "sha256": "e5d8b76a64555e96853808e273905c3da2372a17c24fe55eeea8212aedac8f3f",
       "category": "Chat",
       "tags": [
         "pronouns",

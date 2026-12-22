@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.ingtoninator",
   "name": "Ingtoninator",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Adds -ington to a random word of each message you send, with a composer switch to turn it on and off. A port of Equicord's Ingtoninator.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ingtoninator",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
-  "sha256": "fcc79fbc36306ac2e238d70085bfbc432a20ccd4df88e4681a7cdd1b825368ed",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "c659178583b3475451ae8b8fa06b3465a3aef39142d29ab1eb35f32445b02409",
   "category": "Fun",
   "tags": [
     "fun",
