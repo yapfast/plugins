@@ -41,3 +41,7 @@ Open a channel, thread or DM beside the conversation you are in, from its menu (
 ## Notes
 
 - Needs a click or a keybind for each opening (Yapfast's rule for ui.open_beside); the restart reopening is the one exception.
+
+## Build
+
+Run `bun run build sidebar-chat` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

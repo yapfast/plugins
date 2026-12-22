@@ -39,3 +39,7 @@ Shows where someone is signed in, with a small badge for each of Desktop, Mobile
 - The member list takes one badge per person from a plugin, so everything someone is on is one badge (PC Mob for desktop and mobile, in the best status they have there); the author line takes one badge per platform, up to three. VR and the original's console icon choices (Equicord, Suncord, Vencord) are not there: Discord only says desktop, mobile, web or embedded.
 - Not drawn: Discord's DM list, the profile card's name row, avatars (BetterDiscord's Show on Avatars, in Discord Badges, Favorites) and the per-surface icon table; a DM row has no person Yapfast tells plugins about, and a plugin cannot draw on avatars or the profile name row. A friend's platforms are on the friends page instead.
 - Where someone is signed in comes from the presences Discord already sent Yapfast, so the badge appears a moment after the row; someone offline, or whose presence hasn't arrived, shows nothing. A presence change asks again at most once every 5 seconds per person; a person's answer is trusted for 2 minutes, since a change of client alone sends no event. At most 2000 people are remembered. Your own sessions are not read from the account's session list, so you show only if Discord sends your presence back.
+
+## Build
+
+Run `bun run build platform-indicators` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

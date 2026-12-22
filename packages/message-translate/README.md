@@ -54,3 +54,7 @@ Choose Translate this message from a message’s menu to see the translation bel
 - The keyless DeepL choice talks to DeepL as its phone app does, which DeepL may limit or stop at any time. A DeepL API key is the dependable way.
 - Each translation uses one request. Automatic requests are limited to 20 per minute by default.
 - Using it together with the Translate plugin can double-translate a message (that one adds its own line under a message you translate from its menu).
+
+## Build
+
+Run `bun run build message-translate` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

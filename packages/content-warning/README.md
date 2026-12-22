@@ -34,3 +34,7 @@ Allows you to specify certain trigger words that will be covered by default. Cli
 - Added: regular expressions, whole words, matching case (the original matched exactly as typed), covering the message's pictures, a line under the message saying something was covered (optionally naming the words), leaving your own messages alone, servers and channels picked from the sidebar as a blocklist or an allowlist, and a tester on the plugin's page.
 - Flagged Words is Yapfast's list editor (a row per word, with Add and Remove) rather than the original's column of text fields that always ends in an empty one.
 - The page puts the original's Flagged Words first, then the port's rows in two sections (Matching, What is covered), then where it works and the tester.
+
+## Build
+
+Run `bun run build content-warning` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -1,0 +1,195 @@
+import { RESOURCE_BLOCK } from "../../kit/markers";
+import {
+  isAsciiAlphanumeric,
+  decodeLossy as fromUtf8Lossy,
+  utf8Bytes as utf8,
+  isAsciiWhitespace,
+  equal,
+  fromBigEndian as fromBeBytes,
+} from "../../kit/helpers";
+export function isName(byte: number) {
+  return (
+    isAsciiAlphanumeric(byte) ||
+    !!(
+      byte === "_".charCodeAt(0) ||
+      byte === ":".charCodeAt(0) ||
+      byte === ".".charCodeAt(0) ||
+      byte === "-".charCodeAt(0)
+    )
+  );
+}
+
+/** Whether a property is about where the picture was taken: GPS (`exif:GPSLatitude`, a drone's `drone-dji:GpsLongitude`) or the place names a photo editor writes. */
+export function isLocation(name: string) {
+  const local = name.slice(name.lastIndexOf(":") + 1);
+  return (
+    local.startsWith("GPS") ||
+    local.startsWith("Gps") ||
+    !!(
+      ["City", "State", "Country"].includes(local) ||
+      local === "CountryCode" ||
+      local === "Location" ||
+      local === "Sublocation" ||
+      local === "SubLocation" ||
+      local === "ProvinceState" ||
+      local === "CountryName" ||
+      local === "LocationShown" ||
+      local === "LocationCreated"
+    )
+  );
+}
+export function blankPart(
+  bytes: number[],
+  start: number,
+  end: number | undefined,
+  edit: (part: number[]) => boolean,
+) {
+  const part = bytes.slice(start, end);
+  if (!edit(part)) return false;
+  for (let i = 0; i < part.length; i++) bytes[start + i] = part[i];
+  return true;
+}
+
+/** Blanks, with spaces, every attribute and element of XMP text whose name `matches`. The packet's length stays, as XMP allows padding. Whether any went. */
+export function blank(xmp: number[], matches: (name: string) => boolean) {
+  let changed = false;
+  let at = 0;
+  while (at < xmp.length) {
+    const nextAt = xmp[at];
+    if (nextAt === "<".charCodeAt(0)) {
+      const start = at + 1;
+      if (
+        xmp[start] != null &&
+        (xmp[start] === "/".charCodeAt(0) ||
+          xmp[start] === "?".charCodeAt(0) ||
+          xmp[start] === "!".charCodeAt(0))
+      ) {
+        at += 1;
+        continue;
+      }
+      let end = start;
+      while (end < xmp.length && isName(xmp[end])) {
+        end += 1;
+      }
+      const name = fromUtf8Lossy(xmp.slice(start, end));
+      if (name.length !== 0 && matches(name)) {
+        const close = `</${name}>`;
+        const gt = xmp.indexOf(62, end);
+        if (gt < 0) break;
+        const closing = xmp[gt - 1] === 47 ? undefined : find(xmp.slice(gt), Array.from(utf8(close)));
+        const stop = closing == null ? gt + 1 : gt + closing + close.length;
+        xmp.fill(32, at, stop);
+        changed = true;
+        at = stop;
+        continue;
+      }
+      const gt = xmp.indexOf(62, end);
+      if (gt < 0) break;
+      let cursor = end;
+      while (cursor < gt) {
+        if (!isAsciiWhitespace(xmp[cursor])) {
+          cursor += 1;
+          continue;
+        }
+        const nameStart = cursor + 1;
+        let nameEnd = nameStart;
+        while (nameEnd < gt && isName(xmp[nameEnd])) {
+          nameEnd += 1;
+        }
+        if (nameEnd === nameStart || xmp[nameEnd] !== "=".charCodeAt(0)) {
+          cursor += 1;
+          continue;
+        }
+        const value = xmp[nameEnd + 1];
+        const quote =
+          value != null && (value === '"'.charCodeAt(0) || value === "'".charCodeAt(0)) ? value : undefined;
+        if (quote == null) {
+          cursor = nameEnd;
+          continue;
+        }
+        const valueEnd = xmp.indexOf(quote, nameEnd + 2);
+        if (valueEnd < 0) break;
+        const attribute = fromUtf8Lossy(xmp.slice(nameStart, nameEnd));
+        if (matches(attribute)) {
+          xmp.fill(" ".charCodeAt(0), nameStart, valueEnd + 1);
+          changed = true;
+        }
+        cursor = valueEnd + 1;
+      }
+      at = gt + 1;
+    } else {
+      at += 1;
+    }
+  }
+  return changed;
+}
+export function find(haystack: number[], needle: number[]) {
+  if (needle.length === 0 || haystack.length < needle.length) return;
+  for (let start = 0; start <= haystack.length - needle.length; start++) {
+    if (needle.every((byte, index) => haystack[start + index] === byte)) return start;
+  }
+}
+
+/** Whether XMP text holds any location property, without changing it. */
+export function hasLocation(xmp: number[]) {
+  const copy = xmp.slice();
+  return blank(copy, isLocation);
+}
+
+/** Blanks the place names in a Photoshop resource block's IPTC data (the city, sub-location, state, country name and code, and the content location): each with spaces of its own length. Whether any was there. */
+export function blankIptcPlaces(block: number[]) {
+  let changed = false;
+  let at = 0;
+  while (at + 12 <= block.length && equal(block.slice(at, at + 4), RESOURCE_BLOCK)) {
+    const id = fromBeBytes([block[at + 4], block[at + 5]]);
+    const nameLen = Math.trunc(block[at + 6]);
+    let cursor = at + 7 + nameLen;
+    if ((1 + nameLen) % 2 === 1) {
+      cursor += 1;
+    }
+    if (cursor + 4 > block.length) break;
+    const size = Math.trunc(
+      fromBeBytes([block[cursor], block[cursor + 1], block[cursor + 2], block[cursor + 3]]),
+    );
+    const data = cursor + 4;
+    const matchedEnd = data + size > Number.MAX_SAFE_INTEGER ? undefined : data + size;
+    const match = matchedEnd != null && matchedEnd <= block.length ? matchedEnd : undefined;
+    if (match == null) break;
+    const end = match;
+    if (id === 0x0404) {
+      changed = blankPart(block, data, end, blankIptcDatasets) || changed;
+    }
+    at = end + (size % 2);
+  }
+  return changed;
+}
+export function blankIptcDatasets(iptc: number[]) {
+  let changed = false;
+  let at = 0;
+  while (at + 5 <= iptc.length && iptc[at] === 0x1c) {
+    const record = iptc[at + 1];
+    const dataset = iptc[at + 2];
+    const size = fromBeBytes([iptc[at + 3], iptc[at + 4]]);
+    if ((size & 0x8000) !== 0) break;
+    const end = at + 5 + Math.trunc(size);
+    if (end > iptc.length) break;
+    if (
+      record === 2 &&
+      !!(
+        dataset === 26 ||
+        dataset === 27 ||
+        dataset === 90 ||
+        dataset === 92 ||
+        dataset === 95 ||
+        dataset === 100 ||
+        dataset === 101
+      ) &&
+      iptc.slice(at + 5, end).some((byte) => byte !== " ".charCodeAt(0))
+    ) {
+      iptc.fill(" ".charCodeAt(0), at + 5, end);
+      changed = true;
+    }
+    at = end;
+  }
+  return changed;
+}

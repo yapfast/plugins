@@ -35,3 +35,7 @@ Queue for a full voice channel: when someone leaves it and a spot is free, a not
 ## Notes
 
 - Downloads its notification sound from raw.githubusercontent.com (Equicord's Equibored repository) when it starts, as the original does; the network permission is for that host only. Yapfast plays an MP3 only in a build that has Discord's media stack.
+
+## Build
+
+Run `bun run build wait-for-slot` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -30,3 +30,7 @@ Shows the avatars of the people who reacted on each reaction of a message, after
 - The original leaves out people No Blocked Messages ignores; this leaves out the people you blocked (a switch).
 - Added: how many avatars (1 to 10), skipping your own avatar, the +N count, and the limit on reactions per message.
 - Cost: one discord.reactors per message seen (local), then one discord.reaction_users per reaction on it; answers are kept for 400 messages.
+
+## Build
+
+Run `bun run build who-reacted` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

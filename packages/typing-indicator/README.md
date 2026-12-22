@@ -38,3 +38,7 @@ Adds an indicator on a channel's row in the channel list while someone is typing
 - needs-host-API: a separate Ignored list (Discord's ignored relationship) for the original's Include ignored users switch: Yapfast gives plugins only blocked people (people.blocked), so only Include blocked people is here.
 - Added: an icon and colour choice (theme tones), a switch for the tooltip, an option to mark the server's tile as well, how long a typist is kept, and people whose typing is never shown.
 - Cost: one wake per typing event (they come for every channel the account can read), one rooms.get per marked room every 30 seconds for the muted flag, one people.blocked at start, and a one-second timer only while someone is typing.
+
+## Build
+
+Run `bun run build typing-indicator` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

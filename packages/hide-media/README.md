@@ -28,3 +28,7 @@ A button on a message's hover bar that hides that message's pictures, videos, fi
 - The hover bar button is Yapfast's image icon with the words Hide Media / Show Media as its tooltip, one button for hide and show, not the original's crossed-out image; it can't be shown only on messages that carry media, because the bar draws the same button for every message.
 - Hidden messages are remembered by their id, up to a number you choose, oldest forgotten first; Vencord keeps every id.
 - The Media Hidden line can be turned off, and has a Show Media link.
+
+## Build
+
+Run `bun run build hide-media` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

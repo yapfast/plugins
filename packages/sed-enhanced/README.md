@@ -6,6 +6,8 @@ Send s/find/replace/ to edit your last message, or the one you are replying to: 
 
 **Port of** [SedEnhanced](https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/sedEnhanced) (Equicord, by dawn, Willow, kat, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 
+Regex mode uses Unicode matching by default. The `u` and `v` flags go to QuickJS. Unsupported expressions and nested unbounded repetitions report an error before the edit.
+
 ## Settings
 
 | Setting | |
@@ -33,3 +35,7 @@ Send s/find/replace/ to edit your last message, or the one you are replying to: 
 ## Notes
 
 - Editing while you type a message counts as the plugin acting on its own in Yapfast, so it asks for the permission that allows that (messages.send.background); it only ever edits or deletes your own messages and only when you send an s/…/…/ line.
+
+## Build
+
+Run `bun run build sed-enhanced` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

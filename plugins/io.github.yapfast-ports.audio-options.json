@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.audio-options",
   "name": "Audio Options",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Download a voice message or copy its address from its menu, play voice messages at a speed you choose (0.5 to 2 times, pitch kept) and start them, sounds and videos in the timeline again when they end. A port of BetterDiscord's AudioOptions, which adds an options button to voice messages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/audio-options",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "681db0d4def463f788903496e25c270c253ff0b23c41e25d1e9568251407e4f0",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "c04fef9c71df51c265e400e72466b5bda152c043d2e3ea598850df8d72b9de8a",
   "category": "Media",
   "tags": [
     "media",
@@ -27,6 +27,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/audio-options",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Choose the voice message speed",
+    "Voice message speed",
+    "Play again when it ends"
+  ],
   "icon": "icons/io.github.yapfast-ports.audio-options.webp",
   "permissions": {
     "capabilities": [

@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.guild-picker-dumper",
   "name": "Guild Picker Dumper",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "A server's menu downloads its emoji, its stickers or both: as zip files or one file each, named as you choose, with a list of names and links if you like. Yapfast saves at most 768 KB a file and opens each save dialog on a click of yours, so a big server comes in several zip parts, a click each. A port of Equicord's GuildPickerDumper.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/guild-picker-dumper",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "1dff7d8db91ece82d2eca1c65ce22289c33d044607ad2cacf4f2e4b9b1e7be61",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "bce7ed48e1904e7b46a97d8573c02c14a304fdb72076d5db18a55eeb61985723",
   "category": "Servers",
   "tags": [
     "emoji",
@@ -27,6 +27,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/guild-picker-dumper",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Save them as",
+    "File names",
+    "Emoji and stickers in folders of their own in a zip",
+    "Emoji size",
+    "Animated PNG stickers end in",
+    "Include Lottie stickers (.json animations)",
+    "Include emoji the server can't use now",
+    "Add a list of names, IDs and links (JSON)",
+    "Largest zip part in KB"
+  ],
   "icon": "icons/io.github.yapfast-ports.guild-picker-dumper.webp",
   "permissions": {
     "capabilities": [

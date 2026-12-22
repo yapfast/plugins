@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.show-me-your-name",
   "name": "Show Me Your Name",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "Shows any mix of a person's custom nickname, friend nickname, server nickname, display name and username as one name: pick a format or write a template such as {custom, friend, nick} [{display}] (@{user}). Choose where it shows, leave people out, and give anyone a custom nickname from their menu. A port of ShowMeYourName from Vencord, Equicord and BetterDiscord.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-me-your-name",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "cee729c89912cc30ad4083e7f90436db0db98e9ef0bcea1a7dbbebb3f8b1b019",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "0c28265bdaaf786ae2a457701daba18914a9a03343403a87b0e0fbe1942860a8",
   "category": "Appearance",
   "tags": [
     "names",
@@ -37,6 +37,25 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/show-me-your-name",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Name format",
+    "Template",
+    "Between the names",
+    "My own separator",
+    "Leave out repeated names",
+    "Tell nicknames from display names",
+    "In messages",
+    "In mentions",
+    "In the member list",
+    "In the voice list",
+    "In who is typing",
+    "On profiles",
+    "My own name too",
+    "Friend nicknames only in DMs",
+    "Custom nicknames only in DMs",
+    "Leave these people as they are",
+    "Hide names"
+  ],
   "icon": "icons/io.github.yapfast-ports.show-me-your-name.webp",
   "permissions": {
     "capabilities": [

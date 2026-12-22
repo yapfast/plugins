@@ -36,3 +36,7 @@ Your own tags: saved replies sent with /tag, with {{arguments=defaults}} filled 
 ## Notes
 
 - `private` answers only you, as Vencord's ephemeral does.
+
+## Build
+
+Run `bun run build custom-commands` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.content-warning",
   "name": "Content Warning",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "Allows you to specify certain trigger words that will be covered by default. Clicking on the covered content will reveal it. Words can be plain words or regular expressions, whole words or inside them, with or without matching case. It can cover the whole message instead, cover its pictures too, and say under the text that something was covered. Works everywhere except the servers and channels you pick, or only in those. A port of Equicord's ContentWarning. Similar: Block Keywords (hides the message instead of covering the words).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/content-warning",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "e4d0a0870ddc5d4a8251a38c9ade7b1ab1321e85177c7688262b7ddbdf42da37",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "ed0106870c258ceafdb1d8f0b948f7e1bec926eae77b98c49347b85e7e7f1ba6",
   "category": "Safety",
   "tags": [
     "messages",
@@ -27,6 +27,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/content-warning",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Flagged words",
+    "Treat each as a regular expression",
+    "Whole words only",
+    "Match case",
+    "What is covered",
+    "Line under the message",
+    "Cover its pictures too",
+    "Cover your own messages too"
+  ],
   "icon": "icons/io.github.yapfast-ports.content-warning.webp",
   "permissions": {
     "capabilities": [

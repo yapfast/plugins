@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.review-db",
   "name": "ReviewDB",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "Review other users: see what people wrote about someone on ReviewDB, from a User Reviews card on their profile or View reviews in their menu, and a server's from its menu. A port of Vencord's ReviewDB (reading).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/review-db",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "67c303d345227aa18216f8557adb2b3ae6f75e177771b6e0493657ae1fa86a3e",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "650829d1341d1538a8855268f41a19cf4f8aedd638427bd28b0e66c98c1a7a7c",
   "category": "Social",
   "tags": [
     "profiles",
@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/review-db",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Warning",
+    "Hide Timestamps",
+    "Hide Blocked Users",
+    "User Reviews on profiles",
+    "Reviewers to hide (old)"
+  ],
   "icon": "icons/io.github.yapfast-ports.review-db.webp",
   "permissions": {
     "capabilities": [

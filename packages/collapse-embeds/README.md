@@ -33,3 +33,7 @@ A button under a message that folds its link previews and bots' embeds, and its 
 - Added: Embeds and Attachments switches to choose which kinds get the button. The original's settings are all kept: Collapse by default, Save collapsed states and Save duration in days (a state not seen for that long is forgotten at start and when the duration is edited; each time a message is shown its seen time is refreshed and saved at most once a minute, as the original does).
 - The plugin only knows a message's embeds and files from what it saw arrive, from the history it reads (up to 100 messages when a conversation opens) and from a messages.get for one it hasn't seen (once); a message it has not been told about shows no button until that answer arrives. needs-host-API: embeds/attachments counts in the decorate request.
 - Uses the host's messages.filter hide_embeds and hide_media for this person only; nothing is changed for others. Suppressing embeds for everyone (Discord's X) is the Unsuppress Embeds port.
+
+## Build
+
+Run `bun run build collapse-embeds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

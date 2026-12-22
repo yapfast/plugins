@@ -1,0 +1,303 @@
+import { twoDigits } from "../../kit/calendar";
+import { post, register, type Answer, type Batch, type Event, type Json, type Reply } from "@yapfast/sdk";
+import type { Input } from "../../kit/input";
+import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
+import {
+  asArray,
+  asInteger,
+  asObject,
+  asString,
+  getField,
+  isEmpty,
+  parseInteger,
+  modulo as remEuclid,
+  splitOnce,
+  stripPrefix,
+  setField,
+} from "../../kit/helpers";
+import { formSections } from "../../kit/form";
+import { Host, getStored, integerSetting, removeStored, settingField, settingFlag } from "../../kit/host";
+import { Picker } from "../../kit/people";
+import { migrate } from "../../kit/settings";
+import * as ui from "../../kit/ui";
+export const SECTIONS = [
+  ["Who", ["friends_anywhere", "everyone"]],
+  ["Statuses", ["online", "idle", "dnd", "offline"]],
+  ["Notification", ["how", "words", "show_timestamp", "quiet", "toast_seconds"]],
+  ["Message per status", ["words_online", "words_idle", "words_dnd", "words_offline"]],
+];
+export function wordsFor(template: string, user: string, status: string) {
+  return template.replace(/'?\$(user|status)'?|\{(user|status)\}/g, (_, dollar, brace) =>
+    (dollar ?? brace) === "user" ? user : status,
+  );
+}
+
+/** `at` (milliseconds since 1970) as the local time of day, `[HH:MM:SS]`. */
+export function clock(at: number, offsetMinutes: number) {
+  return `[${timeOfDay(at, offsetMinutes)}]`;
+}
+
+/** `at` as the local time of day, `HH:MM:SS`. */
+export function timeOfDay(at: number, offsetMinutes: number) {
+  const seconds = Math.trunc(at / 1000) + offsetMinutes * 60;
+  const day = remEuclid(seconds, 86_400);
+  return `${twoDigits(Math.trunc(day / 3600))}:${twoDigits(Math.trunc((day % 3600) / 60))}:${twoDigits(day % 60)}`;
+}
+
+/** The words a status is said with. */
+export function statusWords(status: string) {
+  if (status === "online") return "online";
+  if (status === "idle") return "idle";
+  if (status === "dnd") return "do not disturb";
+  if (status === "offline") return "offline";
+  return status;
+}
+const host = new Host();
+/** The people told about, picked by name with their avatars. */
+const currentPeople = new Picker({
+  name: "observed",
+  fixed: true,
+  labels: {
+    list: "People",
+    empty_only: "Nobody yet. Add someone here or from their menu's Notify me of their status.",
+  },
+});
+const names: Record<string, string> = Object.create(null);
+/** Avatars (`https://` addresses) by person, as presence and `people.get` name them. */
+let avatars: Record<string, string> = Object.create(null);
+const currentLast: Record<string, number> = Object.create(null);
+/** The last changes told: when, who, and the words. */
+const recent: [number, string, string][] = [];
+/** Minutes the local clock is ahead of UTC, for the timelog. */
+let offset = 0;
+function rememberAvatar(person: string, value: unknown) {
+  const matchedAvatar = asString(getField(value, "avatar"));
+  const candidate = matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined;
+  if (candidate != null) {
+    const avatar = candidate;
+    if (Object.keys(avatars).length > 400) {
+      avatars = Object.create(null);
+    }
+    setField(avatars, person, avatar);
+  }
+}
+/** The people listed, with the name each was given. */
+function listedPeople(): Record<string, string> {
+  return Object.fromEntries(currentPeople.people.people.map((person) => [person.id, person.name]));
+}
+/** Older versions' People rows (on ones) and menu picks, moved into the list once. */
+function migrateSettings() {
+  migrate(host, "people", "observed", (old: Json) => {
+    const rows = asArray(old);
+    if (rows == null) return;
+    const people = rows
+      .map((row) => asObject(row))
+      .filter((value) => value != null)
+      .filter((row) => settingFlag(row, "on", true) && settingField(row, "id").length !== 0)
+      .map((row) => ({
+        id: settingField(row, "id"),
+        name: settingField(row, "name"),
+      }));
+    return {
+      allow: true,
+      people,
+    };
+  });
+  currentPeople.load(host);
+  const picked: Record<string, string> | undefined = getStored(host, "picked");
+  if (picked != null) {
+    for (const [id, name] of Object.entries(picked)) {
+      currentPeople.addFromMenu(host, id, name);
+    }
+    removeStored(host, "picked");
+  }
+}
+function page() {
+  const rows = currentPeople.rows("Whose status changes you're told about.");
+  rows.push(...formSections(SECTIONS));
+  ui.setSlot("settings.page", ui.tree(rows));
+}
+function tell(person: string, status: string, at: number) {
+  const name = (getField(listedPeople(), person) || undefined) ?? names[person] ?? `User ${person}`;
+  const own = host.string(`words_${status}`);
+  const template = own.trim().length === 0 ? host.string("words") : own;
+  const bare = wordsFor(template, name, statusWords(status));
+  const stamped = host.boolean("show_timestamp");
+  const words = stamped ? `${clock(at, offset)} ${bare}` : bare;
+  const how = host.string("how");
+  if (how !== "toast") {
+    post("notify.send", {
+      text: words,
+    });
+  }
+  if (how !== "notify") {
+    const avatar = avatars[person] ?? "";
+    const seconds = Math.trunc(Math.min(60, Math.max(1, integerSetting(host, "toast_seconds"))));
+    let toast = ui.Toast.create(bare).timeoutMs(seconds * 1000);
+    if (stamped) {
+      toast = toast.withFrom(timeOfDay(at, offset));
+    }
+    if (avatar.length === 0) {
+      toast = toast.withPerson(person);
+    } else {
+      toast = toast.withAvatar(avatar);
+    }
+    toast.show();
+  }
+  recent.push([at, person, bare]);
+  if (recent.length > 20) {
+    recent.shift();
+  }
+  setField(currentLast, person, at);
+}
+function ask(method: string, payload: Json | object, tag: string) {
+  const answer = host.ask(method, payload, tag);
+  if (answer != null) {
+    handleReply(tag, answer);
+  }
+}
+function handleReply(tag: string, answer: Answer) {
+  if (tag === "locale") {
+    if (answer !== "unsupported" && "ok" in answer) {
+      const value = answer.ok;
+      offset = asInteger(getField(value, "utc_offset_minutes")) ?? 0;
+    }
+    return;
+  }
+  const rest = stripPrefix(tag, "name:");
+  if (rest == null) return;
+  const [person, statusAt] = splitOnce(rest, "|") ?? [rest, "online|0"];
+  const [status, at] = splitOnce(statusAt, "|") ?? [statusAt, "0"];
+  if (answer !== "unsupported" && "ok" in answer) {
+    const value = answer.ok;
+    rememberAvatar(person, value);
+    const name = asString(getField(value, "display_name")) ?? asString(getField(value, "name"));
+    if (name != null) {
+      setField(names, person, name);
+    }
+  }
+  tell(person, status, parseInteger(at) ?? 0);
+}
+function handleResults(ctx: Batch) {
+  const answers = host.absorb(ctx);
+  let redraw = false;
+  for (const [tag, answer] of answers.replies) {
+    if (currentPeople.handleResults(tag, answer)) {
+      redraw = true;
+    } else {
+      handleReply(tag, answer);
+    }
+  }
+  if (redraw) {
+    page();
+  }
+}
+function handleEvent(event: Event) {
+  if (event.kind !== "presence") return;
+  if (!("person" in event.payload)) return;
+  const { person, presence: status } = event.payload;
+  const candidate = event.payload.name || undefined;
+  if (candidate != null) {
+    const name = candidate;
+    setField(names, person, name);
+  }
+  rememberAvatar(person, event.payload);
+  const name = names[person] ?? "";
+  if (name.length !== 0) {
+    const avatar = avatars[person] ?? "";
+    currentPeople.seen(person, name, avatar);
+  }
+  if (event.payload.friend === true && !host.boolean("friends_anywhere") && event.room == null) return;
+  const listed = listedPeople();
+  if (!host.boolean("everyone") && !Object.hasOwn(listed, person)) return;
+  if (!host.boolean(status)) return;
+  const quiet = Math.trunc(Math.max(integerSetting(host, "quiet"), 0)) * 1000;
+  const matchedLast = getField(currentLast, person);
+  if (matchedLast != null && Math.max(0, event.at - matchedLast) < quiet) return;
+  const matchedNextName = getField(listed, person);
+  const named = (matchedNextName != null && !isEmpty(matchedNextName)) || Object.hasOwn(names, person);
+  if (named) {
+    tell(person, status, event.at);
+  } else {
+    const tag = `name:${person}|${status}|${event.at}`;
+    ask(
+      "people.get",
+      {
+        person,
+      },
+      tag,
+    );
+  }
+}
+register({
+  activate() {
+    host.load(manifest);
+    migrateSettings();
+    page();
+    ask("app.locale", {}, "locale");
+  },
+  input(input: Input) {
+    if (input.kind === "menu" && input.action === "watch") {
+      const target = input.target;
+      if (currentPeople.remove(host, target)) {
+        ui.toast("You won't be told about their status any more");
+      } else {
+        const name = names[target] ?? "";
+        currentPeople.addFromMenu(host, target, name);
+        ui.toast("You'll be told when their status changes");
+      }
+      page();
+    } else if (input.kind === "widget" && input.slot === "settings.page") {
+      const id = input.id;
+      const value = input.value;
+      if (id === "#opened") {
+        currentPeople.refresh(host);
+        page();
+      } else if (currentPeople.handleInput(host, id, value) || currentPeople.takeRedraw()) {
+        page();
+      }
+    }
+  },
+  command(): Reply {
+    const rows = [ui.row([ui.title("Status timelog")])];
+    if (recent.length === 0) {
+      rows.push(
+        ui.row([ui.emptyState("users", "Nothing yet", "Status changes you're told about are listed here.")]),
+      );
+    } else {
+      rows.push(
+        ...recent
+          .slice()
+          .reverse()
+          .map((item) => {
+            const at = item[0];
+            const person = item[1];
+            const words = item[2];
+            const avatar = avatars[person] ?? "";
+            const row = ui.listRow(avatar, words, timeOfDay(at, offset), true, []);
+            row.width = 32;
+            return ui.row([row]);
+          }),
+      );
+    }
+    const listed = listedPeople();
+    if (Object.keys(listed).length !== 0) {
+      rows.push(ui.row([ui.divider()]));
+      const people = Object.entries(listed).map(([id, name]) => {
+        const nextName = name.length === 0 ? (names[id] ?? "") : name;
+        const avatar = avatars[id] ?? "";
+        const displayName = nextName.length === 0 ? `User ${id}` : nextName;
+        const row = ui.listRow(avatar, displayName, "", true, []);
+        row.width = 32;
+        return ui.row([row]);
+      });
+      rows.push(...ui.group(`Observed · ${Object.keys(listed).length}`, people));
+    }
+    ui.dialog(ui.tree(rows));
+    return "none";
+  },
+  event(batch) {
+    if (batch.results.length) handleResults(batch);
+    for (const event of batch.events) handleEvent(event);
+  },
+});

@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.better-blocked-users",
   "name": "Better Blocked Users",
-  "version": "1.1.0",
+  "version": "1.1.8",
   "description": "Search the people you blocked, open their profile without a prompt, copy their names and unblock them, from the plugin's page; a run of blocked messages folds into one line. A port of Equicord's BetterBlockedUsers.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-blocked-users",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "15c935aec7b0ef5fc58a2f5837c72fadab26ea2ba50dceef207f9cddba975b75",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "dd00a265b50e5e1eeb52cc83aac81687bc260275575c47658e2d5a091967a6cf",
   "category": "Utility",
   "tags": [
     "blocked",
@@ -27,6 +27,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/better-blocked-users",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Group blocked messages",
+    "Search display names",
+    "Search usernames",
+    "Search user IDs",
+    "Remember the last search",
+    "Order",
+    "People shown at once",
+    "Show profile button",
+    "Show copy button",
+    "Copy button copies",
+    "Show unblock button",
+    "Show user IDs"
+  ],
   "icon": "icons/io.github.yapfast-ports.better-blocked-users.webp",
   "permissions": {
     "capabilities": [

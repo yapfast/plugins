@@ -32,3 +32,7 @@ Adds a key you choose for turning your camera on and off in a call, in Settings 
 - Added: an optional toast saying the camera went on or off (off by default, as the original is silent).
 - Uses voice.state (voice.read) and voice.set_camera (voice.camera to turn it on, voice.control to turn it off): two requests per key press, nothing otherwise; no polling or timers.
 - Turning the camera on needs Yapfast's voice.camera permission, shown in red at install; the first time the key turns it on, Yapfast asks you once, and the answer is kept (Revoke on the plugin's page). The original runs inside Discord and asks nothing.
+
+## Build
+
+Run `bun run build toggle-video-bind` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

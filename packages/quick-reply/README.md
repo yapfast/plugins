@@ -41,3 +41,7 @@ Step through the open conversation's messages with keys to reply to them or edit
 - Vencord scrolls to the message only when it is off screen; Yapfast has no way to tell, so Scroll to the message scrolls every time (needs-host-API: timeline.visible). It is on by default, as Vencord always scrolls.
 - Messages of types a reply can't target (system messages) and channels you can't send in aren't filtered out: Yapfast's messages carry no type and there is no channel permission read; the host refuses the reply quietly.
 - Added: skip bots, whether to reply to your own messages, wrap round at the ends. Skipping blocked people uses people.blocked; Discord's ignored list isn't readable (needs-host-API: people.ignored).
+
+## Build
+
+Run `bun run build quick-reply` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

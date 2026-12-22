@@ -40,3 +40,7 @@ Search the people you blocked, open their profile without a prompt, copy their n
 - Skipping the blocked-profile prompt: Show profile opens the person's full profile at once; Yapfast asks nothing before showing a blocked account's profile.
 - Grouping consecutive blocked messages into one row: a decoration sees the row above each message (host-r20), so a blocked person's message that follows another blocked person's row is hidden whole, and the run shows as Yapfast's one 'blocked message' line, with 'and N more blocked messages' said under it once the run is known (one redraw after the rows are first seen). Discord's 'ignored' people have no list in Yapfast, so only blocked people are grouped. Show it on the line shows only the first message of the run.
 - Added: which fields a search looks in, the order, how many people show at once, and switches for the profile, copy and unblock buttons and for showing IDs; the last search is remembered (as the original does until reload). The search box can't be typed into by the test harness, so the search match is covered by unit tests only.
+
+## Build
+
+Run `bun run build better-blocked-users` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

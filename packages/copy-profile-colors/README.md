@@ -26,3 +26,7 @@ A row in a person's menu that copies their profile's two theme colours, the grad
 - Equicord shows Copy Server Profile Colors only when the server profile has colours of its own; a Yapfast menu row can't be shown on that, so it shows in every server, and copies the main profile's colours when the server profile has none.
 - Yapfast reads the profile when the row is chosen, so the copy comes a moment later; if that is too long after the click to write the clipboard, a small window with Copy appears instead.
 - Added: hex, hex per line, RGB, HSL, a CSS gradient, Discord's numbers, JSON, or a window with every form; capitals for hex; the banner colour for a profile without a theme; a toast with what was copied.
+
+## Build
+
+Run `bun run build copy-profile-colors` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

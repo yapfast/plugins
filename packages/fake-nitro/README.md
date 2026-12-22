@@ -41,3 +41,7 @@ Shows fake emoji and sticker links as real emoji and stickers (the receiving sid
 - Stream quality: not a setting here. Yapfast's Go Live already offers 480p to 1440p, Source and 15/30/60 fps with no Nitro check (crates/yapfast-iced/src/call/popups/share.rs), so there is nothing to unlock; Discord's servers may still limit what a non-Nitro stream carries.
 - Nitro client themes, custom app icons and soundboard sounds: Yapfast doesn't use Discord's client themes (its own themes are free for everyone), has no Nitro app icons, and its soundboard is not gated by this port.
 - Settings: Equicord's separate emoji and sticker hyperlink switches are used in place of Vencord's single Use hyperlinks.
+
+## Build
+
+Run `bun run build fake-nitro` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

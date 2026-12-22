@@ -31,3 +31,7 @@ Keeps the emoji picker and the : suggestions to what you can use: hides emoji yo
 ## Notes
 
 - Equicord's NoServerEmojis is the same code as Vencord's. Equicord's favEmojiFirst folder is a different, much larger plugin (emoji aliases and favourites management), so it is not ported here; only Vencord's FavoriteEmojiFirst behaviour is.
+
+## Build
+
+Run `bun run build picker-emoji` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

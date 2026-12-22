@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.streaks",
   "name": "Streaks",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Counts how many days in a row you and someone in a DM have both written, and shows it after their name in chat. A port of Equicord's Streaks, kept on this computer.",
   "authors": [
     "6gah"
@@ -10,7 +10,7 @@
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/streaks",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/streaks",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "limits": {
     "memory_pages": 64,
     "storage_bytes": 4194304

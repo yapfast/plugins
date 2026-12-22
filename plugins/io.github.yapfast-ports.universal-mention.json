@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.universal-mention",
   "name": "Universal Mention",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Mention anyone you have seen on Yapfast, whether or not they can read the channel: a /mention command that finds people by name or id, and @id turned into a real mention. A port of Equicord's UniversalMention.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/universal-mention",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "fc41a04e846aaf3ae94a7e9eb0be7b8076e42d0fc9efdf6b9794f5412ba7b04f",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "b5cfe440589875828666a6493b8caa2277fdba3323008ed52b42dd3bff55183d",
   "category": "Chat",
   "tags": [
     "mentions",
@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/universal-mention",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Turn @123456789012345678 into a mention when you send",
+    "Remember people from messages you see",
+    "Only remember people who wrote to you in DMs",
+    "People remembered"
+  ],
   "icon": "icons/io.github.yapfast-ports.universal-mention.webp",
   "permissions": {
     "capabilities": [

@@ -34,3 +34,7 @@ Clone a custom emoji from its right-click menu in a message or on a reaction, or
 - An emoji is cloned as Discord keeps it (PNG or GIF); there is no crop or resize step like Discord's Emoji Studio, so a picture over Discord's cap (256 KB for an emoji, 512 KB for a sticker) is refused with its size; a sticker over its cap is asked again at Discord's smaller size first. Lottie stickers can't be cloned, as in the original.
 - Copy and open links are rows of the sticker's and emoji's menus, and buttons in the dialog that a setting hides; the original's setting hides its menu rows, which a plugin's fixed rows can't do.
 - Added: save the emoji, sticker or picture to a file, upload a picture as a sticker as well as an emoji, the server you cloned to last listed first, and the related emoji a cloned sticker gets when its own isn't known.
+
+## Build
+
+Run `bun run build expression-manager` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

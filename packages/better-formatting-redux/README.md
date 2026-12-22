@@ -74,3 +74,7 @@ Formatting for the message you are writing: bold, italic, underline, strikethrou
 - The composer takes three plugin buttons, so the toolbar is three buttons whose format you choose (any of the eighteen); every format has a key binding in Settings > Keybinds. There is no toolbar to open on hover or click, to close on send, to move left or right, or to set the opacity and font size of: Yapfast draws the composer's buttons.
 - Added: a Quote format, what a button formats (draft, last line or last word) and taking a format off again.
 - Wrappers are not converted inside code, after a backslash, or inside <...> (mentions, emoji).
+
+## Build
+
+Run `bun run build better-formatting-redux` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

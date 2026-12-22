@@ -29,3 +29,7 @@ Picking a GIF or a sticker puts its link in the message box instead of sending i
 ## Notes
 
 - Vencord's and Equicord's copies are the same code (Equicord's BetterGifPicker only differs in 'favorite' spelling). BetterDiscord's SendStickersAsLinks is not part of this port.
+
+## Build
+
+Run `bun run build picker-gif-sticker` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

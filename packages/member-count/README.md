@@ -40,3 +40,7 @@ Shows how many members a server has, how many are online and how many are in voi
 ## Notes
 
 - Server Info's rail tooltip can also show the member count; this adds the online and voice counts.
+
+## Build
+
+Run `bun run build member-count` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

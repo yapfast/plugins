@@ -34,3 +34,7 @@ Shows how much longer someone's timeout lasts: a badge after their name on their
 - A timed-out member's profile gets a line saying how long is left and when it ends, drawn for that person as the profile opens (no button, nothing on anyone else's).
 - Added: the member list's badge, the profile line, how the time is written, its colour, and how often it counts down.
 - The original writes "<time> timeout remaining" in red beside the icon (Discord's --status-danger); here the badge says it in the Red badge colour setting's red (#ed4245 to start with) when it fits an author badge's 24 characters ("2h 13m timeout remaining"), else "27d 23h left", and Badge colour can turn the red to yellow, the accent or muted, which are the theme's own.
+
+## Build
+
+Run `bun run build show-timeout-duration` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

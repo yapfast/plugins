@@ -56,7 +56,7 @@ Pet anyone: /petpet makes the head-pat GIF from a person's avatar, a picture lin
 - needs-host-API: media.get at a requested size. Vencord asks Discord for a 2048 px avatar; Yapfast hands over only the picture it already holds (often about 128 px), so a big GIF of an avatar is soft. A link or a picture in a message is read at its full size.
 - needs-host-API: people.get with the server avatar. The no-server-pfp option is gone: you get the avatar picture Yapfast holds for that person, which may be the one the server shows or the account's own, whichever Yapfast has.
 - needs-host-API: messages.attach (or any send) from a body the plugin wrote, over one frame. A send carries 740 KB, so a GIF over that (a big resolution of a busy picture) is made again smaller on its own, and a toast says what size it was sent at.
-- The GIF is made inside the plugin, with no canvas or gifenc: its own decoder (PNG, JPEG, GIF, WebP), bilinear drawing, a median-cut palette of 255 colours (from the first frame and the deepest press, drawn small) and the GIF writer. Vencord's numbers are kept: ten frames, the picture at 80% widening 0.02 and shortening 0.05 a step, nudged 0.1 across and 0.08 up. Colours are not identical to gifenc's, and a pixel under half opacity is clear (Vencord's: under 1/255).
+- The GIF is made inside the plugin, with no canvas or gifenc: bundled PNG, JPEG, GIF and WebP decoders, bilinear drawing, a median-cut palette of 255 colours (from the first frame and the deepest press, drawn small) and the omggif writer. Vencord's numbers are kept: ten frames, the picture at 80% widening 0.02 and shortening 0.05 a step, nudged 0.1 across and 0.08 up. Colours are not identical to gifenc's, and a pixel under half opacity is clear (Vencord's: under 1/255).
 - An animated avatar or GIF is pet by its first frame. A picture over 2 million pixels (about 1400 x 1400), or a file over 8 MB, is refused; a GIF is at most 1024 px (the plugin's memory and the quarter second a call may run, so the work is done in many small steps and a big GIF takes a few seconds).
 - A link has to be https://, and is fetched from any site (the plugin asks for `net.any`, and says so in its description); Discord's own links are read from Yapfast's picture store instead. Vencord loads any link a browser can.
 - An avatar has to have been on screen (a member list, a message or a profile) for Yapfast to hand it over; otherwise the toast says to open it first.
@@ -67,3 +67,7 @@ Pet anyone: /petpet makes the head-pat GIF from a person's avatar, a picture lin
 
 - Installing it asks for any website (a link you give /petpet is fetched from there) and for reading messages (to find the picture in a message or the last one in the chat). It reads nothing else and only ever sends the GIF it made, as a message from you.
 - frames/ holds Vencord's petpet repository's ten hand frames, Apache-2.0 (frames/LICENSE-petpet-frames.txt), which GPL-3.0 takes.
+
+## Build
+
+Run `bun run build petpet` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

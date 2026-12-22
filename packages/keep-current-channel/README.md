@@ -26,3 +26,7 @@ Opens the channel you were in when you last closed Yapfast. A port of Vencord's 
 - The original also keeps the channel across Discord's Switch Accounts; Yapfast has no account switching a plugin can see, so only the restart half applies.
 - startup.open lets a plugin open one room without a click in the first minute after Yapfast starts, so the saved channel is opened once at start (when the account is signed in; else when it signs in). A room that was deleted, or you can no longer see, is forgotten. Opening a second time later would need a click, so a reconnect does not move you.
 - Added: Open the last channel on start, Remember direct messages and Remember threads switches (the original has no settings); the original's Favorites section has no counterpart in Yapfast.
+
+## Build
+
+Run `bun run build keep-current-channel` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -30,6 +30,10 @@ Sends a notification if a given message matches certain keywords or regexes. Mat
 ## What differs from the original
 
 - Matches are shown as a toast (the author's avatar, their name and the channel, and the message; a click opens it) and listed by /keyword-log; the original marks them as mentions, so Discord notifies, and lists them in an extra Keywords tab of the inbox, which Yapfast has no place for.
-- Regular expressions are Rust's regex-lite syntax: no lookaround. Only a message's text is matched, not its embeds, and only as it arrives, not when edited or loaded later.
+- Regular expressions use QuickJS syntax. Only a message's text is matched, not its embeds, and only as it arrives, not when edited or loaded later.
 - Added: not for the conversation on screen, and a system notification as well.
 - Keywords is the original's editor on the plugin's page: one Keyword Entry at a time is open (the rest are one row each), with its pattern, Ignore Case, Ignore Bots, List priority, and a Whitelist and Blacklist of people, channels and servers picked by name with avatars and icons instead of one ID field per row. Entries of older versions (typed ids) are moved in once.
+
+## Build
+
+Run `bun run build keyword-notify` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

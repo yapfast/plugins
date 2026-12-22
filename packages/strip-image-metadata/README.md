@@ -59,3 +59,7 @@ Takes the hidden data out of your pictures before they go up: where they were ta
 - The picture waits in the composer as "working on" until its copy is ready. A phone photo takes a moment; a very large one a few seconds (it works in pieces of 128 KB so Yapfast stays smooth).
 - Removing metadata does not hide what is in the picture itself: a face, a street sign, a screen. A picture's name can say as much too; Anonymise File Names renames files.
 - Yapfast's own Settings has nothing that cleans pictures before they upload (checked), so nothing here repeats it.
+
+## Build
+
+Run `bun run build strip-image-metadata` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

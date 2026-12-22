@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.message-latency",
   "name": "Message Latency",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Marks a message that reached you more than a few seconds after it was sent, with how long it took, so a quiet connection or a slow Discord explains why a reply looks late. A port of Vencord's MessageLatency.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-latency",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "262e30861cafe5062c7f0cbe6022b458f9c3b8c325b73f241ef5fefa23fed561",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "489a356a5989bed3cac44a8f2978704ed8efa9ad2d902ee151fcf884d57329b8",
   "category": "Chat",
   "tags": [
     "messages",
@@ -26,6 +26,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-latency",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Latency",
+    "Show the delay as",
+    "Show milliseconds",
+    "Mark your own messages"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-latency.webp",
   "permissions": {
     "capabilities": [

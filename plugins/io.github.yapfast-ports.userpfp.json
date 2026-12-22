@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.userpfp",
   "name": "UserPFP",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Custom avatars for people, from the shared UserPFP database and from a list of your own, shown on their profile card, the one place Yapfast draws a plugin's avatar today. A port of Equicord's UserPFP.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/userpfp",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "5de9613909a506f9fa1551d6823c8908c0762f12835958eb38e707c40eb941a8",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "c5c7a744c0f83179d9372f45f85e54edd09182b7db9ab9520a4d23e3fe480710",
   "category": "Appearance",
   "tags": [
     "avatars",
@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/userpfp",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Use the shared UserPFP database",
+    "Database address",
+    "Hours before the database is fetched again",
+    "Show your own database avatar too",
+    "Avatars of your own (old)"
+  ],
   "icon": "icons/io.github.yapfast-ports.userpfp.webp",
   "permissions": {
     "capabilities": [

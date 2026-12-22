@@ -28,3 +28,7 @@ Adds Repeat and Repeat as reply to a message's menu: send the same text again, o
 ## Notes
 
 - Repeating a message sends it as you, and goes through the five-messages-in-ten-seconds rate limit all plugin sends share.
+
+## Build
+
+Run `bun run build repeat-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -48,3 +48,7 @@ Show any activity you like on your profile: playing, streaming, listening to, wa
 - The preview is a card with what the activity says, its picture and its buttons, not Discord's own activity view.
 - No Detail URL, State URL or clickable image URLs: Yapfast's activity.set has no fields for them.
 - Vencord's profiles are here (Profile select with Add profile, Profile name, Delete profile with its confirm); Equicord's Save / Load / Delete presets are the same idea and aren't added beside them. Switching a profile writes its fields into the settings, so the form always shows the selected one.
+
+## Build
+
+Run `bun run build custom-rpc` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

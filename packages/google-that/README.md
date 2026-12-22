@@ -26,3 +26,7 @@ A /googlethat command that sends a search link for what you type, to the search 
 ## What differs from the original
 
 - The command is /googlethat with one option, as in the original; the message is sent from the command, in the conversation it was typed in.
+
+## Build
+
+Run `bun run build google-that` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

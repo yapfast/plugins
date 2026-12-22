@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.message-burst",
   "name": "Message Burst",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Sends a quick follow-up as an edit of your last message, when nobody has spoken in between. Heads up: it edits your messages without a click, so it asks to send on its own, and readers see the message grow. A port of Equicord's MessageBurst.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-burst",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "f58fda7066eceb6278e5178d0afb87ebecafcc6ed483caa328d872fde7c5581c",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "8af6961e4fc954ecde403a33823b59558500ba14c46590035eeb694ae1ae0dbc",
   "category": "Chat",
   "tags": [
     "composer",
@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-burst",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "The duration of bursts, in seconds",
+    "Join with",
+    "Merge replies too",
+    "In DMs",
+    "In servers",
+    "Merge when the last message has an attachment",
+    "Say when a message was merged"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-burst.webp",
   "permissions": {
     "capabilities": [

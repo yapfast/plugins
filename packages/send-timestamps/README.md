@@ -50,3 +50,7 @@ Send Discord timestamps easily: a calendar button beside the composer opens a pi
 - Vencord reads 12-hour times through the browser's date parser; this accepts 1 to 12 with am/pm and 0 to 24 without (24:00 is the next midnight), so `0:13PM` and `25:00` are sent as written, as in Vencord's own examples.
 - BetterDiscord's ReplaceTimestamps also converts the first message of a forum post; Yapfast has no hook for a new post, so only sent messages and edits are converted.
 - Added: the plain shortcuts as an opt-in with a switch each for times, dates and relative times; a switch for tomorrow-rolling per syntax; the picker's start moment, starting format, the short date-time formats (s and S) as a switch, a Copy button next to Insert, the raw Markdown as a switch, a space after the inserted timestamp as a switch; an Insert Timestamp row in the composer's menu, a keybind, and a Try it box on the settings page.
+
+## Build
+
+Run `bun run build send-timestamps` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

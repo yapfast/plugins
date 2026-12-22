@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.send-timestamps",
   "name": "Send Timestamps",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Send Discord timestamps easily: a calendar button beside the composer opens a picker with every format, and a time typed in backticks (`18:30`), or plainly (5pm, 17.11.2003, in 2 hours), is sent as a timestamp each reader sees in their own time zone. A port of Vencord's and Equicord's SendTimestamps and BetterDiscord's InsertTimestamps and ReplaceTimestamps.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/send-timestamps",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "e62ab2c987fa8c867d63a62ab5016175a7b82bc1aec0d29a68940505a6124797",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "f42eee2abbb9832a12e2d8fce5b1f9598c091b4c48e4ba4dad03f7e1d7ca1cfe",
   "category": "Chat",
   "tags": [
     "composer",
@@ -42,6 +42,26 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/send-timestamps",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Replace times in backticks (`18:30`)",
+    "A time that has passed means tomorrow",
+    "Replace times and dates written without backticks",
+    "Times (5pm, 5:30 pm, 17:30)",
+    "Dates (2003-11-17, 17.11.2003, 17.11.03)",
+    "Relative times (in 5 min, 2 days ago)",
+    "A plain time that has passed means tomorrow",
+    "Apply to message edits",
+    "Date order",
+    "Dates without a year (17.11.)",
+    "How converted times show",
+    "Show the Insert timestamp button beside the composer",
+    "Add Insert timestamp to the composer's menu",
+    "The picker starts at",
+    "Offer the short date and time formats (s and S)",
+    "The format the picker starts with",
+    "Show the raw Markdown in the picker",
+    "Put a space after an inserted timestamp"
+  ],
   "icon": "icons/io.github.yapfast-ports.send-timestamps.webp",
   "permissions": {
     "capabilities": [

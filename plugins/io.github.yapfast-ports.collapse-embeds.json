@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.collapse-embeds",
   "name": "Collapse Embeds",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "A button under a message that folds its link previews and bots' embeds, and its pictures and files, into one muted line, and opens them again. Remembers what you folded. A port of BetterDiscord's CollapseEmbeds.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/collapse-embeds",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "6929d863ff212093a445db001d22fd1e1f2467984ab444c2f59ad13be2ce5f93",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "c95c974f015cc8c8dd44a0e5bfbd2b7cd8e6603e60bfb9bad36eac698bf11fa3",
   "category": "Chat",
   "tags": [
     "embeds",
@@ -27,6 +27,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/collapse-embeds",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Collapse by default",
+    "Embeds",
+    "Attachments",
+    "Name what is folded",
+    "Save collapsed states",
+    "Save duration in days"
+  ],
   "icon": "icons/io.github.yapfast-ports.collapse-embeds.webp",
   "permissions": {
     "capabilities": [

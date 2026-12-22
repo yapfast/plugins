@@ -35,3 +35,7 @@ Shows each magnet link in a message as the file's name in place of the long link
 - Show the file's name in place of the link (on by default) can be turned off to leave the link's words as sent.
 - The card under the message carries the size, trackers, web seeds, hash and Copy / Open buttons; with the name replaced into the text it no longer repeats the name as a title (a link that stays as text keeps its card title). One line under the message and only the highlight are other ways to show it.
 - Needs messages.filter as well as messages.read, since replace changes what a message says on your screen.
+
+## Build
+
+Run `bun run build rich-magnet-links` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

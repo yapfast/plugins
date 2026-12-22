@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.voice-join-messages",
   "name": "Voice Join Messages",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Tells you when your friends (or anyone) join a voice channel, and if you like when they leave or move, with who else is there: a toast you can click to open the channel, a notification or a line in the chat banner, and a chime if you want one. Only you see these messages. Friends and places are chosen from lists. A port of Equicord's VoiceJoinMessages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-join-messages",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "ade80ec478ea6bf170c554854a8430a508c0cab4bb5a3a12a812d2f213a7a423",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "3c6dc2fa7bdab19f7a22e33467830e398ad68063830598e0445027d84d0ca946",
   "category": "Voice",
   "tags": [
     "voice",
@@ -27,6 +27,29 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-join-messages",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Friend Direct Messages",
+    "Friend Direct Messages Show Members",
+    "Friend Direct Messages Show Member Count",
+    "Friend Direct Messages Self",
+    "System notification",
+    "Ignore Blocked Users",
+    "Whose joins",
+    "Servers and channels",
+    "Calls in DMs and groups",
+    "Join message",
+    "When someone leaves",
+    "Leave message",
+    "When someone moves to another channel",
+    "Move message",
+    "Toast",
+    "Line in the chat's banner",
+    "Play a chime",
+    "Chime volume",
+    "Seconds between looks at the voice channels",
+    "Most messages at once",
+    "When Yapfast starts, tell who is already in voice"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-join-messages.webp",
   "permissions": {
     "capabilities": [

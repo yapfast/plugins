@@ -33,3 +33,7 @@ Counts how many days in a row you and someone in a DM have both written, and sho
 - A group chat counts as a streak when you and anyone else write on the same days.
 - A day is a day on the computer's clock (the application's time zone, app.locale): the original stores each person's time zone on its server, which this port has no account for. The count is local only: it knows the days it saw, and the other person's number can differ.
 - Added: the smallest streak shown, and whether it shows on every message or only their latest.
+
+## Build
+
+Run `bun run build streaks` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

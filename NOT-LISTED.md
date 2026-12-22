@@ -1,5 +1,9 @@
 # Unlisted ports
 
+**Normalize Message Links** is retired. Right-click a Discord message and choose **Copy Message Link** to get a `discord.com` link. You can uninstall the old plugin. It had no settings.
+
+[Always Trust](packages/always-trust/) is retired. Use **Settings → Privacy & Safety → Links** in Yapfast to manage masked link warnings and trusted domains. You can uninstall the plugin. Its settings do not carry over.
+
 [Spotify Crack](packages/spotify-crack/) requires `spotify.overrides`, which Yapfast does not support. The [exclusion list](tools/excluded.json) keeps it out of the index when refreshing the catalog.
 
 ## Upstream notes

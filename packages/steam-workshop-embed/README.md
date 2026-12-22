@@ -46,3 +46,7 @@ Draws a card under a message for each Steam Workshop item it links to, from the 
 ## Notes
 
 - Each workshop item shown in a message you read is requested from steamcommunity.com once per half hour, which tells Steam you looked at the item.
+
+## Build
+
+Run `bun run build steam-workshop-embed` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

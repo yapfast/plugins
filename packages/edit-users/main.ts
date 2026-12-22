@@ -1,0 +1,451 @@
+import { register, type Answer, type Person } from "@yapfast/sdk";
+import type { Input } from "../../kit/input";
+import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
+import {
+  asString,
+  clone,
+  wireName,
+  equal,
+  getField,
+  isEmpty,
+  parseInteger,
+  records,
+  filterInPlace,
+  stripPrefix,
+  setField,
+} from "../../kit/helpers";
+import { Host, getStored, putStored, settingField, settingRows } from "../../kit/host";
+import { refreshIdentity } from "../../kit/index";
+import { Picker, Person as peoplePerson } from "../../kit/people";
+import { marker, migrate } from "../../kit/settings";
+import { colour as textColour } from "../../kit/text";
+import * as ui from "../../kit/ui";
+export const PLACES = [
+  ["Message", "in_messages"],
+  ["Mention", "in_mentions"],
+  ["MemberList", "in_members"],
+  ["Voice", "in_voice"],
+  ["Typing", "in_typing"],
+  ["Profile", "in_profile"],
+];
+
+/** The places switched on: `undefined` when all are (the answer then names none), an empty list when none is. */
+export function chosenPlaces(on: (value: string) => boolean) {
+  const chosen = PLACES.filter(([, key]) => on(key)).map((item) => item[0]);
+  return chosen.length !== PLACES.length ? chosen : undefined;
+}
+
+/** What an edit changes, for its row on the page. */
+export function summary(edit: Edit) {
+  const parts = [];
+  if (edit.name.trim().length !== 0) {
+    parts.push(`Name ${ui.clip(edit.name.trim(), 32)}`);
+  }
+  const hexColour = ui.hexColour(edit.colour);
+  if (hexColour != null) {
+    const colour = hexColour;
+    parts.push(colour);
+  }
+  for (const [what, value] of [
+    ["avatar", edit.avatar],
+    ["banner", edit.banner],
+  ]) {
+    if (value.length !== 0) {
+      parts.push(what);
+    }
+  }
+  if (edit.pronouns.trim().length !== 0) {
+    parts.push(ui.clip(edit.pronouns.trim(), 24));
+  }
+  return parts.join(" \u{b7} ");
+}
+export class Edit {
+  name = "";
+  colour = "";
+  avatar = "";
+  banner = "";
+  pronouns = "";
+
+  /** The identity answer: only what was set. */
+  answer() {
+    const out = Object.create(null);
+    if (this.name.trim().length !== 0) {
+      setField(out, "display_name", ui.clip(this.name.trim(), 64));
+    }
+    const colourResult = textColour(this.colour);
+    if (colourResult != null) {
+      const colour = colourResult;
+      setField(out, "name_colour", colour);
+    }
+    for (const [key, value] of [
+      ["avatar", this.avatar],
+      ["banner", this.banner],
+    ]) {
+      if (value.startsWith("https://") && value.length <= 2048) {
+        setField(out, key, value);
+      }
+    }
+    if (this.pronouns.trim().length !== 0) {
+      setField(out, "pronouns", ui.clip(this.pronouns.trim(), 64));
+    }
+    return !isEmpty(out) ? out : undefined;
+  }
+}
+const host = new Host();
+/** Whom the open dialog edits, and what it holds so far. */
+let currentEditing: [string, Edit] | undefined;
+/** The edited person's name and avatar, as `people.get` answered. */
+let who: [string, string] | undefined;
+/** The changed people, by name with their avatars (their edits are in storage `edits`); also offers people to edit. */
+const changed = new Picker({
+  name: "changed",
+  labels: {
+    list: "Changed Users",
+    add: "Edit a person",
+    empty_except: "Nobody changed yet. Pick someone below, or choose Local user settings in a person's menu.",
+  },
+  fixed: false,
+});
+/** Whether the dialog asks to reset everyone. */
+let confirming = false;
+function editsById() {
+  const all = records(getStored(host, "edits"), Edit);
+  const moved = getStored(host, marker("people", "people_rows")) ?? false;
+  for (const row of moved ? [] : settingRows(host, "people")) {
+    const id = settingField(row, "id");
+    if (id.length === 0) continue;
+    setField(
+      all,
+      id,
+      Object.assign(new Edit(), {
+        name: settingField(row, "name"),
+        colour: settingField(row, "colour"),
+        avatar: settingField(row, "avatar"),
+        banner: settingField(row, "banner"),
+        pronouns: settingField(row, "pronouns"),
+      }),
+    );
+  }
+  return all;
+}
+/** EditUsers' "Local user settings" window: the person's name under the header, a User tab and a Name Color tab, and Save. */
+function drawDialog() {
+  const editing = currentEditing;
+  if (editing == null) return;
+  const [person, edit] = editing;
+  const placeholder = `User ${person}`;
+  const listedName = changed.people.people.find((listed) => listed.id === person)?.name;
+  const known = who?.[0] ?? (listedName && listedName !== placeholder ? listedName : undefined);
+  const name = known ?? "Their name";
+  const avatar = (who?.[1] != null && (who?.[1]).length !== 0 ? who?.[1] : undefined) ?? "https://…";
+  const user = ui.group("Local Username", [ui.row([ui.input("name", ui.clip(name, 64), edit.name)])]);
+  user.push(...ui.group("Avatar", [ui.row([ui.input("avatar", ui.clip(avatar, 64), edit.avatar)])]));
+  user.push(...ui.group("Banner", [ui.row([ui.input("banner", "https://…", edit.banner)])]));
+  user.push(...ui.group("Pronouns", [ui.row([ui.input("pronouns", "", edit.pronouns)])]));
+  const colour = ui.group("Name Color", [ui.row([ui.color("colour", edit.colour)])]);
+  const rows = [ui.row([ui.title("Local user settings")])];
+  if (known != null) {
+    rows.push(ui.row([ui.muted(known)]));
+  }
+  rows.push(
+    ui.row([
+      ui.tabs("tab", [
+        ["User", user],
+        ["Name Color", colour],
+      ]),
+    ]),
+  );
+  rows.push(ui.endButtons([ui.danger("reset", "Reset user"), ui.primary("save", "Save")]));
+  ui.dialog(ui.tree(rows));
+}
+/** `people.get`'s answer: the name and avatar the dialog shows. */
+function personAnswered(answer: Answer) {
+  if (!(answer !== "unsupported" && "ok" in answer)) return;
+  const person = answer.ok;
+  if (person == null) return;
+  const name =
+    (asString(getField(person, "display_name")) || undefined) ?? asString(getField(person, "name")) ?? "";
+  if (name.length === 0) return;
+  const matchedAvatar = asString(getField(person, "avatar"));
+  const avatar =
+    (matchedAvatar != null && matchedAvatar.startsWith("https://") ? matchedAvatar : undefined) ?? "";
+  who = [name, avatar];
+}
+/** The plugin's page: where it changes people (Equicord's setting, BetterDiscord's Change Users in), then BetterDiscord's Changed Users, each a row with Edit and Remove, with Reset all; then a person to edit. */
+function drawPage() {
+  const edits = editsById();
+  const rows = [
+    ui.row([ui.settingsForm(["servers", "dms"])]),
+    ui.row([ui.caption("Change users in")]),
+    ui.row([
+      ui.settingsForm(["in_messages", "in_mentions", "in_members", "in_voice", "in_typing", "in_profile"]),
+    ]),
+  ];
+  const listed = changed.people.people;
+  const caption = listed.length === 0 ? "Changed Users" : `Changed Users · ${listed.length}`;
+  rows.push(ui.row([ui.caption(caption)]));
+  if (listed.length === 0) {
+    rows.push(ui.row([ui.muted(changed.labels.empty_except)]));
+  }
+  for (const [index, person] of listed.entries()) {
+    const matchedValue = getField(edits, person.id);
+    const sub = (matchedValue == null ? undefined : summary(matchedValue)) ?? "";
+    rows.push(
+      ui.row([
+        ui.listRow(person.avatar, person.name, sub, true, [
+          ui.ghost(`open.${index}`, "Edit"),
+          ui.ghost(`changed.remove.${index}`, "Remove"),
+        ]),
+      ]),
+    );
+  }
+  const skip = 1 + Math.max(listed.length, 1);
+  rows.push(...changed.rows("").slice(skip));
+  if (listed.length !== 0) {
+    rows.push(
+      ui.row([
+        ui.setting(
+          "Reset all",
+          "Every changed user goes back to how Discord shows them.",
+          ui.small(ui.secondary("reset_all", "Reset")),
+        ),
+      ]),
+    );
+  }
+  ui.setSlot("settings.page", ui.tree(rows));
+}
+/** Once: the old typed list's rows join `edits`; then the picker lists exactly the people who have an edit. */
+function settle() {
+  migrate(host, "people", "people_rows");
+  const all = records(getStored(host, "edits"), Edit);
+  const rows = getStored(host, "people_rows");
+  if (rows != null && Array.isArray(rows)) {
+    for (const row of rows) {
+      const id = (asString(row?.id) ?? "").trim();
+      if (id.length === 0) continue;
+      const text = (key: string) => asString(row[key]) ?? "";
+      const edit = Object.assign(new Edit(), {
+        name: text("name"),
+        colour: text("colour"),
+        avatar: text("avatar"),
+        banner: text("banner"),
+        pronouns: text("pronouns"),
+      });
+      if (edit.answer() != null) {
+        setField(all, id, edit);
+      }
+    }
+    putStored(host, "edits", all);
+    putStored(host, "people_rows", null);
+  }
+  const nextAll = editsById();
+  const before = clone(changed.people);
+  filterInPlace(changed.people.people, (person) => Object.hasOwn(nextAll, person.id));
+  for (const id of Object.keys(nextAll)) {
+    if (!changed.listed(id)) {
+      changed.people.people.push(
+        Object.assign(new peoplePerson(), {
+          id,
+          name: `User ${id}`,
+        }),
+      );
+    }
+  }
+  if (!equal(changed.people, before)) {
+    const list = clone(changed.people);
+    putStored(host, "changed", list);
+  }
+}
+/** The Local user settings window for `person`. */
+function open(person: string) {
+  const edit = getField(editsById(), person) ?? new Edit();
+  who = undefined;
+  confirming = false;
+  const answer = host.ask(
+    "people.get",
+    {
+      person,
+    },
+    "person",
+  );
+  if (answer != null) {
+    personAnswered(answer);
+  }
+  currentEditing = [person, edit];
+  drawDialog();
+}
+/** A saved or reset person: listed or not, with the name and avatar `people.get` gave. */
+function relist(person: string, saved: boolean) {
+  if (!saved) {
+    changed.remove(host, person);
+    return;
+  }
+  const [name, avatar] = who ?? ["", ""];
+  const found = changed.people.people.find((listed) => listed.id === person);
+  if (found != null) {
+    const listed = found;
+    if (name.length !== 0) {
+      listed.name = name;
+    }
+    if (avatar.length !== 0) {
+      listed.avatar = avatar;
+    }
+  } else {
+    changed.people.people.push(
+      Object.assign(new peoplePerson(), {
+        id: person,
+        name: name.length === 0 ? `User ${person}` : name,
+        avatar,
+      }),
+    );
+  }
+  const list = clone(changed.people);
+  putStored(host, "changed", list);
+}
+function resetAll() {
+  putStored(host, "edits", Object.create(null));
+  changed.people.people = [];
+  const list = clone(changed.people);
+  putStored(host, "changed", list);
+  refreshIdentity(undefined);
+  ui.toast("Reset every changed user");
+}
+register({
+  identity(request: Person) {
+    if (request.server != null && !host.boolean("servers")) return;
+    if (request.server == null && !host.boolean("dms")) return;
+    const places = chosenPlaces((key) => host.boolean(key));
+    if (places != null && places.length === 0) return;
+    const answer = getField(editsById(), request.person)?.answer();
+    if (answer == null) return;
+    if (places != null) {
+      answer.places = places.map((place) => wireName(place));
+    }
+    return answer;
+  },
+  activate() {
+    host.load(manifest);
+    changed.load(host);
+    settle();
+    drawPage();
+  },
+  input(input: Input) {
+    if (input.kind === "menu" && input.action === "edit") {
+      const target = input.target;
+      open(target);
+    } else if (input.kind === "widget" && input.slot === "settings.page") {
+      const id = input.id;
+      const value = input.value;
+      if (id === "#opened") {
+        changed.refresh(host);
+        drawPage();
+      } else if (id === "reset_all") {
+        currentEditing = undefined;
+        confirming = true;
+        ui.dialog(
+          ui.tree([
+            ui.row([ui.title("Reset all")]),
+            ui.row([ui.text("Are you sure you want to reset all Users?")]),
+            ui.dialogButtons(["cancel", "Cancel"], ["reset_all_yes", "Reset"], "danger"),
+          ]),
+        );
+      } else {
+        const match = parseInteger(stripPrefix(id, "open."));
+        if (match != null) {
+          const index = match;
+          const mapped = changed.people.people[index]?.id;
+          if (mapped != null) {
+            const person = mapped;
+            open(person);
+          }
+        } else {
+          const before = changed.people.people.map((person) => person.id);
+          if (changed.handleInput(host, id, value)) {
+            const now = changed.people.people.map((person) => person.id);
+            const added = now.find((nextId) => !before.includes(nextId));
+            if (added != null) {
+              changed.remove(host, added);
+              open(added);
+            } else {
+              const all = records(getStored(host, "edits"), Edit);
+              filterInPlace(all, (person, item) => now.includes(person));
+              putStored(host, "edits", all);
+              refreshIdentity(undefined);
+            }
+            drawPage();
+          } else if (changed.takeRedraw()) {
+            drawPage();
+          }
+        }
+      }
+    } else if (input.kind === "widget" && input.slot === "dialog" && confirming) {
+      const id = input.id;
+      confirming = false;
+      ui.clearSlot("dialog");
+      if (id === "reset_all_yes") {
+        resetAll();
+        drawPage();
+      }
+    } else if (input.kind === "widget" && input.slot === "dialog") {
+      const id = input.id;
+      const value = input.value;
+      const editing = currentEditing;
+      if (editing == null) return;
+      const [person, edit] = editing;
+      if (id === "name") {
+        edit.name = value;
+      } else if (id === "colour") {
+        const colour = ui.hexColour(value);
+        if (colour != null) {
+          edit.colour = colour;
+        } else if (value.trim().length === 0) {
+          edit.colour = "";
+        }
+      } else if (id === "avatar") {
+        edit.avatar = value;
+      } else if (id === "banner") {
+        edit.banner = value;
+      } else if (id === "pronouns") {
+        edit.pronouns = value;
+      } else if (id === "save" || id === "reset") {
+        const all = records(getStored(host, "edits"), Edit);
+        const saved = id === "save" && edit.answer() != null;
+        if (saved) {
+          setField(all, person, clone(edit));
+        } else {
+          delete all[person];
+        }
+        putStored(host, "edits", all);
+        currentEditing = undefined;
+        ui.clearSlot("dialog");
+        relist(person, saved);
+        drawPage();
+        const name = who?.[0] ?? "them";
+        who = undefined;
+        ui.toast(
+          saved
+            ? `Saved ${name}'s Local user settings: they show the next time their profile opens`
+            : `Reset ${name}`,
+        );
+      }
+    } else if (input.kind === "dismissed" && input.slot === "dialog") {
+      currentEditing = undefined;
+      confirming = false;
+    }
+  },
+  event(batch) {
+    if (!batch.results.length) return;
+    const answers = host.absorb(batch);
+    if (answers.touched()) {
+      drawPage();
+    }
+    for (const [tag, answer] of answers.replies) {
+      if (changed.handleResults(tag, answer)) {
+        drawPage();
+      } else if (tag === "person" && currentEditing != null) {
+        personAnswered(answer);
+        drawDialog();
+      }
+    }
+  },
+});

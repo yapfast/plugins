@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.voice-buttons",
   "name": "Voice Buttons",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Lists the people in your voice call over your account, each with a Message button that opens your DM with them; a People button in the voice panel opens the same list. Yapfast already shows who is muted, deafened, live or on camera (on the call's tiles and in the sidebar's list of the call), so this doesn't repeat it. Yapfast doesn't let plugins mute or deafen people, so those two buttons of the original aren't here: use the person's menu. A port of Equicord's VoiceButtons.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-buttons",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "5e8f3f34a895665e0a7c4faa7f518109da672cfe3fb15e4f81f450e40f6cfd5b",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "88f83fcc0321adff5cf39e7f9e36e1cb96b087be026f29846e86daffb8b8915c",
   "category": "Voice",
   "tags": [
     "voice",
@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-buttons",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Chat Button",
+    "Show Buttons Self",
+    "Which Name To Show",
+    "Show the call's people over your account",
+    "Most people shown there",
+    "People button",
+    "Close the dialog once a DM opens"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-buttons.webp",
   "permissions": {
     "capabilities": [

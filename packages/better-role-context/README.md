@@ -29,3 +29,7 @@ Right-click a role on someone's profile to copy its colour, its ID or its mentio
 - View Role Members is a dialog in place of Discord's role member popout: the people in the open member list who have the role, with their avatars and count, a click opening their profile. In a large server that is the part of the list Discord has sent, as the original's popout was.
 - The rows are on a role's right-click menu on a profile, where Yapfast puts them; the member list's role headers have no menu yet. Developer Mode isn't needed.
 - Added after the original's rows: Copy Role Mention and Role Details (the role's colour, position, permissions, whether it is mentionable or managed); copy a colour as #rrggbb, rrggbb, rgb() or a number; open icons at a size; the role is found in whichever of your servers has it.
+
+## Build
+
+Run `bun run build better-role-context` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

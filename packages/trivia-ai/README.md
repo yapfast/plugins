@@ -41,3 +41,7 @@ A message's menu row, Answer with AI, that sends the message (and as many before
 ## Notes
 
 - PRIVACY: the text of the message, and of any earlier messages you ask to send as context, is sent to the AI service you pick, with your API key. Don't use it on messages you wouldn't share with that service.
+
+## Build
+
+Run `bun run build trivia-ai` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

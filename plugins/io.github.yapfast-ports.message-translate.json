@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.message-translate",
   "name": "Message Translate",
-  "version": "1.0.2",
+  "version": "1.0.11",
   "description": "Choose Translate this message from a message\u2019s menu to see the translation below it. The selected service (Google Translate or DeepL) receives the message text. Automatic translation is off by default. Direct messages and group chats require a separate opt-in for automatic translation.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-translate",
-  "rev": "8a252daa904eb0118c030e7cf1ed094a0c4fb68e",
-  "sha256": "cc3c045d7ce6caa11fd5df6f316571f746093faf01cafe2093f09acc8ee7f008",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "fcc7561173ecd8159bc9b338a38cacc09879c8d9d8f160ccb05718622a69b13f",
   "category": "Chat",
   "tags": [
     "language",
@@ -36,6 +36,22 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-translate",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Automatically translate messages as they appear",
+    "Do not translate your own messages",
+    "Do not translate bot messages",
+    "Include direct messages and group chats",
+    "Skip messages that are not worth translating",
+    "Longest message translated",
+    "Most requests a minute",
+    "Service",
+    "DeepL API key",
+    "Minimum confidence to show a translation (percent)",
+    "Language to translate into",
+    "Languages listed below",
+    "Say which language it was translated from",
+    "Under the message"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-translate.webp",
   "permissions": {
     "capabilities": [

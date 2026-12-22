@@ -1,5 +1,7 @@
 # Spotify Crack
 
+**Unlisted.** See [the exclusion notes](../../NOT-LISTED.md).
+
 > **Early development:** this ported plugin is very early, wasnt fully quality checked, and its looks and settings will be overhauled.
 
 Free listen along, no auto-pausing in voice chat, and allows activity to continue playing when idling
@@ -21,3 +23,7 @@ Free listen along, no auto-pausing in voice chat, and allows activity to continu
 
 - Free listen along is always on, as in the original, whose Premium patch has no switch: Discord's Premium check before a Listen Along (the profile's product from Spotify) passes. The play then goes to Spotify's Web API as Discord sends it, and Spotify decides; a free account's refused play shows nothing more, as in Discord.
 - Applies at once; the original needs a restart for both switches.
+
+## Build
+
+Run `bun run build spotify-crack` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

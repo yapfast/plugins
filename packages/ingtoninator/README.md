@@ -27,3 +27,7 @@ Adds -ington to a random word of each message you send, with a composer switch t
 - Added: how many words to change, the ending itself, and leaving code alone.
 - The word is picked from a clock reading and the message, so the same message can come out differently each time.
 - As the original's isEnabled, Is Enabled is the switch the chat bar button flips; the button turns red when off, but it is a star (Yapfast has no leaf to draw) on a red wash rather than a red glyph. The state the button used to keep apart, and the old Start Enabled, move into Is Enabled once.
+
+## Build
+
+Run `bun run build ingtoninator` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

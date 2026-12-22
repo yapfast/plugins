@@ -42,3 +42,7 @@ A tab of its own in the emoji and sticker picker with sticker and emoji packs fr
 ## Notes
 
 - Packs and pictures are fetched from LINE's servers (store.line.me and stickershop.line-scdn.net), which see your IP address.
+
+## Build
+
+Run `bun run build more-stickers` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

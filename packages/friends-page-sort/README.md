@@ -42,3 +42,7 @@ Sorts the friends page by name, status, friends since or mutual servers, shows s
 - Not ported: sorting friend requests by date and the dates on requests (Vencord SortFriendRequests, Equicord SortFriends' showDates). The Pending page takes no marks. needs-host-API: friend marks on the Pending (requests) page, order and badges
 - relationships.write is not asked for: nothing here adds, accepts or removes friends.
 - Dates, badges and the favorite star are Yapfast's own friend-row badges in the theme's tones; nothing is drawn in a colour of the plugin's own.
+
+## Build
+
+Run `bun run build friends-page-sort` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

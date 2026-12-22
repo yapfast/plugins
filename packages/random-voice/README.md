@@ -64,3 +64,7 @@ Adds a button near mute that joins a random voice channel with people in it, and
 - Auto stream starts Go Live with the source chosen last (Yapfast's own picker decides in a Wayland session); the original takes the first screen. Auto camera and Auto stream wait up to 12 seconds for the call to connect, as the original waits 4.
 - Added: Say where it joined (a short notice), and Open the voice channel keeps the original's Auto navigate.
 - Auto camera needs Yapfast's voice.camera permission and Auto stream its voice.screen, both shown in red at install; the first time each runs, Yapfast asks you once, and the answer is kept (Revoke on the plugin's page).
+
+## Build
+
+Run `bun run build random-voice` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

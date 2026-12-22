@@ -37,3 +37,7 @@ Shows a person's highest role beside their name in chat and in the member list, 
 - The voice list has no plugin badges, so TopRoleEverywhere's voice place isn't there. The owner is known once the member list has shown them.
 - Added: show only listed roles instead of hiding them, servers where it stays off, the three highest roles, @everyone for people with no role.
 - The original's two settings (Show Bots, Use Role Color) keep its words and its order, each leading a section of the page (Which roles, How it looks); the rest of the page is the port's own, as is its list of hidden roles (the original keeps them only behind the menus).
+
+## Build
+
+Run `bun run build show-roles-in-chat` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -48,3 +48,7 @@ Says out loud, in your system's voice, who joins and leaves your voice call and 
 - {{NICKNAME}} reads the same name as {{DISPLAY_NAME}}: Yapfast does not tell plugins your server nickname.
 - Move Message is said when you switch channels; someone else leaving your call for another channel reads as leaving, since Yapfast tells plugins only about the call you're in.
 - As in the original, your own lines say your name only with Say Own Name on.
+
+## Build
+
+Run `bun run build vc-narrator` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

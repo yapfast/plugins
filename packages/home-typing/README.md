@@ -29,3 +29,7 @@ Changes the home button to a typing indicator while someone in your DMs is typin
 - The typing event covers every conversation the account can read; the plugin keeps only DMs and group DMs (the original's private channels) and never your own typing.
 - Added: a count badge, a tooltip naming who is typing, a choice of icon (or keep the logo), the hold time, and people to ignore. The original has no settings.
 - Cost: one wake per typing or message event, and a one-second timer only while someone is typing.
+
+## Build
+
+Run `bun run build home-typing` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

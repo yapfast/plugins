@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.unindent",
   "name": "Unindent",
-  "version": "1.0.0",
+  "version": "1.0.6",
   "description": "Trims the shared leading indentation inside the code blocks you send, so pasted code is not pushed to the right. A port of Vencord's Unindent.",
   "authors": [
     "6gah"
@@ -10,7 +10,7 @@
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/unindent",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/unindent",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "limits": {
     "memory_pages": 48
   },

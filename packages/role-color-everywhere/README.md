@@ -28,3 +28,7 @@ Gives people's names their role colour where Yapfast doesn't: in mentions, the v
 - Added: a switch for each place (mentions, voice list, typing strip, profile), as Vencord's chatMentions and voiceUsers; with all four off nothing is coloured, even when lightening.
 - Added: lighten dark colours. It changes the colour Yapfast draws, so at anything above 0 the answer covers the author line and the member list as well.
 - The original's colours on role mentions, on the member list's role headers and on the message text itself have no hook in Yapfast, so they stay as they are.
+
+## Build
+
+Run `bun run build role-color-everywhere` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

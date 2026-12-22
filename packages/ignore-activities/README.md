@@ -30,3 +30,7 @@ Keeps activities off your status. Ignore a whole kind (playing, streaming, liste
 - The original also turns Discord's detection back on when a registered game is allowed again; Yapfast's detection is not affected by this plugin (a game stays detected in Settings > Games either way).
 - The original drops an ignored game's entry when it is no longer among the games seen; here an entry stays until you remove it.
 - The custom status is never touched, as in the original.
+
+## Build
+
+Run `bun run build ignore-activities` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

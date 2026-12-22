@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.voice-rejoin",
   "name": "Voice Rejoin",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "After Yapfast starts again, offers to rejoin the call you were in when it closed. A port of Equicord's VoiceRejoin.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-rejoin",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "c75c8ef50a3a268913fb4628fb82cb140b700648acd184224657d51f357c8d69",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "8d3a25651bb06f08f089d4300e96ae6097d50105dd92ef696b5e94f253725eef",
   "category": "Voice",
   "tags": [
     "voice",
@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-rejoin",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Delay before offering",
+    "Rejoin timeout",
+    "Prevent reconnect if call ended",
+    "Only apply to DMs"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-rejoin.webp",
   "permissions": {
     "capabilities": [

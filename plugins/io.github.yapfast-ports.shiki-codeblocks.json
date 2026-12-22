@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.shiki-codeblocks",
   "name": "Shiki Codeblocks",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Syntax colouring for code blocks in messages: keywords, strings, numbers, comments, types and function names for about thirty languages, coloured by your theme. A port of Vencord's ShikiCodeblocks.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/shiki-codeblocks",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "da750d24603c1da8c5df62a539f6aecd08be8cf8b04eba0768ed8c50fc20a28f",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "476ee8a79218fabcd69c7f4d31585306f0546bb085513ec03730e1b69e279e5b",
   "category": "Chat",
   "tags": [
     "code",
@@ -31,6 +31,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/shiki-codeblocks",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Colour blocks that name no language",
+    "Colour function names",
+    "Colour capitalised names as types",
+    "Types look like",
+    "Colour operators and punctuation",
+    "Ignored languages"
+  ],
   "icon": "icons/io.github.yapfast-ports.shiki-codeblocks.webp",
   "permissions": {
     "capabilities": [

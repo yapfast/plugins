@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.music-rich-presence",
   "name": "Music Rich Presence",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Shows the song you're scrobbling to Last.fm, ListenBrainz or a ListenBrainz-compatible server as an activity on your profile, with its cover, album and buttons. Looks for a new song every 16 seconds, as Vencord's does and nothing while it is hidden. A port of Vencord and Equicord's MusicRichPresence and BetterDiscord's LastFMRichPresence.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/music-rich-presence",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "ed4ed66b4fd21cf0b7453ccea04886ad48b1b33a0ae3fa01173a711f48ab2ea2",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "62be40f5ed0ceececf98e9cad6f69afa4244037ec5c4881b5ba599f2bd4dc631",
   "category": "Music",
   "tags": [
     "activity",
@@ -39,6 +39,31 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/music-rich-presence",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Scrobbler Backend",
+    "Username",
+    "API Key",
+    "Instance Base URL",
+    "Instance API Base URL",
+    "SoundCloud Authorization Key",
+    "Check For A New Song Every (seconds)",
+    "Failed Checks Before The Presence Clears",
+    "Ask Less Often After A Failure",
+    "Count A Scrobble As Playing For (minutes)",
+    "Status Name",
+    "Custom Status Text",
+    "Use \"Listening To\"",
+    "Second Line",
+    "Show Time Played",
+    "Show Album Cover",
+    "When Album Or Album Art Is Missing",
+    "Show Scrobbler Logo",
+    "Show Profile Button",
+    "Show Song Button",
+    "Show YouTube Button",
+    "Hide With Spotify",
+    "Hide With Any Game"
+  ],
   "icon": "icons/io.github.yapfast-ports.music-rich-presence.webp",
   "permissions": {
     "capabilities": [

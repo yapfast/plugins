@@ -25,3 +25,7 @@ A bare link to a file sent on Discord (a cdn.discordapp.com or media.discordapp.
 - An address that also appears inside a masked link, a code span, a spoiler or both bare and in angle brackets in one message is left as it is, because a decoration replaces every appearance of its words and would break the masked one. The PR pills each bare link on its own.
 - The name is shown as the address spells it (percent codes and all), as the PR does; added: a switch that shows %20 and the like as the characters they spell.
 - Only the file pill of the PR is ported. The invite cards are the Invite Cards port; file cards, embed folds, reply hover and the image viewer are core Yapfast.
+
+## Build
+
+Run `bun run build file-pills` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

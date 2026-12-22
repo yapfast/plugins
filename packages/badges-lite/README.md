@@ -18,3 +18,7 @@ A Badges row in a person's menu that opens a window with all their Discord badge
 - The rows come from the badges the profile already carries (people.badges): each badge's picture and what it says, in Discord's order, and a bot's badge keeps its link as an Open button. needs-host-API: a badge directory read (what GET /users/{id}/badges gives: rarity, the level reached, when it was got, every level as pills, for your own window every badge there is with how far the next level is), so the rarity line, the Unlocked date, the level pills, the Not unlocked yet rows and the progress bar are missing.
 - Your own window is titled Your Badges and lists the badges you have, not every badge there is. Others' is titled with their name, then Badges; the title, the Loading the badges... line and the reason Discord gave when it says no are the pull request's words.
 - The rows are Yapfast's native list rows (picture, name), so the 48 px pictures, the 15 px semibold name and the open-first ordering of the pull request's own window can't be matched exactly; it has no settings, as the pull request adds none.
+
+## Build
+
+Run `bun run build badges-lite` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

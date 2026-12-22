@@ -40,3 +40,7 @@ View avatar, View server avatar and View banner rows on a person's menu and View
 - needs-host-API: a person's avatar decoration address (people.get has none), so View Avatar Decoration has no row.
 - Not possible: clicking the pictures in a DM's header, its start-of-conversation avatar or the profile popout; ViewProfilePicture's button on hover and its carousel (the window shows one picture, banner and its colour together).
 - Added: WebP, PNG or JPG for still pictures and WebP or GIF for moving ones, any size from 16 to 4096 px, a row that opens the browser or only copies the link, a Copy link button, a Copy colour button, and a switch for each row.
+
+## Build
+
+Run `bun run build view-icons` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

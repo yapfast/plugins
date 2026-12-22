@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.home-typing",
   "name": "Home Typing",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Changes the home button to a typing indicator while someone in your DMs is typing: its icon changes, with an optional count badge and a tooltip saying who. Choose the icon, how long a typist counts, and people to ignore. A port of Equicord's HomeTyping.",
   "authors": [
     "6gah"
@@ -10,7 +10,7 @@
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/home-typing",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/home-typing",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "activation": {
     "on": [
       "event:typing",

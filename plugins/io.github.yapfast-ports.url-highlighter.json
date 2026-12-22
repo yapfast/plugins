@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.url-highlighter",
   "name": "URL Highlighter",
-  "version": "1.0.0",
+  "version": "1.0.10",
   "description": "Points out the links in messages that match your patterns (wildcards, a domain, some text or a regular expression), each with its own label and colour: a line over the link on hover, and a line or a card under the message naming them in that colour. The link itself is recoloured in its pattern's colour. Everywhere, or only in the servers and channels you pick. A port of Equicord's UrlHighlighter.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/url-highlighter",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "81e897123a9413fbd1b1e27b50d12ccfe78866e04d55b8d0af0be34f4e29373a",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "786dce31c5b5b8d965967d1f58d1e14f29c06e4ff7bb82b1984b54b7e51460e0",
   "category": "Chat",
   "tags": [
     "links",
@@ -27,6 +27,18 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/url-highlighter",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Patterns",
+    "Patterns match case",
+    "A line over each matching link, on hover",
+    "Under a message with matching links",
+    "Highlight embeds",
+    "Highlight addresses written without http(s)://",
+    "Bold URLs",
+    "In your own messages too",
+    "Where",
+    "In DMs and group DMs"
+  ],
   "icon": "icons/io.github.yapfast-ports.url-highlighter.webp",
   "permissions": {
     "capabilities": [

@@ -26,3 +26,7 @@ Type an exact volume for someone in your call, or for their stream, from their m
 - The original keeps volumes above Discord's 200 percent and sets them again when Discord's settings sync. Yapfast doesn't keep volumes a plugin sets (it does keep its own sliders' choices), so the port keeps what you typed in its own storage and sets it again when that person is in your call (their stream's number once they stream). If you moved that person's slider in Yapfast since, the slider wins and the saved number is forgotten. The default is nothing to keep, so Reset forgets the number; a stream's default is 54 (Yapfast plays streams quieter than voices), a voice's 100. Set saved volumes again turns this off.
 - Both rows can be chosen for anyone, in a call or not; the dialog shows the person's name if they are in your call and "This person" if not. Only if Yapfast refuses the volume read does a toast say so and nothing open.
 - needs-host-API: a plugin field inside the person menu next to Yapfast's own volume sliders (so the number field could sit under the slider as the original's does).
+
+## Build
+
+Run `bun run build better-volume` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

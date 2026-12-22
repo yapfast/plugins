@@ -6,6 +6,8 @@ Find-and-replace rules on what you send: plain words or regular expressions, cas
 
 **Port of** [TextReplace](https://github.com/Vendicated/Vencord/tree/main/src/plugins/textReplace) (Vencord, by AutumnVN, TheKodeToad, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 
+Regular expressions match whole Unicode characters. Saved patterns can use leading `(?i)`, `(?m)` and `(?s)` flags and named groups such as `(?P<word>...)` with a replacement of `${word}`. The settings page marks invalid rules and skips nested unbounded repetitions such as `(a+)+`. Other complex expressions can still exceed the hook deadline.
+
 ## Settings
 
 | Setting | |
@@ -29,5 +31,9 @@ Find-and-replace rules on what you send: plain words or regular expressions, cas
 
 - One list instead of Vencord's two (string rules and regex rules): each rule has a Regular expression switch, and Export JSON writes Vencord's two lists back out.
 - Added: Match case, Whole words only, Leave code alone, Leave links alone, Don't replace in DMs, and the /replace-test dry run beside the page's Test rules.
-- Regular expressions are Rust's regex-lite syntax, close to JavaScript's: `$1` or `${1}` for groups, no lookaround.
+- Regular expressions use QuickJS syntax. Use `$1` or `${1}` for capture groups.
 - The rule list has no search field (Vencord's Search for a rule): Yapfast's list setting draws none. Import JSON is still to come.
+
+## Build
+
+Run `bun run build text-replace` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -29,3 +29,7 @@ Adds an online friend count and a server count to the server list: a button each
 - The original's server count adds pending server join requests to the servers you are in; Yapfast has no join request list, so it is the servers you are in.
 - Added: idle and Do Not Disturb friends can be left out of the count, and how often it is read can be chosen.
 - Cost: one servers.list and one people.friends per read, plus one people.platforms per 200 friends, every refresh interval; nothing between reads.
+
+## Build
+
+Run `bun run build server-list-indicators` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

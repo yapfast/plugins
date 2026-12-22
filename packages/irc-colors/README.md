@@ -26,3 +26,7 @@ Gives every person their own name colour, worked out from their ID, as in IRC cl
 - Yapfast's identity answers colour a name wherever it shows a person (messages, mentions, the member list, the voice list), and a plugin isn't told where a name is drawn, so the original's Member list colors switch (leave the member list's role colours alone) isn't offered.
 - Apply color only to users without color can tell for the conversation that is open, since Yapfast reads role colours only there; elsewhere everyone gets one.
 - Added: a switch to leave your own name alone. The settings are grouped under Colors and Who gets one.
+
+## Build
+
+Run `bun run build irc-colors` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

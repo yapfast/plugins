@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.view-icons",
   "name": "View Icons",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "View avatar, View server avatar and View banner rows on a person's menu and View icon on a server's: each opens the picture in a window, with a button for the full-size file and one to copy its link. Choose the file format and size, whether a row opens a window, the browser or just copies the link, and whether a banner's colour shows with it. A port of Vencord's and Equicord's ViewIcons and BetterDiscord's ViewProfilePicture.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/view-icons",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "2e484655e5a0d1309374d69215527523c04e35eb32b4d31494d913d058df083d",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "df19524537510dc353a9b88950785f410f0b504be3b886a614a9485c7087b5b7",
   "category": "Profile",
   "tags": [
     "avatars",
@@ -38,6 +38,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/view-icons",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Picture format",
+    "Animated picture format",
+    "Open at full size",
+    "Picture size",
+    "A row opens",
+    "Show the file's details",
+    "Say what happened",
+    "View avatar",
+    "View server avatar",
+    "View banner",
+    "View icon",
+    "Show the banner's colour"
+  ],
   "icon": "icons/io.github.yapfast-ports.view-icons.webp",
   "permissions": {
     "capabilities": [

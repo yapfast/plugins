@@ -33,3 +33,7 @@ Download a voice message or copy its address from its menu, play voice messages 
 ## Notes
 
 - Play a voice message in any room; it plays at the speed set here.
+
+## Build
+
+Run `bun run build audio-options` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

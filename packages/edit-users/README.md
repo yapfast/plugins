@@ -38,3 +38,7 @@ Change how anyone looks to you alone: their name, name colour, avatar, banner an
 ## Notes
 
 - Yapfast asks once per person and keeps the answer for five minutes, and a plugin can't tell it something changed: an edit or a looked-up picture shows the next time it asks.
+
+## Build
+
+Run `bun run build edit-users` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

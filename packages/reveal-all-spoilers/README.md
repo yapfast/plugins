@@ -26,3 +26,7 @@ Click a message while holding Ctrl and every spoiler in it is uncovered at once,
 - BetterDiscord's version skips spoilers inside a reply preview; Yapfast shows a spoiler in a reply as '(spoiler)' text already, so there is nothing to skip.
 - Added: a setting for the key (Ctrl, Alt or Super/Cmd; Vencord uses Cmd on a Mac and Ctrl elsewhere), a switch for the whole-conversation reach, and an optional plain double-click.
 - Two Ctrl-clicks in a row send a click each; revealing twice is harmless, so there is no waiting for a double-click.
+
+## Build
+
+Run `bun run build reveal-all-spoilers` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

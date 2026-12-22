@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.markdown-tables",
   "name": "Markdown Tables",
-  "version": "1.1.0",
+  "version": "1.1.8",
   "description": "Renders GitHub-style markdown tables found in messages: as a real table under the message (the pipes text taken away), or as aligned columns in place. A port of Equicord's MarkdownTables.",
   "authors": [
     "6gah"
@@ -10,7 +10,7 @@
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/markdown-tables",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/markdown-tables",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "limits": {
     "memory_pages": 64
   },

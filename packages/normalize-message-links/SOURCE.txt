@@ -1,3 +1,0 @@
-Rust source is in src/ beside this module. The workspace root contains
-the shared kit, PDK, Cargo.lock, toolchain and build instructions.
-See README.md and port.json for upstream credits and LICENSE for terms.

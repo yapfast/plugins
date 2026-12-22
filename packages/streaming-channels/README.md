@@ -32,3 +32,7 @@ Hides the channels and categories you mark while you are streaming: their rows l
 - Marks are made from the channel's and the category's menus as in the original (a toggle there); here the row has no check mark, so a toast says Marked or Unmarked (a switch), and the plugin's page lists every mark with Unmark.
 - Added: what starts it, hiding rows and messages separately, the Show Message line, and the page's lists.
 - A category's channels are found from rooms.list's category id, read at start and whenever you open a channel.
+
+## Build
+
+Run `bun run build streaming-channels` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

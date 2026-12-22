@@ -40,3 +40,7 @@ See what a member, a channel or a server's roles may do, even where you can't ed
 ## Notes
 
 - Reads only: it never changes a role, a channel or a member. It reads a server's roles (servers.details), the open server's member list (people.member), a member's profile (people.profile) when the list lacks them, a channel's overwrites (rooms.overwrites) and, with the channel setting on, the open channel's once per window.
+
+## Build
+
+Run `bun run build permissions-viewer` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

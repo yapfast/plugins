@@ -13,7 +13,7 @@ Voice Tools for a whole voice channel: mention everyone in it, or mute, unmute, 
 | Actions before waiting | slider, default 5. How many people are changed before a pause, to stay inside Discord's rate limit. |
 | Seconds to wait between batches | slider, default 2. The pause after each batch. |
 | Include yourself | Switch, off by default. Mute, deafen and disconnect also act on your own account when you are in the channel (Move all always moves you, as the original). |
-| Say how it went | Switch, on by default. A note when a batch is done: how many were changed and how many Discord refused. |
+| Say how it went | Switch, on by default. Actions share a queue. Each reports its own totals for changes and refusals, even if you start another action before it finishes. |
 
 ## Permissions
 
@@ -33,3 +33,7 @@ Voice Tools for a whole voice channel: mention everyone in it, or mute, unmute, 
 ## Notes
 
 - Muting, deafening, disconnecting and moving other people needs the matching server permissions: Discord refuses otherwise.
+
+## Build
+
+Run `bun run build voice-chat-utilities` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

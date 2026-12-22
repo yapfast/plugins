@@ -45,3 +45,7 @@ Start and stop a screenshare of a screen, a camera or the game you are playing f
 - The toasts say what the original's toasts say, as Yapfast's corner toasts with an icon in place of the type's colour. A permission refusal is always said, even with Show toasts off, since the share doesn't start.
 - Sharing needs Yapfast's voice.screen permission (voice.camera for a camera or capture card), shown in red at install; the first share asks you once, and the answer is kept (Revoke on the plugin's page). Seeing the game needs activity.read. The original runs inside Discord and asks nothing.
 - Cost: one voice.state read and one voice.go_live or voice.stop_live per key press, nothing while idle.
+
+## Build
+
+Run `bun run build shortcut-screenshare-screen` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

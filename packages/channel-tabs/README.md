@@ -84,3 +84,7 @@ Group the channels you visit in tabs over the conversation, like a browser: open
 ## Notes
 
 - Tabs, the start set and bookmarks are kept in the plugin's storage, per profile; the original keeps them per account.
+
+## Build
+
+Run `bun run build channel-tabs` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

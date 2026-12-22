@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.message-peek",
   "name": "Message Peek",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Shows the last message of each direct message under its name in the DM list, as \"Ann: see you at 8\", with how long ago it was beside the name (5m, 3h, 2d). Gifs, voice messages, pictures, files and stickers read as what they are. Hide the preview for muted DMs. A port of Equicord's MessagePeek.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-peek",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "9e55afcb6245696dbb891ec55ab2a39df3f02d2161b3694ea5b350b36db40b1e",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "7bb54fe14b55bda4a5c1a039a70cbbbf1ad3623b4df2b38cb38b2eb0410ad106",
   "category": "Appearance",
   "tags": [
     "appearance",
@@ -27,6 +27,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-peek",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "The last message",
+    "How long ago",
+    "Say You for your own messages",
+    "Hide for muted DMs and group chats",
+    "Only for messages from the last",
+    "Look up the last message of the first 25 DMs at start"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-peek.webp",
   "permissions": {
     "capabilities": [

@@ -78,3 +78,7 @@ Adds badges to channels in the channel list based on their type: Text, Voice, Ca
 ## Notes
 
 - BetterDiscord's BetterNsfwTag (a more noticeable NSFW tag) is covered by the NSFW badge, which works today.
+
+## Build
+
+Run `bun run build channel-badges` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

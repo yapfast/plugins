@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.fast-delete-channels",
   "name": "Fast Delete Channels",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "A key shows a trash button on the channel list's rows; pressing one deletes that channel at once. A port of Equicord's FastDeleteChannels.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/fast-delete-channels",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "f27ba3fda019c7dcfcb4a3e9b85e69e5d8daf32bca14431c854c61b416e550b9",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "8dadaf607deadf1cbccce332d7a0b1292c38078cba9d4b84fb8c9ad44233f0ab",
   "category": "Servers",
   "tags": [
     "channels",
@@ -27,6 +27,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/fast-delete-channels",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show the trash buttons",
+    "Ask before deleting",
+    "Mark every server's channels",
+    "Say what happened"
+  ],
   "icon": "icons/io.github.yapfast-ports.fast-delete-channels.webp",
   "permissions": {
     "capabilities": [

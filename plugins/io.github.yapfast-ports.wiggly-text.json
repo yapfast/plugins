@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.wiggly-text",
   "name": "Wiggly Text",
-  "version": "1.1.0",
+  "version": "1.1.8",
   "description": "A markdown of its own that makes words wiggle: write <~text~>, ^~text~^ or )~text~( and the words between bob, or run through the rainbow, with the delimiters taken off the screen, for everyone who has this plugin on. Pick a style for each, add a pair of your own, and /wiggle writes one into the composer. Nothing you send changes: people without the plugin see the delimiters as typed. A port of Equicord's WigglyText.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/wiggly-text",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "ebe32481948dba36b5cdfb926eb276f057418b2b0d4877720408f4e045afdc32",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "728f07e403a0c05566d9403194bec2fdef06025b40ec24005ad778ff3f00b60c",
   "category": "Fun",
   "tags": [
     "messages",
@@ -27,6 +27,16 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/wiggly-text",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Left And Right",
+    "Up And Down",
+    "In A Circle",
+    "Custom Open",
+    "Custom Close",
+    "Custom Style",
+    "Hide Delimiters",
+    "Own Messages"
+  ],
   "icon": "icons/io.github.yapfast-ports.wiggly-text.webp",
   "permissions": {
     "capabilities": [

@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.custom-timestamps",
   "name": "Custom Timestamps",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Show each message's time in a pattern of your own, different for today, yesterday, this week and older days. A port of Equicord's CustomTimestamps and BetterDiscord's CompleteTimestamps; the 12/24-hour clock, seconds and date order are already in Settings > Messages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-timestamps",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "ed082300cc57ce9cd3924a4549b12eb26be85338701bc36e39d10ef8b4eb901d",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "f2527a573e861e86630ad4767bc2763ee21415edb52b0c3554ade43d2b2be08b",
   "category": "Chat",
   "tags": [
     "messages",
@@ -42,6 +42,14 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/custom-timestamps",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Start from",
+    "One pattern for every day",
+    "Today",
+    "Yesterday",
+    "The six days before",
+    "Older days"
+  ],
   "icon": "icons/io.github.yapfast-ports.custom-timestamps.webp",
   "permissions": {
     "capabilities": [

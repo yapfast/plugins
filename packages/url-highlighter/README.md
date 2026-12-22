@@ -33,3 +33,7 @@ Points out the links in messages that match your patterns (wildcards, a domain, 
 - Each pattern has its own colour, #eb7396 (the original's) unless you pick another; the original has one colour for every pattern.
 - Added: pattern kinds beyond wildcards (a domain with its subdomains, some text, a regular expression), a label per pattern, matching case or not, a tester, and everywhere-except or only-these servers and channels, picked from the sidebar or a right-click.
 - A listed channel's tooltip shows its bare channel id, as Discord writes it, not Yapfast's room id.
+
+## Build
+
+Run `bun run build url-highlighter` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -35,3 +35,7 @@ Shows the crowd-sourced DeArrow title and thumbnail under messages that link to 
 ## Notes
 
 - Each YouTube link seen in a message you read is sent to sponsor.ajay.app as a video id, which tells that service you looked at the video.
+
+## Build
+
+Run `bun run build dearrow` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

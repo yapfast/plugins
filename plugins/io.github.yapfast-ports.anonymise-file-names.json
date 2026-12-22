@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.anonymise-file-names",
   "name": "Anonymise File Names",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "Renames the files you upload so their names say nothing about you: random characters, one name for every file, the time, the date in a format you write, or your own pattern with the original name, a prefix and a suffix. Everywhere, or only in the servers, channels and DMs you pick (or everywhere except them), with a button beside the composer, and optional SPOILER_ files. A port of Vencord's and Equicord's AnonymiseFileNames and BetterDiscord's FileNameRandomization.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/anonymise-file-names",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "9842659881050eb0772cf2cdfa733f9c8218ac6724ca942ad1042efa16163f28",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "10b2c56ee1f753feae6d91d4e8b81cf69a4c95fc0169e2035047c657203a04fd",
   "category": "Privacy",
   "tags": [
     "privacy",
@@ -37,6 +37,27 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/anonymise-file-names",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Anonymise file names",
+    "How a name is made",
+    "Random characters length",
+    "Random characters from",
+    "Consistent file name",
+    "Date format",
+    "Pattern",
+    "Date format for {date}",
+    "Prefix",
+    "Suffix",
+    "Letter case",
+    "Keep the original name in it",
+    "File extension",
+    "Which kinds of files",
+    "Extensions",
+    "Send files as spoilers",
+    "Show the button beside the composer",
+    "Rows in the composer's menu",
+    "Say what changed"
+  ],
   "icon": "icons/io.github.yapfast-ports.anonymise-file-names.webp",
   "permissions": {
     "capabilities": [

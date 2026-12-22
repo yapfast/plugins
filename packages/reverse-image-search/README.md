@@ -44,3 +44,7 @@ A Search row on a picture's, a sticker's, a person's avatar's and a server's men
 - The row is on a message's pictures, stickers, a reaction's custom emoji (its menu's Search Emoji), a server's icon and a person's avatar (their menu's Search avatar, at its biggest size). ImageUtilities' group icons and stream previews aren't: Yapfast's menus give no picture for them. ImageUtilities' switches for User Avatars, Server Icons and Custom Emojis are here; Group Icons and Stream Previews aren't, as those places aren't.
 - ImageUtilities' other parts (zoom, gallery, resizing, image details) are separate features this port doesn't take on.
 - Vencord's submenu shows each engine's site icon (DuckDuckGo's .ico favicons); a plugin's picture can't be an .ico, so each row leads with Yapfast's search icon (All with its globe) instead.
+
+## Build
+
+Run `bun run build reverse-image-search` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

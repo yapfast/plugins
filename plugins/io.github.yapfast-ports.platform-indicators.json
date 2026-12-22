@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.platform-indicators",
   "name": "Platform Indicators",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Shows where someone is signed in, with a small badge for each of Desktop, Mobile, Web and Console, in the member list, beside the name on their messages and on the friends page. Coloured by their status there. A port of Vencord's and Equicord's PlatformIndicators and BetterDiscord's PlatformIndicators.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/platform-indicators",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "0168abad93f0f966e95daa39bff6f397f17761b909ab1ec3c90dcac6723a0e18",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "fc5f30316c07368c9c88fbbb02f8aa63348e7d0d97c560dfb7b062f536394ce1",
   "category": "Appearance",
   "tags": [
     "appearance",
@@ -37,6 +37,21 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/platform-indicators",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "In the member list",
+    "Beside the name in messages",
+    "On the friends page",
+    "Show on bots",
+    "Desktop",
+    "Mobile",
+    "Web",
+    "Console or game",
+    "Badge",
+    "Badge face",
+    "Colour by status",
+    "Do not disturb colour",
+    "Follow the theme for do not disturb"
+  ],
   "icon": "icons/io.github.yapfast-ports.platform-indicators.webp",
   "permissions": {
     "capabilities": [

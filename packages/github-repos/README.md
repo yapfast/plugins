@@ -40,3 +40,7 @@ Displays a user's public GitHub repositories in their profile: a GitHub Reposito
 - A repository, and View on GitHub, open through the leaving-link dialog, as every link in Yapfast does.
 - GitHub's public API is asked unsigned, as the original does, so its limit of 60 lookups an hour applies: the plugin keeps each account's answer for the minutes you choose and says how many lookups are left and when they start again in Refresh's tooltip (on the profile itself only once they are used up). No GitHub token is asked for.
 - Added: the order (stars, last pushed, forks or name), how many are shown, leaving out forks, organisations on or off, forks, description and last-pushed shown, how long answers are kept, a Refresh button, and a GitHub repositories row in a person's menu.
+
+## Build
+
+Run `bun run build github-repos` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

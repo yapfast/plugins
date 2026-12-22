@@ -38,3 +38,7 @@ Schedule a message with /schedule: after a delay (10m, 1h30m) or at a time, in t
 ## Notes
 
 - RISK: this sends messages as you while you are not at the keyboard. Discord's rules treat automated sending of that kind as a reason to act against an account, and the plugin asks for messages.send.background because of it. Yapfast keeps its own limit of five sends in ten seconds. Use it at your own discretion.
+
+## Build
+
+Run `bun run build scheduled-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

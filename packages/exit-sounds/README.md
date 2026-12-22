@@ -35,3 +35,7 @@ Plays a soundboard sound into the call as you disconnect from voice, so everyone
 - Added, and working today: files of your own (WAV, Ogg or MP3 up to 744 KB and 10 seconds, what Yapfast plays for a plugin), several sounds at random or in turn, a sound or silence per server and per voice channel (picked from your servers and the calls you've been in), a volume for them, DM calls on or off, and a sound when you switch channels if you want one. Your files play on your own speakers only; the soundboard sound plays into the call only as you leave it, not when you switch channels.
 - Like the original it stays quiet when you leave deafened, unless you turn that off (for your own files: Yapfast never sends the soundboard while you're deafened).
 - A call that ends without you leaving it (you were moved or disconnected) plays your own files as Yapfast notices it ended; the soundboard sound can't go into a call you're no longer in.
+
+## Build
+
+Run `bun run build exit-sounds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

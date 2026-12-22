@@ -32,3 +32,7 @@ Shows people's pronouns beside their names in chat, from their Discord profile (
 - PronounDB, which Vencord's plugin dropped, is back as a choice of source (off unless you pick it): it sends the user IDs on your screen to pronoundb.org, 50 a request.
 - Bots are left out once Yapfast says they are bots; system and AutoMod messages have no author badge in Yapfast anyway.
 - Pronoun source starts at Discord, as Vencord's current plugin reads only Discord's, where the old PronounDB plugin preferred PronounDB. Added: Discord only and PronounDB only as sources, as-written case, a badge style. The settings are grouped under Pronouns and Where they show.
+
+## Build
+
+Run `bun run build user-messages-pronouns` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

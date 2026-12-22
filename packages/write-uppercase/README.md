@@ -28,3 +28,7 @@ Capitalises the first letter of every sentence in what you send, with a list of 
 - Added: leave code alone (on) and also capitalise after a line break.
 - Words to leave alone are matched at the start of a sentence without regard to case, as in the original.
 - From BetterDiscord's WriteUppercase: the quick toggle (off or on per conversation; an Aa icon, selected while on), and Normal messages and Edited messages as switches. Its upload prompt and profile-popout quick message places aren't separate: Yapfast's send hook doesn't say which box a message came from, so Normal messages covers them.
+
+## Build
+
+Run `bun run build write-uppercase` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

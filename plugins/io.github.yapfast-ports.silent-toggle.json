@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.silent-toggle",
   "name": "Silent Message Toggle",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "A switch beside the composer that sends your messages as @silent, so nobody gets a notification. It can turn itself off after one message, stay on, or start on. A port of Vencord's SilentMessageToggle.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/silent-toggle",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "b6a1378de29d2a10708416d07c103e6dea15533b9e681e8d76f9815698cc6083",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "6c1fdf8156108fef1fde4aeea089aead7f641f56d7ceb90f132a22e008fe0243",
   "category": "Chat",
   "tags": [
     "composer",
@@ -26,6 +26,15 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/silent-toggle",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Remember the switch per conversation",
+    "Keep the switch",
+    "Automatically disable after sending",
+    "Start with the switch on",
+    "Show the composer switch",
+    "Say when it turns on or off",
+    "After a silent message"
+  ],
   "icon": "icons/io.github.yapfast-ports.silent-toggle.webp",
   "permissions": {
     "capabilities": [

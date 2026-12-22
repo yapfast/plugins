@@ -30,3 +30,7 @@ Lists the channels of a server you can't see, who is connected to the private vo
 - Marks (the eye or lock) and the info button show only on rows Yapfast lists, so Settings > Discord > Show channels you can't access has to be on for them; the list in the dialog works without it.
 - The original's Muted channel style (Equicord's channelStyle) draws a hidden row faded, in the muted ink (ui.mark_row muted, host-r20), where Yapfast lists the row. The original's slowmode, bitrate, region, video quality, forum layout and thread-archive lines are gone with Discord's change (the channel is sent with no details), and Yapfast has no call for them. The original also hides a hidden channel's unread box and its call and chat buttons; Yapfast's hidden rows have none.
 - Changes of the settings apply at once (the original asks for a restart).
+
+## Build
+
+Run `bun run build show-hidden-channels` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

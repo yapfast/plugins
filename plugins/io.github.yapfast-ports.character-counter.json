@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.character-counter",
   "name": "Character Counter",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "Counts the characters in the message box against Discord's limit, beside the composer's buttons or in a banner, and turns yellow and red as you near it. A port of Vencord's CharacterCounter and BetterDiscord's CharCounter.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/character-counter",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "65ade6cd935b1ad0808b6f6561d2cc2e83028d39b9211210363f21a8a103a151",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "20513a432f9bf4939db9507b6e34c7815963fefe8e071335599afc503251d6f4",
   "category": "Chat",
   "tags": [
     "composer",
@@ -36,6 +36,19 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/character-counter",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Message limit",
+    "Own limit",
+    "Count spaces and line breaks",
+    "Show the counter",
+    "What it says",
+    "Only show after this much of the limit",
+    "Show it with an empty box",
+    "Count the selected text too",
+    "Colour it as you near the limit",
+    "Turns yellow at (% of the limit)",
+    "Turns red at (% of the limit)"
+  ],
   "icon": "icons/io.github.yapfast-ports.character-counter.webp",
   "permissions": {
     "capabilities": [

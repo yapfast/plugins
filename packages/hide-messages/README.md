@@ -27,3 +27,7 @@ Hide a message, or everything in a conversation, from the menu or the hover bar,
 - A plugin can only keep messages out of view, so "Hide DM" hides a conversation's messages but its row stays in the sidebar.
 - What is hidden is remembered through the plugin being put to sleep, and forgotten when Yapfast starts: if the instance disappears without being told, what was hidden shows again.
 - The hover bar button is Yapfast's crossed-out eye icon (tooltip Hide). Hide Channel is added for server channels.
+
+## Build
+
+Run `bun run build hide-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

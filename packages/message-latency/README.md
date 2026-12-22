@@ -24,3 +24,7 @@ Marks a message that reached you more than a few seconds after it was sent, with
 - The delay is a small badge after the author's name, with the delay in words and the original's tooltip, in place of the signal icon before it (a plugin's author-line badge holds words, not a drawing). Its colour follows the original's: gold over the threshold, red at twice the threshold, grey from two minutes. A line under the message is a setting.
 - Only messages that arrive while Yapfast is open are timed; history Yapfast loads has no arrival to compare with.
 - Not here: the original's Detect Discord Kotlin (old Android clients), which reads the nonce a message was sent with; a plugin isn't given it.
+
+## Build
+
+Run `bun run build message-latency` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -25,3 +25,7 @@ Shows the file name (and optionally the size) of the pictures and GIFs attached 
 - A plugin can't add a tooltip to a picture, so the names are a line under the message, always shown, instead of on hover.
 - It names files attached to messages. Pictures from links and embeds have no attachment name.
 - Added: name other files, show sizes, and a minimum count.
+
+## Build
+
+Run `bun run build image-filename` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

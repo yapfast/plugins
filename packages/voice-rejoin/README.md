@@ -2,7 +2,9 @@
 
 > **Early development:** this ported plugin is very early, wasnt fully quality checked, and its looks and settings will be overhauled.
 
-After Yapfast starts again, offers to rejoin the call you were in when it closed. A port of Equicord's VoiceRejoin.
+If Yapfast closed while you were in a call, Voice Rejoin offers to take you back after you sign in. Select **Join** to reconnect with your camera off. If you already joined another call during the delay, Voice Rejoin remembers that call instead.
+
+The room must still exist. When the empty-room check is on, at least one other person must be there. Group calls count as DMs.
 
 **Port of** [VoiceRejoin](https://github.com/Equicord/Equicord/tree/8d63e9694b2ef5195806b3f8b2e03135a4b4ea2c/src/equicordplugins/voiceRejoin) (Equicord, by omaw, keircn, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 
@@ -29,3 +31,7 @@ After Yapfast starts again, offers to rejoin the call you were in when it closed
 - The original joins the call by itself after the delay. Yapfast lets a plugin join a call only on a click (voice.join needs a recent user gesture), so a toast under the banners, Rejoin <call>? with a Join button, offers it after the delay; one click joins. Nothing else changes: the timeout, the call-ended test and Only apply to DMs decide whether the offer shows.
 - The original keeps the call in its datastore at each voice-state change and ends the session when you leave; here the call, the time and whether you were in it are kept in the plugin's own storage the same way, and a call you left yourself while Yapfast ran isn't offered next time.
 - Whether the call has others in it is read from the sidebar's list of who is in a voice channel (rooms.get), as the original reads the voice state store.
+
+## Build
+
+Run `bun run build voice-rejoin` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

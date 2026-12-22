@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.quick-reply",
   "name": "Quick Reply",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Step through the open conversation's messages with keys to reply to them or edit your own, one keypress at a time, without the mouse. Bind the four keys in Settings > Keybinds. A port of Vencord's and Equicord's QuickReply.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/quick-reply",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "e53ffa44024947fa24778c1284172b8eedbdbcc95fabadac036119e7fd3fcc3e",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "4dd9a211ce9fbc9a605e72362f766513d74938f301b737833809759e0e7d63ca",
   "category": "Chat",
   "tags": [
     "shortcuts",
@@ -31,6 +31,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/quick-reply",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Skip messages from blocked people",
+    "Skip messages from bots",
+    "Reply to your own messages too",
+    "At the newest or oldest message",
+    "Scroll to the message"
+  ],
   "icon": "icons/io.github.yapfast-ports.quick-reply.webp",
   "permissions": {
     "capabilities": [

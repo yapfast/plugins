@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.typing-indicator",
   "name": "Typing Indicator",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Adds an indicator on a channel's row in the channel list while someone is typing there: an icon badge with how many, and a tooltip naming them. Choose what shows, which channels and people count, and how long a typist is kept. A port of Vencord's TypingIndicator.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/typing-indicator",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "297f1bb35cebd4a40306dd193b5e694b2bcf0fc33d2f29f5e291f9221621f039",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "14efbf2ea359176afa0a4c973ece37225e4e15cce59e2aa9cf8b0213309ade6e",
   "category": "Notifications",
   "tags": [
     "notifications",
@@ -27,6 +27,18 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/typing-indicator",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Include the open channel",
+    "Include muted channels",
+    "Include blocked people",
+    "What the indicator shows",
+    "Icon",
+    "Colour",
+    "Say who is typing",
+    "Mark the server's tile too",
+    "Keep a typist for (seconds)",
+    "Ignore these people"
+  ],
   "icon": "icons/io.github.yapfast-ports.typing-indicator.webp",
   "permissions": {
     "capabilities": [

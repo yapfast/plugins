@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.picker-gif-sticker",
   "name": "Picker: GIFs and Stickers",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Picking a GIF or a sticker puts its link in the message box instead of sending it at once, and the GIF tab opens on your favourites. Each of the three has its own switch. Another plugin that also sets one of these wins that one. A port of Vencord's GifPaste, StickerPaste and BetterGifPicker (and Equicord's copies).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/picker-gif-sticker",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "4f1b1cbc59faf2f930a7fe967e6ad1651a221b329efb723627a792dced8ef6c3",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "c34440cedc909e4573711fe1cdc66e8ffb12bca5b1a464db3476bb01b8cc1290",
   "category": "Media",
   "tags": [
     "gif",
@@ -53,6 +53,11 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/picker-gif-sticker",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "When you pick a GIF",
+    "When you pick a sticker",
+    "The GIF tab opens on"
+  ],
   "icon": "icons/io.github.yapfast-ports.picker-gif-sticker.webp",
   "permissions": {
     "capabilities": [

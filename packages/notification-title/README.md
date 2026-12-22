@@ -29,3 +29,7 @@ Makes desktop notifications more informative: the title says who wrote, who they
 - Threads and forum posts: Yapfast's title doesn't say a thread's parent channel, so it reads as Yapfast names the place, not Equicord's 'thread in #parent'. Group DMs show the group's name as Yapfast gives it.
 - Added: one-line layout, leaving out the place or only the server name, leaving out the reply, and servers, channels and DMs to include or leave out. The original has no settings.
 - Only message notifications are asked (friend requests and calls are not); a notification held back (Do Not Disturb, muted) stays held back, with the new title, and one another plugin showed through Do Not Disturb stays shown. The body is not changed.
+
+## Build
+
+Run `bun run build notification-title` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

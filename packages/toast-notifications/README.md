@@ -35,3 +35,7 @@ Show a pop-up toast in Yapfast for messages in your DMs, in channels you list, f
 - Not here: a server's own notification level and mutes, and the do-not-disturb and streamer mode switches (a plugin can't read them). Added: Mentions in place of the notification level.
 - Notify For is a list of channels picked by name (with the server's icon) from your sidebar, and Ignore Users a list of people picked by name with their avatars, not typed ids; ids typed into them before still count (Ignore Users' are moved into the list once).
 - A message's @mentions, #channels and dates read as the real name, channel and day (a person is looked up with people.read when not seen yet); a role reads as @role. needs-host-API: a role's name in a message.
+
+## Build
+
+Run `bun run build toast-notifications` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

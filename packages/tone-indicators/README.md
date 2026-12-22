@@ -24,3 +24,7 @@ Spells out tone indicators like /srs, /j and /gen when you point at them in a me
 
 - Each indicator's meaning shows on hover over it, as the original's tooltip, but the indicator is drawn in italic (or bold, or highlighted, a setting): Yapfast can't put a hover on words without a style of some kind, while the original leaves them as they are. A line under the message listing the meanings is an option, and the only form with How indicators look set to Unchanged.
 - Custom indicators are a list of rows instead of one line of jk=Joking; srs=Serious pairs. Added: leave your own messages unexplained.
+
+## Build
+
+Run `bun run build tone-indicators` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

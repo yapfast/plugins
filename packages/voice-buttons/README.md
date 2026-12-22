@@ -36,3 +36,7 @@ Lists the people in your voice call over your account, each with a Message butto
 - Yapfast already shows who is muted, deafened, sharing or on camera, on the call's tiles and beside each person in the sidebar's list of the call, so this port's rows carry only the name and Message and don't repeat it. What it adds is the Message button on each person of your call, the list over your account and the People dialog.
 - A row's actions sit at its end, so the original's Button Position (the buttons before or after the name) isn't offered.
 - The settings page groups the original's settings under Buttons and the port's own under Over your account and People dialog.
+
+## Build
+
+Run `bun run build voice-buttons` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

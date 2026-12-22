@@ -28,3 +28,7 @@ Puts a pin on pinned messages, after the author's name or on a small card under 
 - A pinned message that isn't the first of its group shows no author line, so it carries no badge there; choose the card to mark every pinned message.
 - BetterDiscord's PinnedMessageIcons also tints a pinned message's background (Pinned Message Background, on by default); a plugin can't tint a message row in Yapfast, so that isn't offered.
 - The original has no settings. Added: the pin or another icon or words of your own, where it goes, its tone and tooltip, leaving your own messages unmarked, and servers and channels picked from the sidebar as a blocklist or an allowlist.
+
+## Build
+
+Run `bun run build pin-icon` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

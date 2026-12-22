@@ -25,3 +25,7 @@ One-click reactions of your own choosing: the first two on a message's hover bar
 - Vencord widens the quick reactions Discord already shows. Yapfast has no such strip to widen, so this offers reactions of your own choosing instead: two on the hover bar and four in the message's menu, which is what a plugin's slots hold.
 - Reacts as you, one click each.
 - Number of reactions goes up to six, not Vencord's 42, and Equicord's frequent-emoji source, rows, columns, compact mode and scrolling have no strip to apply to; the emoji are typed, as Yapfast has no emoji picker for a setting.
+
+## Build
+
+Run `bun run build more-quick-reactions` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

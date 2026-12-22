@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.split-messages",
   "name": "Split Large Messages",
-  "version": "1.0.0",
+  "version": "1.0.9",
   "description": "Sends a message that is over Discord's length limit as several, split at lines, then words, keeping code blocks fenced in every part, paced so Discord's rate limit isn't hit. A port of Equicord's and BetterDiscord's SplitLargeMessages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/split-messages",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "cb564161660f87ed4cd95e47d83397b5b36d418a7db74f4a349ddba144a2d987",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "9ef442ac9378e61f2719e0e48e3cd508b7f915dd625abf85f785038c5f826939",
   "category": "Chat",
   "tags": [
     "composer",
@@ -31,6 +31,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/split-messages",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Characters per message",
+    "Split at",
+    "Leave gaps when splitting on an empty line",
+    "Close and reopen code blocks across parts",
+    "Number the parts (1/3)",
+    "Seconds between parts",
+    "Most parts",
+    "A message that needs more parts",
+    "Send as a .txt file after this many characters"
+  ],
   "icon": "icons/io.github.yapfast-ports.split-messages.webp",
   "permissions": {
     "capabilities": [

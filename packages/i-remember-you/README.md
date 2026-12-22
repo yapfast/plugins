@@ -36,3 +36,7 @@ Locally saves everyone you've been communicating with (including servers), in ca
 - Each person is listed once, under the server (or dm) they were last seen in, and has no (owner) mark: the original lists someone under every server it found them in.
 - Plugin pages have no right-click menu, so the original's Copy User ID, View Profile and Copy Server ID menus aren't there, and a row is one button: a click anywhere on it copies the ID, and View Profile (the original's avatar click) is the profile button at the row's end.
 - The page is the plugin's own settings page, not a Settings tab of its own, and also carries the port's Export, Forget everything and settings.
+
+## Build
+
+Run `bun run build i-remember-you` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

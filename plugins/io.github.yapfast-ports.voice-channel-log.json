@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.voice-channel-log",
   "name": "Voice Channel Log",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Keeps a log of what happens in the voice call you are in, with joins, leaves, mutes, deafens, cameras and screen shares, and shows it with /vclog. A port of Equicord's VoiceChannelLog.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/voice-channel-log",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "9be40100fdae55b0ee7f037809294f4c9b1eb4cf912a26646800535ef46ca97e",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "6b2deb9d8de3edf413c63932fc98992dc34cb445eb9f9ed025d9b834826b04fd",
   "category": "Voice",
   "tags": [
     "voice",
@@ -26,6 +26,18 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/voice-channel-log",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Log Join Leave",
+    "Log Mute Deafen",
+    "Log Video",
+    "Log Stream",
+    "Ignore Blocked Users",
+    "Log when users mute or deafen themselves",
+    "Log what you do yourself",
+    "Entries kept per channel",
+    "Times in this computer's time zone",
+    "Hours from UTC, when not the computer's"
+  ],
   "icon": "icons/io.github.yapfast-ports.voice-channel-log.webp",
   "permissions": {
     "capabilities": [

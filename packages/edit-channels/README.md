@@ -40,3 +40,7 @@ Rename a channel, a category or a DM for your own eyes, and give it a colour. Ri
 ## Notes
 
 - A channel or category the account leaves, or that is deleted, keeps its saved edit but nothing is drawn for it.
+
+## Build
+
+Run `bun run build edit-channels` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

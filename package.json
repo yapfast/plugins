@@ -1,0 +1,26 @@
+{
+  "name": "yapfast-plugins",
+  "private": true,
+  "packageManager": "bun@1.4.3",
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "@yapfast/sdk": "file:vendor/sdk",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "tsc --noEmit && tsc -p harness && bun scripts/build.ts --check",
+    "activate": "bun scripts/activate.ts",
+    "index": "bun scripts/index.ts",
+    "verify": "bun scripts/verify.ts",
+    "behavior": "bun test --concurrent --max-concurrency=4 ./harness/"
+  },
+  "dependencies": {
+    "@stacksjs/ts-webp": "0.1.7",
+    "fast-png": "6.4.0",
+    "fflate": "0.8.2",
+    "jpeg-js": "0.4.4",
+    "omggif": "1.0.10"
+  }
+}

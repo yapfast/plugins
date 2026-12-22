@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.petpet",
   "name": "PetPet",
-  "version": "1.1.0",
+  "version": "1.1.8",
   "description": "Pet anyone: /petpet makes the head-pat GIF from a person's avatar, a picture link or the last picture in the chat, and sends it. Pick the size, speed, squish, shape and background, or right-click a picture or a person. Heads up: it fetches links you give it from any website, reads messages to find the picture, and sends the GIF itself when it is done, which can be more than five seconds after you ask. A port of Vencord's petpet and Equicord's PetPet.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/petpet",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "a7485dc0e3288d2964a6223b6c19cfdcaba725e55523492b79ac9ad0d5ffad46",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "fb309b3959c5788f52840b6567d8b7a76790608a6facfce698330f32cea1b6db",
   "category": "Fun",
   "tags": [
     "gif",
@@ -42,6 +42,25 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/petpet",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Resolution",
+    "Delay between frames (ms)",
+    "Times it plays",
+    "Size at rest (%)",
+    "Squish (%)",
+    "Shape",
+    "Hand on the other side",
+    "Background",
+    "Background colour",
+    "With no user or link",
+    "Menu row on pictures",
+    "Menu row on people",
+    "What to do with it",
+    "Words sent with it",
+    "Send it as a spoiler",
+    "File name",
+    "Say when it starts"
+  ],
   "icon": "icons/io.github.yapfast-ports.petpet.webp",
   "permissions": {
     "capabilities": [

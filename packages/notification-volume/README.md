@@ -29,3 +29,7 @@ Set a separate volume for message notification sounds, as a share of the Notific
 - PARTLY BUILT IN: Settings > Sounds already has Event volume (0 to 200, for every sound) and Adjust each sound, which sets A message and A mention separately. This plugin multiplies with them: its percent is a share of whatever that page gives the sound, so the original's single slider works, and the extras (a different volume for DMs, mentions and server messages, and only in the servers, channels and DMs you pick) are what the Sounds page doesn't have.
 - The original scales every in-app sound (call tones, mute and unmute, messages) with one slider because it patches Discord's sound player. Yapfast lets a plugin set the volume of a message notification's sound only (notification_pre_show answer volume, 0 to 100), so call and mute sounds stay under Settings > Sounds.
 - The slider only lowers: 100 is as loud as the Sounds page says, there is no boost past it. A notification Yapfast already holds back, or shows quietly, is left as it is. Added: a volume per kind (DMs, mentions, server messages) and a where-it-works scope with server and channel pickers.
+
+## Build
+
+Run `bun run build notification-volume` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

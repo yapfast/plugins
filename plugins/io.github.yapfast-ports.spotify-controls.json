@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.spotify-controls",
   "name": "Spotify Controls",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Adds a Spotify player above the account panel: the song's cover, title, artists and album, a seek bar, and shuffle, previous, play, next and repeat, as Vencord's SpotifyControls. Control needs Spotify Premium.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/spotify-controls",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "fa5d4d510bff5be8224457d841374dbb878e61bdf2be91a485a3a5bf9a560651",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "1906333fa8299d41044b0852ae2fe87cd4f0b17697876f2e300106f4ffd037cf",
   "category": "Music",
   "tags": [
     "spotify",
@@ -32,6 +32,26 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/spotify-controls",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Use Spotify URIs",
+    "Previous restarts track",
+    "Volume step",
+    "Show the album cover",
+    "Show the album name",
+    "Add \"by\" and \"on\"",
+    "Show the seek bar",
+    "Share button",
+    "Shuffle button",
+    "Previous button",
+    "Pause/Play button",
+    "Next button",
+    "Repeat button",
+    "Volume button",
+    "Hide disabled buttons",
+    "Controls in the voice panel",
+    "Play and next beside the message box",
+    "Show the song in the window title"
+  ],
   "icon": "icons/io.github.yapfast-ports.spotify-controls.webp",
   "permissions": {
     "capabilities": [

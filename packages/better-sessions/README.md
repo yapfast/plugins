@@ -47,3 +47,7 @@ Your signed-in devices with their exact last-used time, your own name for each, 
 - The original tells you about every current device the first time it runs, and so does this port; Tell me about every device the first time turns that off, so the first look only learns them.
 - Added: notification words with $os/$platform/$location/$name, desktop notification, toast or both, a check at start that can be switched off, the exact time written as how long ago, exact, or both on hover, 12-hour or 24-hour clock, location and icons on or off, a template for unnamed devices, the mark after your names, forgetting signed-out devices, the least seconds between looks, a /sessions command, a Refresh button and one summary when more than three new devices appear at once.
 - Polling is gentle: one request at start, then only the optional background check (default off, every 20 minutes; 3 requests an hour), a refresh at most every 10 seconds, and opening the list reuses a look newer than the gap (60 seconds by default). Renaming is kept in this plugin only; it never changes anything on Discord, and it cannot sign a device out.
+
+## Build
+
+Run `bun run build better-sessions` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

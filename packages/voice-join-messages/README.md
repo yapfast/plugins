@@ -53,3 +53,7 @@ Tells you when your friends (or anyone) join a voice channel, and if you like wh
 ## Notes
 
 - The chimes are synthesised by make_sounds.py in this folder.
+
+## Build
+
+Run `bun run build voice-join-messages` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

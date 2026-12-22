@@ -47,3 +47,7 @@ Folds the channel list and the member list out of the way until the pointer is o
 ## Notes
 
 - The folding panels of Yapfast's own pull request #119 are owner work (written for the Slint client), so this port follows that pull request's wording and defaults: 34 px and 56 px slivers, 120 ms and 300 ms delays, a 250 ms slide, the shadow, the sliver's marks and the pin.
+
+## Build
+
+Run `bun run build folding-lists` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

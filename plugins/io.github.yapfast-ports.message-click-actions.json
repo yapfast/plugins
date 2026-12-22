@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.message-click-actions",
   "name": "Message Click Actions",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Click and double-click a message, with the keys you choose held, to reply, edit, react, pin, delete, quote or copy its text, raw text, link or IDs. Double-click edits your message and replies to others' by default; every other click needs keys held. Yapfast's own message keys (R, E, Delete, C, F, P, Up to edit your last) already cover the keyboard half of MessageUtilities, so this adds only the clicks. A port of Vencord's and Equicord's MessageClickActions and BetterDiscord's MessageUtilities.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/message-click-actions",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "fb08840e1d4db6f33bf834922c8e1fcec6d1a93212f7bf769caf2a898f56872d",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "4738ce35962514dd4c830b185a189fdcc06118a217626bfb140d68a879529612",
   "category": "Chat",
   "tags": [
     "messages",
@@ -37,6 +37,23 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/message-click-actions",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "On double-click (your messages)",
+    "On double-click (others' messages)",
+    "Keys held for a double-click",
+    "On a click with keys held (your messages)",
+    "Keys held for that click (your messages)",
+    "On a click with keys held (others' messages)",
+    "Keys held for that click (others' messages)",
+    "Wait to tell a click from a double-click (ms)",
+    "More click actions",
+    "Emoji for React",
+    "Also add more emoji",
+    "More emoji",
+    "Quote also replies",
+    "Not in direct messages",
+    "Say what was done"
+  ],
   "icon": "icons/io.github.yapfast-ports.message-click-actions.webp",
   "permissions": {
     "capabilities": [

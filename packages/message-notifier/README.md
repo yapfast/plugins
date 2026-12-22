@@ -25,3 +25,7 @@ Get toasts for when chosen users send a message, anywhere Yapfast sees it except
 
 - The toast is Yapfast's, bottom right, drawn as Yapfast's own list row rather than Vencord's card: the sender's round avatar, “<Name> sent a message” in sentence case and “Click to jump to <place>” under it (the original's 4rem rounded picture and capitals are not drawn); Yapfast's frame has Dismiss in place of the X and progress bar. A click opens the message.
 - Users are picked by name with their avatars (from your friends, the open conversation's members and the people who write while it runs) or added from a person's menu, not typed as ids; ids typed before are moved into the list once. Added: a system notification as well.
+
+## Build
+
+Run `bun run build message-notifier` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

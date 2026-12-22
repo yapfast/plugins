@@ -31,3 +31,7 @@ Copies an emoji as the text Discord writes for it, such as <:blobcatcozy:1026533
 ## Notes
 
 - Standard emoji names are Discord's, from Yapfast's own table (emojibase-data, MIT) over the emojis crate's GitHub shortcodes (MIT or Apache-2.0; Unicode-3.0).
+
+## Build
+
+Run `bun run build copy-emoji-markdown` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

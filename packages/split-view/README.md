@@ -46,3 +46,7 @@ Opens a channel, thread or DM beside the open one, with its own messages, compos
 ## Notes
 
 - The Split view of Yapfast's own pull requests #344 and #348 is owner work, so this port follows those pull requests' wording: 'Open in split view', Swap sides, Drag rows to open, and the settings Split view, Ctrl+click and middle click to open, Notification button, Unread dot, Reopen the split on start.
+
+## Build
+
+Run `bun run build split-view` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

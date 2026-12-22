@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.vc-narrator",
   "name": "VC Narrator",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Says out loud, in your system's voice, who joins and leaves your voice call and who mutes, deafens, starts streaming or turns their camera on, with every line's words yours to change. A port of Vencord's VcNarrator.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/vc-narrator",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "47b88f8371a7ca4c14af77f0eae27f54a03125adcaa315a14206408c92374025",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "06e17d50a5d38f41ca423e446389a1c6b91c63696c88f9af012815a50559456b",
   "category": "Voice",
   "tags": [
     "voice",
@@ -26,6 +26,26 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/vc-narrator",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Voice",
+    "Volume",
+    "Rate",
+    "Say Own Name",
+    "Latin Only",
+    "Join Message",
+    "Leave Message",
+    "Move Message",
+    "Mute Message",
+    "Unmute Message",
+    "Deafen Message",
+    "Undeafen Message",
+    "Your join message",
+    "Stream message",
+    "Camera message",
+    "Narrate what you do yourself",
+    "Name for someone Yapfast can't name",
+    "Most lines at once"
+  ],
   "icon": "icons/io.github.yapfast-ports.vc-narrator.webp",
   "permissions": {
     "capabilities": [

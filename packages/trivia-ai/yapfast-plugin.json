@@ -1,14 +1,14 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.trivia-ai",
   "name": "Trivia AI",
-  "version": "1.0.0",
+  "version": "1.0.10",
   "description": "A message's menu row, Answer with AI, that sends the message (and as many before it as you choose) to an AI service with your own API key, then puts the answer in your composer, shows it, or sends it. The message text leaves your computer for the service you pick. A port of Equicord's TriviaAI.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/yapfast/plugins/tree/main/packages/trivia-ai",
   "source": "https://github.com/yapfast/plugins/tree/main/packages/trivia-ai",
-  "wasm": "plugin.wasm",
+  "script": "plugin.js",
   "limits": { "memory_pages": 96 },
   "activation": { "on": ["startup", "menu", "event:room_selected"] },
   "permissions": {
@@ -17,7 +17,7 @@
   },
   "menus": [{ "target": "message", "icon": "bot", "label": "Answer with AI", "action": "answer" }],
   "settings": [
-    { "key": "api_key", "type": "string", "label": "Api Key", "description": "API Key. Kept with this plugin's settings and sent only to the endpoint below.", "default": "", "max_length": 300, "placeholder": "Enter API Key here for your AI endpoint." },
+    { "key": "api_key", "type": "string", "secret": true, "label": "API key", "description": "Sent only to the endpoint you choose below.", "default": "", "max_length": 300, "placeholder": "Enter API Key here for your AI endpoint." },
     { "key": "model", "type": "string", "label": "Model", "description": "AI Model to use. As the service names it, such as google/gemini-3-flash-preview on OpenRouter.", "default": "google/gemini-3-flash-preview", "max_length": 120, "placeholder": "e.g. google/gemini-3-flash-preview, openai/gpt-5.2-chat" },
     { "key": "max_tokens", "type": "integer", "label": "Max Tokens", "description": "Maximum number of tokens in the response.", "default": 500, "min": 1, "max": 1000000 },
     { "key": "provider", "type": "select", "label": "Endpoint", "description": "OpenAI Compatible AI Endpoint.", "default": "openrouter",

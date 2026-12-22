@@ -1,5 +1,7 @@
 # Always Trust
 
+**Unlisted.** See [the exclusion notes](../../NOT-LISTED.md).
+
 > **Early development:** this ported plugin is very early, wasnt fully quality checked, and its looks and settings will be overhauled.
 
 A link whose words aren't its address opens at once, without the "Leaving Yapfast" question about where it goes. Yapfast has no dangerous-download popup and shows no extra step when deleting a server, so the original's other two switches have nothing to remove here. A port of Vencord's and Equicord's AlwaysTrust.
@@ -21,3 +23,7 @@ A link whose words aren't its address opens at once, without the "Leaving Yapfas
 - Yapfast opens a plain link at once already and asks only about a masked link (words that aren't the address), so the plugin removes just that question (ui.link_options, ask_masked false). A plugin that offers to open a link (the link_open hook) still makes the dialog show, so its offer is not hidden.
 - The original's Remove the Potentially Dangerous Download popup is not there: Yapfast has no such popup, so there is nothing to remove. Equicord's no-type-the-name delete-server option and its are-you-sure dialog are not there either: Delete Server's typed name is Yapfast's own settings dialog, which a plugin cannot change.
 - Applies at once when the switch changes; the original needs a restart. Warning added to the setting: a masked link hides where it goes, which is how a phishing link works.
+
+## Build
+
+Run `bun run build always-trust` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -1,6 +1,6 @@
 oneko.gif is from oneko.js, https://github.com/adryd325/oneko.js, at commit
 14bab15a755d0e35cd4ae19c931d96d306f99f42, the version Vencord's oneko plugin
-loads, and src/lib.rs follows oneko.js's oneko.js line by line (its sprite
+loads, and main.js follows the original oneko.js animation (its sprite
 coordinates, timings and chances). oneko.js is under the MIT licence below.
 The sprites are those of the classic Neko desktop pet (1989, and its X11 port
 xneko), which oneko.js ships in this sheet.

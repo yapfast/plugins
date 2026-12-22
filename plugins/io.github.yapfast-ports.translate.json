@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.translate",
   "name": "Translate",
-  "version": "1.0.0",
+  "version": "1.0.10",
   "description": "Translate any message from its menu, and your own draft before you send it, with Google Translate or DeepL. The translation shows in a dialog and under the message. Pick the languages, the service and how it's shown. A port of Vencord's Translate and BetterDiscord's Translator. Similar: Message Translate (translates every message you read, without a click).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/translate",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "588b490c130a051f84d9ee44396717119f6357b52b179477038c1ead182c3eb2",
+  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "sha256": "b5a765dd1ab594fc5647540b5c6d1bd76f963489670b0a76a094fced7650202d",
   "category": "Chat",
   "tags": [
     "language",
@@ -31,6 +31,24 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/translate",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Service",
+    "DeepL API key",
+    "Kagi session token",
+    "Backup translator",
+    "Language incoming messages are translated from",
+    "Language incoming messages are translated to",
+    "Language your messages are translated from",
+    "Language your messages are translated to",
+    "Show a translation",
+    "Also show the original when translating a received message",
+    "Show the Translate button on the message hover bar",
+    "Show the Translate button beside the composer",
+    "Also send the original when translating your message",
+    "Use spoilers instead of quotes for the original",
+    "Prefixes that disable translation",
+    "Language prefixes"
+  ],
   "icon": "icons/io.github.yapfast-ports.translate.webp",
   "permissions": {
     "capabilities": [

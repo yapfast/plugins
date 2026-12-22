@@ -31,3 +31,7 @@ Remembers when each reaction was added while Yapfast is open and shows it: a Rea
 - Times are local (the system's offset), written as the original's medium date and time are: Nov 29, 2026, 1:02:03 AM in US English, 29 Nov 2026, 01:02:03 in the other languages (the month names are English whatever the language, since Yapfast does not give plugins the system's date formatting).
 - Added: a switch to keep the times on this computer after Yapfast closes (off, as the original forgets them when it stops), the date and seconds switches and the clock and date order choices (both follow the language, as the original does).
 - The names come from people.get, one call per person the first time the dialog lists them.
+
+## Build
+
+Run `bun run build reaction-timestamps` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

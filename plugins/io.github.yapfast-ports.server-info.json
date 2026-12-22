@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.server-info",
   "name": "Server Info",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Adds Server Info to a server's menu and its header menu: a dialog with the server's icon and banner, owner, creation and join dates, boosts and level, members, channels, roles and features. Yapfast's own server card shows only the member and channel counts. Optionally the same facts go in a server's tooltip on the rail (Yapfast shows four lines, 200 characters in all). A port of Vencord's ServerInfo and BetterDiscord's ServerDetails.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/server-info",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "8313dc8bad206376e0d7d9b04c79d5ca5e8b3345144fdde85cd3bc8cb09aa008",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "fcbcb08d16ed8bb2afdedf667074cfd7a7a2b494af0e1cd3daf2d8aedfb52dde",
   "category": "Servers",
   "tags": [
     "servers",
@@ -37,6 +37,29 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/server-info",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Server icon and name at the top",
+    "Server banner",
+    "Server owner",
+    "Created",
+    "Joined",
+    "Boosts and level",
+    "Members",
+    "Channels",
+    "Roles",
+    "Features",
+    "Dates look like",
+    "Time of day with each date",
+    "Facts in a server's tooltip on the rail",
+    "Owner",
+    "Created",
+    "Joined",
+    "Boosts and level",
+    "Members",
+    "Channels",
+    "Roles",
+    "Features"
+  ],
   "icon": "icons/io.github.yapfast-ports.server-info.webp",
   "permissions": {
     "capabilities": [

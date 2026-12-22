@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.game-activity-toggle",
   "name": "Game Activity Toggle",
-  "version": "1.2.0",
-  "description": "A button to show or hide the game you're playing, over your account, in the voice panel or in a call's controls, as well as a row in your own menu and a key binding. It remembers its own state because Yapfast can't tell a plugin whether your game is shown. The original's Spotify switch isn't here. Heads up: the enable and disable sounds are Discord's own sound files, which Yapfast can't play for a plugin yet, so they stay silent until it can. A port of Vencord and Equicord's GameActivityToggle and BetterDiscord's GameActivityToggle.",
+  "version": "1.2.8",
+  "description": "A button to show or hide the game you're playing, over your account, in the voice panel or in a call's controls, as well as a row in your own menu and a key binding. It remembers its own state because Yapfast can't tell a plugin whether your game is shown. The original's Spotify switch isn't here. You can choose a built-in Yapfast sound for each toggle. A port of Vencord and Equicord's GameActivityToggle and BetterDiscord's GameActivityToggle.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/game-activity-toggle",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "4eea9fb8f3882825ca0092279b0425a565231c9421c8096b3cca767b3be9b030",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "e08f293b6a1ba28d38cfe4e31b7ff9ba1a1fe4c4ded1e17d483d052d23ce8738",
   "category": "Voice",
   "tags": [
     "activity",
@@ -37,6 +37,20 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/game-activity-toggle",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Show Quick Toggle Button",
+    "Where the button goes",
+    "Icon",
+    "Red glow while hidden",
+    "Show Quick Toggle Item",
+    "Say it in a notice",
+    "Play Enable Sound",
+    "Enable Sound",
+    "Play Disable Sound",
+    "Disable Sound",
+    "Sound volume",
+    "Put it back as I left it"
+  ],
   "icon": "icons/io.github.yapfast-ports.game-activity-toggle.webp",
   "permissions": {
     "capabilities": [

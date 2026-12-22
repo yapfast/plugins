@@ -56,9 +56,13 @@ Sends files you attach to a host of your choosing instead of Discord, and puts t
 ## What differs from the original
 
 - Zipline, E-Z Host, Nest, Catbox (with your userhash), Litterbox, 0x0.st, GoFile, tmpfiles.org, buzzheavier, temp.sh, filebin, PixelVault, PixelDrain, a ShareX custom uploader (multipart, binary or JSON body; its URL and ErrorMessage templates), WebDAV (Nextcloud and ownCloud share links, or the plain file) and any other server you give, with a dotted path into its JSON answer.
-- Not Encrypting.host (it needs a random password, and a plugin has no random source) and not S3-compatible storage (it needs request signing the plugin doesn't do).
-- filebin bin names are a hash of the time and the file, not random: someone who guesses both could find the bin.
+- Encrypting.host requires a cryptographically secure password generator. S3-compatible storage requires request signing. This plugin supports neither.
+- Filebin names use 12 random hexadecimal digits. Anyone with the link can read the bin. Keep sensitive files off public upload services.
 - Zipline is the default host, as in Equicord, and it needs a server of your own first: until you set its address nothing uploads (pick another host to start at once). Auto Copy URL is on and Insert URL into Chat Input off, as in Equicord.
 - No fallback hosts, no APNG to GIF, no CORS proxy, no upload timeout and no way to tell picked, pasted or dropped files apart (Bypass Discord Upload Button, Auto Upload Pasted Files): the plugin system's upload hook and http.fetch don't carry them. The Discord limit is the size you set (10 MB by default), not detected.
 - The embed proxy is discord.nfp.is only. ShareX configs are pasted (Validate checks one), not imported from a file.
 - Your own server's, Zipline's, WebDAV's and ShareX's hosts are allowed in a dialog the first time, since the manifest can't list them.
+
+## Build
+
+Run `bun run build file-upload` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

@@ -33,3 +33,7 @@ Under a message that links to another Discord message, shows who wrote the linke
 - The original's Message background color (the linked message on its own darker ground inside the embed) isn't offered: a plugin's card can't hold a second ground.
 - The ID list is three pickers instead of typed IDs: servers and channels of the linked message (by name, with icons, from the sidebar) and users who post the link (by name, with avatars); List mode makes them a blacklist or a whitelist, as the original's. The Clear the linked message cache button is on the page.
 - Added: how many previews and characters, the author or not, a Jump to message button (off by default), and links in your own messages. The settings are grouped under Previews, Lists and Cache.
+
+## Build
+
+Run `bun run build message-link-embeds` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

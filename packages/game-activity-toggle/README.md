@@ -2,7 +2,7 @@
 
 > **Early development:** this ported plugin is very early, wasnt fully quality checked, and its looks and settings will be overhauled.
 
-A button to show or hide the game you're playing, over your account, in the voice panel or in a call's controls, as well as a row in your own menu and a key binding. It remembers its own state because Yapfast can't tell a plugin whether your game is shown. The original's Spotify switch isn't here. Heads up: the enable and disable sounds are Discord's own sound files, which Yapfast can't play for a plugin yet, so they stay silent until it can. A port of Vencord and Equicord's GameActivityToggle and BetterDiscord's GameActivityToggle.
+A button to show or hide the game you're playing, over your account, in the voice panel or in a call's controls, as well as a row in your own menu and a key binding. It remembers its own state because Yapfast can't tell a plugin whether your game is shown. The original's Spotify switch isn't here. You can choose a built-in Yapfast sound for each toggle. A port of Vencord and Equicord's GameActivityToggle and BetterDiscord's GameActivityToggle.
 
 **Port of** [GameActivityToggle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/gameActivityToggle) (Vencord, by Nuckyz, RuukuLada, GPL-3.0-or-later); [GameActivityToggle](https://github.com/Equicord/Equicord/tree/main/src/plugins/gameActivityToggle) (Equicord, by Nuckyz, RuukuLada, GPL-3.0-or-later); [GameActivityToggle](https://github.com/mwittrien/BetterDiscordAddons/tree/master/Plugins/GameActivityToggle) (BetterDiscord, by DevilBro, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 
@@ -48,3 +48,7 @@ A button to show or hide the game you're playing, over your account, in the voic
 - BetterDiscord's one Global Hotkey is three key bindings in Settings, Keybinds (toggle, show and hide).
 - BetterDiscord's enable and disable sounds are Discord's own (stream_started and stream_ended by default, played at 0.4); here they are Yapfast's own sounds for those events, played by name with audio.play_builtin as Yapfast plays its own (sound set, theme, Settings > Sounds' volume), at Sound volume (40 by default). The pick-list has the Discord sounds Yapfast has a sound for (join, leave and disconnect, mute and deafen, the messages and mentions, and the stream ones); Discord's other sounds, about 80, have no Yapfast recording. Added: Sound volume, Say it in a notice, the Put it back as I left it switch, and the state buttons on the plugin's page.
 - BetterDiscord keeps its remembered state for three days, then reads Discord's own; with no way to read it, the remembered state is kept until you change it (Put it back as I left it, on by default, sends it again as Yapfast starts).
+
+## Build
+
+Run `bun run build game-activity-toggle` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

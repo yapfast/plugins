@@ -27,3 +27,7 @@ Covers the pictures and videos in age-restricted channels until you click them, 
 - Ignored Channels is a list of channels picked by name (with the server's icon) from your sidebar, not typed ids; ids typed into it before still count.
 - Added: any channels you list (picked the same way), every channel (Equicord's Blur All Channels), DMs, and whether your own pictures are covered.
 - BetterDiscord's Blur Media check row on a channel's menu is a “Blur or unblur media here” row (Yapfast's plugin menu rows have no check mark to show the state): it flips the channel, through Ignored Channels or Also these channels, and a toast says which way it went.
+
+## Build
+
+Run `bun run build blur-nsfw` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

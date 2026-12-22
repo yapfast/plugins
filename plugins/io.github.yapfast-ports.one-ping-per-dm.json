@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.one-ping-per-dm",
   "name": "One Ping Per DM",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "After the first message of a DM you haven't read, the rest of that conversation's messages stay quiet (no sound, no pop-up) until you open it. Choose user DMs, group DMs or both, whether mentions and @everyone still ping, how long a conversation stays quiet, and people who always ping. A port of Vencord's and Equicord's OnePingPerDM.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/one-ping-per-dm",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "3f824bb29e3c563de543d4603e32ccafa0f864fb68908336447c67f46c531fee",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "f4015b21fecd5fdb7f5403a05881d01cbf60b4ccb12dc50c57ebfd80361e955a",
   "category": "Notifications",
   "tags": [
     "notifications",
@@ -32,6 +32,12 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/one-ping-per-dm",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Which DMs get one ping",
+    "Still ping for @mentions",
+    "Still ping for @everyone and @here in group DMs",
+    "Ping again after (minutes)"
+  ],
   "icon": "icons/io.github.yapfast-ports.one-ping-per-dm.webp",
   "permissions": {
     "capabilities": [

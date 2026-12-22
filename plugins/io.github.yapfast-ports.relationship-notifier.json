@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.relationship-notifier",
   "name": "Relationship Notifier",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Notifies you when a friend, group chat, or server removes you, and keeps a log of them you can open with /relationships. A port of Vencord's RelationshipNotifier.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/relationship-notifier",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "77eb06ceec4ed73e5096d28112ba273e8d844a34093647692fe5e52c6ff145b0",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "108481b97c9de5c607c3f4ba82db913e6382ad60fd832cf376196febb2a34f64",
   "category": "Notifications",
   "tags": [
     "friends"
@@ -25,6 +25,18 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/relationship-notifier",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Notices",
+    "Offline Removals",
+    "Friends",
+    "Friend Request Cancels",
+    "Servers",
+    "Groups",
+    "New Friends",
+    "Friend Requests",
+    "Tell me with",
+    "Log entries kept"
+  ],
   "icon": "icons/io.github.yapfast-ports.relationship-notifier.webp",
   "permissions": {
     "capabilities": [

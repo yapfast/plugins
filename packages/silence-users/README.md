@@ -27,3 +27,7 @@ Silences the pop-ups and sounds of chosen people's messages without blocking the
 - Equicord's comma-separated id box is a list of people picked by name with their avatars, or added and removed from a person's menu (Silence or unsilence this person), with no typed ids.
 - Added: 'What to silence' (every notification, or only when they mention you), 'Silence their DMs too' (Equicord's text says DMs are untouched, its code silences them: the setting takes either), and where it works as servers, channels and DMs to include or leave out, the BetterDiscord NotificationWhitelist's idea of scope applied to people. NotificationWhitelist's own whitelist/blacklist of servers, folders and channels, with no people, is not ported separately: Yapfast has per-server and per-channel notification levels.
 - Only message notifications are asked (friend requests and calls are not), and a notification Yapfast was not going to show (Do Not Disturb, muted) is left as it was.
+
+## Build
+
+Run `bun run build silence-users` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

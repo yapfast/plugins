@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.unit-converter",
   "name": "Unit Converter",
-  "version": "1.0.1",
+  "version": "1.0.9",
   "description": "Converts the lengths, weights, temperatures, volumes and speeds a message mentions between metric and imperial: from a message's menu, with /convert, or as a line under every message that has any. A port of Equicord's UnitConverter.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/unit-converter",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "d604ba4ece80605f3b0e91eede152daf25b74393b04f34f8e475720cf6c2a962",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "c4c5fc1a407791be545712c64ab79a24fd0bb4c5a04aed69857596ec2700b519",
   "category": "Utility",
   "tags": [
     "menu",
@@ -26,6 +26,17 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/unit-converter",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "My units",
+    "Convert every message that has units",
+    "Show the hover bar button",
+    "Decimal places",
+    "Lengths",
+    "Weights",
+    "Temperatures",
+    "Speeds",
+    "Kinds to convert (old)"
+  ],
   "icon": "icons/io.github.yapfast-ports.unit-converter.webp",
   "permissions": {
     "capabilities": [

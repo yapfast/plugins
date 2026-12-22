@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.pin-dms",
   "name": "Pin DMs",
-  "version": "1.1.2",
+  "version": "1.1.11",
   "description": "Pin direct messages and group chats into named, coloured categories at the top of your DM list. Right-click a DM and choose Pin DM to pin it, move it, or start a category; each pinned DM carries its category as a badge, with an Unpin button under the pointer, and a category can fold down to its first DM. Order a category by the last message or by hand, fold the other DMs away, and manage everything on the plugin's page. A port of PinDMs (Vencord, Equicord, BetterDiscord).",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/pin-dms",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "236da0f95f7b47d80e6850161fee28a677b30f9d0079d38e393e4b775cbb620f",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "b5c248d35af99c66bd747651df42cbd0b8350625b5f57390fcce13d66d336963",
   "category": "Appearance",
   "tags": [
     "dms",
@@ -37,6 +37,22 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/pin-dms",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Order pinned DMs by",
+    "A new pin goes",
+    "A heading for each category",
+    "Name the category on every pinned DM",
+    "The category's badge",
+    "Show how many DMs a category holds",
+    "Show the unread mentions of a category",
+    "An unpin button on pinned DMs",
+    "A fold button on a category's first DM",
+    "Let the other DMs be folded away",
+    "Fold the other DMs away",
+    "A category of group chats",
+    "Its name",
+    "Look up the last message of each pinned DM at start"
+  ],
   "icon": "icons/io.github.yapfast-ports.pin-dms.webp",
   "permissions": {
     "capabilities": [

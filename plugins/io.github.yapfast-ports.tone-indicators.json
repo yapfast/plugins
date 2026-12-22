@@ -1,17 +1,17 @@
 {
   "kind": "plugin",
-  "api": 1,
+  "api": 2,
   "id": "io.github.yapfast-ports.tone-indicators",
   "name": "Tone Indicators",
-  "version": "1.0.0",
+  "version": "1.0.8",
   "description": "Spells out tone indicators like /srs, /j and /gen when you point at them in a message, with a list of your own. A port of Equicord's ToneIndicators.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/tone-indicators",
-  "rev": "a20ef2610cdb561026734e65e78d06c82b605c68",
-  "sha256": "5adf6eaacb372565f416293075ea9b9a6a5727d6ce84e9b2a4464f8e19f6fd16",
+  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "sha256": "4f3d7dae6bc2a0610e2057b5bcec4f688d42ee2f78cf5167f019c7611d5b8041",
   "category": "Chat",
   "tags": [
     "messages",
@@ -26,6 +26,13 @@
   ],
   "source": "https://github.com/yapfast/plugins#path=packages/tone-indicators",
   "license": "GPL-3.0-or-later",
+  "setting_labels": [
+    "Prefix",
+    "Custom indicators",
+    "How indicators look",
+    "Also list the meanings under the message",
+    "Explain the ones in your own messages too"
+  ],
   "icon": "icons/io.github.yapfast-ports.tone-indicators.webp",
   "permissions": {
     "capabilities": [

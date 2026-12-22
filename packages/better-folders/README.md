@@ -33,3 +33,7 @@ Shows the servers of an open folder in a column of their own beside the server r
 - Opening and closing folders goes through ui.open_folder, as the person's click would: close others, force open, close the server's folder, close all (a server outside any folder) and close all when going home follow the original's flux handlers; 'home' is the DM list, where Yapfast's home button leads.
 - Not ported: the sidebar animation (Yapfast's motion is the theme's) and 'keep icons' (Yapfast's closed folder tile always shows its servers' icons, which is the original's keepIcons on). BetterDiscord's folder background is the column's own folder strip.
 - BetterDiscord's ServerFolders: the extra column is this plugin's column, its separators are lines between folders, its folder icon is the folder's face, and its server count badge marks the folder's tile in the rail.
+
+## Build
+
+Run `bun run build better-folders` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

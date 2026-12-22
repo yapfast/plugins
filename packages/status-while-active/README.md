@@ -21,3 +21,7 @@ Changes your online status while you are in a voice call and puts it back when y
 ## What differs from the original
 
 - The status you had is kept in storage, so it is put back even if the plugin was put to sleep during a long call.
+
+## Build
+
+Run `bun run build status-while-active` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

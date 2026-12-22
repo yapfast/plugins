@@ -27,3 +27,7 @@ Shows colour codes like #FF0042, rgb(255, 0, 66) or hsl(340, 100%, 50%) in their
 - A colour's alpha (#rrggbbaa) is left out: the code shows in the solid colour.
 - In the Text colour view, a colour that would vanish on the chat's ground (under 20% or over 85% lightness, such as #1e1e2e on a dark theme) is shown on a ground of itself with black or white words, as the Background view does.
 - At most 16 codes are coloured in one message.
+
+## Build
+
+Run `bun run build message-colors` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.

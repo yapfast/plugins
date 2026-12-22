@@ -30,3 +30,7 @@ Follow a friend in voice chat: pick Follow User on a friend, and when they move 
 ## Notes
 
 - The Join button is the click voice.join needs; with Only follow the user when you are in a voice channel on (the default) the toast shows only while this account is in a call.
+
+## Build
+
+Run `bun run build follow-voice-user` from the [repository root](../../README.md#verify-a-checkout) with Bun 1.4.3. The [source](main.ts) builds to `plugin.js` for Yapfast API 2.
