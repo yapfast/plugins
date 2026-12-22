@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.signature",
   "name": "Signature",
-  "version": "1.0.4",
-  "description": "Adds a signature line to the end of every message you send, with a switch beside the composer, a keybind and a menu row to turn it on and off. Heads up: it signs every message you send while it is on. A port of Equicord's Signature.",
+  "version": "1.0.5",
+  "description": "Adds your signature to the end of every message you send. Port of Equicord's Signature.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/signature",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
-  "sha256": "93b109970b3ecda8c1fd89665e17dd4c7e438b085ca454a9a12b656572d557f7",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
+  "sha256": "2733a25f637ced6d6db74d2d66441f59e729a61f94df53f712ee3d7fd5c0190c",
   "category": "Chat",
   "tags": [
     "composer",

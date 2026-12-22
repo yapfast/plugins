@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.member-count",
   "name": "Member Count",
-  "version": "1.0.8",
-  "description": "Shows how many members a server has, how many are online and how many are in voice: on the server's tooltip, as a count on its tile if you like, and in a dialog from the server menu (Member count). The online count is the open server's member list; Yapfast does not send a member list's header to plugins. A port of Vencord's MemberCount (Equicord's is the same).",
+  "version": "1.0.9",
+  "description": "Shows how many members a server has, and how many are online or in voice. Port of Vencord's MemberCount.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/member-count",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "0bdca5011f143ce544785cd9cca5f017db1c3509687481910684b6305aa6bb91",
   "category": "Servers",
   "tags": [

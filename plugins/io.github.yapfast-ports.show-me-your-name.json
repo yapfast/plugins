@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-me-your-name",
   "name": "Show Me Your Name",
-  "version": "1.0.9",
-  "description": "Shows any mix of a person's custom nickname, friend nickname, server nickname, display name and username as one name: pick a format or write a template such as {custom, friend, nick} [{display}] (@{user}). Choose where it shows, leave people out, and give anyone a custom nickname from their menu. A port of ShowMeYourName from Vencord, Equicord and BetterDiscord.",
+  "version": "1.0.10",
+  "description": "Shows nicknames, display names and usernames together, in your own format. Port of Vencord's ShowMeYourName.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-me-your-name",
-  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "0c28265bdaaf786ae2a457701daba18914a9a03343403a87b0e0fbe1942860a8",
   "category": "Appearance",
   "tags": [

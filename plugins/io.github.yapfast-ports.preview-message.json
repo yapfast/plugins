@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.preview-message",
   "name": "Preview Message",
-  "version": "1.0.8",
-  "description": "A Preview button beside the composer that shows your draft rendered as it will look, with its length and how many messages it would take, in a dialog or a banner. A port of Vencord's PreviewMessage.",
+  "version": "1.0.9",
+  "description": "See how your message will look before you send it. Port of Vencord's PreviewMessage.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/preview-message",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "c55407acdc7ef611908f1a4d53fed789ce50eb7d9fbb16ea9212ac27da1602de",
   "category": "Chat",
   "tags": [

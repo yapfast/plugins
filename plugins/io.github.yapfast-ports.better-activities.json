@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-activities",
   "name": "Better Activities",
-  "version": "1.0.9",
-  "description": "What people are doing as a bare green icon beside their name in the member list (a gamepad for playing, music for Spotify, a globe for streaming, an eye for watching\u2026), each kind on or off (playing and listening start off, since Yapfast already draws those), people and activities left out by pick. Yapfast already shows each member's activity icon and name under their name, and every activity on their profile, so this adds only the per-kind mark and the filters. A port of Equicord's BetterActivities and BetterDiscord's ActivityIcons.",
+  "version": "1.0.10",
+  "description": "Small icons in the member list for what people are playing, streaming or watching. Port of Equicord's BetterActivities.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-activities",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "b02078441713ab1187f7dc83cb5895a0181493882ec03df7ccce0f5abc2a6bd0",
   "category": "Social",
   "tags": [

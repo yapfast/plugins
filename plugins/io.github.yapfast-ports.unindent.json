@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.unindent",
   "name": "Unindent",
-  "version": "1.0.6",
-  "description": "Trims the shared leading indentation inside the code blocks you send, so pasted code is not pushed to the right. A port of Vencord's Unindent.",
+  "version": "1.0.7",
+  "description": "Removes extra indentation from code blocks you send. Port of Vencord's Unindent.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/unindent",
-  "rev": "cd54f312229c8ebbe78facccb360d10a3addc66a",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "0344130ab3f3bc74a2a75671e6ac0160ff3290cf205c1cc7caa46b71e063f250",
   "category": "Chat",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.song-link",
   "name": "Song Link",
-  "version": "1.0.8",
-  "description": "Under a Spotify, Apple Music, YouTube Music or Tidal link, shows buttons that open the same song on the other streaming services, found through song.link. /songlink looks any music link up. Heads up: each link you see is sent to song.link to be looked up. A port of Equicord's SongLink.",
+  "version": "1.0.9",
+  "description": "Finds a song on other streaming services. Music links you see are sent to song.link. Port of Equicord's SongLink.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/song-link",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "6b8f3df5c0033531347c6fbd902cf47875dba1d9bb45568737481d19c1d01897",
   "category": "Music",
   "tags": [

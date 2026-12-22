@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.ping-notifications",
   "name": "Ping Notifications",
-  "version": "1.0.8",
-  "description": "The original's card in Yapfast for DMs and mentions while you're in the app (the author's avatar, who wrote where, and the message), with mentions, channels, roles and emoji as readable words. Yapfast already sends a desktop notification for DMs and mentions while you're away, so this draws no system notification. A port of Equicord's PingNotifications. Similar: Toast Notifications.",
+  "version": "1.0.9",
+  "description": "Shows a card for DMs and mentions while you're in Yapfast. Port of Equicord's PingNotifications.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ping-notifications",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "9f71554c4c3c3b6bc328743925a0da45f65cafa9f1cf4cd3e49177f610993a7c",
   "category": "Notifications",
   "tags": [

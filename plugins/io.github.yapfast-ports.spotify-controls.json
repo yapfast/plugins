@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.spotify-controls",
   "name": "Spotify Controls",
-  "version": "1.0.9",
-  "description": "Adds a Spotify player above the account panel: the song's cover, title, artists and album, a seek bar, and shuffle, previous, play, next and repeat, as Vencord's SpotifyControls. Control needs Spotify Premium.",
+  "version": "1.0.10",
+  "description": "A Spotify player above your account. Needs Spotify Premium to control. Port of Vencord's SpotifyControls.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/spotify-controls",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "1906333fa8299d41044b0852ae2fe87cd4f0b17697876f2e300106f4ffd037cf",
   "category": "Music",
   "tags": [

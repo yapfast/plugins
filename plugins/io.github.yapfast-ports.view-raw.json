@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.view-raw",
   "name": "ViewRaw",
-  "version": "1.0.8",
-  "description": "View and copy the raw data of a message, person, profile, conversation, server or role: a View raw row in their menus, and a button on a message's hover bar. A port of Vencord's and Equicord's ViewRaw.",
+  "version": "1.0.9",
+  "description": "See the raw data of messages, people, servers and roles. Port of Vencord's ViewRaw.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/view-raw",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "ec3f4024bdd8e75d47442eef9b3d3b664a99afded62786f0111b195130aa288d",
   "category": "Utility",
   "tags": [

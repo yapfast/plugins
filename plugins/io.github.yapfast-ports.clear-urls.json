@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.clear-urls",
   "name": "ClearURLs",
-  "version": "1.0.11",
-  "description": "Adds to the tracking removal Yapfast already does (utm_ tags, fbclid, gclid and the like, under Settings > Messages): ClearURLs' rules for 205 sites, referral tags, redirect links, and parameters of your own to always keep or remove, with a choice of where it works. The rule list is ClearURLs' own, fetched from GitHub each time the plugin starts, as Vencord's does. A port of Vencord's and Equicord's ClearURLs and BetterDiscord's LinkCleaner, trimmed to what Yapfast doesn't do itself.",
+  "version": "1.0.12",
+  "description": "Removes more tracking from links, using ClearURLs' rules for 205 sites. Port of Vencord's ClearURLs.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/clear-urls",
-  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "efbe584d65f1f03c7298bcd271cd92937a679eeb1d4f6a8d108543b28e4f44a0",
   "category": "Chat",
   "tags": [

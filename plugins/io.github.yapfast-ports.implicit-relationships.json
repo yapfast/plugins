@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.implicit-relationships",
   "name": "Implicit Relationships",
-  "version": "1.0.8",
-  "description": "Shows your implicit relationships: people you've frecently interacted with and don't have a relationship with, from a button at the foot of the server rail or /implicit. A port of Vencord's ImplicitRelationships. Similar: I Remember You.",
+  "version": "1.0.9",
+  "description": "Lists people you talk to often but haven't added as friends. Port of Vencord's ImplicitRelationships.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/implicit-relationships",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "58bc3c0da1addb4880c0688746e64992968ce2ce71b32559652aa6a8f4148833",
   "category": "Social",
   "tags": [

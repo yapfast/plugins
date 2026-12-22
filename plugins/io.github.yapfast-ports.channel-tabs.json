@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.channel-tabs",
   "name": "Channel Tabs",
-  "version": "1.0.8",
-  "description": "Group the channels you visit in tabs over the conversation, like a browser: open a channel or DM in a new tab from its menu or the plus button, switch with a click or Ctrl+1 to 9, close with the X, a middle click or Ctrl+W, drag tabs into order, and keep a bookmark bar under them. Tabs come back at start as you left them, or as a set you saved. A port of ChannelTabs (Equicord, BetterDiscord).",
+  "version": "1.0.9",
+  "description": "Open channels and DMs in tabs, like a browser, with bookmarks. Port of Equicord's ChannelTabs.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/channel-tabs",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "6988fc72b7d8216e7d89f44e7d4a328e5161f093ab62de7e1d3ed0acdaac4e60",
   "category": "Appearance",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.user-messages-pronouns",
   "name": "User Messages Pronouns",
-  "version": "1.0.9",
-  "description": "Shows people's pronouns beside their names in chat, from their Discord profile (their server profile first) or from PronounDB, whichever you prefer, lowercase or capitalised. Yapfast already shows Discord's pronouns on profile cards, so the plugin adds PronounDB's there. A port of Vencord's UserMessagesPronouns and its earlier PronounDB.",
+  "version": "1.0.10",
+  "description": "Shows pronouns beside names in chat, from Discord or PronounDB. Port of Vencord's UserMessagesPronouns.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/user-messages-pronouns",
-  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "e5d8b76a64555e96853808e273905c3da2372a17c24fe55eeea8212aedac8f3f",
   "category": "Chat",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.husk",
   "name": "Husk",
-  "version": "1.0.8",
-  "description": "A button on the message hover bar that reacts with one emoji, a husk by default. Pick any custom emoji from your servers on the plugin's page, give its name and ID, or use a plain emoji. A port of Equicord's Husk.",
+  "version": "1.0.9",
+  "description": "A button on messages that reacts with one emoji of your choice. Port of Equicord's Husk.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/husk",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "419b6d29c3b2edd2e96e2dac80655cd54b8da0a50a8c33d5ca15226aa585ea45",
   "category": "Chat",
   "tags": [

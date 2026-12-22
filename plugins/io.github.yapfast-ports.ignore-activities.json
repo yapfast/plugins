@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.ignore-activities",
   "name": "Ignore Activities",
-  "version": "1.0.8",
-  "description": "Keeps activities off your status. Ignore a whole kind (playing, streaming, listening, watching, competing) or single games and apps, from the list of what Yapfast has seen you run, with a filter list in Whitelist or Blacklist mode. Only what Yapfast publishes as your status is changed: a game still shows as detected. A port of Vencord's IgnoreActivities.",
+  "version": "1.0.9",
+  "description": "Keeps chosen games and activities off your status. Port of Vencord's IgnoreActivities.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ignore-activities",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "6340c87c1ddd0d2ca08e2500c15806261d30c5c87cdfd52da107e4d760e5de0d",
   "category": "Privacy",
   "tags": [
