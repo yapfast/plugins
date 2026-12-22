@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.zip-preview",
   "name": "Zip Preview",
-  "version": "1.0.9",
-  "description": "A menu row on messages with a ZIP, JAR, APK, EPUB or Office file that lists what is inside it, folder by folder with sizes, without downloading it; click a file to read it as text and copy it. It reads the table of contents, and unpacks only the one file you open (up to 64 KB). A port of Equicord's ZipPreview.",
+  "version": "1.0.10",
+  "description": "See what's inside ZIP, JAR, APK, EPUB and Office files without downloading them. Port of Equicord's ZipPreview.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/zip-preview",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "44a442066c3c1c437f12d1e6edff51ec18bccf2542c632ae8576a15d37a36de7",
   "category": "Utility",
   "tags": [

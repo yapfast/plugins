@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.hide-media",
   "name": "Hide Media",
-  "version": "1.0.8",
-  "description": "A button on a message's hover bar that hides that message's pictures, videos, files and stickers, and shows them again. Hidden messages stay hidden after a restart. A port of Vencord's HideMedia.",
+  "version": "1.0.9",
+  "description": "A button that hides a message's pictures, videos, files and stickers. Port of Vencord's HideMedia.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/hide-media",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "904226aa6c215e8d6830e7bcefa7e654998b4d81ae8448a0c91d2f57d1072cca",
   "category": "Chat",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.permissions-viewer",
   "name": "Permissions Viewer",
-  "version": "1.0.9",
-  "description": "See what a member, a channel or a server's roles may do, even where you can't edit them. View permissions on a member's, a channel's, a server's or a role's menu opens a window with every permission a role grants or a channel overwrite allows or denies, who gives each one, and a search; a member's profile can list their permissions too. A port of Vencord's PermissionsViewer and BetterDiscord's PermissionsViewer.",
+  "version": "1.0.10",
+  "description": "See what a member, role or channel is allowed to do, and why. Port of Vencord's PermissionsViewer.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/permissions-viewer",
-  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "a2ca3c776b1db44aa15c8b140982a40488332b569443c525c563c934edc16524",
   "category": "Servers",
   "tags": [

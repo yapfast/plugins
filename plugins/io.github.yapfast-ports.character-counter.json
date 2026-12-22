@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.character-counter",
   "name": "Character Counter",
-  "version": "1.0.9",
-  "description": "Counts the characters in the message box against Discord's limit, beside the composer's buttons or in a banner, and turns yellow and red as you near it. A port of Vencord's CharacterCounter and BetterDiscord's CharCounter.",
+  "version": "1.0.10",
+  "description": "Counts your message's characters against Discord's limit. Port of Vencord's CharacterCounter.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/character-counter",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "20513a432f9bf4939db9507b6e34c7815963fefe8e071335599afc503251d6f4",
   "category": "Chat",
   "tags": [

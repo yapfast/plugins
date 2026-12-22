@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.custom-rpc",
   "name": "Custom RPC",
-  "version": "1.0.8",
-  "description": "Show any activity you like on your profile: playing, streaming, listening to, watching or competing in a name of your choosing, with two lines of detail, a timer, a party size, pictures and up to two link buttons. Turn it on and off with /rpc. A port of Vencord's CustomRPC.",
+  "version": "1.0.9",
+  "description": "Show any activity you like on your profile. Port of Vencord's CustomRPC.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/custom-rpc",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "7c8fa5d7e0ab3ffce931e07fc5d6a1321daa6deac7efe654daf9ca9f087907a7",
   "category": "Profile",
   "tags": [

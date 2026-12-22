@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.better-mutual-servers",
   "name": "Better Mutual Servers",
-  "version": "1.0.8",
-  "description": "Yapfast already lists the mutual servers on a profile, with each server's icon and their nickname there. This adds what that list lacks: when they joined each server, their roles in it (with a round dot in each role's colour) and an order, in a dialog from their menu. Each server is one profile lookup to Discord, made one at a time. A port of Equicord's BetterMutualServers.",
+  "version": "1.0.9",
+  "description": "Shows when someone joined each server you share, and their roles there. Port of Equicord's BetterMutualServers.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/better-mutual-servers",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "5909d0b07a62ca70151813b3153d7aa85a783e24b5a792294a5264f1ccf6d10e",
   "category": "Servers",
   "tags": [

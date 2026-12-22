@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.ghosted",
   "name": "Ghosted",
-  "version": "1.0.8",
-  "description": "A ghost button at the foot of the server rail counts the direct messages you haven't answered, and opens a list of them. A DM is a ghost while its last message is theirs: your reply clears it. Leave out bots and chosen people, only count recent conversations, and unghost a DM from its menu. A port of Equicord's Ghosted.",
+  "version": "1.0.9",
+  "description": "Counts the DMs you haven't answered and lists them. Port of Equicord's Ghosted.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/ghosted",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "5388abe3061706096b7465603418c599f16735ef211b4f2f735acc5f0df8e9a5",
   "category": "Utility",
   "tags": [

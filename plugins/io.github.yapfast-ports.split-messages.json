@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.split-messages",
   "name": "Split Large Messages",
-  "version": "1.0.9",
-  "description": "Sends a message that is over Discord's length limit as several, split at lines, then words, keeping code blocks fenced in every part, paced so Discord's rate limit isn't hit. A port of Equicord's and BetterDiscord's SplitLargeMessages.",
+  "version": "1.0.10",
+  "description": "Sends messages over the length limit as several. Port of Equicord's SplitLargeMessages.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/split-messages",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "9ef442ac9378e61f2719e0e48e3cd508b7f915dd625abf85f785038c5f826939",
   "category": "Chat",
   "tags": [

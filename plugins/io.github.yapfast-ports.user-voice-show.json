@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.user-voice-show",
   "name": "User Voice Show",
-  "version": "1.0.8",
-  "description": "Shows an indicator when someone is in a voice channel or a call: beside their name in the member list and in chat, and a section on their profile with the channel, the server and who else is there. The icon follows muted, deafened, camera and streaming, and turns green when they are in your channel. It can also say how long they have been there (counted from when the plugin saw them arrive: Discord sends no join time). Servers and channels can be left out or picked. Yapfast already shows where someone is in voice on the DM list, the friends list, Active Now and the server list, so this draws nothing there and adds only the member list, messages and profile. A port of Vencord's and Equicord's UserVoiceShow and BetterDiscord's VoiceActivity.",
+  "version": "1.0.9",
+  "description": "Shows who is in voice, in the member list, chat and profiles. Port of Vencord's UserVoiceShow.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/user-voice-show",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "ebdd89d7e12bcc9858489ec99927a796797178827942c3bae4b9d64f974b4b30",
   "category": "Voice",
   "tags": [

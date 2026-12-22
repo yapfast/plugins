@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.invite-defaults",
   "name": "Invite Defaults",
-  "version": "1.0.8",
-  "description": "Remembered defaults for server invites: choose the expiry, the number of uses and temporary membership once, then make an invite with them in one click from a server's or channel's menu (Quick Invite). Yapfast's Invite People dialog offers expiry and uses but forgets them each time. A port of Equicord's InviteDefaults.",
+  "version": "1.0.9",
+  "description": "Remembers your invite settings and makes an invite in one click. Port of Equicord's InviteDefaults.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/invite-defaults",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "5d9c28faacd69bab94758d92939656eef78f82154d1187e855bd44d273db30bf",
   "category": "Servers",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-roles-in-chat",
   "name": "Show Roles In Chat",
-  "version": "1.0.9",
-  "description": "Shows a person's highest role beside their name in chat and in the member list, with the role's colour. Choose the highest role, the highest with a colour or their top three, hide roles (or show only some) per server from a list of the server's roles or the role's own menu, and add the server owner and user IDs. A port of Equicord's ShowRolesInChat and BetterDiscord's TopRoleEverywhere.",
+  "version": "1.0.10",
+  "description": "Shows people's top roles beside their names. Port of Equicord's ShowRolesInChat.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/show-roles-in-chat",
-  "rev": "5f8b0f16ce05648d4dd5215db9dbc0151dd95952",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "d4a2bdf55c327dc50e013238eef0261d226de9807b22e25183118e97dad6c6d3",
   "category": "Appearance",
   "tags": [

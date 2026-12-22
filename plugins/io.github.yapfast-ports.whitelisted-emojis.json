@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.whitelisted-emojis",
   "name": "Whitelisted Emojis",
-  "version": "1.0.9",
-  "description": "Adds the ability to disable all emojis in the :emoji suggestions except for a whitelisted set: custom emoji picked from your servers' (one by one or a whole server at once) and Unicode emoji picked from a set or typed in. Right-click a reaction or a server to add or remove its emoji; export and import the list. A port of Equicord's WhitelistedEmojis. Similar: Picker: Emoji.",
+  "version": "1.0.10",
+  "description": "Suggests only the emoji you allow when you type a colon. Port of Equicord's WhitelistedEmojis.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/whitelisted-emojis",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "3e83d88ab011d513f913c3be081d41d1105f29b00411b90f18c16f7dc23fa5dc",
   "category": "Chat",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.timezones",
   "name": "Timezones",
-  "version": "1.0.9",
-  "description": "Shows the local time of users in profiles and message headers. Set someone's timezone from their menu, and read the timezones people shared on timezone.creations.works. A port of Equicord's Timezones.",
+  "version": "1.0.10",
+  "description": "Shows people's local time on profiles and messages. Port of Equicord's Timezones.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/timezones",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "c1cbf9789eba31b4292117b478f8cbf27e39fbe5f4030441ac7d5f2867d904f4",
   "category": "Utility",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.streaks",
   "name": "Streaks",
-  "version": "1.0.9",
-  "description": "Counts how many days in a row you and someone in a DM have both written, and shows it after their name in chat. A port of Equicord's Streaks, kept on this computer.",
+  "version": "1.0.10",
+  "description": "Counts how many days in a row you and a friend have messaged. Port of Equicord's Streaks.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/streaks",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "d2adffcbd2abe4678c610056b75fbe6cbcc60cee6707a7df7d96246e54b6d71e",
   "category": "Social",
   "tags": [

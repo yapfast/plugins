@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.unit-converter",
   "name": "Unit Converter",
-  "version": "1.0.9",
-  "description": "Converts the lengths, weights, temperatures, volumes and speeds a message mentions between metric and imperial: from a message's menu, with /convert, or as a line under every message that has any. A port of Equicord's UnitConverter.",
+  "version": "1.0.10",
+  "description": "Converts units in messages between metric and imperial. Port of Equicord's UnitConverter.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/unit-converter",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "c4c5fc1a407791be545712c64ab79a24fd0bb4c5a04aed69857596ec2700b519",
   "category": "Utility",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.read-all-notifications-button",
   "name": "Read All Notifications Button",
-  "version": "1.0.8",
-  "description": "Mark every server (and, if you like, your direct messages) read with one button at the foot of the server rail or /read-all. A port of Vencord's ReadAllNotificationsButton with BetterDiscord's options.",
+  "version": "1.0.9",
+  "description": "Marks every server as read with one button. Port of Vencord's ReadAllNotificationsButton.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/read-all-notifications-button",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "c166a85ddef8f41634ca4c2bd0a389e0880bd7d9e4de5a1fa061f8a2a5a8a8f6",
   "category": "Notifications",
   "tags": [

@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.expression-manager",
   "name": "Expression Manager",
-  "version": "1.0.9",
-  "description": "Clone a custom emoji from its right-click menu in a message or on a reaction, or a sticker from its menu, to a server of yours, under a name you choose; upload a picture in a message as an emoji or a sticker; save emoji and stickers to files; copy and open a sticker's or an emoji's link. Discord refuses servers where you can't add expressions. A port of Vencord's ExpressionManager (EmoteCloner).",
+  "version": "1.0.10",
+  "description": "Clone emoji and stickers to your servers, or save them as files. Port of Vencord's ExpressionManager.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/expression-manager",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "7a845c50fdfc7f5967b664179e21bc2f6fb059fb4e291fcff9120a59209a4ed9",
   "category": "Servers",
   "tags": [

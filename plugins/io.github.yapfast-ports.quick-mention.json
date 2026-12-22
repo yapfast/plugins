@@ -3,14 +3,14 @@
   "api": 2,
   "id": "io.github.yapfast-ports.quick-mention",
   "name": "Quick Mention",
-  "version": "1.0.8",
-  "description": "A Mention button on every message's hover bar that puts the author's mention in your composer, and optionally starts a reply to the message as well. A port of Vencord's QuickMention.",
+  "version": "1.0.9",
+  "description": "A Mention button on every message. Port of Vencord's QuickMention.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/quick-mention",
-  "rev": "dad99a237389a277df60972c18954bc81c357b8d",
+  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
   "sha256": "821f6ca15e07fa513e4e5c39e4d232102b95fddfabc79e5fb48568bccc0c4aec",
   "category": "Chat",
   "tags": [
