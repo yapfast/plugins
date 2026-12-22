@@ -2,8 +2,8 @@
   "api": 2,
   "id": "io.github.yapfast-ports.clean-channel-name",
   "name": "Clean Channel Name",
-  "version": "1.0.8",
-  "description": "Removes emoji and decoration from channel and category names in the sidebar, so \ud83d\udd25\u2503general-chat\u30fb\u2728 reads general-chat. Leave chosen channels alone with a menu row, and choose what gets cleaned. Only the name the sidebar shows changes. A port of Equicord's CleanChannelName.",
+  "version": "1.0.9",
+  "description": "Removes emoji and decoration from channel names in the sidebar. Port of Equicord's CleanChannelName.",
   "authors": [
     "6gah"
   ],

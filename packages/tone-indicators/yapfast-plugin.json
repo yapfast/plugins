@@ -2,8 +2,8 @@
   "api": 2,
   "id": "io.github.yapfast-ports.tone-indicators",
   "name": "Tone Indicators",
-  "version": "1.0.8",
-  "description": "Spells out tone indicators like /srs, /j and /gen when you point at them in a message, with a list of your own. A port of Equicord's ToneIndicators.",
+  "version": "1.0.9",
+  "description": "Point at /srs, /j or /gen to see what it means. Port of Equicord's ToneIndicators.",
   "authors": [
     "6gah"
   ],
