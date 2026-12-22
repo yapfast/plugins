@@ -16,7 +16,6 @@ import {
   getField,
   hasField,
   httpGet,
-  httpBody,
   hydrate,
   isEmpty,
   parseJson as json,
@@ -31,6 +30,7 @@ import {
   setField,
   removeField,
 } from "../../kit/helpers";
+import { largeHttpBody } from "../../kit/http-body";
 import { Host, appNowMs, getStored, integerSetting, post, putStored } from "../../kit/host";
 import { AuthorBadge, DecorateRequest, Decoration, ProfileOpen, redecorate } from "../../kit/index";
 import { isDm, personId } from "../../kit/text";
@@ -298,7 +298,7 @@ function databaseReply(answer: Answer) {
     return failure("invalid response");
   }
   if (response.status < 200 || response.status >= 300) return failure("it answered " + response.status);
-  const bytes = httpBody(response);
+  const bytes = largeHttpBody(response);
   if (isFailure(bytes)) return failure("its answer couldn't be read: " + bytes.failure);
   return readDatabase(fromUtf8Lossy(bytes));
 }

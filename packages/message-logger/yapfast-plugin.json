@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.message-logger",
   "name": "Message Logger",
-  "version": "1.1.10",
+  "version": "1.1.11",
   "description": "Keeps deleted messages and edits, with a searchable log. Don't run it with Message Logger Enhanced. Port of Vencord's MessageLogger.",
   "authors": [
     "6gah"

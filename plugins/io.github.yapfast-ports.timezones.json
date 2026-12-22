@@ -3,15 +3,15 @@
   "api": 2,
   "id": "io.github.yapfast-ports.timezones",
   "name": "Timezones",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "Shows people's local time on profiles and messages. Port of Equicord's Timezones.",
   "authors": [
     "6gah"
   ],
   "repo": "https://github.com/yapfast/plugins",
   "path": "packages/timezones",
-  "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
-  "sha256": "c1cbf9789eba31b4292117b478f8cbf27e39fbe5f4030441ac7d5f2867d904f4",
+  "rev": "7bc35a59ba805f6b0d6524140531de16254d84d9",
+  "sha256": "75af4718a2c343c5396467f0af2f71a1a98dc18579f37f117fcbc72517c518bd",
   "category": "Utility",
   "tags": [
     "time",

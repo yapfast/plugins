@@ -496,6 +496,7 @@ export function chunks(a: string | Uint8Array | unknown[], n: number) {
 }
 export const fullChunks = <T extends Bytes | string | unknown[]>(a: T, n: number) =>
   chunks(a.slice(0, a.length - (a.length % n)) as T, n);
+/** For small answers. Read lists and databases with `largeHttpBody`. */
 export function httpBody(response: unknown):
   | Bytes
   | {

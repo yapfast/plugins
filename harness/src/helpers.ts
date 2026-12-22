@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { Fake } from "./fake";
 export { test } from "./worker";
 export { Builder, Fake, folder, root } from "./fake";
-export { base64, unbase64, ok, denied, pending, http_text, local_offset_minutes, person, message } from "./parent";
+export { base64, unbase64, ok, denied, pending, http_text, http_kept, http_piece, local_offset_minutes, person, message } from "./parent";
 export { tree_fits } from "./validate";
 export function words(tree: any) {
   const lines: string[] = [];
