@@ -9,6 +9,7 @@ import {
   isEmpty,
   must,
   ok,
+  range,
   root,
   size,
   stringify,
@@ -545,4 +546,19 @@ test("exporting a previously stored log removes temporary fields", async () => {
   await fake.click("settings.page", "export", "");
   const exported = JSON.parse(fake.last("files.save").text);
   assert.deepEqual(exported[0].said, saved);
+});
+
+// A row has 16 ms, and three misses in a minute turn the plugin off. The
+// saved edits and deletions are read as the plugin starts, not on a row.
+test("rows_draw_in_time_with_a_full_log", async () => {
+  const id = (at: number) => String(1000000000000000000n + BigInt(at));
+  const edits = Object.fromEntries(range(0, 1000).map((at) => [id(at), ["a", "b", "c", "x".repeat(400)]]));
+  const gone = range(0, 2000).map((at) => ({ id: id(5000 + at), room: "discord:1:2", cleared: at === 0 }));
+  const fake = await new Builder("message-logger").stored("edits", edits).stored("gone", gone).start();
+  assert.deepEqual((await fake.decorate("discord:1:2", id(5000), "ada", "x", false)).hide, true);
+  for (const at of range(0, 30)) {
+    const row = await fake.decorate("discord:1:2", id(at), "ada", "x", false);
+    assert(includes(stringify(row), "xxx"), stringify(row));
+  }
+  fake.assert_clean();
 });
