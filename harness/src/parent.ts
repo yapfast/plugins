@@ -189,6 +189,7 @@ export class Parent {
     const allowed =
       (this.has("voice.control") &&
         (method === "voice.stop_live" || (method === "voice.set_camera" && payload?.on === false))) ||
+      (method === "ui.picker_options" && !Object.keys(payload ?? {}).length && this.has("messages.intercept")) ||
       (cap === "network" &&
         (this.has("net.any") ||
           (method === "http.fetch" &&

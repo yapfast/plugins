@@ -1,17 +1,33 @@
-import { encodeUtf8 } from "@yapfast/sdk";
-import { register, type Fields, type Outcome } from "@yapfast/sdk";
+import {
+  call,
+  encodeUtf8,
+  register,
+  type Answer,
+  type Draft,
+  type Fields,
+  type Hook,
+  type LockedEmoji,
+  type LockedSticker,
+  type Outcome,
+} from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
   utf8Bytes as asBytes,
   indexedCharacters as charIndices,
+  after,
+  answerValue,
+  asString,
   contains,
+  decodeBase64,
   dedup,
+  encodeBase64,
   endsWith,
   isFailure,
   find as findItem,
   parseRadix as fromStrRadix,
   decodeText as fromUtf8,
   decodeLossy as fromUtf8Lossy,
+  getField,
   hydrate,
   isAlphanumeric,
   isAsciiAlphanumeric,
@@ -22,11 +38,21 @@ import {
   trimEndMatches,
   truncate,
 } from "../../kit/helpers";
-import { Host } from "../../kit/host";
+import { Host, integerSetting, post } from "../../kit/host";
 import { DecorateRequest, redecorate } from "../../kit/index";
+import type { Input } from "../../kit/input";
+import * as ui from "../../kit/ui";
+import { toGif } from "./apng";
 export const DEFAULT_EMOJI_SIZE = 48;
 export const DEFAULT_STICKER_SIZE = 160;
 export const MAX_LINKS = 16;
+/** Discord's `format_type` of an animated PNG sticker, and of a GIF one. */
+const APNG = 2;
+const GIF = 4;
+/** How soon the next part of a GIF is made: the shortest timer there is. */
+const STEP_MS = 50;
+/** The largest file one `messages.send` carries: a call is one 1 MiB frame, base64 costs a third more, and the call has fields of its own. */
+export const MOST_GIF = Math.floor(((1 << 20) - 16 * 1024) / 4) * 3;
 export function emojiIn(target: string) {
   const at = findItem(target, "/emojis/");
   if (at == null) return;
@@ -237,6 +263,7 @@ export function stickerLink(id: string, name: string, gif: boolean, size: number
   const ext = gif ? "gif" : "png";
   return `https://media.discordapp.net/stickers/${id}.${ext}?size=${size}&name=${encode(name)}&lossless=true`;
 }
+/** Writes a name as URLSearchParams does, which the original's `searchParams.set` uses. */
 export function encode(value: string) {
   let out = "";
   for (const byte of encodeUtf8(value)) {
@@ -247,7 +274,7 @@ export function encode(value: string) {
       byte === "-".charCodeAt(0) ||
       byte === "_".charCodeAt(0) ||
       byte === ".".charCodeAt(0) ||
-      byte === "~".charCodeAt(0)
+      byte === "*".charCodeAt(0)
     ) {
       out += String.fromCodePoint(byte);
     } else if (byte === " ".charCodeAt(0)) {
@@ -272,7 +299,240 @@ export function swapEmoji(text: string, markup: string, link: string) {
   const after = wordBoundary(text, matchedEnd != null && matchedEnd < text.length ? matchedEnd : undefined);
   return `${text.slice(0, offset)}${before}${link}${after}${text.slice(offset + markup.length, undefined)}`;
 }
+
+/** Every `markup` in `text` swapped for `link`, in order. */
+export function swapEvery(text: string, markup: string, link: string) {
+  let out = text;
+  for (let left = text.split(markup).length - 1; left > 0; left--) out = swapEmoji(out, markup, link);
+  return out;
+}
+
+export type Sending =
+  /** Nothing of the bypass in it: it goes as it is. */
+  | "unchanged"
+  /** The text with its links. With `stickerOut` it goes in the sticker's place. */
+  | { body: string; stickerOut: boolean }
+  /** An animated sticker, which goes as a GIF the plugin makes. */
+  | { animated: LockedSticker };
+
+/** What the original's pre-send and pre-edit listeners make of a text: the sticker first, its link added after the text, then each emoji in every place it is written. */
+export function sending(
+  text: string,
+  lockedEmoji: LockedEmoji[],
+  sticker: LockedSticker | undefined,
+  send: Send,
+): Sending {
+  let body = text;
+  let changed = false;
+  let stickerOut = false;
+  if (send.stickers && sticker) {
+    const { id, name, format } = sticker;
+    if (format === APNG) return { animated: sticker };
+    const link = stickerLink(id, name, format === GIF, send.stickerSize);
+    const boundary = wordBoundary(body, charIndices(body).at(-1)?.[0]);
+    body += boundary + written(link, name, send.stickerLinks, send.text);
+    changed = stickerOut = true;
+  }
+  if (send.emoji) {
+    for (const { id, name, animated = false } of lockedEmoji) {
+      const markup = `<${animated ? "a" : ""}:${name}:${id}>`;
+      if (!body.includes(markup)) continue;
+      const link = emojiLink(id, name, animated, send.emojiSize);
+      body = swapEvery(body, markup, written(link, name, send.emojiLinks, send.text));
+      changed = true;
+    }
+  }
+  return changed ? { body, stickerOut } : "unchanged";
+}
 const host = new Host();
+/** The bypasses last asked for, so other settings do not ask again. */
+let unlocked: string | undefined;
+/** What the open dialog is about. */
+let asking: Asking | undefined;
+/** An edit to save without asking: its changed text, until the next try with the same text. */
+let editAnyway: string | undefined;
+/** The animated sticker on its way to a GIF. */
+let making: Making | undefined;
+let stickersAsked = 0;
+
+function sendSettings(): Send {
+  return {
+    emoji: host.boolean("enable_emoji_bypass"),
+    emojiSize: integerSetting(host, "emoji_size") || DEFAULT_EMOJI_SIZE,
+    stickers: host.boolean("enable_sticker_bypass"),
+    stickerSize: integerSetting(host, "sticker_size") || DEFAULT_STICKER_SIZE,
+    emojiLinks: host.boolean("use_emoji_hyper_links"),
+    stickerLinks: host.boolean("use_sticker_hyper_links"),
+    text: host.string("hyper_link_text"),
+  };
+}
+
+/** The original's patches: emoji and stickers this account can't use are offered as any other while their bypass is on. */
+function unlock() {
+  const options = {
+    ...(host.boolean("enable_emoji_bypass") ? { locked_emoji: true } : {}),
+    ...(host.boolean("enable_sticker_bypass") ? { locked_stickers: true } : {}),
+  };
+  const wanted = JSON.stringify(options);
+  if (unlocked === wanted) return;
+  const reply = call("ui.picker_options", options);
+  if (reply !== "unsupported" && "ok" in reply) unlocked = wanted;
+}
+
+/** The original's `CannotEmbedNoticeModal`. */
+function askEmbed() {
+  ui.dialog(
+    ui.tree([
+      ui.row([ui.title("Hold on!")]),
+      ui.row([
+        ui.text(
+          "You are trying to send/edit a message that contains a FakeNitro emoji or sticker, however you do not have permissions to embed links in the current channel. Are you sure you want to send this message? Your FakeNitro items will appear as a link only.",
+        ),
+      ]),
+      ui.row([ui.toggle("dont_show", "Don't show again", host.boolean("disable_embed_permission_check"))]),
+      ui.dialogButtons(["cancel", "Cancel"], ["send", "Send Anyway"], "primary"),
+    ]),
+  );
+}
+
+/** The original's notice for an animated sticker without Attach Files. */
+function askNoFiles() {
+  ui.dialog(
+    ui.tree([
+      ui.row([ui.title("Hold on!")]),
+      ui.row([
+        ui.text(
+          "You cannot send this message because it contains an animated FakeNitro sticker, and you do not have permissions to attach files in the current channel. Please remove the sticker to proceed.",
+        ),
+      ]),
+      ui.dialogButtons(undefined, ["ok", "OK"], "primary"),
+    ]),
+  );
+}
+
+/** Stands in for Discord's upload dialog, which the original opens with the GIF. */
+function askUpload(name: string, bytes: number) {
+  ui.dialog(
+    ui.tree([
+      ui.row([ui.title("Upload a file")]),
+      ui.row([ui.text(`${name} (${Math.ceil(bytes / 1024)} KB), made of the animated sticker.`)]),
+      ui.dialogButtons(["cancel", "Cancel"], ["upload", "Upload"], "primary"),
+    ]),
+  );
+}
+
+/** Starts on the GIF of an animated sticker. Its file is asked for by the timer: a kept one answers at once, and is too large to read inside a hook's 25 ms. */
+function makeGif(room: string, id: string) {
+  making = { room, id, side: sendSettings().stickerSize };
+  after(STEP_MS, "gif");
+}
+/** Asks for the sticker's file, from the address the original fetches. */
+function fetchSticker(sticker: Making) {
+  const { id, side } = sticker;
+  const tag = (sticker.tag = `apng:${++stickersAsked}`);
+  const url = `https://media.discordapp.net/stickers/${id}.png?size=${side}`;
+  const answer = host.ask("media.get", { url }, tag);
+  if (answer != null) stickerFile(tag, answer);
+}
+function stickerFile(tag: string, answer: Answer) {
+  if (making?.tag !== tag) return;
+  const bytes = decodeBase64(asString(getField(answerValue(answer), "bytes_base64")));
+  if (!bytes) {
+    making = undefined;
+    ui.toast("Fake Nitro couldn't get the animated sticker.");
+    return;
+  }
+  making.gif = toGif(bytes, making.side, MOST_GIF);
+  after(STEP_MS, "gif");
+}
+function gifStep() {
+  if (!making) return;
+  if (!making.tag) return fetchSticker(making);
+  const { room, id, gif } = making;
+  if (!gif) return;
+  try {
+    const step = gif.next();
+    if (!step.done) {
+      after(STEP_MS, "gif");
+      return;
+    }
+    making = undefined;
+    if (!step.value) {
+      ui.toast(
+        `Fake Nitro couldn't send the animated sticker: its GIF is past the ${Math.floor(MOST_GIF / 1024)} KB one plugin call carries.`,
+      );
+      return;
+    }
+    const name = `${id}.gif`;
+    asking = { about: "upload", room, name, gif: step.value };
+    askUpload(name, step.value.length);
+  } catch (error) {
+    making = undefined;
+    ui.toast(`Fake Nitro couldn't make the GIF: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+/** The original's pre-send and pre-edit listeners. */
+function intercept(hook: Hook): Outcome {
+  if (hook.hook !== "message_pre_send" && hook.hook !== "message_pre_edit") return "unchanged";
+  const { draft } = hook.subject;
+  const edit = hook.hook === "message_pre_edit";
+  const sticker = edit ? undefined : draft.locked_stickers?.find(({ id }) => id === draft.stickers?.[0]);
+  const found = sending(draft.body, draft.locked_emoji ?? [], sticker, sendSettings());
+  if (found === "unchanged") return "unchanged";
+  const change = (fields: Partial<Draft>): Outcome => ({ changed: { draft: { ...draft, ...fields } } });
+  // A sticker's draft with nothing left in it sends nothing.
+  const nothing = { body: "", stickers: [] };
+  if ("animated" in found) {
+    if (draft.attach_files === false) {
+      asking = { about: "no-files" };
+      askNoFiles();
+    } else {
+      makeGif(draft.room, found.animated.id);
+    }
+    return change(nothing);
+  }
+  const { body, stickerOut } = found;
+  const anyway = edit && editAnyway === body;
+  if (anyway) editAnyway = undefined;
+  if (!anyway && draft.embed_links === false && !host.boolean("disable_embed_permission_check")) {
+    const typed = draft.stickers == null;
+    asking = { about: "embed", room: draft.room, body, edit, typed };
+    askEmbed();
+    // A typed message or an edit stops with its text kept until the answer.
+    return typed ? { block: { reason: "Fake Nitro is asking before this goes." } } : change(nothing);
+  }
+  return change(stickerOut ? { body, stickers: [] } : { body });
+}
+function pressed(id: string) {
+  if (id === "dont_show") {
+    host.set("disable_embed_permission_check", !host.boolean("disable_embed_permission_check"));
+    askEmbed();
+    return;
+  }
+  if (!["send", "upload", "cancel", "ok"].includes(id)) return;
+  const asked = asking;
+  asking = undefined;
+  ui.clearSlot("dialog");
+  if (id === "send" && asked?.about === "embed") {
+    const { room, body, edit, typed } = asked;
+    if (edit) {
+      editAnyway = body;
+      ui.toast("Press Enter again to save the edit.");
+      return;
+    }
+    // The composer kept the text when the send stopped.
+    if (typed) post("composer.set_draft", { room, body: "" });
+    post("messages.send", { room, body });
+  } else if (id === "upload" && asked?.about === "upload") {
+    const { room, name, gif } = asked;
+    post("messages.send", { room, body: "", attachments: [{ name, bytes_base64: encodeBase64(gif) }] });
+  }
+}
+function input(input: Input): undefined {
+  if (input.kind === "widget" && input.slot === "dialog") pressed(input.id);
+  else if (input.kind === "dismissed" && input.slot === "dialog") asking = undefined;
+}
 function onReceive() {
   return {
     emojis: host.boolean("transform_emojis"),
@@ -303,6 +563,24 @@ export type Receive = {
   stickers: boolean;
   compound: boolean;
 };
+/** How the sending side is set. */
+export type Send = {
+  emoji: boolean;
+  emojiSize: number;
+  stickers: boolean;
+  stickerSize: number;
+  emojiLinks: boolean;
+  stickerLinks: boolean;
+  text: string;
+};
+type Asking =
+  /** No Embed Links where it goes. `typed` when the text came from the composer, not from a sticker. */
+  | { about: "embed"; room: string; body: string; edit: boolean; typed: boolean }
+  /** An animated sticker can't go without Attach Files. */
+  | { about: "no-files" }
+  /** The GIF made of an animated sticker, to upload or not. */
+  | { about: "upload"; room: string; name: string; gif: Uint8Array };
+type Making = { room: string; id: string; side: number; tag?: string; gif?: ReturnType<typeof toGif> };
 export type Link = {
   /** The link as written: the address, or the whole `[text](address)`. */ written: string;
   target: string;
@@ -322,14 +600,19 @@ register({
   activate() {
     host.load(manifest);
     host.readAll();
+    unlock();
   },
-  hook(): Outcome {
-    return "unchanged";
-  },
+  hook: intercept,
   event(batch) {
-    if (!batch.results.length) return;
-    if (host.absorb(batch).touched()) {
-      redecorate();
+    if (batch.results.length) {
+      const answers = host.absorb(batch);
+      if (answers.touched()) {
+        redecorate();
+        unlock();
+      }
+      for (const [tag, answer] of answers.replies) stickerFile(tag, answer);
     }
+    if (batch.timers?.includes("gif")) gifStep();
   },
+  input: (event) => input(event as Input),
 });

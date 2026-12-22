@@ -105,6 +105,12 @@ const grants: Record<string, string> = {
   "ui.pin_pane": "ui.modify",
 };
 export function needs(method: string, payload?: { on?: boolean; source?: { kind?: string } }) {
+  // Offering what the account can't use comes with changing what it sends.
+  if (method === "ui.picker_options" && payload) {
+    const asked = Object.keys(payload);
+    if (asked.length && asked.every((key) => ["locked_emoji", "locked_stickers"].includes(key)))
+      return "messages.intercept";
+  }
   if (method === "voice.go_live" && payload?.source?.kind === "camera") return "voice.camera";
   if (method === "privacy.request") return payload?.on === false ? "privacy.override" : "ui.modify";
   if (method.startsWith("storage.")) return "storage";
