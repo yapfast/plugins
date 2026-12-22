@@ -12,6 +12,10 @@ The registry has 216 listed plugins and two [unlisted packages](NOT-LISTED.md). 
 
 To read a plugin, open its `main.ts` in [packages/](packages/). [Voice Rejoin](packages/voice-rejoin/main.ts) shows how a small plugin handles events. The [kit guide](kit/README.md) covers shared code for settings, pending replies, pickers and dates. Bun generates each `plugin.js` from these TypeScript sources.
 
+### Updating from an API 1 nightly
+
+Update Yapfast before browsing this API 2 catalog. Older nightlies can still run installed API 1 plugins, but cannot refresh the marketplace from this index, including themes. After updating, the app keeps those plugins inactive until you install replacements. Updating a matching plugin preserves its settings and local storage. Keep your current installs until the updates arrive. Yapfast handles masked link warnings and copying message links directly, so Always Trust and Normalize Message Links no longer have marketplace listings.
+
 ## Verify a checkout
 
 Use a full Git clone and **Bun 1.4.3**. The [SDK snapshot](vendor/README.md) is in this repository.

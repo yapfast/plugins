@@ -98,7 +98,7 @@ export function readPronoundb(body: string, asked: string[]) {
   const answer = json(body) ?? null;
   return Object.fromEntries(
     asked.map((id) => {
-      const codes = (asArray(answer[id]?.sets?.en) ?? [])
+      const codes = (asArray(answer?.[id]?.sets?.en) ?? [])
         .map((item) => asString(item))
         .filter((item) => item != null);
       return [id, codes];

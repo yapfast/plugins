@@ -185,19 +185,27 @@ export function failure(message: string) {
   };
 }
 
+function parseReviews(body: string) {
+  const parsed = json(body);
+  if (
+    isFailure(parsed) ||
+    !Array.isArray(parsed?.reviews) ||
+    !parsed.reviews.every((review: Json) => review && typeof review === "object" && !Array.isArray(review))
+  )
+    return;
+  return parsed;
+}
+
 /** What ReviewDB's answer says, or the original's words for a failure. */
 export function readAnswer(answer: Answer) {
   const bodyTextValue = httpBodyText(answer);
   if (!isFailure(bodyTextValue) && bodyTextValue[0] === 200) {
     const body = bodyTextValue[1];
-    const parsed = json(body);
-    return isFailure(parsed)
-      ? failure("An Error occured while fetching reviews. Please try again later.")
-      : parsed;
+    return parseReviews(body) ?? failure("An error occurred while fetching reviews. Please try again later.");
   } else if (!isFailure(bodyTextValue) && bodyTextValue[0] === 429) {
     return failure("You are sending requests too fast. Wait a few seconds and try again.");
   } else {
-    return failure("An Error occured while fetching reviews. Please try again later.");
+    return failure("An error occurred while fetching reviews. Please try again later.");
   }
 }
 const host = new Host();
@@ -423,8 +431,8 @@ function handleReply(tag: string, answer: Answer) {
       const bodyTextValue = httpBodyText(answer);
       if (!isFailure(bodyTextValue) && bodyTextValue[0] === 200) {
         const body = bodyTextValue[1];
-        const response = json(body);
-        if (!isFailure(response)) {
+        const response = parseReviews(body);
+        if (response) {
           setField(seen, id, [appNowMs(), response]);
           drawCard(person, response);
         }
@@ -443,8 +451,8 @@ function handleReply(tag: string, answer: Answer) {
   }
   if (tag !== "reviews") return;
   const nextAnswer = readAnswer(answer);
-  if (nextAnswer?.reviews[0]?.sender?.username === "ReviewDB" && nextAnswer?.reviewCount === 0) {
-    ui.toast(asString(nextAnswer?.reviews[0]?.comment) ?? "");
+  if (nextAnswer?.reviews?.[0]?.sender?.username === "ReviewDB" && nextAnswer?.reviewCount === 0) {
+    ui.toast(asString(nextAnswer?.reviews?.[0]?.comment) ?? "");
   }
   for (const review of asArray(nextAnswer?.reviews) ?? []) {
     const sender = review?.sender;

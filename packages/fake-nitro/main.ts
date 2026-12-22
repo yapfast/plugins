@@ -222,7 +222,7 @@ export function wordBoundary(text: string, at: number | undefined) {
 
 /** How the sending side writes one item: the address, or `[text](address)`. */
 export function written(address: string, name: string, hyperlink: boolean, text: string) {
-  if (hyperlink) return `[${text.replaceAll("{{NAME}}", name)}](${address})`;
+  if (hyperlink) return `[${text.replaceAll("{{NAME}}", () => name)}](${address})`;
   return address;
 }
 

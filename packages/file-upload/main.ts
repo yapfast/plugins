@@ -1,3 +1,4 @@
+import { randomString } from "../../kit/random";
 import { post, register, type Answer, type Hook, type Json } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
@@ -19,14 +20,13 @@ import {
   parseInteger,
   answerReason,
   stripPrefix,
-  toLittleEndian as toLeBytes,
   stringify as toString,
   trimEndMatches,
   trimMatches,
   setField,
   removeField,
 } from "../../kit/helpers";
-import { Host, appNowMs, httpBodyText, numericSetting } from "../../kit/host";
+import { Host, httpBodyText, numericSetting } from "../../kit/host";
 import { urlEncode } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const VIDEO = ["mp4", "webm", "mov", "mkv", "avi", "m4v", "ogv", "wmv", "flv", "3gp", "mpeg", "mpg"];
@@ -200,18 +200,6 @@ export function basic(user: string, password: string) {
   return `Basic ${base64Encode(asBytes(`${user}:${password}`))}`;
 }
 
-/** A bin name for filebin.net from the clock and the upload's number: there is no random source in a plugin, so it is a hash, not Equicord's random hex. */
-export function binName(now: number, upload: number, name: string) {
-  let hash = 0xcbf2_9ce4_8422_2325;
-  for (const bytes of [toLeBytes(now), toLeBytes(upload), asBytes(name)])
-    for (const byte of bytes) {
-      hash ^= Number(byte);
-      hash = Math.imul(hash, 0x0100_0000_01b3) >>> 0;
-    }
-  return `${Number(hash & 0xffff_ffff_ffff)
-    .toString(16)
-    .padStart(12, "0")}`;
-}
 export type Held = {
   name: string;
   sent_as: string;
@@ -292,7 +280,7 @@ function uploadRequest(upload: number, held: Held) {
   } else if (service === "tempsh") {
     return httpPost("https://temp.sh/upload").withUpload(upload, form("file", []));
   } else if (service === "filebin") {
-    const bin = binName(appNowMs(), upload, name);
+    const bin = randomString("0123456789abcdef", 12);
     const url = `https://filebin.net/${bin}/${encoded}`;
     held.known = url;
     return httpPost(url).withUpload(upload, form("file", []));
@@ -313,8 +301,7 @@ function uploadRequest(upload: number, held: Held) {
     const config = sharexConfig(host.string("sharex_config"));
     if (isFailure(config)) return config;
     const url = config.RequestURL.trim();
-    const fill = (value: unknown) =>
-      toString(value).replaceAll("$filename$", name).replaceAll("{filename}", name);
+    const fill = (value: unknown) => toString(value).replace(/\$filename\$|\{filename\}/g, () => name);
     const pairs = (key: string): [string, string][] =>
       Object.entries(asObject(config[key]) ?? {}).map(([field, value]) => [field, fill(value)]);
     const method = (asString(config?.RequestMethod) ?? "POST").toUpperCase();

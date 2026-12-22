@@ -111,3 +111,9 @@ test("a_filtered_type_goes_to_discord_and_the_page_has_groups", async () => {
   fake.keep_drawings("file-upload-page");
   fake.assert_clean();
 });
+
+test("filebin names are twelve unsigned hex digits", async () => {
+  const fake = await new Builder("file-upload").setting("service", "filebin").setting("when", "always").start();
+  await fake.upload("discord:1:2", "a.txt", 10, 8);
+  assert.match(fake.last("http.fetch").url, /^https:\/\/filebin\.net\/[0-9a-f]{12}\/a.txt$/);
+});

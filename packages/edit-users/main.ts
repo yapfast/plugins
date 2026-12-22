@@ -280,7 +280,7 @@ function relist(person: string, saved: boolean) {
     changed.remove(host, person);
     return;
   }
-  const [name, avatar] = who ?? "";
+  const [name, avatar] = who ?? ["", ""];
   const found = changed.people.people.find((listed) => listed.id === person);
   if (found != null) {
     const listed = found;

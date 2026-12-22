@@ -14,7 +14,7 @@ for (const folder of dirs) {
   const dir = resolve(folder);
   const meta = await Bun.file(dir + "/yapfast-plugin.json").json();
   try {
-    await check({ dir, meta, files: {} });
+    await check({ dir, meta });
   } catch (error) {
     console.error(folder, String(error));
     failed++;

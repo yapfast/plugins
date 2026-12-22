@@ -7,8 +7,7 @@
   "exports": {
     ".": "./index.ts",
     "./global": "./global.d.ts",
-    "./testing": "./testing.ts",
-    "./scaffold": "./cli/scaffold.ts"
+    "./testing": "./testing.ts"
   },
   "bin": {
     "yapfast-plugin": "./cli/main.ts"

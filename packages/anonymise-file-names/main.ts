@@ -1,3 +1,4 @@
+import { randomString } from "../../kit/random";
 import { civilFromDays } from "../../kit/calendar";
 import { register, type Answer, type Batch, type Command, type Event, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
@@ -124,7 +125,7 @@ export function applyCase(text: string, caseSensitive: string) {
 }
 
 /** The new name for `original`. */
-export function anonymised(naming: Naming, original: string, rng: Rng, now: number, offsetMinutes: number) {
+export function anonymised(naming: Naming, original: string, now: number, offsetMinutes: number) {
   const [stem, ext] = splitName(original);
   let body;
   const nextMethod = naming.method;
@@ -150,9 +151,9 @@ export function anonymised(naming: Naming, original: string, rng: Rng, now: numb
       } else if (part === "suffix") {
         out += naming.suffix;
       } else if (part === "random") {
-        out += rng.string(naming.chars, naming.random_length);
+        out += randomString(naming.chars, naming.random_length);
       } else if (part === "timestamp") {
-        out += stamp(now, rng);
+        out += stamp(now);
       } else if (part === "date") {
         out += formatDate(naming.pattern_date, now, offsetMinutes);
       } else if (part === "original") {
@@ -168,11 +169,11 @@ export function anonymised(naming: Naming, original: string, rng: Rng, now: numb
     if (nextMethod === "Consistent") {
       core = naming.consistent;
     } else if (nextMethod === "Timestamp") {
-      core = stamp(now, rng);
+      core = stamp(now);
     } else if (nextMethod === "Date") {
       core = formatDate(naming.date_format, now, offsetMinutes);
     } else {
-      core = rng.string(naming.chars, naming.random_length);
+      core = randomString(naming.chars, naming.random_length);
     }
     let out = `${naming.prefix}${core}${naming.suffix}`;
     if (naming.keep_original && !!stem?.length) {
@@ -183,15 +184,15 @@ export function anonymised(naming: Naming, original: string, rng: Rng, now: numb
   }
   let nextBody = clean(applyCase(body, naming.case));
   if (nextBody.length === 0) {
-    nextBody = stamp(now, rng);
+    nextBody = stamp(now);
   }
   const nextExt = naming.lower_extension ? ext.toLowerCase() : ext;
   return `${nextBody}${nextExt}`;
 }
 
 /** The Unix time in milliseconds, or 13 digits if the clock didn't answer. */
-export function stamp(now: number, rng: Rng) {
-  if (now === 0) return rng.string(DIGITS, 13);
+export function stamp(now: number) {
+  if (now === 0) return randomString(DIGITS, 13);
   return String(now);
 }
 export function tooltip(why: string, method: string) {
@@ -251,36 +252,13 @@ export class Naming {
     });
   }
 }
-export class Rng {
-  constructor(private seed: number) {}
-  static seeded(now: number, upload: number, count: number) {
-    return new Rng(
-      now ^
-        (Math.imul(upload, 0x9e37_79b9_7f4a_7c15) >>> 0) ^
-        (Math.imul(count, 0xd1b5_4a32_d192_ed03) >>> 0),
-    );
-  }
-  next() {
-    this.seed = (this.seed + 0x9e37_79b9_7f4a_7c15) >>> 0;
-    let z = this.seed;
-    z = Math.imul(z ^ (z >> 30), 0xbf58_476d_1ce4_e5b9) >>> 0;
-    z = Math.imul(z ^ (z >> 27), 0x94d0_49bb_1331_11eb) >>> 0;
-    return z ^ (z >> 31);
-  }
-  string(pool: string, length: number) {
-    const chars = Array.from(pool);
-    let text = "";
-    for (let i = 0; i < length; i++) text += chars[(this.next() >>> 0) % chars.length] ?? "";
-    return text;
-  }
-}
 const currentHost = new Host();
 let picker = new Picker();
 let currentRoom = "";
 /** The zone's distance from UTC, from `app.locale`, for dates. */
 let offset = 0;
 /** Uploads seen, to tell two names made in one millisecond apart. */
-let currentCount = 0;
+
 /** The last timestamp used and the last time seen, so names stay unique. */
 let lastStamp = 0;
 let lastNow = 0;
@@ -290,14 +268,14 @@ function skipReason(room: string) {
   return "Yes";
 }
 /** The new name for a file, or `undefined` if it stays. */
-function rename(room: string, name: string, upload: number) {
+function rename(room: string, name: string) {
   let now = appNowMs();
   if (now === 0) {
     now = lastNow;
   } else {
     lastNow = now;
   }
-  currentCount = (currentCount + 1) >>> 0;
+
   const parts = splitName(name);
   const ext = parts[1];
   const list = parseExtensions(currentHost.string("extensions"));
@@ -308,8 +286,8 @@ function rename(room: string, name: string, upload: number) {
       now = lastStamp + 1;
     }
     lastStamp = now;
-    const rng = Rng.seeded(now, upload, currentCount);
-    out = anonymised(Naming.read(currentHost), name, rng, now, offset);
+
+    out = anonymised(Naming.read(currentHost), name, now, offset);
   } else {
     out = name;
   }
@@ -355,9 +333,8 @@ function labels() {
 /** A made-up file, named as the settings would name it now. */
 function showExample() {
   const now = Math.max(appNowMs(), lastNow);
-  currentCount = (currentCount + 1) >>> 0;
-  const rng = Rng.seeded(now, 0, currentCount);
-  return anonymised(Naming.read(currentHost), "holiday photo.JPG", rng, now, offset);
+
+  return anonymised(Naming.read(currentHost), "holiday photo.JPG", now, offset);
 }
 function page() {
   const rows = [
@@ -467,7 +444,7 @@ register({
   hook(hook: Hook) {
     const file = hook.hook === "attachment_pre_upload" ? hook.subject.attachment : undefined;
     if (file == null) return "unchanged";
-    const renamed = rename(file.room, file.name, file.upload ?? 0);
+    const renamed = rename(file.room, file.name);
     if (renamed != null) {
       return {
         changed: {

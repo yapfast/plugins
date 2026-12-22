@@ -1,4 +1,5 @@
 import {
+  tree_fits,
   options_fit,
   toast_fits,
   unfurl_fits,
@@ -8,11 +9,14 @@ import {
   notification_fits,
   row_fits,
 } from "./validate";
+import { Parent, ok } from "./parent";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 test("options_are_checked_and_kept_as_the_bridge_does", async () => {
   assert.deepEqual(options_fit("ui.picker_options", {}), null);
-  assert.deepEqual(options_fit("ui.picker_options", { gif_pick: "insert", hide_servers: [] }), { gif_pick: "insert" });
+  assert.deepEqual(options_fit("ui.picker_options", { gif_pick: "insert", hide_servers: [] }), {
+    gif_pick: "insert",
+  });
   assert.throws(() => options_fit("ui.picker_options", { suggest: "some" }));
   assert.throws(() => options_fit("ui.media_options", { zoom_speed: 6.0 }));
   assert(options_fit("ui.media_options", { voice_speed: 1.5, viewer_zoom: true }) != null);
@@ -23,7 +27,14 @@ test("options_are_checked_and_kept_as_the_bridge_does", async () => {
 test("toast_cards_are_checked", async () => {
   assert.doesNotThrow(() => toast_fits({ text: "hi" }));
   assert.doesNotThrow(() =>
-    toast_fits({ text: "", title: "Ann", avatar: "https://a.test/a.png", timeout_ms: 5000, sticky: true, key: "k" }),
+    toast_fits({
+      text: "",
+      title: "Ann",
+      avatar: "https://a.test/a.png",
+      timeout_ms: 5000,
+      sticky: true,
+      key: "k",
+    }),
   );
   assert.doesNotThrow(() => toast_fits({ text: " ", person: "1" }));
   assert.throws(() => toast_fits({ text: " " }), `says nothing`);
@@ -75,4 +86,49 @@ test("arrange_and_notifications_are_checked", async () => {
   assert.throws(() => notification_fits({ text: "t", buttons: [{ id: "a" }] }));
   assert.throws(() => notification_fits({ text: "" }));
   assert.throws(() => notification_fits({ text: "t", buttons: [{ id: "a", label: "x".repeat(33) }] }));
+});
+
+test("camera, screen and privacy overrides require their own grants", () => {
+  class Probe extends Parent {
+    allows(method: string, payload: object) {
+      this.answer(1, method, payload);
+      return !this.refusals.pop();
+    }
+  }
+  const probe = (cap: string) =>
+    new Probe(
+      { permissions: { capabilities: [cap] } },
+      {},
+      {},
+      Object.fromEntries(
+        ["voice.set_camera", "voice.go_live", "voice.stop_live", "privacy.request", "discord.unfurl"].map((m) => [
+          m,
+          () => ok(true),
+        ]),
+      ),
+    );
+  const control = probe("voice.control");
+  assert(!control.allows("voice.set_camera", { on: true }));
+  assert(control.allows("voice.set_camera", { on: false }));
+  assert(control.allows("voice.stop_live", {}));
+  assert(!control.allows("voice.go_live", {}));
+  const camera = { source: { kind: "camera" } };
+  assert(probe("voice.camera").allows("voice.go_live", camera));
+  assert(!probe("voice.screen").allows("voice.go_live", camera));
+  assert(probe("voice.screen").allows("voice.go_live", {}));
+  assert(!probe("ui.modify").allows("privacy.request", { on: false }));
+  assert(probe("privacy.override").allows("privacy.request", { on: false }));
+  assert(!probe("messages.read").allows("discord.unfurl", {}));
+  assert(probe("net.any").allows("discord.unfurl", {}));
+});
+test("status tones are valid plugin UI", () => {
+  tree_fits([
+    {
+      cells: ["status_online", "status_idle", "status_dnd"].map((tone) => ({
+        kind: "badge",
+        text: "Status",
+        tone,
+      })),
+    },
+  ]);
 });

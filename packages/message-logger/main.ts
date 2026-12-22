@@ -1,6 +1,7 @@
 import { ensureOwn } from "../../kit/collections";
 import { civilFromDays, twoDigits } from "../../kit/calendar";
 import {
+  call,
   register,
   type Answer,
   type Batch,
@@ -24,7 +25,7 @@ import {
   compare,
   decimal,
   appendBytes as extendFromSlice,
-  isFailure,
+  isObject,
   getField,
   hasField,
   hydrate,
@@ -221,13 +222,6 @@ export function logTree(log: Entry[], view: LogView) {
   return ui.tree(rows);
 }
 export class Said {
-  toJSON() {
-    const result: Partial<this> = {
-      ...this,
-    };
-    if (!this.webhook) delete result.webhook;
-    return result;
-  }
   room = "";
   author = "";
   name = "";
@@ -268,28 +262,88 @@ export interface Gone {
   room: string;
   cleared: boolean;
 }
-export class Entry {
-  toJSON() {
-    const result: Partial<this> = {
-      ...this,
-    };
-    if (!this.ghost) delete result.ghost;
-    return result;
-  }
-  kind = "";
-  message = "";
-  said = new Said();
+type SavedMessage = Pick<Said, "room" | "author" | "name" | "body" | "at" | "bot" | "files"> & {
+  webhook?: boolean;
+};
 
-  /** For an edit, what it says now. */
-  now = "";
-  when = 0;
-
-  /** Storage keys of the files kept from it, beside `said.files`. */
-  kept: (string | undefined)[] = [];
-
-  /** A deleted message that mentioned you: a ghost ping. */
-  ghost = false;
+function savedMessage({ room, author, name, body, at, bot, files, webhook }: SavedMessage): SavedMessage {
+  return { room, author, name, body, at, bot: bot ?? false, files: files ?? [], ...(webhook && { webhook }) };
 }
+
+type Entry = {
+  kind: "deleted" | "edited";
+  message: string;
+  when: number;
+  said: SavedMessage;
+  now: string;
+  kept: (string | null | undefined)[];
+  ghost?: boolean;
+};
+
+function parseEntry(value: unknown, importing: boolean): Entry | undefined {
+  if (!isObject(value)) return;
+  const { kind, message, when, said, now = "", ghost = false, kept = [] } = value;
+  if (
+    (kind !== "deleted" && kind !== "edited") ||
+    typeof message !== "string" ||
+    !Number.isSafeInteger(when) ||
+    when < 0 ||
+    !isObject(said) ||
+    typeof now !== "string" ||
+    typeof ghost !== "boolean" ||
+    !Array.isArray(kept) ||
+    !kept.every((key) => key === null || typeof key === "string")
+  )
+    return;
+  const { room, author, name, body, at, files = [], bot = false, webhook = false } = said;
+  if (
+    ![room, author, name, body].every((field) => typeof field === "string") ||
+    !Number.isSafeInteger(at) ||
+    at < 0 ||
+    typeof bot !== "boolean" ||
+    typeof webhook !== "boolean" ||
+    !Array.isArray(files) ||
+    !files.every((file) => typeof file === "string")
+  )
+    return;
+  // Imported attachments never grant access to keys in local storage.
+  return {
+    kind,
+    message,
+    when,
+    said: savedMessage({ room, author, name, body, at, bot, webhook, files }),
+    now,
+    kept: importing ? [] : kept,
+    ...(ghost && { ghost }),
+  };
+}
+
+// Keep one validated log. Drawing a row must never copy or scan the whole log.
+let currentLog: Entry[] | undefined;
+const deleted = new Map<string, string>();
+function indexLog(log: Entry[]) {
+  currentLog = log;
+  deleted.clear();
+  for (const entry of log) if (entry.kind === "deleted") deleted.set(entry.message, entry.said.name);
+}
+function readLog(): Entry[] {
+  if (currentLog) return currentLog;
+  const reply = call("storage.get", { key: "log" });
+  const stored = reply !== "unsupported" && "ok" in reply ? reply.ok : undefined;
+  const log: Entry[] = [];
+  if (Array.isArray(stored))
+    for (const value of stored) {
+      const entry = parseEntry(value, false);
+      if (entry) log.push(entry);
+    }
+  indexLog(log);
+  return log;
+}
+function saveLog(log: Entry[]) {
+  indexLog(log);
+  post("storage.set", { key: "log", value: log as Json });
+}
+
 export class LogView {
   filter = "";
   newest = false;
@@ -301,7 +355,7 @@ const host = new Host();
 let currentConfig: Config | undefined;
 
 /** The deleted rows Yapfast keeps, as stored under `gone`. */
-let currentGone: Gone[] | undefined = undefined;
+let currentGone: Map<string, Gone> | undefined;
 const seen: Record<string, Said> = Object.create(null);
 const currentOrder: string[] = [];
 
@@ -370,6 +424,7 @@ function withConfig(): Config {
 function change(edit: (config: Config) => void) {
   const config = withConfig();
   edit(config);
+  if (config.collapse) readLog();
   putStored(host, "config", config);
   currentConfig = config;
 }
@@ -445,7 +500,7 @@ function remember(id: string, said: Said) {
 function withLog(entry: Entry) {
   const config = withConfig();
   if (!config.save) return;
-  const log: Entry[] = getStored(host, "log") ?? [];
+  const log = readLog();
   log.push(entry);
   trimAndPut(log);
 }
@@ -455,7 +510,7 @@ function trimAndPut(log: Entry[]) {
   const config = withConfig();
   const spare = config.preserve_current && config.minutes > 0 ? selected() : undefined;
   trim(log, config.most(), config.minutes, appNowMs(), spare);
-  putStored(host, "log", log);
+  saveLog(log);
 }
 
 /** Keeps a deleted message's files, each up to the size set, the oldest going first past the total. */
@@ -561,7 +616,7 @@ function pageSize() {
   return clamp(Math.trunc(withConfig().page_size), 1, 1000);
 }
 function drawLog() {
-  const log: Entry[] = getStored(host, "log") ?? [];
+  const log = readLog();
   const newest = currentConfig == null || currentConfig.newest_first;
   const whereFrom = currentConfig?.where_from ?? false;
   const place = (room: string) => {
@@ -580,7 +635,7 @@ function drawLog() {
 
 /** MessageLoggerEnhanced's "Clear logs" alert, before anything is cleared. */
 function confirmClear(what: string) {
-  const log: Entry[] = getStored(host, "log") ?? [];
+  const log = readLog();
   let body;
   if (what === "visible") {
     body = `Are you sure you want to clear ${log.filter((entry) => matches(entry, currentFilter)).length} logs`;
@@ -621,30 +676,31 @@ function clearConfirmed() {
     ui.toast("Cleared Logs");
   }
 }
-function withGone(): Gone[] {
-  return (currentGone ??= getStored(host, "gone") ?? []);
+function withGone() {
+  if (!currentGone) {
+    const rows: Gone[] = getStored(host, "gone") ?? [];
+    currentGone = new Map(rows.map((row) => [row.id, row]));
+  }
+  return currentGone;
+}
+function saveGone(gone: Map<string, Gone>) {
+  while (gone.size > GONE) gone.delete(gone.keys().next().value!);
+  putStored(host, "gone", [...gone.values()]);
 }
 function noteGone(id: string, room: string) {
   const gone = withGone();
-  if (gone.some((g) => g.id === id)) return;
-  gone.push({
-    id,
-    room,
-    cleared: false,
-  } satisfies Gone);
-  const over = Math.max(0, gone.length - GONE);
-  gone.splice(0, over);
-  const all = clone(gone);
-  putStored(host, "gone", all);
+  if (gone.has(id)) return;
+  gone.set(id, { id, room, cleared: false });
+  saveGone(gone);
 }
 function forget(drop: (entry: Entry) => boolean, hide: (gone: Gone) => boolean) {
-  const log: Entry[] = getStored(host, "log") ?? [];
+  const log = readLog();
   const removed: Entry[] = [],
     kept: Entry[] = [];
   for (const entry of log) (drop(entry) ? removed : kept).push(entry);
-  const touched = [...new Set(removed.map((entry) => entry.message))];
+  const touched = new Set(removed.map((entry) => entry.message));
   if (removed.length !== 0) {
-    putStored(host, "log", kept);
+    saveLog(kept);
     const edits = getStored(host, "edits") ?? Object.create(null);
     const files = getStored(host, "files") ?? [];
     for (const item of removed) {
@@ -659,36 +715,25 @@ function forget(drop: (entry: Entry) => boolean, hide: (gone: Gone) => boolean) 
     putStored(host, "files", files);
   }
   let changed = false;
-  for (const item of removed.filter((entry) => entry.kind === "deleted")) {
-    if (!withGone().some((g) => g.id === item.message)) {
-      const room = item.said.room;
-      withGone().push({
-        id: item.message,
-        room,
-        cleared: false,
-      } satisfies Gone);
-    }
-    const id = item.message;
-    const match = withGone().find((g) => g.id === id && !g.cleared);
-    if (match != null) {
-      const g = match;
-      g.cleared = true;
-      changed = true;
-    }
+  const gone = withGone();
+  for (const item of removed) {
+    if (item.kind !== "deleted" || gone.get(item.message)?.cleared) continue;
+    gone.set(item.message, { id: item.message, room: item.said.room, cleared: true });
+    changed = true;
   }
-  for (const g of withGone().filter((g) => !g.cleared)) {
+  for (const g of gone.values()) {
+    if (g.cleared) continue;
     if (hide(g)) {
       g.cleared = true;
-      if (!touched.includes(g.id)) touched.push(g.id);
+      touched.add(g.id);
       changed = true;
     }
   }
   if (changed) {
-    const all = clone(withGone());
-    putStored(host, "gone", all);
+    saveGone(gone);
     redecorate();
   }
-  return touched.length;
+  return touched.size;
 }
 
 /** Message Logger's "Clear message history" on one message. */
@@ -722,11 +767,13 @@ function clearAll() {
     (item: unknown) => true,
     (item: unknown) => true,
   );
+  currentLog = [];
+  deleted.clear();
   removeStored(host, "log");
   removeStored(host, "edits");
 }
 function exportLogs() {
-  const log: Entry[] = getStored(host, "log") ?? [];
+  const log = readLog();
   const jsonWanted = currentConfig != null && currentConfig.export === "json";
   const [name, text] = jsonWanted
     ? ["message-log.json", JSON.stringify(log, null, 2) ?? ""]
@@ -1036,22 +1083,23 @@ function importReply(tag: string, answer: Answer) {
     body,
   });
   const found = jsonFromSlice(bytes);
-  if (isFailure(found))
-    return ui.toast("Couldn't import the logs: the file isn't a JSON log Export logs wrote");
-  const log: Entry[] = getStored(host, "log") ?? [];
+  const invalid = () => ui.toast("Couldn't import the logs: the file isn't a JSON log Export logs wrote");
+  if (!Array.isArray(found)) return invalid();
+  const imported: Entry[] = [];
+  for (const value of found) {
+    const entry = parseEntry(value, true);
+    if (!entry) return invalid();
+    imported.push(entry);
+  }
+  const log = readLog();
   const before = log.length;
-  for (const item of found) {
-    if (
-      !log.some(
-        (known) => known.kind === item.kind && known.message === item.message && known.when === item.when,
-      )
-    ) {
-      log.push(
-        Object.assign(item, {
-          kept: [],
-        }),
-      );
-    }
+  const key = (entry: Entry) => JSON.stringify([entry.kind, entry.message, entry.when]);
+  const seen = new Set(log.map(key));
+  for (const entry of imported) {
+    const id = key(entry);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    log.push(entry);
   }
   const added = log.length - before;
   sortByKey(log, (entry) => entry.when);
@@ -1565,20 +1613,16 @@ function pageInput(id: string, value: string): void {
   drawPage();
 }
 function decorate(request: DecorateRequest) {
-  if (withGone().some((g) => g.cleared && g.id === request.message))
+  if (withGone().get(request.message)?.cleared)
     return {
       hide: true,
     };
   const config = withConfig();
   if (config.collapse && !opened.includes(request.message)) {
-    const log: Entry[] = getStored(host, "log") ?? [];
-    const match = log
-      .slice()
-      .reverse()
-      .find((entry) => entry.kind === "deleted" && entry.message === request.message);
-    if (match != null) {
+    const name = deleted.get(request.message);
+    if (name != null) {
       const tree = ui.tree([
-        ui.row([ui.muted(`A deleted message from ${match.said.name}`), ui.link("show-deleted", "Show")]),
+        ui.row([ui.muted(`A deleted message from ${name}`), ui.link("show-deleted", "Show")]),
       ]);
       return {
         hide: true,
@@ -1666,17 +1710,14 @@ function handleEvent(event: Event) {
       }
     }
     putStored(host, "edits", edits);
-    withLog(
-      Object.assign(new Entry(), {
-        kind: "edited",
-        message: message.id,
-        said: clone(before),
-        now: message.body,
-        when: event.at,
-        kept: [],
-        ghost: false,
-      }),
-    );
+    withLog({
+      kind: "edited",
+      message: message.id,
+      said: savedMessage(before),
+      now: message.body,
+      when: event.at,
+      kept: [],
+    });
     seen[message.id] = Object.assign(before, {
       body: message.body,
     });
@@ -1700,17 +1741,15 @@ function handleEvent(event: Event) {
     }
     const kept = keepFiles(id, said);
     const ghost = said.mentions_me && !nextOwn;
-    withLog(
-      Object.assign(new Entry(), {
-        kind: "deleted",
-        message: id,
-        said,
-        now: "",
-        when: event.at,
-        kept,
-        ghost,
-      }),
-    );
+    withLog({
+      kind: "deleted",
+      message: id,
+      said: savedMessage(said),
+      now: "",
+      when: event.at,
+      kept,
+      ...(ghost && { ghost }),
+    });
   }
 }
 register({
@@ -1722,6 +1761,7 @@ register({
     if (withConfig().clear_on_start) {
       clearAll();
     }
+    if (withConfig().collapse) readLog();
     applyLook();
     askBlocked();
     drawPage();
@@ -1836,7 +1876,7 @@ function handleInput(input: Input) {
     }
     const rest = stripPrefix(id, "save.");
     if (rest != null) {
-      const log: Entry[] = getStored(host, "log") ?? [];
+      const log = readLog();
       const parts = rest.split(".");
       const nextEntry = [parseInteger(parts[0] ?? ""), parseInteger(parts[1] ?? "")] as const;
       if (!(nextEntry[0] != null && nextEntry[1] != null)) return;

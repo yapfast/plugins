@@ -1,3 +1,4 @@
+import { compileSubstitution, replacement } from "../../kit/substitution";
 import { post, register, type Answer, type MessageView } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import { Host } from "../../kit/host";
@@ -66,23 +67,10 @@ function apply({ find, replace, flags }: Substitution, body: string) {
     const value = literal(replace);
     return global ? body.replaceAll(needle, () => value) : body.replace(needle, () => value);
   }
-  if (find.length > 65536)
-    return {
-      failure: "that regular expression doesn't compile: Pattern too long",
-    };
-  const ignoreCase = find.startsWith("(?i)") || flags.includes("i");
-  const modes =
-    (global ? "g" : "") +
-    (ignoreCase ? "i" : "") +
-    (flags.includes("m") ? "m" : "") +
-    (flags.includes("s") ? "s" : "");
-  try {
-    return body.replace(new RegExp(find.replace(/^\(\?i\)/, ""), modes), replace);
-  } catch (error) {
-    return {
-      failure: `that regular expression doesn't compile: ${error}`,
-    };
-  }
+  const pattern = compileSubstitution(find, { flags: flags.replaceAll("r", "") });
+  if (!(pattern instanceof RegExp))
+    return { failure: "that regular expression doesn't compile: " + pattern.failure };
+  return body.replace(pattern, replacement(replace));
 }
 
 function remember(message: MessageView) {

@@ -22,7 +22,13 @@ import { inspect } from "node:util";
 // Message Logger in the helper: deletions and edits are logged with what
 // was said, an edited row shows its earlier text, and the log exports.
 function message(id, body) {
-  return { id: id, room: "discord:1:2", body: body, at: 1, author: { id: "42", name: "ada", display_name: "Ada" } };
+  return {
+    id: id,
+    room: "discord:1:2",
+    body: body,
+    at: 1,
+    author: { id: "42", name: "ada", display_name: "Ada" },
+  };
 }
 
 test("deletes_and_edits_are_kept", async () => {
@@ -78,7 +84,15 @@ test("a_deletion_carries_the_message_and_its_files", async () => {
     },
   });
   const log = must(asArray(fake.storage.log));
-  assert.deepEqual(log[0]?.said?.files, ["cat.png"]);
+  assert.deepEqual(log[0]?.said, {
+    room: "discord:1:2",
+    author: "9",
+    name: "zed",
+    body: "look",
+    at: 1,
+    files: ["cat.png"],
+    bot: false,
+  });
 });
 
 function said(id, room, author, body) {
@@ -89,9 +103,7 @@ function said(id, room, author, body) {
 async function logged(fake: Fake, id, room, author) {
   await fake.event("message_create", room, author, false, said(id, room, author, "hello"));
   await fake.event("message_delete", room, null, false, { id: id });
-  return ((fake.storage.log == null ? null : asArray(fake.storage.log)) ?? []).some(
-    (entry) => entry.message === id,
-  );
+  return ((fake.storage.log == null ? null : asArray(fake.storage.log)) ?? []).some((entry) => entry.message === id);
 }
 
 function named(id) {
@@ -391,7 +403,12 @@ test("clear_logs_on_restart", async () => {
   const fake = await new Builder("message-logger")
     .stored("config", { clear_on_start: true })
     .stored("log", [
-      { kind: "deleted", message: "1", said: { room: "r", author: "4", name: "x", body: "y", at: 1 }, when: 5 },
+      {
+        kind: "deleted",
+        message: "1",
+        said: { room: "r", author: "4", name: "x", body: "y", at: 1 },
+        when: 5,
+      },
     ])
     .start();
   assert(fake.storage.log == null);
@@ -467,4 +484,65 @@ test("clearing_an_edited_message_drops_its_versions", async () => {
   assert(isEmpty(must(asArray(fake.storage.log))));
   assert(isEmpty(must(asObject(fake.storage.edits))));
   assert.deepEqual((await fake.decorate(room, "d:7", "5", "two", false))?.annotation ?? null, null);
+});
+
+test("a malformed import leaves existing logs untouched", async () => {
+  const good = {
+    kind: "deleted",
+    message: "d:1",
+    when: 5,
+    said: { room: "r", author: "4", name: "Ada", body: "hi", at: 1 },
+  };
+  let data = "";
+  const fake = await new Builder("message-logger")
+    .stored("log", [good])
+    .answer("http.read", () => ok({ data_base64: data, eof: true }))
+    .start();
+  for (const bad of [
+    {},
+    [1, 2],
+    [{ kind: "deleted", message: "d:1", when: 5 }],
+    [
+      { ...good, message: "d:2" },
+      { ...good, said: {} },
+    ],
+  ]) {
+    data = base64(Buffer.from(stringify(bad)));
+    await fake.click("settings.page", "import", "");
+    await fake.finish("files.open", ok({ opened: true, body: 3 }));
+    assert.match(fake.toasts.at(-1) ?? "", /Couldn't import/);
+    assert.deepEqual(fake.storage.log, [good]);
+    assert.equal(fake.called_with("storage.set").filter((p) => p.key === "log").length, 0);
+  }
+});
+
+test("collapsed rows use the latest deletion and forget cleared logs", async () => {
+  const log = Array.from({ length: 2000 }, (_, i) => ({
+    kind: "deleted",
+    message: "d:" + i,
+    when: i,
+    said: { room: "r", author: "4", name: "Ada", body: "gone", at: 1 },
+  }));
+  const fake = await new Builder("message-logger").stored("config", { collapse: true }).stored("log", log).start();
+  fake.clear();
+  for (const id of ["d:0", "d:999", "d:1999"]) {
+    const result = await fake.decorate("discord:1:2", id, "4", "", false);
+    assert.equal(result?.hide, true);
+    assert(stringify(result).includes("Ada"));
+  }
+  assert(!fake.called_with("storage.get").some((p) => p.key === "log"));
+  await fake.command("logger-clear", {});
+  assert.deepEqual(await fake.decorate("discord:1:2", "d:0", "4", "", false), { hide: true });
+});
+
+test("exporting a previously stored log removes temporary fields", async () => {
+  const saved = { room: "r", author: "4", name: "Ada", body: "hi", at: 1, files: ["cat.png"], bot: false };
+  const said = { ...saved, media: ["signed URL"], avatar: "avatar URL", own: true, mentions_me: true };
+  const fake = await new Builder("message-logger")
+    .stored("config", { export: "json" })
+    .stored("log", [{ kind: "deleted", message: "d:1", when: 5, said }])
+    .start();
+  await fake.click("settings.page", "export", "");
+  const exported = JSON.parse(fake.last("files.save").text);
+  assert.deepEqual(exported[0].said, saved);
 });

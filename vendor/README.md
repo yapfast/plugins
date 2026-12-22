@@ -1,6 +1,6 @@
 # Yapfast SDK snapshot
 
-This directory contains the [API 2 SDK from Yapfast at 577ad96da](https://github.com/yapfast/yapfast/tree/577ad96da3b9a808d5070af52438facdc8da7d7f/sdk). The package is licensed under [GPL-3.0-or-later](sdk/LICENSE).
+This directory contains the [API 2 SDK from Yapfast at 6894a8e9b](https://github.com/yapfast/yapfast/tree/6894a8e9b0b1ca8894b77d52bf3ff87658b5bf00/sdk). The package is licensed under [GPL-3.0-or-later](sdk/LICENSE).
 
 The snapshot contains the entry points, generated types, runtime, CLI, testing helper and guide. The local package metadata has its development scripts, overrides and development dependencies removed. The root lockfile resolves @yapfast/sdk from this tree.
 

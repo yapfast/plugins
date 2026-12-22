@@ -97,7 +97,12 @@ test("preview_plays_the_sounds_file_from_discords_cdn", async () => {
   await fake.click("settings.page", "play.s_board", "");
   const asked = await fake.finish(
     "http.fetch",
-    ok({ status: 200, url: "https://cdn.discordapp.com/soundboard-sounds/555", bytes: 4, body_base64: "UklGRg==" }),
+    ok({
+      status: 200,
+      url: "https://cdn.discordapp.com/soundboard-sounds/555",
+      bytes: 4,
+      body_base64: "UklGRg==",
+    }),
   );
   assert.deepEqual(asked.url, "https://cdn.discordapp.com/soundboard-sounds/555");
   await fake.settle();
@@ -167,4 +172,22 @@ test("a_plugin_started_again_by_the_leave_still_plays", async () => {
   await fake.event("voice_state", "discord:1:9", null, true, joined("discord:1:9", false));
   assert.deepEqual(fake.storage.call?.room, "discord:1:9");
   fake.assert_clean();
+});
+
+test("random pools can reach every sound even at powers of two", async () => {
+  for (const size of [2, 4, 8]) {
+    const files = Array.from({ length: size }, (_, i) => ({ id: i + 1, name: "sound" + i }));
+    const builder = new Builder("exit-sounds").stored("files", files).stored(
+      "pool",
+      files.map(({ id }) => "f:" + id),
+    );
+    for (const { id } of files) builder.stored("file." + id, Buffer.from([id]).toString("base64"));
+    const fake = await builder.start();
+    const played = new Set<string>();
+    for (let i = 0; i < 300 && played.size < size; i++) {
+      await call_and_leave(fake, "discord:1:9", false);
+      played.add(fake.last("audio.play").sound_base64);
+    }
+    assert.equal(played.size, size);
+  }
 });

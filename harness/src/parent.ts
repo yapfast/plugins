@@ -185,12 +185,15 @@ export class Parent {
   }
   protected answer(call: number, method: string, payload: any) {
     this.calls.push({ method, payload });
-    const cap = needs(method);
+    const cap = needs(method, payload);
     const allowed =
-      cap === "network" &&
-      (this.has("net.any") ||
-        (this.has("voice.soundboard") &&
-          /^https:\/\/cdn\.discordapp\.com\/soundboard-sounds\/\d{1,20}$/.test(payload.url)));
+      (this.has("voice.control") &&
+        (method === "voice.stop_live" || (method === "voice.set_camera" && payload?.on === false))) ||
+      (cap === "network" &&
+        (this.has("net.any") ||
+          (method === "http.fetch" &&
+            this.has("voice.soundboard") &&
+            /^https:\/\/cdn\.discordapp\.com\/soundboard-sounds\/\d{1,20}$/.test(payload.url))));
     if (cap && !this.has(cap) && !allowed) {
       const reason = method + " needs the " + cap + " capability";
       this.refusals.push(reason);

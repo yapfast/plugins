@@ -90,3 +90,16 @@ test("the_button_is_drawn_when_started_with_a_room_open", async () => {
   assert(Object.hasOwn(fake.slots, "composer"), `the composer button, though no room_selected was heard`);
   fake.assert_clean();
 });
+
+test("repeated uploads use the full hex alphabet", async () => {
+  const fake = await makeFake();
+  await fake.change({ method: "random", random_chars: "hex", random_length: 12 });
+  const names = new Set<string>();
+  for (let i = 0; i < 100; i++) {
+    const name = await name_in(fake, real.room(real.GUILD, real.CHANNEL), "a.png");
+    assert.match(name, /^[a-f0-9]{12}\.png$/);
+    names.add(name.slice(0, 12));
+  }
+  assert(names.size >= 99);
+  assert.equal(new Set([...names].join("")).size, 16);
+});

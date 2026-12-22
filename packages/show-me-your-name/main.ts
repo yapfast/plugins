@@ -641,7 +641,7 @@ function finish(save: boolean) {
   const who = currentWho;
   currentWho = undefined;
   if (saved) {
-    const [name, avatar] = clone(who) ?? "";
+    const [name, avatar] = who ?? ["", ""];
     const listed = named.people.people.find((listed) => norm(listed.id) === id);
     if (listed != null) {
       if (name.length !== 0) {

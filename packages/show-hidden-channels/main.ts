@@ -12,7 +12,6 @@ import {
   asString,
   parseInteger,
   clone,
-  sortBy as sortByKey,
   equal,
   stripPrefix,
   setField,
@@ -316,7 +315,12 @@ function dialog() {
     );
   }
   const listed = clone(currentListed);
-  sortByKey(listed, (channel) => [channel.parent, channel.voice, channel.position]);
+  listed.sort((a, b) => {
+    const left = a.parent ?? "",
+      right = b.parent ?? "";
+    if (left !== right) return left < right ? -1 : 1;
+    return Number(a.voice) - Number(b.voice) || a.position - b.position;
+  });
   let last = undefined;
   for (const channel of listed) {
     if (host.boolean("group_by_category") && !equal(last, channel.parent)) {

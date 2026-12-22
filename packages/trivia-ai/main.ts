@@ -72,7 +72,8 @@ export function body(model: string, maxTokens: number, system: string, turns: [s
 export function answerOf(nextBody: string) {
   const value = readJson(nextBody);
   if (value == null) return;
-  const content = asString(value?.choices[0]?.message?.content);
+  if (!Array.isArray(value.choices)) return;
+  const content = asString(value.choices[0]?.message?.content);
   if (content == null) return;
   const text = content.trim();
   return text.length !== 0 ? text : undefined;

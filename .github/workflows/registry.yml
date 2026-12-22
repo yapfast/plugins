@@ -12,7 +12,7 @@ jobs:
   worker:
     runs-on: ubuntu-24.04
     env:
-      YAPFAST_API2_REV: ${{ vars.YAPFAST_API2_REV || '577ad96da3b9a808d5070af52438facdc8da7d7f' }}
+      YAPFAST_API2_REV: ${{ vars.YAPFAST_API2_REV || '6894a8e9b0b1ca8894b77d52bf3ff87658b5bf00' }}
     steps:
       - name: Require an immutable API 2 worker revision
         run: '[[ "$YAPFAST_API2_REV" =~ ^[0-9a-f]{40}$ ]]'

@@ -88,7 +88,13 @@ test("a_profile_shows_its_github_repositories", async () => {
           language: "Rust",
           fork: false,
         },
-        { name: "notes", html_url: "https://github.com/ada-l/notes", stargazers_count: 40, language: null, fork: true },
+        {
+          name: "notes",
+          html_url: "https://github.com/ada-l/notes",
+          stargazers_count: 40,
+          language: null,
+          fork: true,
+        },
       ],
       "56",
     ),
@@ -160,4 +166,11 @@ test("a_profile_without_github_gets_nothing_and_the_modes_differ", async () => {
   await fake.click("profile.section", "show", "5");
   assert(includes(words(fake.slots.dialog), "hasn't linked a GitHub account"));
   fake.assert_clean();
+});
+
+test("a malformed list shows an error on the profile", async () => {
+  const fake = await start();
+  await fake.profile_open_full(ADA, "1");
+  for (const data of [{}, [null], []]) await fake.finish("http.fetch", github(200, data, "50"));
+  assert.match(words(fake.person_slot("profile.section", ADA)), /invalid repository list/);
 });

@@ -121,3 +121,11 @@ test("each_place_has_its_own_switch", async () => {
   assert.deepEqual(await fake.identity(ADA, "9", "ada"), null, `every place off changes nobody`);
   fake.assert_clean();
 });
+
+test("a local edit can be saved without a profile", async () => {
+  const fake = await new Builder("edit-users").answer("people.get", () => "unsupported").start();
+  await fake.menu("edit", BO);
+  await fake.set_widget("dialog", "name", "Bobby", "");
+  await fake.click("dialog", "save", "");
+  assert.equal(fake.storage.edits[BO].name, "Bobby");
+});

@@ -129,3 +129,15 @@ test("the_page_has_the_prompt_as_a_text_area", async () => {
   fake.keep_drawings("trivia-ai-page");
   fake.assert_clean();
 });
+
+test("a completion without choices leaves the draft alone", async () => {
+  const fake = await new Builder("trivia-ai")
+    .setting("api_key", "sk-test")
+    .answer("messages.get", () => ok(message("9", "2+2?", false)))
+    .start();
+  await fake.event("room_selected", "discord:1:2", null, true, {});
+  await fake.menu("answer", "d:9");
+  await fake.finish("http.fetch", http_text(200, "[]"));
+  assert.equal(fake.toasts.at(-1), "No response from AI model");
+  assert(isEmpty(fake.called_with("composer.set_draft")));
+});

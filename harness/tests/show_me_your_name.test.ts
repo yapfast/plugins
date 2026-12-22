@@ -293,3 +293,11 @@ test("the_page_picks_people_by_name_and_removes_their_nicknames", async () => {
   fake.keep_drawings("show-me-your-name");
   fake.assert_clean();
 });
+
+test("saving a nickname before the profile arrives", async () => {
+  const fake = await new Builder("show-me-your-name").answer("people.get", () => pending("later")).start();
+  await fake.menu("nickname", ADA);
+  await fake.set_widget("dialog", "name", "Boss", "");
+  await fake.click("dialog", "save", "");
+  assert.equal(fake.storage.names[ADA], "Boss");
+});

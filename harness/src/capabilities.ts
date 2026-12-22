@@ -72,12 +72,12 @@ const grants: Record<string, string> = {
   "ui.time_options": "ui.modify",
   "messages.suppress_embeds": "messages.send",
   "messages.pin": "messages.send",
-  "discord.unfurl": "messages.read",
+  "discord.unfurl": "network",
   "discord.reaction_users": "messages.read",
   "voice.set_person_volume": "voice.control",
-  "voice.set_camera": "voice.control",
-  "voice.go_live": "voice.control",
-  "voice.stop_live": "voice.control",
+  "voice.set_camera": "voice.camera",
+  "voice.go_live": "voice.screen",
+  "voice.stop_live": "voice.screen",
   "voice.person_volume": "voice.read",
   "rooms.overwrites": "servers.read",
   "rooms.hidden": "servers.read",
@@ -104,7 +104,9 @@ const grants: Record<string, string> = {
   "ui.fold_panes": "ui.modify",
   "ui.pin_pane": "ui.modify",
 };
-export function needs(method: string) {
+export function needs(method: string, payload?: { on?: boolean; source?: { kind?: string } }) {
+  if (method === "voice.go_live" && payload?.source?.kind === "camera") return "voice.camera";
+  if (method === "privacy.request") return payload?.on === false ? "privacy.override" : "ui.modify";
   if (method.startsWith("storage.")) return "storage";
   if (method.startsWith("uploads.")) return "uploads.intercept";
   return grants[method] ?? (method.startsWith("spotify.") ? "spotify.control" : undefined);

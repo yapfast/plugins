@@ -1,8 +1,8 @@
+import { compileSubstitution, replacement } from "../../kit/substitution";
 import { register, type Batch, type Command, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
-  compileRegex,
   clone,
   contains,
   equal,
@@ -111,7 +111,8 @@ export function apply(text: string, rules: Rule[], options: Options) {
   for (const rule of rules.filter((rule) => rule.on)) {
     if (!rule.appliesTo(current)) continue;
     const pattern = rule.pattern();
-    if (pattern == null) continue;
+    if (!(pattern instanceof RegExp)) continue;
+    const replace = replacement(rule.replace);
     let next = "";
     const loose = Object.assign(new Loose(), {
       at: rule.find.includes("@"),
@@ -119,10 +120,7 @@ export function apply(text: string, rules: Rule[], options: Options) {
     });
     for (const [open, piece] of pieces(current, options, loose)) {
       if (open) {
-        next += piece.replace(
-          pattern,
-          rule.replace.replace(/\x24\{(\d+)\}/g, (_, n) => "$" + n),
-        );
+        next += piece.replace(pattern, replace);
       } else {
         next += piece;
       }
@@ -180,7 +178,16 @@ function getOptions() {
 /** The page: the manifest's form, Vencord's Test Rules, and Equicord's Export. */
 function page() {
   const rows = [uiLib.row([uiLib.settingsForm([])])];
-  const result = testInput.length === 0 ? "" : apply(testInput, activeRules(), getOptions());
+  const rules = activeRules();
+  rules.forEach((rule, index) => {
+    const pattern = rule.pattern();
+    if (pattern && !(pattern instanceof RegExp)) {
+      rows.push(
+        uiLib.row([uiLib.muted("Rule " + (index + 1) + " is skipped. " + uiLib.clip(pattern.failure, 120))]),
+      );
+    }
+  });
+  const result = testInput.length === 0 ? "" : apply(testInput, rules, getOptions());
   const test = [uiLib.row([uiLib.input("test", "Type a message to test rules on", testInput)])];
   if (result.length !== 0) {
     test.push(uiLib.row([uiLib.muted("Result")]));
@@ -225,15 +232,11 @@ export class Rule {
   on = false;
   pattern() {
     if (this.find.length === 0) return;
-    let source = this.regex ? this.find : escapePattern(this.find);
-    if (this.word) {
-      source = `\\b(?:${source})\\b`;
-    }
-    const regex = compileRegex(source, {
+    return compileSubstitution(this.regex ? this.find : escapePattern(this.find), {
       ignoreCase: !this.case,
       global: true,
+      word: this.word,
     });
-    return regex instanceof RegExp ? regex : undefined;
   }
   appliesTo(whole: string) {
     if (this.only_if.length === 0) return true;

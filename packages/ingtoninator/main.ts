@@ -1,4 +1,5 @@
-import { encodeUtf8 } from "@yapfast/sdk";
+import { randomIndex } from "../../kit/random";
+
 import { register, type Hook } from "@yapfast/sdk";
 import type { Input } from "../../kit/input";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
@@ -10,7 +11,7 @@ import {
   isLowercase,
   isWhitespace,
 } from "../../kit/helpers";
-import { Host, appNowMs, integerSetting, putStored } from "../../kit/host";
+import { Host, integerSetting, putStored } from "../../kit/host";
 import { marker, migrate } from "../../kit/settings";
 import * as ui from "../../kit/ui";
 export function protectedRanges(text: string, code: boolean) {
@@ -82,8 +83,8 @@ export function ingtonise(word: string, suffix: string) {
   return `${word}${shout ? tail.toUpperCase() : tail}`;
 }
 
-/** `body` with `count` random words changed, `seed` choosing which. */
-export function apply(body: string, suffix: string, count: number, code: boolean, seed: number) {
+/** `body` with `count` random words changed. */
+export function apply(body: string, suffix: string, count: number, code: boolean) {
   if (suffix.length === 0) return;
   const skip = protectedRanges(body, code);
   const words: [number, number][] = [];
@@ -95,10 +96,7 @@ export function apply(body: string, suffix: string, count: number, code: boolean
   const chosen: [number, number][] = [];
   const pool = words;
   for (let remaining = Math.min(count, pool.length); remaining > 0; remaining--) {
-    seed ^= seed << 13;
-    seed ^= seed >> 7;
-    seed ^= seed << 17;
-    chosen.push(...pool.splice((seed >>> 0) % pool.length, 1));
+    chosen.push(...pool.splice(randomIndex(pool.length), 1));
   }
   chosen.sort(([a], [b]) => a - b);
   let out = "";
@@ -151,15 +149,9 @@ register({
     const matchedValue3 = "draft" in hook.subject ? hook.subject.draft : undefined;
     const draft = matchedValue3 != null && on && hook.hook === "message_pre_send" ? matchedValue3 : undefined;
     if (draft == null) return "unchanged";
-    const seed =
-      appNowMs() ^
-      encodeUtf8(draft.body).reduce(
-        (h16, b) => Math.imul(h16 ^ Number(b), 0x100_0000_01b3) >>> 0,
-        0xcbf2_9ce4_8422_2325,
-      );
     const count = Math.trunc(Math.max(integerSetting(host, "words"), 1));
     const suffix = host.string("suffix");
-    const applyResult = apply(draft.body, suffix, count, host.boolean("skip_code"), seed | 1);
+    const applyResult = apply(draft.body, suffix, count, host.boolean("skip_code"));
     if (applyResult != null) {
       const body = applyResult;
       return {

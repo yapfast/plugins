@@ -20,11 +20,12 @@ export { RULES };
 
 /** Compile a case-insensitive rule, ignoring unsupported patterns. */
 export function compile(source: string, global = false) {
-  const regex = compileRegex(source, {
-    ignoreCase: true,
-    global,
-  });
-  return regex instanceof RegExp ? regex : undefined;
+  // The bundled ClearURLs provider list uses legacy JS escapes and repeated groups.
+  try {
+    return new RegExp(source, global ? "gi" : "i");
+  } catch {
+    return undefined;
+  }
 }
 
 /** Extract the hostname without credentials, port or the www prefix. */

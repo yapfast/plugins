@@ -6,6 +6,7 @@ The API 2 worker loads one script per plugin. Bun includes the imported parts of
 - [Host](host.ts) reads the manifest defaults, receives live setting changes, correlates pending calls with their tags and keeps a local view of storage. Process the results of a batch before handling its timers and events. Treat a refusal or unsupported method as a possible answer.
 - [Requests](request.ts) and [UI](ui.ts) build API payloads. [Decorations](index.ts) and [row marks](rows.ts) implement the message and sidebar contracts.
 - [Helpers](helpers.ts) validates fields from the host and handles text and binary data. [Collections](collections.ts) includes helpers for grouping and searching arrays. Keep serialized field names stable when changing local types. Restore stored records into the expected shape before using their methods.
+- [The substitution helper](substitution.ts) compiles Unicode patterns for Text Replace and Sed Enhanced. [The random helper](random.ts) uses the built-in generator for UI choices and public names. It cannot generate secure passwords.
 - [Permissions](permissions.ts) applies Discord channel overwrites in the same order for Mod View Lite and Permissions Viewer. [Picker controls](choices.ts) provide the shared rows for people, roles and places. Create a [toast stack](toast-stack.ts) per plugin to track its own notifications and timers.
 - [Demo](demo/main.ts) exercises shared widgets in the production worker. The [harness](../harness/tests/kit_demo.test.ts) checks the page and migration of old settings.
 

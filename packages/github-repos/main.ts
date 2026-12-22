@@ -394,6 +394,18 @@ function jsonOf(answer: Answer) {
     return failure(`GitHub answered with error ${nextStatus}.`);
   }
 }
+function isRepository(repo: Json) {
+  return (
+    repo != null &&
+    typeof repo === "object" &&
+    !Array.isArray(repo) &&
+    typeof repo.name === "string" &&
+    typeof repo.html_url === "string" &&
+    [repo.description, repo.language, repo.pushed_at].every(
+      (value) => value == null || typeof value === "string",
+    )
+  );
+}
 function handleReply(tag: string, answer: Answer) {
   const parts = splitOnce(tag, ":");
   if (parts == null) return;
@@ -444,7 +456,14 @@ function handleReply(tag: string, answer: Answer) {
   } else if (kind === "user" || kind === "repos" || kind === "orgs" || kind === "org") {
     const [login, org] = splitOnce(rest, ":") ?? [rest, undefined];
     if (nextLookup.login !== login) return;
-    const parsed = jsonOf(answer);
+    let parsed = jsonOf(answer);
+    if (
+      (kind === "repos" || kind === "org") &&
+      !isFailure(parsed) &&
+      (!Array.isArray(parsed) || !parsed.every(isRepository))
+    ) {
+      parsed = failure("GitHub returned an invalid repository list.");
+    }
     let follow: string[] = [];
     const profile = currentLookup;
     if (profile == null) return;
@@ -458,12 +477,8 @@ function handleReply(tag: string, answer: Answer) {
           ? matchedUrl
           : undefined) ?? "";
       profile.public_repos = asUnsigned(user?.public_repos) ?? 0;
-    } else if (entry[0] === "repos" && !isFailure(entry[1])) {
-      const repos = entry[1];
-      profile.repos = isFailure(repos) ? failure(`GitHub's list made no sense: ${repos.failure}`) : repos;
-    } else if (entry[0] === "repos" && isFailure(entry[1])) {
-      const why = entry[1].failure;
-      profile.repos = failure(why);
+    } else if (kind === "repos") {
+      profile.repos = parsed;
     } else if (entry[0] === "orgs" && !isFailure(entry[1])) {
       const orgs = entry[1];
       const names = (asArray(orgs) ?? [])

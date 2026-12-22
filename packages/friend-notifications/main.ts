@@ -19,7 +19,6 @@ import { formSections } from "../../kit/form";
 import { Host, getStored, integerSetting, removeStored, settingField, settingFlag } from "../../kit/host";
 import { Picker } from "../../kit/people";
 import { migrate } from "../../kit/settings";
-import { fill } from "../../kit/text";
 import * as ui from "../../kit/ui";
 export const SECTIONS = [
   ["Who", ["friends_anywhere", "everyone"]],
@@ -28,20 +27,9 @@ export const SECTIONS = [
   ["Message per status", ["words_online", "words_idle", "words_dnd", "words_offline"]],
 ];
 export function wordsFor(template: string, user: string, status: string) {
-  let words = template;
-  for (const [name, value] of [
-    ["$user", user],
-    ["$status", status],
-  ]) {
-    for (const quoted of [`'${name}'`, `'${name}`, `${name}'`]) {
-      words = words.replaceAll(quoted, name);
-    }
-    words = words.replaceAll(name, value);
-  }
-  return fill(words, [
-    ["user", user],
-    ["status", status],
-  ]);
+  return template.replace(/'?\$(user|status)'?|\{(user|status)\}/g, (_, dollar, brace) =>
+    (dollar ?? brace) === "user" ? user : status,
+  );
 }
 
 /** `at` (milliseconds since 1970) as the local time of day, `[HH:MM:SS]`. */

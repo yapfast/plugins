@@ -170,9 +170,9 @@ export function readAnswer(body: string) {
       .map((s) => asString(s?.trans))
       .filter((item) => item != null)
       .join("");
-    return [text, asString(value?.src) ?? "?"];
+    if (text) return [text, asString(value?.src) ?? "?"];
   }
-  const first = value?.translations[0];
+  const first = asArray(value?.translations)?.[0];
   const text = asString(first?.text);
   if (text == null) return;
   return [text, (asString(first?.detected_source_language) ?? "?").toLowerCase()];

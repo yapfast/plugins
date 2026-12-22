@@ -8,24 +8,42 @@ test("listed_people_are_announced", async () => {
     .setting("people", [{ id: "111111111111111111", name: "Ada", on: true }])
     .answer("people.get", () => ok({ id: "222222222222222222", name: "bo" }))
     .start();
-  await fake.event("presence", "discord:1:2", null, false, { person: "111111111111111111", presence: "online" });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "111111111111111111",
+    presence: "online",
+  });
   assert.deepEqual(fake.last("notify.send").text, "Ada changed status to online");
   assert(
     fake.toasts.some((toast) => includes(toast, "Ada changed status to online")),
     `${inspect(fake.toasts)}`,
   );
   assert.deepEqual(must(fake.toast_cards.at(-1)).timeout_ms, 5000, `Toast time, 5 seconds as the original`);
-  await fake.event("presence", "discord:1:2", null, false, { person: "111111111111111111", presence: "idle" });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "111111111111111111",
+    presence: "idle",
+  });
   assert.deepEqual(size(fake.called_with("notify.send")), 1, `idle is off by default`);
-  await fake.event("presence", "discord:1:2", null, false, { person: "222222222222222222", presence: "online" });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "222222222222222222",
+    presence: "online",
+  });
   assert.deepEqual(size(fake.called_with("notify.send")), 1, `not listed`);
   await fake.menu("watch", "222222222222222222");
-  await fake.event("presence", "discord:1:2", null, false, { person: "222222222222222222", presence: "offline" });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "222222222222222222",
+    presence: "offline",
+  });
   assert.deepEqual(fake.last("notify.send").text, "bo changed status to offline");
   // A status's own message wins over Message.
   await fake.change({ words_offline: "$user left", quiet: 0 });
-  await fake.event("presence", "discord:1:2", null, false, { person: "222222222222222222", presence: "online" });
-  await fake.event("presence", "discord:1:2", null, false, { person: "222222222222222222", presence: "offline" });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "222222222222222222",
+    presence: "online",
+  });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "222222222222222222",
+    presence: "offline",
+  });
   assert.deepEqual(fake.last("notify.send").text, "bo left");
   await fake.change({ words_offline: "" });
   await fake.command("friend-notifications", {});
@@ -57,8 +75,24 @@ test("listed_people_are_announced", async () => {
     `${page}`,
   );
   await fake.change({ show_timestamp: true, quiet: 0 });
-  await fake.event("presence", "discord:1:2", null, false, { person: "111111111111111111", presence: "offline" });
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "111111111111111111",
+    presence: "offline",
+  });
   assert(must(asString(fake.last("notify.send").text)).startsWith("["), `${fake.last("notify.send")}`);
   fake.keep_drawings("friend-notifications");
   fake.assert_clean();
+});
+
+test("names are inserted literally even if they look like template variables", async () => {
+  const name = "Ada $$ $& $status {user}";
+  const fake = await new Builder("friend-notifications")
+    .setting("people", [{ id: "111111111111111111", name, on: true }])
+    .setting("words_online", "$user is {status}")
+    .start();
+  await fake.event("presence", "discord:1:2", null, false, {
+    person: "111111111111111111",
+    presence: "online",
+  });
+  assert.equal(fake.last("notify.send").text, name + " is online");
 });

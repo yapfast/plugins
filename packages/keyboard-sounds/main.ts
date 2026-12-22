@@ -1,3 +1,4 @@
+import { randomIndex } from "../../kit/random";
 import { post, register, type Answer } from "@yapfast/sdk";
 import manifest from "./yapfast-plugin.json?settings" with { type: "json" };
 import {
@@ -6,7 +7,7 @@ import {
   isSuccessful as isHttpSuccess,
   httpBody,
 } from "../../kit/helpers";
-import { Host, appNowMs, integerSetting } from "../../kit/host";
+import { Host, integerSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
 export const AUDIO_LOAD = "audio.load";
 export const BASE = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/keyboardSounds";
@@ -65,7 +66,6 @@ const sounds = new Map<
 >();
 let chosen = pack("operagx");
 let warned = false;
-let rolls = 0;
 
 function load() {
   chosen = pack(host.string("sound"));
@@ -132,9 +132,7 @@ function play(code: string, key?: string) {
   pressed.add(code);
   const ready = urls.filter((url) => sounds.has(url));
   if (!ready.length) return;
-  let seed = appNowMs() ^ ++rolls ^ 0x9e37_79b9_7f4a_7c15;
-  seed = Math.imul(seed ^ (seed >> 33), 0xff51_afd7_ed55_8ccd) >>> 0;
-  const index = ((seed ^ (seed >> 33)) >>> 0) % ready.length;
+  const index = randomIndex(ready.length);
   const volume = Math.min(100, Math.max(0, integerSetting(host, "volume")));
   post("audio.play", {
     ...sounds.get(ready[index]),

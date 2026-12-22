@@ -5,7 +5,6 @@ import {
   equal,
   getField,
   asString,
-  sortBy as sortByKey,
   parseInteger,
   filterInPlace,
   clamp,
@@ -170,7 +169,7 @@ export function layout(
       groups.push([position, slot, items]);
     }
   }
-  sortByKey(groups, ([position, slot]) => [position, slot]);
+  groups.sort(([a, i], [b, j]) => a - b || i - j);
   return groups.flatMap((item) => item[2]);
 }
 export class Item {

@@ -12,7 +12,7 @@ import {
   httpBody,
   parseInteger,
 } from "../../kit/helpers";
-import { Host, appNowMs, integerSetting, numericSetting } from "../../kit/host";
+import { Host, integerSetting, numericSetting } from "../../kit/host";
 import * as ui from "../../kit/ui";
 export const BASE = "https://raw.githubusercontent.com/Equicord/Equibored/main/sounds/animalese";
 export const SOUNDS = 30;
@@ -160,7 +160,7 @@ let currentRoom = "";
 let currentFolder = "";
 /** The samples by index (sound01 is 0), as their own rate and channel 0. */
 let currentSamples: (Sample | undefined)[] = [];
-let currentRandom = 0;
+
 /** The next sample of the folder being loaded, one after another as the original awaits each. */
 function fetchSample(index: number) {
   if (index >= SOUNDS) return;
@@ -199,14 +199,7 @@ function handleReply(tag: string, answer: Answer) {
   currentSamples[index] = sample;
   fetchSample(index + 1);
 }
-function randomPitch() {
-  let x = Math.max(currentRandom, 1);
-  x ^= x >> 12;
-  x ^= x << 25;
-  x ^= x >> 27;
-  currentRandom = x;
-  return (Math.imul(x, 0x4f6cdd1d) >>> 0) / 4294967296;
-}
+
 function playMessage(event: Event<"message_create">) {
   if (event.room !== currentRoom || !("author" in event.payload)) return;
   const message = event.payload;
@@ -214,7 +207,7 @@ function playMessage(event: Event<"message_create">) {
   if (!text || message.author.bot || (!host.boolean("own") && event.own)) return;
   if (text.length > (integerSetting(host, "max_length") || 100) || hasLink(text)) return;
   const pitch = numericSetting(host, "pitch");
-  const made = babble(text, currentSamples, pitch, numericSetting(host, "speed"), randomPitch);
+  const made = babble(text, currentSamples, pitch, numericSetting(host, "speed"), Math.random);
   if (made == null) return;
   const [rate, nextBabble] = made;
   const sound = wav(rate, nextBabble, pitch, numericSetting(host, "volume"));
@@ -243,7 +236,7 @@ type Sample = {
 register({
   activate() {
     host.load(manifest);
-    currentRandom = appNowMs() ^ 0x9e37_79b9_7f4a_7c15;
+
     const answer = host.ask("rooms.selected", {}, "room");
     if (answer != null) {
       handleReply("room", answer);

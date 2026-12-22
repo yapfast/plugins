@@ -149,3 +149,12 @@ test("reviewers_to_hide_are_picked_by_name_and_old_ids_move_over", async () => {
   fake.keep_drawings("review-db-page");
   fake.assert_clean();
 });
+
+test("a successful response without reviews shows a service error", async () => {
+  const fake = await new Builder("review-db")
+    .answer("people.get", () => ok({ id: "343383572805058560", name: "Ada" }))
+    .start();
+  await fake.menu("reviews", "343383572805058560");
+  await fake.finish("http.fetch", http_text(200, "{}"));
+  assert.match(fake.toasts.at(-1) ?? "", /fetching reviews/);
+});

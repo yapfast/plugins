@@ -6,6 +6,8 @@ Find-and-replace rules on what you send: plain words or regular expressions, cas
 
 **Port of** [TextReplace](https://github.com/Vendicated/Vencord/tree/main/src/plugins/textReplace) (Vencord, by AutumnVN, TheKodeToad, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 
+Regular expressions match whole Unicode characters. Saved patterns can use leading `(?i)`, `(?m)` and `(?s)` flags and named groups such as `(?P<word>...)` with a replacement of `${word}`. The settings page marks invalid rules and skips nested unbounded repetitions such as `(a+)+`. Other complex expressions can still exceed the hook deadline.
+
 ## Settings
 
 | Setting | |

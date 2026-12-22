@@ -171,3 +171,17 @@ test("the_calendar_button_opens_a_form_that_schedules", async () => {
   fake.keep_drawings("scheduled-messages-form");
   fake.assert_clean();
 });
+
+test("the tenth message for a time stays behind the second", async () => {
+  const room = "discord:1:2";
+  const queue = [2, 9].map((n) => ({ n, room, text: String(n), at: NOW + 600_000 }));
+  const fake = await new Builder("scheduled-messages")
+    .stored("queue", queue)
+    .answer("app.now", () => ok(NOW))
+    .start();
+  await fake.command_in("schedule", { when: "10m", text: "ten" }, room);
+  assert.deepEqual(
+    fake.storage.queue.map((item) => item.n),
+    [2, 9, 10],
+  );
+});

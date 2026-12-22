@@ -1,3 +1,4 @@
+import { randomIndex } from "../../kit/random";
 import {
   post,
   register,
@@ -38,7 +39,7 @@ import {
   setField,
   removeField,
 } from "../../kit/helpers";
-import { Host, appNowMs, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
+import { Host, getStored, integerSetting, putStored, removeStored } from "../../kit/host";
 import { Request, refusal } from "../../kit/request";
 import { serverId } from "../../kit/text";
 import * as ui from "../../kit/ui";
@@ -66,20 +67,9 @@ export function choice(call: Call, rules: Rule[]) {
   return matchedRule == null ? "pool" : matchedRule.sound;
 }
 
-/** One of the pool: at random from `seed`, or the next in turn. */
-export function pick(pool: string[], turns: boolean, turn: number, seed: number) {
-  if (pool.length === 0) return;
-  let at;
-  if (turns) {
-    at = Math.trunc(turn) % pool.length;
-  } else {
-    let x = seed ^ 0x9e37_79b9_7f4a_7c15;
-    x ^= x >> 33;
-    x = Math.imul(x, 0xff51_afd7_ed55_8ccd) >>> 0;
-    x ^= x >> 33;
-    at = Math.trunc((x >>> 0) % Math.trunc(pool.length));
-  }
-  return pool[at];
+export function pick(pool: string[], turns: boolean, turn: number) {
+  if (!pool.length) return;
+  return pool[turns ? turn % pool.length : randomIndex(pool.length)];
 }
 
 /** Whether a file the person picked can be played: a sound, small enough. */
@@ -279,7 +269,7 @@ function leftAs(left: Call, intoCall: boolean) {
   if (selected === "pool") {
     const turns = host.string("order") === "turns";
     const turn = getStored(host, "turn") ?? 0;
-    key = pick(soundPool(), turns, turn, appNowMs());
+    key = pick(soundPool(), turns, turn);
     if (key != null && turns) putStored(host, "turn", turn + 1);
   } else if (!availableSounds().some((sound) => sound.key === selected)) key = soundPool()[0];
   if (key != null) play(key, intoCall);

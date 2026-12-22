@@ -131,3 +131,12 @@ test("pronoundb_when_chosen", async () => {
   );
   fake.assert_clean();
 });
+
+test("a null PronounDB response keeps the Discord pronouns", async () => {
+  const fake = await makeFake();
+  await fake.change({ source: "prefer_pdb" });
+  await row(fake, "discord:1001:2001", 1, ADA, false);
+  await fake.tick("pronoundb");
+  await fake.finish("http.fetch", http_text(200, "null"));
+  assert.equal((await row(fake, "discord:1001:2001", 2, ADA, false))?.author?.[0]?.text, "she/her");
+});

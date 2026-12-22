@@ -24,7 +24,9 @@ test("edits_follow_their_switch_and_dms_theirs", async () => {
     .setting("edits", false)
     .setting("skip_dms", true)
     .start();
-  const edit = await fake.hook("message_pre_edit", { draft: { room: "discord:1:2", body: "teh", attachments: [] } });
+  const edit = await fake.hook("message_pre_edit", {
+    draft: { room: "discord:1:2", body: "teh", attachments: [] },
+  });
   assert.deepEqual(edit, "unchanged");
   assert.deepEqual(await fake.send("discord:@me:3", "teh"), "unchanged");
   assert.deepEqual((await fake.send("discord:1:2", "teh"))?.changed?.draft?.body, "the");
@@ -56,5 +58,32 @@ test("the_page_tests_rules_and_exports_them", async () => {
   assert(includes(must(asString(saved.text)), '"stringRules"'));
   assert.deepEqual(must(fake.toasts.at(-1)), "Exported your rules");
   fake.keep_drawings("text-replace");
+  fake.assert_clean();
+});
+
+test("regex rules match whole Unicode characters and saved named groups", async () => {
+  const fake = await new Builder("text-replace").start();
+  for (const [find, replace, input, expected] of [
+    ["[😀😃]", ":)", "launch 🚀 ok 😀", "launch 🚀 ok :)"],
+    ["(.)", "$1 ", "👍", "👍 "],
+    ["^.$", "yes", "👍", "yes"],
+    ["(?s)(?P<whole>a.b)", "[${whole}]", "a\nb", "[a\nb]"],
+  ]) {
+    await fake.change({ rules: [{ ...rules()[1], find, replace }] });
+    assert.equal((await fake.send("discord:1:2", input))?.changed?.draft?.body, expected);
+  }
+  fake.assert_clean();
+});
+
+test("broken or nested rules are identified before sending", async () => {
+  const fake = await new Builder("text-replace")
+    .setting(
+      "rules",
+      ["(", "(a+)+$", "(\\w+\\s?)*$"].map((find) => ({ ...rules()[1], find })),
+    )
+    .start();
+  const page = words(fake.slots["settings.page"]);
+  for (const id of [1, 2, 3]) assert(page.includes("Rule " + id + " is skipped"), page);
+  assert.equal(await fake.send("discord:1:2", "aaaaa!"), "unchanged");
   fake.assert_clean();
 });

@@ -60,3 +60,10 @@ test("substitutions_use_the_last_revision_and_javascript_capture_syntax", async 
     assert.deepEqual(f.last("messages.edit").body, expected);
   }
 });
+
+test("a Unicode substitution edits one complete emoji", async () => {
+  const fake = await new Builder("sed-enhanced").answer("messages.history", () => ok([mine("d:2", "👍")])).start();
+  await fake.event("room_selected", "discord:1:2", null, true, { id: "discord:1:2", name: "general" });
+  await fake.send("discord:1:2", "s/^.$/yes/ru");
+  assert.equal(fake.last("messages.edit").body, "yes");
+});

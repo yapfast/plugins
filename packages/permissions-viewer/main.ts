@@ -212,13 +212,11 @@ export function channelEntities(
   const roles = overwrites
     .filter((o) => o.isRole())
     .map((o) => [o, details.roles.find((role) => same(role.id, o.id))] as const);
-  sortByKey(roles, ([o, role]) => [
-    same(o.id, server),
-    {
-      variant: "Reverse",
-      data: role?.position ?? 0,
-    },
-  ]);
+  roles.sort(
+    ([a, first], [b, second]) =>
+      Number(same(a.id, server)) - Number(same(b.id, server)) ||
+      (second?.position ?? 0) - (first?.position ?? 0),
+  );
   for (const [overwrite, role] of roles) {
     const name = same(overwrite.id, server) ? "@everyone" : (role?.name ?? "Unknown role");
     const entity: Entity = Entity.create(overwrite.id, name, "Role");

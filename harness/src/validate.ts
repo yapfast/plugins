@@ -41,7 +41,20 @@ function cells(list: any) {
             assert(kinds.includes(value), "unknown cell " + value);
             break;
           case "tone":
-            assert(["normal", "muted", "accent", "success", "warning", "danger", "link"].includes(value));
+            assert(
+              [
+                "normal",
+                "muted",
+                "accent",
+                "success",
+                "warning",
+                "danger",
+                "link",
+                "status_online",
+                "status_idle",
+                "status_dnd",
+              ].includes(value),
+            );
             break;
           case "variant":
             assert(["primary", "secondary", "danger", "ghost", "link", "success"].includes(value));

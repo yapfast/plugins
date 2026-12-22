@@ -6,6 +6,8 @@ Send s/find/replace/ to edit your last message, or the one you are replying to: 
 
 **Port of** [SedEnhanced](https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/sedEnhanced) (Equicord, by dawn, Willow, kat, GPL-3.0-or-later). Re-implemented from the original's behaviour; no code of it is used.
 
+Regex mode uses Unicode matching by default. The `u` and `v` flags go to QuickJS. Unsupported expressions and nested unbounded repetitions report an error before the edit.
+
 ## Settings
 
 | Setting | |

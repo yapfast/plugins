@@ -45,7 +45,7 @@ function details() {
         id: ADMIN_ROLE,
         name: "Admins",
         colour: 0xe74c3c,
-        position: 3,
+        position: 20,
         permissions: stringify(ADMIN),
         mentionable: false,
         managed: false,
@@ -55,12 +55,19 @@ function details() {
         name: "Mods",
         colour: 0x2ecc71,
         icon: "https://cdn.discordapp.com/role-icons/40/m.webp",
-        position: 2,
+        position: 10,
         permissions: stringify(KICK | BAN | MANAGE_ROLES),
         mentionable: false,
         managed: false,
       },
-      { id: HELPERS, name: "Helpers", position: 1, permissions: stringify(EMBED), mentionable: false, managed: false },
+      {
+        id: HELPERS,
+        name: "Helpers",
+        position: 1,
+        permissions: stringify(EMBED),
+        mentionable: false,
+        managed: false,
+      },
       {
         id: GUILD,
         name: "@everyone",
@@ -83,7 +90,13 @@ function builder() {
     .answer("rooms.get", () => ok(view))
     .answer("servers.list", () =>
       ok([
-        { id: GUILD, name: "Den", icon: "https://cdn.discordapp.com/icons/1/a.webp", muted: false, permissions: "0" },
+        {
+          id: GUILD,
+          name: "Den",
+          icon: "https://cdn.discordapp.com/icons/1/a.webp",
+          muted: false,
+          permissions: "0",
+        },
       ]),
     )
     .server_details(details())
@@ -288,6 +301,7 @@ test("a_channels_menu_lists_its_overwrites_with_allow_and_deny", async () => {
     .room_overwrites(
       [
         { id: GUILD, kind: "role", allow: "0", deny: stringify(SEND) },
+        { id: HELPERS, kind: "role", allow: stringify(EMBED), deny: "0" },
         { id: MODS, kind: "role", allow: stringify(SEND), deny: stringify(SPEAK) },
         { id: "888", kind: "member", allow: stringify(EMBED), deny: "0" },
       ],
@@ -304,7 +318,8 @@ test("a_channels_menu_lists_its_overwrites_with_allow_and_deny", async () => {
   for (const expected of ["@everyone", "Mods", "Dee"]) {
     assert(includes(tree, expected), `${expected} in ${tree}`);
   }
-  // Mods first (a role by position), @everyone's overwrite after the roles, members last.
+  assert(must(indexOf(tree, '"Mods"')) < must(indexOf(tree, '"Helpers"')));
+  // Roles by descending position, then @everyone and members.
   assert(
     must(indexOf(tree, '"Mods"')) < must(indexOf(tree, '"@everyone"')) &&
       must(indexOf(tree, '"@everyone"')) < must(indexOf(tree, "Dee")),

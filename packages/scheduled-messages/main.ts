@@ -13,7 +13,6 @@ import {
   parseInteger,
   answerReason,
   filterInPlace,
-  sortBy as sortByKey,
   stripPrefix,
   setField,
   removeField,
@@ -148,7 +147,7 @@ function loadQueue(): Item[] {
   return getStored(host, "queue") ?? [];
 }
 function keep(queue: Item[]) {
-  sortByKey(queue, (item) => [item.at, item.n]);
+  queue.sort((a, b) => a.at - b.at || a.n - b.n);
   putStored(host, "queue", queue);
   arm(queue);
 }

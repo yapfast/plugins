@@ -110,3 +110,14 @@ test("the_settings_page_is_in_sections", async () => {
   assert.deepEqual(fake.last("settings.set"), { key: "to", value: "es" });
   fake.assert_clean();
 });
+
+test("an empty success response falls back to the backup", async () => {
+  const fake = await new Builder("translate")
+    .setting("backup", "deepl_pro")
+    .setting("deepl_key", "key")
+    .answer("composer.get_draft", () => ok("good morning"))
+    .start();
+  await fake.click("composer", "draft", "discord:1:2");
+  await fake.finish("http.fetch", http_text(200, "{}"));
+  assert.equal(fake.waiting("http.fetch")[0]?.url, "https://api.deepl.com/v2/translate");
+});

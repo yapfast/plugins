@@ -568,12 +568,12 @@ export const discordRoom = (room: string) =>
       room,
     }),
   );
-export const escapePattern = (text: string) => text.replace(/[.*+?^$@{}()|[\]\\]/g, "\\$&");
+export const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Plugins accept the leading (?i) flag in user-supplied patterns. */
 export function compileRegex(source: string, { ignoreCase = false, global = false, limit = 65536 } = {}) {
   if (source.length > limit) return failure("Pattern too long");
   try {
-    const flags = (ignoreCase || source.startsWith("(?i)") ? "i" : "") + (global ? "g" : "");
+    const flags = (ignoreCase || source.startsWith("(?i)") ? "iu" : "u") + (global ? "g" : "");
     return new RegExp(source.replace(/^\(\?i\)/, ""), flags);
   } catch (e) {
     return failure(String(e));

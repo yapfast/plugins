@@ -118,12 +118,11 @@ export function osTone(os: string) {
 }
 export function hex(text: string) {
   if (text.length <= 24) return utf8Bytes(text).toHex();
-  let hash = 0xcbf2_9ce4_8422_2325;
+  let hash = 0xcbf29ce484222325n;
   for (const byte of encodeUtf8(text)) {
-    hash ^= Number(byte);
-    hash = Math.imul(hash, 0x0100_0000_01b3) >>> 0;
+    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
   }
-  return `${hash.toString(16).padStart(16, "0")}`;
+  return hash.toString(16).padStart(16, "0");
 }
 export function readSessions(value: Json) {
   return (asArray(value) ?? [])
