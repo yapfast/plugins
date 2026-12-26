@@ -33,7 +33,7 @@ function registry(
       "delisted.json": "[]",
       "packages/example/icon.webp": "icon",
       "packages/example/plugin.js": "register({})",
-      "packages/example/port.json": '{"category":"chat","import":{"map":{"Mode.On":true,"1":true}}}',
+      "packages/example/port.json": '{"category":"Chat","import":{"map":{"Mode.On":true,"1":true}}}',
       "packages/example/yapfast-plugin.json": JSON.stringify({
         api: 2,
         id: "test.example",
@@ -95,5 +95,13 @@ test("rejects orphan listings and ids that are both listed and delisted", () => 
     rmSync(join(root, "plugins/test.extra.json"));
     writeFileSync(join(root, "delisted.json"), '[{"id":"test.example","security":false,"reason":"retired"}]');
     expect(() => index("--check")).toThrow("more than once");
+  });
+});
+
+test("refuses a category that isn't on the list", () => {
+  registry((root, git, index) => {
+    writeFileSync(join(root, "packages/example/port.json"), '{"category":"Profiles"}');
+    git("commit", "-qam", "category");
+    expect(() => index()).toThrow("has the category Profiles");
   });
 });

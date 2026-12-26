@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.last-message-date",
   "name": "Last Message Date",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "Shows when someone last wrote in a server or DM, on their profile. Port of BetterDiscord's LastMessageDate.",
   "authors": ["6gah"],
   "license": "GPL-3.0-or-later",

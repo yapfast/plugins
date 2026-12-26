@@ -9,6 +9,24 @@ const {
 const repo = "https://github.com/yapfast/plugins";
 const label = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
 const idPattern = new RegExp(`^${label}(?:\\.${label})+$`);
+// Yapfast shows a filter for every category it finds, so a new spelling would add one.
+const categories = [
+  "Activity",
+  "Appearance",
+  "Chat",
+  "Fun",
+  "Media",
+  "Music",
+  "Notifications",
+  "Privacy",
+  "Profile",
+  "Safety",
+  "Servers",
+  "Social",
+  "Sounds",
+  "Utility",
+  "Voice",
+];
 
 function checkId(id: string) {
   if (typeof id !== "string" || id.length > 128 || !idPattern.test(id)) throw Error("Invalid plugin id " + id);
@@ -74,7 +92,8 @@ function entry(path: string, manifest: any, rev: string) {
   const { id, name, version, description, authors = [], license, settings = [], permissions = {} } = manifest;
   for (const field of ["name", "version", "description", "license"])
     if (!manifest[field]) throw Error(path + " lacks " + field);
-  if (!port.category) throw Error(path + " lacks a category");
+  if (!categories.includes(port.category))
+    throw Error(`${path} has the category ${port.category}. Use one of ${categories.join(", ")}`);
   const listed = {
     kind: "plugin",
     api: 2,
