@@ -11666,16 +11666,16 @@
       "api": 2,
       "id": "io.github.yapfast-ports.last-message-date",
       "name": "Last Message Date",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "description": "Shows when someone last wrote in a server or DM, on their profile. Port of BetterDiscord's LastMessageDate.",
       "authors": [
         "6gah"
       ],
       "repo": "https://github.com/yapfast/plugins",
       "path": "packages/last-message-date",
-      "rev": "4a5c53ab00e9bbe3051d7817b4141562248c7aab",
+      "rev": "b821e24e3839372a5e92ec68e676019f3475c6f3",
       "sha256": "5b704fc322801b69d859dd390faa96833ab6b99102ba174a75c4a6942b295918",
-      "category": "Profiles",
+      "category": "Profile",
       "tags": [
         "profiles",
         "messages",
@@ -11727,7 +11727,7 @@
             ]
           }
         ],
-        "category": "Profiles",
+        "category": "Profile",
         "tags": [
           "profiles",
           "messages",
