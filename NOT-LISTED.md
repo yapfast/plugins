@@ -24,4 +24,6 @@ betterinvites: not ported. it does what the invite cards plugin does (my pull re
 
 ## never
 
-anything that reads or sends the account token, rewrites network traffic, or sends fake nitro (the receiving side, Fake Nitro, which only shows what others send, is listed).
+anything that reads or sends the account token, or rewrites network traffic.
+
+Fake Nitro is listed. It sends emoji and stickers you can't use as ordinary links or files. Yapfast leaves this to the plugin and has no such bypass of its own.
