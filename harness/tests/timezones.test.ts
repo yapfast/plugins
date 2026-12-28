@@ -3,11 +3,14 @@ import {
   settingsCaptions,
   asObject,
   asString,
+  http_kept,
+  http_piece,
   http_text,
   includes,
   isEmpty,
   must,
   ok,
+  range,
   size,
   stringify,
   test,
@@ -123,6 +126,28 @@ test("own_messages_and_dms", async () => {
 });
 
 
+
+// The shared list is over 750 KB, so the app keeps it and the plugin reads it in pieces.
+test("a_shared_list_too_large_for_one_answer", async () => {
+  const people: Record<string, any> = {};
+  for (const at of range(0, 14000)) {
+    people[String(300000000000000000n + BigInt(at))] = { username: `person-${at}`, timezone: "Europe/London" };
+  }
+  people["275928847299117063"] = { username: "bob", timezone: "Asia/Tokyo" };
+  const list = stringify(people);
+  assert(size(list) > 1_000_000);
+  const fake = await new Builder("timezones")
+    .answer("account.me", () => ok({ id: ME, name: "me" }))
+    .answer("app.locale", () => ok({ locale: "en-GB", time_zone: "Europe/London", utc_offset_minutes: 0 }))
+    .answer("http.fetch", () => http_kept(7, list))
+    .answer("http.read", (payload) => http_piece(list, payload.offset))
+    .setting("twenty_four", true)
+    .start();
+  assert.deepEqual(fake.last("http.release"), { body: 7 });
+  const bob = await fake.decorate("discord:1:2", "d:175928847299117064", BOB, "yo", false);
+  assert.deepEqual(bob.author?.[0]?.text, "20:18 JST", stringify(bob));
+  fake.assert_clean();
+});
 
 test("a_zone_saved_under_the_old_account_word_moves_to_the_real_id_once", async () => {
   const mine = "175928847299117999";

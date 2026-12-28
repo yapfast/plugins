@@ -2,7 +2,7 @@
   "api": 2,
   "id": "io.github.yapfast-ports.show-badges-in-chat",
   "name": "Show Badges In Chat",
-  "version": "2.0.11",
+  "version": "2.0.12",
   "description": "Shows Discord, Vencord and Equicord badges beside names. Port of Equicord's ShowBadgesInChat.",
   "authors": [
     "6gah"

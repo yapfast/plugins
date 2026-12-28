@@ -2,6 +2,8 @@ import {
   Builder,
   asArray,
   asString,
+  http_kept,
+  http_piece,
   http_text,
   includes,
   isEmpty,
@@ -103,6 +105,33 @@ test("contributors_and_donors", async () => {
     `Equicord's badge first, by position: ${dev}`,
   );
   assert((await fake.decorate("discord:1:2", "d:5", "100000000000000002", "x", false))?.author == null);
+  fake.assert_clean();
+});
+
+// Vencord's list is over 750 KB, so the app keeps it and the plugin reads it in pieces.
+test("a_donor_list_too_large_for_one_answer", async () => {
+  const donors: Record<string, any[]> = {};
+  for (const at of range(0, 4000)) {
+    const badge = `https://badges.vencord.dev/badges/${300000000000000000n + BigInt(at)}/${"a".repeat(64)}.png`;
+    donors[String(300000000000000000n + BigInt(at))] = [
+      { tooltip: `supporter ${at}`, badge },
+      { tooltip: "Vencord Donor", badge },
+    ];
+  }
+  donors[ADA] = [{ tooltip: "read if cute", badge: "https://badges.vencord.dev/badges/1/a.gif" }];
+  const list = stringify(donors);
+  assert(size(list) > 1_000_000);
+  const fake = await new Builder("show-badges-in-chat")
+    .answer("people.badges", () => ok([]))
+    .answer("http.fetch", (payload) =>
+      includes(payload.url, "vencord") ? http_kept(7, list) : http_text(404, "{}"),
+    )
+    .answer("http.read", (payload) => http_piece(list, payload.offset))
+    .start();
+  assert.deepEqual(size(fake.called_with("http.read")), Math.ceil(size(list) / 524288));
+  assert.deepEqual(fake.last("http.release"), { body: 7 });
+  const row = await fake.decorate("discord:1:2", "d:1", ADA, "hi", false);
+  assert.deepEqual(row?.author?.[0]?.images?.[0]?.tooltip, "read if cute", stringify(row));
   fake.assert_clean();
 });
 

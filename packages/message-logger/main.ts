@@ -356,6 +356,9 @@ let currentConfig: Config | undefined;
 
 /** The deleted rows Yapfast keeps, as stored under `gone`. */
 let currentGone: Map<string, Gone> | undefined;
+
+/** Each edited message's earlier versions, read once: every row on screen asks. */
+let currentEdits: Record<string, string[]> | undefined;
 const seen: Record<string, Said> = Object.create(null);
 const currentOrder: string[] = [];
 
@@ -568,9 +571,15 @@ function keepFiles(message: string, said: Said) {
   putStored(host, "files", index);
   return kept;
 }
+function withEdits() {
+  return (currentEdits ??= (getStored(host, "edits") ?? Object.create(null)) as Record<string, string[]>);
+}
+function saveEdits(edits: Record<string, string[]>) {
+  currentEdits = edits;
+  post("storage.set", { key: "edits", value: edits });
+}
 function getVersions(message: string): string[] {
-  const edits = getStored(host, "edits") ?? Object.create(null);
-  return clone(getField(edits, message)) ?? [];
+  return clone(getField(withEdits(), message)) ?? [];
 }
 
 /** Tells Yapfast how kept deleted messages look; a build without the call answers `unsupported`, and the look applies once it has it. */
@@ -701,7 +710,7 @@ function forget(drop: (entry: Entry) => boolean, hide: (gone: Gone) => boolean) 
   const touched = new Set(removed.map((entry) => entry.message));
   if (removed.length !== 0) {
     saveLog(kept);
-    const edits = getStored(host, "edits") ?? Object.create(null);
+    const edits = withEdits();
     const files = getStored(host, "files") ?? [];
     for (const item of removed) {
       delete edits[item.message];
@@ -711,7 +720,7 @@ function forget(drop: (entry: Entry) => boolean, hide: (gone: Gone) => boolean) 
         filterInPlace(files, ([name]) => name !== key);
       }
     }
-    putStored(host, "edits", edits);
+    saveEdits(edits);
     putStored(host, "files", files);
   }
   let changed = false;
@@ -744,9 +753,9 @@ function clearMessage(message: string) {
     (g: Gone) => g.id === message,
   );
   if (touched === 0 && hadEdits) {
-    const edits = getStored(host, "edits") ?? Object.create(null);
+    const edits = withEdits();
     delete edits[message];
-    putStored(host, "edits", edits);
+    saveEdits(edits);
   }
   redecorate();
   ui.toast(
@@ -771,6 +780,7 @@ function clearAll() {
   deleted.clear();
   removeStored(host, "log");
   removeStored(host, "edits");
+  currentEdits = Object.create(null);
 }
 function exportLogs() {
   const log = readLog();
@@ -1701,7 +1711,7 @@ function handleEvent(event: Event) {
     if (withConfig().toast_edits) {
       ui.toast(`${before.name} edited: ${ui.clip(readable(message.body, currentNames), 120)}`);
     }
-    const edits = getStored(host, "edits") ?? Object.create(null);
+    const edits = withEdits();
     ensureOwn(edits, message.id, (): string[] => []).push(before.body);
     while (Object.keys(edits).length > EDITED) {
       const first = Object.keys(edits)[0];
@@ -1709,7 +1719,7 @@ function handleEvent(event: Event) {
         delete edits[first];
       }
     }
-    putStored(host, "edits", edits);
+    saveEdits(edits);
     withLog({
       kind: "edited",
       message: message.id,
@@ -1762,6 +1772,9 @@ register({
       clearAll();
     }
     if (withConfig().collapse) readLog();
+    // A row has 16 ms, too little to read these on the first one.
+    withGone();
+    withEdits();
     applyLook();
     askBlocked();
     drawPage();
